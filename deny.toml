@@ -1,0 +1,32 @@
+# Contrôle des bibliothèques Rust. `cargo deny check` ; les alertes de sécurité demandent le réseau.
+[graph]
+targets = ["x86_64-pc-windows-msvc"]
+all-features = true
+
+[licenses]
+# Licences compatibles avec un logiciel vendu. En ajouter une se décide dans une ADR.
+allow = ["MIT", "Apache-2.0", "BSD-2-Clause", "BSD-3-Clause", "ISC", "MIT-0", "Zlib", "Unicode-3.0"]
+confidence-threshold = 0.9
+unused-allowed-license = "allow"
+private = { ignore = true }
+# MPL-2.0, utilisées sans modification (ADR-14). Toute nouvelle venue se décide.
+exceptions = [
+  { crate = "cssparser", allow = ["MPL-2.0"] },
+  { crate = "cssparser-macros", allow = ["MPL-2.0"] },
+  { crate = "dtoa-short", allow = ["MPL-2.0"] },
+  { crate = "option-ext", allow = ["MPL-2.0"] },
+  { crate = "selectors", allow = ["MPL-2.0"] },
+]
+
+[bans]
+multiple-versions = "warn"
+wildcards = "deny"
+# Entre nos propres bibliothèques, un chemin suffit : elles ne sont jamais publiées.
+allow-wildcard-paths = true
+
+[sources]
+unknown-registry = "deny"
+unknown-git = "deny"
+
+[advisories]
+yanked = "deny"

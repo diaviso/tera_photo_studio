@@ -1,0 +1,50 @@
+# 10 — Color Lab, presets, actions et workflows prêts à implémenter
+
+## Principes
+Presets = paramètres interprétables et versionnés, pas copie de fichier ATN, profil LUT payant ou recette propriétaire. Les profils créatifs évoquent une intention photographique ; pas d'affirmation que le capteur Canon devient Sony, ni reproduction d'une science couleur commerciale. Création de profils à partir de chart de couleurs capturée sous illuminants connus, cible référencée/licenciée, fit matrix/TRC/LUT avec validation indépendante Delta E et gamut. Permettre import ICC/.cube licites, l'utilisateur garde droits. Profil natif RAW distinct de look créatif. L'export documente le profil appliqué. Import XMP limité aux champs documentés et mappés ; lister champs non pris en charge, pas de parsing exécutable ATN ni de compatibilité totale promise.
+
+## Presets originaux de départ
+Les paramètres suivants sont **points de départ de conception** (valeurs normalisées UI du doc 04), à calibrer sur corpus ; pas un rendu garanti. Appliquer via interpolation d'intensité 0–100 % pour paramètres compatibles ; non compatibles (mode, résolution, workflow) ne s'interpolent pas. Strict hérité.
+| ID / nom | Exposition / contrast / hautes lum. / ombres | Couleur & détail | Usage |
+|---|---|---|---|
+| natural-01 Naturel fidèle | auto EV borné ±0.75 ; +5/-8/+8 | sat 0, sharpen hors zones protégées 0.1 | défaut |
+| reportage-01 Reportage net | +0.1/+8/-12/+10 | vibrance +4, peau neutre, débruitage uniforme borné si bruit mesuré | médias |
+| institution-01 Institutionnel | auto ±0.5/+4/-10/+7 | WB mesuré, teintes neutres, mode Documentaire | institutions, cérémonies |
+| studio-01 Studio lumineux | +0.1/+6/-8/+8 | blancs contrôlés, couleurs neutres, pas de lissage | portraits |
+| daylight-01 Clarté moderne | 0/+8/-10/+5 | contraste local seulement sans personne (doc 19), couleurs naturelles | rendu numérique détaillé |
+| warm-01 Portrait chaleur douce | 0/+3/-8/+8 | WB relatif léger si cohérent, saturation +2 | studio |
+| landscape-01 Paysage précis | 0/+9/-12/+10 | vibrance +6, optique validée, sharpen hors zone | paysage |
+| cinema-01 Cinéma doux | 0/-5/-15/+7 | split tone subtil, courbe film originale, grain optionnel off | créatif |
+| drone-01 Aérien clair | auto ±0.5/+8/-8/+10 | voile atmosphérique seulement sans personne (doc 19), détails hors personnes | drone |
+| archive-01 Archive fidèle | auto ±0.5/0/-5/+5 | réparation de poussières au pinceau hors zones protégées, pas de recoloration auto ; mode Strict | archives |
+| mono-01 Monochrome éditorial | 0/+8/-10/+8 | mix RGB vers luma calibré, tone curve | N&B |
+| lowlight-01 Nuit naturelle | auto ±0.5/+3/-8/+8 | débruitage chroma/luma uniforme et borné, pas éclaircissement extrême | basse lumière |
+
+La portée (zone protégée ou non) n'est jamais écrite dans un preset : elle vient de la matrice du doc 19. Preset parameters doivent passer schema ; valeurs auto nécessitent source métrique et trace ; si opérateur pas disponible, déclarer skip ou erreur selon obligatoire et prévisualiser. Neutralité : intensité 0 = pas de changement compatible. Mode documentaire interdit suppression, reconstruction et retouches locales de personnes.
+
+## Workflows slash
+| Commande | Chaîne proposée | Mode |
+|---|---|---|
+| /4KUpgrade | analyse → protection → corrections conservatrices → long côté 3840, agrandir seulement → IA dosée hors zones si disponible → QC | Strict |
+| /8KUpgrade | idem 7680, avertissement stockage et source faible | Strict |
+| /16KUpgrade | idem 15360, budget matériel affiché ; détails estimés signalés | Strict |
+| /IdentityLock | protection + baseline + revue zones ambiguës | Strict |
+| /StudioQuality | studio-01 + retouche lumière/couleur + upscale choisi | Strict |
+| /ProfessionalPortrait | correction globale + Pro option explicite avec limites | Strict défaut |
+| /InstitutionalPhotography | institution-01 + profil documentaire → JPEG web/TIFF | Documentary |
+| /DroneEnhance | drone-01 + optique + SR local hors personnes | Strict |
+| /OldPhotoRestoration | archive fidèle + réparation manuelle ; reconstruction option explicite individuelle | Strict défaut |
+| /LowLight | analyse bruit/exposition + débruitage uniforme borné, exposition adaptée | Strict |
+| /BatchMatch | cohortes, image référence, sync sélective + sample | Strict |
+| /PrintReady | ICC cible, dimensions, DPI metadata, TIFF 16 bit et soft proof estimatif | Strict |
+
+## Format .terapreset (JSON)
+Champs obligatoires : schemaVersion, id, name, author, description utile, license, intent, compatibleAppVersion, parameters, intensityInterpolatableKeys, requiredCapabilities, policy="inherit", createdAt, version. Rejeter unknown fields sensibles et URLs de téléchargement ; pas de mode override ; signature optionnelle pour catalogue éditeur, import utilisateur toujours non exécutable.
+Exemple paramètres :
+```json
+{"schemaVersion":1,"id":"natural-01","name":"Naturel fidèle","author":"TeraPhoto Studio","description":"Correction légère et fidèle pour tout type de photo.","license":"TeraPhoto presets","intent":"natural","compatibleAppVersion":1,"parameters":{"auto_exposure_max_ev":0.75,"contrast":5,"highlights":-8,"shadows":8,"saturation":0,"sharpen_amount":0.1},"intensityInterpolatableKeys":["auto_exposure_max_ev","contrast","highlights","shadows","saturation","sharpen_amount"],"requiredCapabilities":["classic.color","classic.sharpen"],"policy":"inherit","createdAt":"2026-12-23T00:00:00Z","version":1}
+```
+Licence preset réelle à décider par titulaire avant distribution ; libellé ci-dessus illustratif. Export fichier, import preview, diff, conflits ID/version et duplicate, rollback. LUT .cube min taille validée, domaines explicites, valeurs finies, limites lecture, aucun téléchargement automatique.
+
+## Profils export
+Web JPEG sRGB, long edge 2048 ou 3840 choisi, qualité 88 (UI 0–100, map codec validée), GPS retiré ; Réseaux jpg/png ratio 1:1/4:5/16:9/9:16 avec crop manuel obligatoire ; Archive TIFF RGB 16 bit + ICC sans resize par défaut ; Transparence PNG/WebP alpha si moteur validé ; Print TIFF 300 DPI metadata + taille px correspondant aux cm/pouces entrés, profil utilisateur, gamut warning ; planche contact PDF/PNG selon moteur approuvé, titre projet, miniature + nom/notes sans donnée sensible. Nommage token {stem}_{preset}_{width}x{height}_{index}, sanitiser noms Windows réservés, collisions déterministes.

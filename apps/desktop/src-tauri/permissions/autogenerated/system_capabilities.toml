@@ -1,0 +1,11 @@
+# Automatically generated - DO NOT EDIT!
+
+[[permission]]
+identifier = "allow-system-capabilities"
+description = "Enables the system_capabilities command without any pre-configured scope."
+commands.allow = ["system_capabilities"]
+
+[[permission]]
+identifier = "deny-system-capabilities"
+description = "Denies the system_capabilities command without any pre-configured scope."
+commands.deny = ["system_capabilities"]

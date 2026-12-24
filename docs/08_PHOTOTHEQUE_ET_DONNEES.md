@@ -1,0 +1,54 @@
+# 08 — Catalogue, persistance et fichiers
+
+## Chemins Windows
+Installer en per-user, AppData Local via APIs système : TeraPhotoStudio/{catalog,cache,models,runtimes,logs,staging,backups}. Catalogue par défaut catalogue.sqlite ; projets peuvent être relocatables via wizard. Ne pas supposer C: ni écrire dans Program Files. Config UI non secrète dans SQLite ou config versionnée. Secrets en Windows Credential Manager/DPAPI, références opaques en DB. Sources restent là où elles se trouvent, accessibles par path canonique validé ; import option copie en dossier projet explicitement choisi. Ne pas toucher autres photos. Export cible distincte. Chiffrement disque recommandé si photos sensibles ; ne pas prétendre DB chiffrée si non implémentée.
+
+## SQLite
+Foreign keys ON à chaque connexion, WAL + busy_timeout, writer sérialisé/core, migrations versionnées transactives, indexes adaptés, checks. Dates UTC ISO ou epoch millis cohérent ; local pour affichage. IDs UUID, JSON canonique validé schema. SHA256 content hash, path case-insensitive Windows pour comparaisons de destination ; ne pas utiliser chemin seul comme identité. Pas de DB écriture par worker.
+| Table | Champs principaux et contraintes |
+|---|---|
+| projects | id PK, name, root_hint, created_at, archived_at |
+| assets | id PK, content_sha256, size_bytes, media_type, width,height,orientation,icc_hash, exif_json borné, imported_at ; index hash |
+| asset_locations | id PK, asset_id FK, canonical_path, volume/file_identity si disponible, mtime, status, last_verified ; unique(path) selon stratégie Windows |
+| project_assets | project_id FK, asset_id FK, added_at, rating 0..5, flag, notes ; PK composite |
+| collections | id,project_id,name,kind,filter_json nullable |
+| collection_assets | collection_id,asset_id ; PK composite |
+| tags/asset_tags | tag id/name project ; mapping composite |
+| diagnostics | id, asset_id, analyzer_version, metrics_json, confidence_json, created_at |
+| coverage | asset_id PK, state CONFIRMED/RELIABLE/NONE_FOUND/UNCERTAIN, detector_versions_json, confirmed_at nullable, confirmation_kind (single/group) |
+| cohorts | id, project_id, reference_asset_id nullable, method_version, created_at |
+| cohort_assets | cohort_id, asset_id, distance ; PK composite |
+| masks | id, asset_id, revision_id nullable, artifact_id, coordinate_space, transform_hash, kind, content_hash |
+| recipes | id, name, asset_id nullable, project_id nullable, current_revision_id, kind |
+| revisions | id,recipe_id,parent_id, schema_version, recipe_json, recipe_hash, policy_mode, created_at, author_local |
+| artifacts | id, asset_id, revision_id, kind (baseline/candidate/master/rendition/preview), parent_artifact_id nullable, rendition_spec_json nullable, relative_path, sha256, width,height,format,icc_hash, size_bytes, status, last_used |
+| models | id, release, manifest_hash, path, license_state, runtime_id, state ; unique(id,release) |
+| runtimes | id, version, manifest_hash, provider, device, state, last_selftest_at |
+| install_tasks | id, target_kind (model/runtime/extension), target_id, release, state, bytes_done, bytes_total nullable, etag nullable, error_code, updated_at |
+| color_profiles | id, kind (icc/lut), name, content_sha256, relative_path, license, domain_json |
+| benchmarks | id, runtime_id, model_id nullable, fixture_id, hardware_json (sans numéro de série), result_json, created_at |
+| mcp_servers | id, transport, endpoint, version, trust_state, permissions_json, credential_ref nullable |
+| workflows | id,name,current_version |
+| workflow_versions | id,workflow_id,graph_json,graph_hash,schema_version,created_at |
+| batches | id,project_id,plan_json,plan_hash,state,total,created_at,ended_at |
+| jobs | id,batch_id nullable,asset_id,revision_id,plan_hash,state,phase,priority,lease_owner,lease_expires,attempt,cancel_requested,error_code,created_at,updated_at |
+| job_steps | id,job_id,node_id,state,attempt,idempotency_key unique,request_hash,output_artifact_id,remote_id,started_at,ended_at,error_json |
+| guards | id, job_id, artifact_id, policy_version,mode,baseline_hash,mask_hash,verdict,reason_json,created_at |
+| reviews | id,guard_id,artifact_hash,decision,reviewed_at,scope_json (pas de biométrie) |
+| exports | id,job_id,rendition_artifact_id,guard_id,destination,profile_json,state,sha256,created_at,published_at, collision_policy |
+| providers | id,type,config_json,credential_ref,state,version |
+| consents | id, plan_hash,scope_json,max_cost_minor,currency,expires_at,revoked_at |
+| cost_ledger | id,job_step_id,provider_id,kind,amount_minor nullable,currency,source,status,created_at |
+| presets | id,name,kind,schema_version,recipe_json,source,license,favorite |
+| extensions | id,version,manifest_json,state,permissions_json |
+| settings | key PK,value_json,schema_version,updated_at |
+| audit_events | id,correlation_id,kind,subject_id nullable,redacted_payload_json,created_at |
+| migrations | version PK, applied_at, checksum |
+
+Index jobs(state,priority,created_at), artifacts(asset_id,revision_id,kind), project_assets(project_id,rating), diagnostics(asset_id, created_at), exports(job_id,state), job_steps(job_id,state), cost_ledger(provider_id,created_at), audit(created_at). FTS5 optionnelle pour noms, tags, notes avec test lib ; aucune recherche faciale. Éviter cascade destructive : références et recettes conservées, retrait explicite soft, garbage collector vérifie références et leases.
+
+## Invariants
+Asset physique source immuable, asset peut être dans plusieurs projets. Identique hash n'écrase jamais l'autre emplacement. Déduplication perceptuelle seulement suggestion. Recipe revisions immutable, parent chain, undo/redo sélectionne révision ou nouvelle branche. Snapshot de lot référence graph+assets+versions ; ne dépend pas du preset courant. Seul un artefact `rendition` dont le guard est PASS est exportable. `guards` et `reviews` match exact artifact hash; toute modification invalide. Un guard par rendu : deux tailles exportées donnent deux lignes dans `guards`. DB export transaction + publication filesystem : états PREPARING/READY_TO_PUBLISH/PUBLISHED/FAILED ; journal permet reconciler en cas crash après rename. Aucun double output par idem key ; en cas destination existante prompt ou nouveau nom, jamais overwrite source.
+
+## Cache et sauvegarde
+Thumbnails et preview dérivés, LRU limité, sécurisés ; fichiers empreinte par content hash + recipe + params + runtime. Originals non dans cache. Staging .partial atomique sur destination volume. Journal durable pour jobs et téléchargements. Nettoyage à idle (skip active/refcount). Sauvegarde automatique dès P2 ([ADR-07](../ADR/ADR-07-sauvegarde.md)). DB backup SQLite Online Backup API (pas copie brute WAL live), integrity_check, manifest version/hash, export optional recipes/presets et assets référencés (photos sur choix explicite). Restaurer dans nouveau dossier après dry-run, migrer copie et vérifier, ne pas écraser current. Missing source : badge et relocalisation par hash. En cas corruption : ouvrir en lecture seule/restore, jamais reset silencieux. Tests interruption, disque plein, permissions, erreurs Unicode/chemins longs, volumes externes, network share si annoncé.

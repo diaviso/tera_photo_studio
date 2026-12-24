@@ -1,0 +1,42 @@
+[
+ {
+  "fichier": "Sony_UMC_R10C.arw",
+  "marque": "Sony",
+  "modele": "UMC-R10C",
+  "mo": 19.94,
+  "source": "https://raw.pixls.us/getfile.php/7540/nice/Sony - UMC-R10C - 12bit (3:2).arw",
+  "sha256": "b67055a69dc7adffbcd2d62fc438300f0a3ec219bd778cbd87994288eb2de7c5",
+  "licence": "CC0-1.0",
+  "empreinte_ok": true
+ },
+ {
+  "fichier": "Apple_iPhone_12_Pro.dng",
+  "marque": "Apple",
+  "modele": "iPhone 12 Pro",
+  "mo": 27.84,
+  "source": "https://raw.pixls.us/getfile.php/4264/nice/Apple - iPhone 12 Pro - 8bit (4:3).DNG",
+  "sha256": "e91e77a4533ed7cce551d83330676ea5c47dd5e55fb38adda7819366afdbdfc2",
+  "licence": "CC0-1.0",
+  "empreinte_ok": true
+ },
+ {
+  "fichier": "Google_Pixel_7_Pro.dng",
+  "marque": "Google",
+  "modele": "Pixel 7 Pro",
+  "mo": 11.68,
+  "source": "https://raw.pixls.us/getfile.php/6168/nice/Google - Pixel 7 Pro - 16bit (4:3).dng",
+  "sha256": "6b921558944db5fdb4f1c63dc64919b6666ef700857a187e18500099c6e7c6c6",
+  "licence": "CC0-1.0",
+  "empreinte_ok": true
+ },
+ {
+  "fichier": "Samsung_Galaxy_S23_Ultra.dng",
+  "marque": "Samsung",
+  "modele": "Galaxy S23 Ultra",
+  "mo": 29.86,
+  "source": "https://raw.pixls.us/getfile.php/6758/nice/Samsung - Galaxy S23 Ultra - 4:3.dng",
+  "sha256": "4f9d1b085b328b6c7ae21437c4106889cb38d52fab604a786091bf5fe5ef3da4",
+  "licence": "CC0-1.0",
+  "empreinte_ok": true
+ }
+]

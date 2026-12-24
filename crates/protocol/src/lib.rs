@@ -1,0 +1,25 @@
+//! Contrats de TeraPhoto Studio.
+//!
+//! Les types Rust de ce crate sont la seule source. Les schémas JSON
+//! (`contracts/schemas`) et les types TypeScript (`contracts/generated`) en
+//! sont générés ; `scripts/check.ps1` refuse tout écart.
+//!
+//! Règle d'usage : une donnée venue de l'extérieur entre par [`decode`],
+//! jamais par `serde_json` directement.
+
+pub mod adjustments;
+pub mod catalog;
+pub mod commands;
+pub mod common;
+mod decode;
+pub mod events;
+pub mod model;
+pub mod preset;
+pub mod schemas;
+pub mod worker;
+pub mod workflow;
+
+pub use decode::{Contract, ContractError, MAX_MESSAGE_BYTES, Problem, decode};
+
+/// Version du protocole entre la fenêtre, le cœur et les workers.
+pub const PROTOCOL_VERSION: u32 = 1;

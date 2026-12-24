@@ -1,0 +1,36 @@
+{
+  "$schema": "../gen/schemas/desktop-schema.json",
+  "identifier": "main",
+  "description": "La seule fenêtre : les commandes du contrat et l'écoute des événements",
+  "windows": [
+    "main"
+  ],
+  "permissions": [
+    "core:event:allow-listen",
+    "core:event:allow-unlisten",
+    "allow-connect",
+    "allow-appearance",
+    "allow-system-capabilities",
+    "allow-picker-open",
+    "allow-asset-import",
+    "allow-asset-list",
+    "allow-asset-get",
+    "allow-coverage-get",
+    "allow-recipe-commit",
+    "allow-preview-request",
+    "allow-preview-cancel",
+    "allow-compare-resolve",
+    "allow-batch-plan",
+    "allow-batch-start",
+    "allow-queue-list",
+    "allow-queue-get",
+    "allow-queue-cancel",
+    "allow-queue-retry",
+    "allow-guard-get",
+    "allow-export-plan",
+    "allow-export-start",
+    "allow-export-cancel",
+    "allow-export-list",
+    "allow-export-reveal"
+  ]
+}

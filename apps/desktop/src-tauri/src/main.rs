@@ -1,0 +1,364 @@
+//! Fenêtre de TeraPhoto Studio. Elle ne décide de rien : chaque action passe par le cœur.
+
+#![windows_subsystem = "windows"]
+
+mod host;
+mod shared;
+
+use std::path::PathBuf;
+use std::process::ExitCode;
+use std::sync::{Arc, Mutex};
+
+use tauri::http::{Request, Response, StatusCode, header};
+use tauri::utils::config::Color;
+use tauri::webview::{DownloadEvent, NewWindowResponse};
+use tauri::{
+    AppHandle, DragDropEvent, Emitter, Manager, RunEvent, State, Theme, WebviewWindow,
+    WebviewWindowBuilder, WindowEvent, async_runtime, ipc,
+};
+use tauri_plugin_dialog::{DialogExt, MessageDialogButtons, MessageDialogKind};
+use tp_core::{Config, Core, StartError};
+use tp_platform::system;
+
+use crate::shared::Shared;
+
+const TITLE: &str = "TeraPhoto Studio";
+const ENGINE: &str = "tp-photo-engine.exe";
+
+/// Le cœur, absent seulement pendant l'arrêt.
+#[derive(Default)]
+struct App(Mutex<Option<Arc<Core>>>);
+
+impl App {
+    fn core(&self) -> Option<Arc<Core>> {
+        self.0.lock().ok()?.clone()
+    }
+}
+
+async fn call(
+    app: State<'_, App>,
+    name: &'static str,
+    request: String,
+) -> Result<ipc::Response, ()> {
+    let core = app.core().ok_or(())?;
+    let reply = async_runtime::spawn_blocking(move || core.call(name, &request)).await;
+    reply.map(ipc::Response::new).map_err(|_| ())
+}
+
+/// Une commande de fenêtre par commande du contrat : chacune s'autorise séparément.
+macro_rules! commands {
+    ($($function:ident = $name:literal),+ $(,)?) => {
+        $(#[tauri::command]
+        async fn $function(app: State<'_, App>, request: String) -> Result<ipc::Response, ()> {
+            call(app, $name, request).await
+        })+
+        fn handler() -> impl Fn(ipc::Invoke) -> bool + Send + Sync + 'static {
+            tauri::generate_handler![connect, appearance, $($function),+]
+        }
+        #[cfg(test)]
+        const NAMES: &[&str] = &[$($name),+];
+    };
+}
+
+commands! {
+    system_capabilities = "system.capabilities",
+    picker_open = "picker.open",
+    asset_import = "asset.import",
+    asset_list = "asset.list",
+    asset_get = "asset.get",
+    coverage_get = "coverage.get",
+    recipe_commit = "recipe.commit",
+    preview_request = "preview.request",
+    preview_cancel = "preview.cancel",
+    compare_resolve = "compare.resolve",
+    batch_plan = "batch.plan",
+    batch_start = "batch.start",
+    queue_list = "queue.list",
+    queue_get = "queue.get",
+    queue_cancel = "queue.cancel",
+    queue_retry = "queue.retry",
+    guard_get = "guard.get",
+    export_plan = "export.plan",
+    export_start = "export.start",
+    export_cancel = "export.cancel",
+    export_list = "export.list",
+    export_reveal = "export.reveal",
+}
+
+/// La page est prête à recevoir la mémoire partagée des aperçus.
+#[tauri::command]
+async fn connect(window: WebviewWindow, shared: State<'_, Arc<Shared>>) -> Result<bool, ()> {
+    let shared = Arc::clone(&shared);
+    let done = async_runtime::spawn_blocking(move || shared.connect(&window));
+    done.await.map_err(|_| ())
+}
+
+/// Fond de la page dans chaque thème : la barre de titre s'y fond.
+const CANVAS: [[u8; 3]; 2] = [[11, 14, 19], [240, 242, 245]];
+
+fn tint(window: &tauri::Window, theme: Theme) {
+    if let Ok(handle) = window.hwnd() {
+        system::tint_title(
+            handle.0 as isize,
+            CANVAS[usize::from(theme == Theme::Light)],
+        );
+    }
+}
+
+/// Thème de la fenêtre ; `None` suit celui de Windows.
+#[tauri::command]
+async fn appearance(window: tauri::Window, dark: Option<bool>) -> Result<(), ()> {
+    let wanted = dark.map(|d| if d { Theme::Dark } else { Theme::Light });
+    window.set_theme(wanted).map_err(|_| ())?;
+    tint(&window, window.theme().map_err(|_| ())?);
+    Ok(())
+}
+
+/// Vignettes : `http://tpthumb.localhost/<photo>`.
+fn thumbnail(app: &AppHandle, request: &Request<Vec<u8>>) -> Response<Vec<u8>> {
+    let id = request.uri().path().trim_start_matches('/');
+    let found = app.state::<App>().core().and_then(|c| c.thumbnail(id));
+    let status = if found.is_some() {
+        StatusCode::OK
+    } else {
+        StatusCode::NOT_FOUND
+    };
+    let mut reply = Response::new(found.unwrap_or_default());
+    *reply.status_mut() = status;
+    let headers = reply.headers_mut();
+    let jpeg = header::HeaderValue::from_static("image/jpeg");
+    headers.insert(header::CONTENT_TYPE, jpeg);
+    let nosniff = header::HeaderValue::from_static("nosniff");
+    headers.insert(header::X_CONTENT_TYPE_OPTIONS, nosniff);
+    reply
+}
+
+fn pick<'a>(french: &'a str, english: &'a str) -> &'a str {
+    if system::speaks_french() {
+        french
+    } else {
+        english
+    }
+}
+
+fn explain(error: StartError) -> &'static str {
+    match error {
+        StartError::AlreadyOpen => pick(
+            "TeraPhoto Studio est déjà ouvert.",
+            "TeraPhoto Studio is already open.",
+        ),
+        StartError::CatalogDamaged => pick(
+            "Le catalogue est abîmé. Rien n'a été effacé : vos photos sont intactes à leur \
+             emplacement d'origine. Ne supprimez pas le dossier « TeraPhotoStudio » et demandez \
+             de l'aide.",
+            "The catalogue is damaged. Nothing was deleted: your photos are untouched in their \
+             original location. Do not delete the \"TeraPhotoStudio\" folder, and ask for help.",
+        ),
+        StartError::CatalogTooRecent => pick(
+            "Ce catalogue vient d'une version plus récente de TeraPhoto Studio. Installez la \
+             dernière version.",
+            "This catalogue comes from a newer version of TeraPhoto Studio. Install the latest \
+             version.",
+        ),
+        StartError::Folder => pick(
+            "Le dossier de données est inaccessible. Vérifiez la place libre et vos droits.",
+            "The data folder cannot be used. Check free space and permissions.",
+        ),
+        StartError::Sandbox => pick(
+            "Windows a refusé de créer l'espace isolé du moteur photo. Par sécurité, \
+             l'application ne démarre pas sans lui.",
+            "Windows refused to create the photo engine's isolated space. For safety, the \
+             application does not start without it.",
+        ),
+    }
+}
+
+/// WebView2 demande de lui-même sa configuration à Microsoft, avec un numéro d'installation.
+/// Aucun nom extérieur ne se résout plus. Sa bibliothèque de comptes Microsoft (`OneAuth`) passe
+/// à côté de ce blocage : il faut couper ses deux réglages, un seul ne suffit pas. Les trois
+/// premiers réglages coupés sont ceux de Tauri, que cette liste remplace.
+const BROWSER_ARGS: &str = "--disable-features=msWebOOUI,msPdfOOUI,msSmartScreenProtection,\
+     msOneAuthWAM,msForceOneAuthWAM \
+     --disable-background-networking --no-proxy-server \
+     --host-resolver-rules=\"MAP * ~NOTFOUND\"";
+
+/// Dossier de données choisi pour un essai : `--data-dir=<dossier>`.
+fn data_override() -> Option<PathBuf> {
+    std::env::args().find_map(|a| a.strip_prefix("--data-dir=").map(PathBuf::from))
+}
+
+fn setup(app: &mut tauri::App) -> Result<(), Box<dyn std::error::Error>> {
+    let chosen = data_override();
+    let data = match &chosen {
+        Some(folder) => std::path::absolute(folder)?,
+        None => app.path().app_local_data_dir()?,
+    };
+    let config = Config {
+        data: data.clone(),
+        worker: std::env::current_exe()?.with_file_name(ENGINE),
+        worker_sha256: env!("TP_ENGINE_SHA256").into(),
+        version: app.package_info().version.to_string(),
+        store_limit: None,
+    };
+    let shared = Arc::new(Shared::default());
+    app.manage(Arc::clone(&shared));
+    let host = host::Window::new(app.handle().clone(), shared);
+    let core = Arc::new(Core::start(config, Box::new(host))?);
+    if let Ok(mut slot) = app.state::<App>().0.lock() {
+        *slot = Some(core);
+    }
+    let window = app
+        .config()
+        .app
+        .windows
+        .first()
+        .ok_or("fenêtre non décrite")?;
+    let mut builder = WebviewWindowBuilder::from_config(app.handle(), window)?
+        // La page ne mène nulle part ailleurs qu'à elle-même.
+        .on_navigation(|url| url.host_str() == Some("tauri.localhost"))
+        .on_new_window(|_, _| NewWindowResponse::Deny)
+        .on_download(|_, event| !matches!(event, DownloadEvent::Requested { .. }))
+        .additional_browser_args(BROWSER_ARGS)
+        .background_color(Color(11, 14, 19, 255))
+        .prevent_overflow();
+    if chosen.is_some() {
+        builder = builder.data_directory(data.join("webview"));
+    }
+    builder.build()?;
+    if !system::keep_event_window() {
+        return Err("fenêtre technique introuvable".into());
+    }
+    Ok(())
+}
+
+/// Fermer pendant un travail : l'utilisateur confirme, et le travail reprendra.
+fn confirm_close(window: &tauri::Window) {
+    let window = window.clone();
+    window
+        .dialog()
+        .message(pick(
+            "Un travail est en cours. Il reprendra à la prochaine ouverture.",
+            "Work is in progress. It will resume the next time you open the application.",
+        ))
+        .title(TITLE)
+        .kind(MessageDialogKind::Warning)
+        .parent(&window)
+        .buttons(MessageDialogButtons::OkCancelCustom(
+            pick("Fermer", "Close").into(),
+            pick("Continuer", "Keep working").into(),
+        ))
+        .show(move |close| {
+            if close {
+                let _ = window.destroy();
+            }
+        });
+}
+
+fn on_window_event(window: &tauri::Window, event: &WindowEvent) {
+    let core = || window.state::<App>().core();
+    match event {
+        WindowEvent::CloseRequested { api, .. } if core().is_some_and(|c| c.unfinished() > 0) => {
+            api.prevent_close();
+            confirm_close(window);
+        }
+        WindowEvent::ThemeChanged(theme) => tint(window, *theme),
+        WindowEvent::DragDrop(drop) => {
+            let over = matches!(
+                drop,
+                DragDropEvent::Enter { .. } | DragDropEvent::Over { .. }
+            );
+            if !matches!(drop, DragDropEvent::Over { .. }) {
+                let _ = window.emit("tp:drop", over);
+            }
+            if let (DragDropEvent::Drop { paths, .. }, Some(core)) = (drop, core()) {
+                let paths = paths.clone();
+                async_runtime::spawn_blocking(move || core.drop_files(paths));
+            }
+        }
+        _ => {}
+    }
+}
+
+fn main() -> ExitCode {
+    // Appelé par le désinstallateur.
+    if std::env::args_os()
+        .nth(1)
+        .is_some_and(|a| a == "--uninstall")
+    {
+        Core::uninstall();
+        return ExitCode::SUCCESS;
+    }
+    let built = tauri::Builder::default()
+        .plugin(tauri_plugin_dialog::init())
+        .manage(App::default())
+        .register_uri_scheme_protocol("tpthumb", |context, request| {
+            thumbnail(context.app_handle(), &request)
+        })
+        .invoke_handler(handler())
+        .on_window_event(on_window_event)
+        .setup(|app| {
+            let done = setup(app);
+            if let Err(e) = done {
+                let known = e.downcast_ref::<StartError>().copied();
+                if known == Some(StartError::AlreadyOpen) && system::focus_window(TITLE) {
+                    std::process::exit(0);
+                }
+                let general = pick(
+                    "L'application n'a pas pu démarrer.",
+                    "The application could not start.",
+                );
+                let _ = system::error_box(TITLE, known.map_or(general, explain));
+                std::process::exit(1);
+            }
+            Ok(())
+        })
+        .build(tauri::generate_context!());
+    let app = match built {
+        Ok(app) => app,
+        Err(_) => {
+            let message = pick(
+                "Le composant Windows « WebView2 » manque ou est trop ancien.",
+                "The Windows component \"WebView2\" is missing or too old.",
+            );
+            let _ = system::error_box(TITLE, message);
+            return ExitCode::FAILURE;
+        }
+    };
+    app.run(|app, event| {
+        if let RunEvent::Exit = event {
+            let core = app.state::<App>().0.lock().ok().and_then(|mut c| c.take());
+            if let Some(core) = core {
+                core.stop();
+            }
+        }
+    });
+    ExitCode::SUCCESS
+}
+
+#[cfg(test)]
+#[allow(clippy::unwrap_used)]
+mod tests {
+    use super::*;
+
+    /// Une commande du contrat oubliée ici serait un bouton sans effet.
+    #[test]
+    fn every_command_of_the_contract_is_wired_and_allowed() {
+        let samples = include_str!("../../../../contracts/samples/commands.json");
+        let samples: serde_json::Value = serde_json::from_str(samples).unwrap();
+        let mut wired = NAMES.to_vec();
+        wired.sort_unstable();
+        let mut expected: Vec<_> = samples.as_object().unwrap().keys().collect();
+        expected.sort_unstable();
+        assert_eq!(wired, expected);
+
+        let allowed: serde_json::Value =
+            serde_json::from_str(include_str!("../capabilities/main.json")).unwrap();
+        let permissions = allowed["permissions"].as_array().unwrap();
+        for name in NAMES {
+            let wanted = format!("allow-{}", name.replace('.', "-"));
+            assert!(permissions.iter().any(|p| *p == *wanted), "{wanted}");
+        }
+        // Rien d'autre que ces commandes, la connexion, le thème et l'écoute des événements.
+        assert_eq!(permissions.len(), NAMES.len() + 4);
+    }
+}

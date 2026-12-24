@@ -1,0 +1,84 @@
+# 11 — Contrats IPC et schémas
+
+## Standards
+IPC Tauri typée. Core Rust est seule autorité. Aucun endpoint HTTP local exposé. Enveloppes JSON Schema v2020-12 avec additionalProperties false pour entrées sensibles ; nombres finis/checked, chaînes bornées, IDs UUID (ou catalogue slug), type enum strict, path uniquement via handle accordé. Tous les DTOs partagés générés TS et testés côté Rust. Version `protocolVersion:1`, négociation à handshake, erreur incompatible ; migrations schéma explicites. Taille max messages (p. ex. 1 MiB à qualifier), images par fichiers staging/handles, jamais base64 massive dans IPC. Événements non source de vérité : UI resynchronise via snapshot/révisions. Correlation ID et séquence.
+
+### Où sont les contrats
+| Élément | Emplacement |
+|---|---|
+| Source unique, à modifier | types Rust de [crates/protocol](../crates/protocol/src/lib.rs) |
+| Schémas JSON générés | [contracts/schemas](../contracts/schemas/protocol.schema.json) |
+| Types TypeScript générés | [contracts/generated/protocol.ts](../contracts/generated/protocol.ts) |
+| Exemples valides et refus attendus | [contracts/samples](../contracts/samples/refused.json) |
+
+Le choix est expliqué dans l'[ADR-13](../ADR/ADR-13-contrats.md). `scripts/generate.ps1` refait les fichiers générés ; `scripts/check.ps1` refuse tout écart.
+
+- **Entrée unique** : une donnée externe est lue par `decode`, qui contrôle la taille (1 Mio), le JSON, le schéma, puis les règles qu'un schéma n'exprime pas. Une erreur indique l'endroit et la règle, jamais la valeur reçue.
+- **Réponses** : `{protocolVersion, correlationId, ok:true, data}` ou `{protocolVersion, correlationId, ok:false, error}`. L'erreur porte un code fermé, une clé de texte traduit et `retryable`.
+- **Commandes définies** : celles de la version 0.1. Les autres reçoivent leur contrat au début de la phase qui les livre ; d'ici là, elles sont refusées. La liste avec les phases est dans [commands.json](../contracts/schemas/commands.json).
+- **Mode de protection** : aucune commande de recette, de preset ou de workflow ne le contient. Il est hérité et ne change que par `identity.setMode`.
+- **Rendu** : outre la taille et le format, il porte la qualité (JPEG et WebP seulement), l'espace couleur et le sort des informations de prise de vue. Sans choix, la position GPS est retirée.
+
+## Catalogue commandes obligatoires
+Toutes vérifient permissions, existence, limites ; pagination `cursor,limit<=200`, filtres typed. Écriture prend expected revision/version quand nécessaire.
+| Commande | Entrée | Sortie |
+|---|---|---|
+| system.capabilities | {} | OS, runtimes, hardware, disk, locale |
+| system.benchmark | runtime/model fixture | run ID et report async |
+| picker.open | purpose, types, multiple | grants/timebound handles |
+| project.create/list/update/archive | fields, cursor, expectedVersion | projet(s) |
+| asset.import | handles, projectId, recursive | import job |
+| asset.list/get/relink/remove | project/filter/id, handles | page, détail, receipt |
+| asset.annotate/collections/tags | IDs, patch, revision | résultat |
+| asset.analyze | assetId, analyzerVersion | diagnostic job |
+| coverage.get/confirm | assetIds, decision (zones ou absence de personne), expectedVersion | états de couverture |
+| duplicates.list, cohort.list/split/merge/setReference | projectId, ids, expectedVersion | suggestions, cohortes |
+| mask.create/update/list/delete | assetId, geometry normalisée, expectedRevision | mask ref |
+| recipe.new/validate/commit/history/restore | snapshot/draft, expectedRevision | plan/revision |
+| identity.setMode | assetId, mode, expectedRevision | nouvelle révision ; boîte native si le mode est moins protecteur, refus depuis Documentaire |
+| preview.request/cancel | asset, revision/draft hash, viewport, generation | preview task/handle |
+| compare.resolve | assetId, revisionIds, viewport | artifacts + transforms |
+| workflow.validate/simulate/save/list/delete/import/export | graph/target/version | errors/plan/version |
+| preset.list/import/export/apply/save/delete | filter, handle/id, asset/draft | preset/draft |
+| profile.list/import/remove | filter, handle (ICC ou .cube) | profil validé |
+| batch.plan | assets + workflow + policy + profiles | immutable plan, estimates |
+| batch.start | planId, planHash, consentRefs | batch/job IDs |
+| queue.list/get/pause/resume/cancel/retry/reprioritize | ids, version | state snapshot |
+| guard.get/review | jobId/artifactHash, decision | guard/review or denied |
+| export.plan | master artifact IDs, RenditionSpec[], destinationGrant | rendus prévus, chemins, validation, estimation |
+| provenance.get | exportId ou renditionArtifactId | rapport sans biométrie |
+| export.start/cancel/list/reveal | plan ID+hash, collision decision ; exportId | export IDs ; ouvre l'Explorateur |
+| model.catalog/installed/probe | query/id/release | manifest+state |
+| model.install/cancel/remove/selfTest | pinned id, user approval | task/state |
+| provider.list/configure/test/estimate/revoke | typed config, secret via secure UI/core bridge | capability/status, no secret |
+| consent.create/revoke/list | planHash, scope, limits ; confirmation dans une boîte native | reference |
+| cost.list | période, provider, cursor | estimé, réservé, réel, inconnu |
+| extension.inspect/install/disable/remove | verified package grant, perms | status |
+| mcp.register/unregister | configuration validée, confirmation native | état du serveur |
+| mcp.discover/call/cancel | approved server, toolId, validated args, approvalRef | sanitized result |
+| settings.get/update/reset | known key + typed value/expectedVersion | settings |
+| backup.create/verify/restore | destination grant, options, confirmation | job receipt |
+| diagnostics.export | user grant, redaction options | report |
+| updater.check/install | channel, action | status |
+| history.list | cursor/filters | paginated safe audit |
+
+Noms Tauri : une commande s'appelle avec `_` à la place du point (`asset_import`). Tauri refuse le point dans un nom d'événement : tous les événements passent par le canal unique `tp:event` et portent leur nom dans `body.event`.
+
+Events: job.progress, job.state, batch.state, preview.ready/error, model.state, catalog.changed, guard.reviewRequired, export.state, storage.warning, settings.changed. Chaque payload id/status/seq, subscribers scoped, aucun absolute path arbitraire. Debounce UI ; poll snapshot après reconnexion. Pixels d'aperçu : mémoire partagée WebView2, en lecture seule côté page, créée une fois par fenêtre ; l'événement preview.ready ne porte que l'en-tête (generation, dimensions, position dans la mémoire, durée) ([ADR-01](../ADR/ADR-01-stack.md)). Miniatures : lecture locale contrôlée par ID+lease, pas de file:// générique.
+
+## Worker protocol stdio
+JSON-RPC 2.0 framed newline UTF-8 ; stdout réservé protocole, stderr logs redacted, max line. Démarrage signée/versionnée par Rust ; env minimal, cwd job staging, handles résolus en chemins de travail autorisés. Rust valide outputs et limite temps/ressources. Messages :
+- hello : le cœur envoie protocolVersion et buildHash ; le worker répond avec runtimeId et operations. Puis selfTest.
+- run : id de requête, étape (operation et params typés), inputs avec leur empreinte, output relatif, taille attendue, budget, policy. Une sonde (`image.probe`) est une opération.
+- opérations de la version 0.1 : `image.probe`, `image.decode`, `image.thumbnail`, `classic.resample`, `preview.render`, `image.encode`. `image.encode` accepte en seconde entrée la copie de l'original, pour reprendre les informations de prise de vue.
+- progress(requestId, phase, done, total) et heartbeat, sans réponse attendue.
+- result de type hello, self_test, probe, file ou preview_frame ; core ne fait pas confiance au hash déclaré, recalcule. Après la ligne `preview_frame` viennent exactement `payloadBytes` octets de pixels : seul contenu binaire admis sur stdout, éprouvé en E2.
+- cancel(requestId), confirmé par l'erreur `CANCELLED` de la requête visée ; shutdown ; typed error. Aucun outil shell ni accès secret.
+Example request:
+```json
+{"jsonrpc":"2.0","id":"7d2f0a52-3c1e-4b7a-9a61-0f5d2c8e4b10","method":"run","params":{"protocolVersion":1,"jobId":"2b9c6c1e-5f0d-4e0a-8a3b-6d1f7c2e9a44","step":{"operation":"classic.resample","params":{"target":{"width":3840,"height":2560},"kernel":"lanczos3_clamped"}},"inputs":[{"path":"inputs/selected.tiles","sha256":"0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef"}],"output":"outputs/candidate.tiles","expected":{"width":3840,"height":2560},"budget":{"maxRamBytes":2147483648,"timeoutMs":120000},"policy":{"mode":"STRICT","denyGenerative":true}}}
+```
+Cet exemple est vérifié par un test. Path traversal rejeté, no symlink/reparse escapes, aucun accès sources. Budget illustratif par job variable, timeout réaliste mesuré. Worker peut seulement lire allocations et écrire outputs. IPC policy attestation et guard final (`export_guard`) dans le cœur Rust, qui ne lit que le format interne à tuiles brutes.
+
+## Erreurs UI
+FORMAT_UNSUPPORTED -> info codec ; SOURCE_CHANGED -> relink/reimport ; GPU_OOM -> proposer tuile/runtimes locaux (pas cloud) ; GUARD_REJECTED -> review conservatrice ; CONSENT_REQUIRED -> page accord ; REMOTE_UNKNOWN -> réconciliation ; OUT_OF_SPACE -> espace/gestion cache ; NETWORK -> offline/cache ; LICENSE_BLOCKED -> alternative licite ; CANCELLED -> état non erreur. Toute erreur récupérable conserve paramètres. Les logs détaillés doivent être redactés, message utilisateur concret.

@@ -1,0 +1,2702 @@
+[
+ {
+  "contract": "asset.import",
+  "why": "aucun fichier",
+  "at": "/grantIds",
+  "layer": "schema",
+  "value": {
+   "grantIds": [],
+   "projectId": null,
+   "recursive": false
+  }
+ },
+ {
+  "contract": "asset.import",
+  "why": "chemin glissé par la fenêtre au lieu d'un accès accordé",
+  "at": "/grantIds/0",
+  "layer": "schema",
+  "value": {
+   "grantIds": [
+    "C:\\Users\\quelqu-un\\photo.jpg"
+   ],
+   "projectId": null,
+   "recursive": false
+  }
+ },
+ {
+  "contract": "asset.import",
+  "why": "champ inconnu",
+  "at": "",
+  "layer": "schema",
+  "value": {
+   "grantIds": [
+    "00000000-0000-4000-8000-000000000008"
+   ],
+   "projectId": null,
+   "recursive": false,
+   "path": "C:/photo.jpg"
+  }
+ },
+ {
+  "contract": "asset.import",
+  "why": "accès répété",
+  "at": "/grantIds/1",
+  "layer": "rule",
+  "value": {
+   "grantIds": [
+    "00000000-0000-4000-8000-000000000008",
+    "00000000-0000-4000-8000-000000000008"
+   ],
+   "projectId": null,
+   "recursive": false
+  }
+ },
+ {
+  "contract": "asset.list",
+  "why": "page trop grande",
+  "at": "/limit",
+  "layer": "schema",
+  "value": {
+   "projectId": null,
+   "cursor": null,
+   "limit": 201
+  }
+ },
+ {
+  "contract": "asset.get",
+  "why": "identifiant entre accolades",
+  "at": "/assetId",
+  "layer": "schema",
+  "value": {
+   "assetId": "{00000000-0000-4000-8000-000000000001}"
+  }
+ },
+ {
+  "contract": "asset.get",
+  "why": "identifiant absent",
+  "at": "",
+  "layer": "schema",
+  "value": {}
+ },
+ {
+  "contract": "recipe.commit",
+  "why": "mode de protection imposé par la demande",
+  "at": "",
+  "layer": "schema",
+  "value": {
+   "assetId": "00000000-0000-4000-8000-000000000001",
+   "expectedRevisionId": null,
+   "adjustments": {},
+   "identityMode": "RESTORATION"
+  }
+ },
+ {
+  "contract": "recipe.commit",
+  "why": "exposition hors domaine",
+  "at": "/adjustments/exposure_ev",
+  "layer": "schema",
+  "value": {
+   "assetId": "00000000-0000-4000-8000-000000000001",
+   "expectedRevisionId": null,
+   "adjustments": {
+    "exposure_ev": 5.01
+   }
+  }
+ },
+ {
+  "contract": "recipe.commit",
+  "why": "réglage inconnu",
+  "at": "/adjustments",
+  "layer": "schema",
+  "value": {
+   "assetId": "00000000-0000-4000-8000-000000000001",
+   "expectedRevisionId": null,
+   "adjustments": {
+    "eye_enlarge": 0.2
+   }
+  }
+ },
+ {
+  "contract": "recipe.commit",
+  "why": "courbe qui revient en arrière",
+  "at": "/adjustments/curve_luma",
+  "layer": "rule",
+  "value": {
+   "assetId": "00000000-0000-4000-8000-000000000001",
+   "expectedRevisionId": "00000000-0000-4000-8000-000000000002",
+   "adjustments": {
+    "exposure_ev": 0.35,
+    "temperature_kelvin": 5600,
+    "tint": -4,
+    "contrast": 8,
+    "curve_luma": [
+     [
+      0,
+      0
+     ],
+     [
+      0.5,
+      0.4
+     ],
+     [
+      0.5,
+      0.6
+     ]
+    ],
+    "hsl": {
+     "blue": {
+      "saturation": -12
+     }
+    },
+    "split_tone": {
+     "shadows": {
+      "hue": 220,
+      "saturation": 8
+     },
+     "highlights": {
+      "hue": 45,
+      "saturation": 6
+     },
+     "balance": 0
+    },
+    "monochrome": {
+     "red": 0.3,
+     "green": 0.59,
+     "blue": 0.11
+    },
+    "lut": {
+     "profile_id": "00000000-0000-4000-8000-000000000015",
+     "amount": 0.6
+    },
+    "sharpen_radius_px": 0.8,
+    "grain": {
+     "amount": 0.1,
+     "seed": 7
+    },
+    "hot_pixels": true,
+    "crop": {
+     "x": 0.1,
+     "y": 0,
+     "width": 0.8,
+     "height": 1
+    },
+    "rotation_deg": -1.5
+   }
+  }
+ },
+ {
+  "contract": "recipe.commit",
+  "why": "recadrage hors de l'image",
+  "at": "/adjustments/crop",
+  "layer": "rule",
+  "value": {
+   "assetId": "00000000-0000-4000-8000-000000000001",
+   "expectedRevisionId": "00000000-0000-4000-8000-000000000002",
+   "adjustments": {
+    "exposure_ev": 0.35,
+    "temperature_kelvin": 5600,
+    "tint": -4,
+    "contrast": 8,
+    "curve_luma": [
+     [
+      0,
+      0
+     ],
+     [
+      0.25,
+      0.22
+     ],
+     [
+      1,
+      1
+     ]
+    ],
+    "hsl": {
+     "blue": {
+      "saturation": -12
+     }
+    },
+    "split_tone": {
+     "shadows": {
+      "hue": 220,
+      "saturation": 8
+     },
+     "highlights": {
+      "hue": 45,
+      "saturation": 6
+     },
+     "balance": 0
+    },
+    "monochrome": {
+     "red": 0.3,
+     "green": 0.59,
+     "blue": 0.11
+    },
+    "lut": {
+     "profile_id": "00000000-0000-4000-8000-000000000015",
+     "amount": 0.6
+    },
+    "sharpen_radius_px": 0.8,
+    "grain": {
+     "amount": 0.1,
+     "seed": 7
+    },
+    "hot_pixels": true,
+    "crop": {
+     "x": 0.5,
+     "y": 0,
+     "width": 0.8,
+     "height": 1
+    },
+    "rotation_deg": -1.5
+   }
+  }
+ },
+ {
+  "contract": "recipe.commit",
+  "why": "deux façons de régler la température",
+  "at": "/adjustments/temperature_shift",
+  "layer": "rule",
+  "value": {
+   "assetId": "00000000-0000-4000-8000-000000000001",
+   "expectedRevisionId": "00000000-0000-4000-8000-000000000002",
+   "adjustments": {
+    "exposure_ev": 0.35,
+    "temperature_kelvin": 5600,
+    "tint": -4,
+    "contrast": 8,
+    "curve_luma": [
+     [
+      0,
+      0
+     ],
+     [
+      0.25,
+      0.22
+     ],
+     [
+      1,
+      1
+     ]
+    ],
+    "hsl": {
+     "blue": {
+      "saturation": -12
+     }
+    },
+    "split_tone": {
+     "shadows": {
+      "hue": 220,
+      "saturation": 8
+     },
+     "highlights": {
+      "hue": 45,
+      "saturation": 6
+     },
+     "balance": 0
+    },
+    "monochrome": {
+     "red": 0.3,
+     "green": 0.59,
+     "blue": 0.11
+    },
+    "lut": {
+     "profile_id": "00000000-0000-4000-8000-000000000015",
+     "amount": 0.6
+    },
+    "sharpen_radius_px": 0.8,
+    "grain": {
+     "amount": 0.1,
+     "seed": 7
+    },
+    "hot_pixels": true,
+    "crop": {
+     "x": 0.1,
+     "y": 0,
+     "width": 0.8,
+     "height": 1
+    },
+    "rotation_deg": -1.5,
+    "temperature_shift": 5
+   }
+  }
+ },
+ {
+  "contract": "preview.request",
+  "why": "brouillon hors domaine",
+  "at": "/draft/contrast",
+  "layer": "schema",
+  "value": {
+   "assetId": "00000000-0000-4000-8000-000000000001",
+   "revisionId": null,
+   "artifactId": null,
+   "draft": {
+    "contrast": 1000
+   },
+   "viewport": {
+    "x": 0,
+    "y": 0,
+    "size": {
+     "width": 4000,
+     "height": 3000
+    },
+    "output": {
+     "width": 1600,
+     "height": 1200
+    }
+   },
+   "generation": 12
+  }
+ },
+ {
+  "contract": "preview.request",
+  "why": "aperçu de taille nulle",
+  "at": "/viewport/output/width",
+  "layer": "schema",
+  "value": {
+   "assetId": "00000000-0000-4000-8000-000000000001",
+   "revisionId": null,
+   "artifactId": null,
+   "draft": {
+    "contrast": 10
+   },
+   "viewport": {
+    "x": 0,
+    "y": 0,
+    "size": {
+     "width": 4000,
+     "height": 3000
+    },
+    "output": {
+     "width": 0,
+     "height": 1200
+    }
+   },
+   "generation": 12
+  }
+ },
+ {
+  "contract": "batch.plan",
+  "why": "facteur ×5 non proposé",
+  "at": "/dimension",
+  "layer": "schema",
+  "value": {
+   "assetIds": [
+    "00000000-0000-4000-8000-000000000001"
+   ],
+   "workflow": {
+    "workflowId": "classic-upscale",
+    "version": 1
+   },
+   "dimension": {
+    "mode": "scale",
+    "factor": 5
+   },
+   "upscaleOnly": true
+  }
+ },
+ {
+  "contract": "batch.plan",
+  "why": "deux tailles à la fois",
+  "at": "/dimension",
+  "layer": "schema",
+  "value": {
+   "assetIds": [
+    "00000000-0000-4000-8000-000000000001"
+   ],
+   "workflow": {
+    "workflowId": "classic-upscale",
+    "version": 1
+   },
+   "dimension": {
+    "mode": "long_edge",
+    "pixels": 3840,
+    "factor": 2
+   },
+   "upscaleOnly": true
+  }
+ },
+ {
+  "contract": "batch.plan",
+  "why": "photo répétée",
+  "at": "/assetIds/1",
+  "layer": "rule",
+  "value": {
+   "assetIds": [
+    "00000000-0000-4000-8000-000000000001",
+    "00000000-0000-4000-8000-000000000001"
+   ],
+   "workflow": {
+    "workflowId": "classic-upscale",
+    "version": 1
+   },
+   "dimension": {
+    "mode": "long_edge",
+    "pixels": 3840
+   },
+   "upscaleOnly": true
+  }
+ },
+ {
+  "contract": "batch.start",
+  "why": "empreinte de plan en majuscules",
+  "at": "/planHash",
+  "layer": "schema",
+  "value": {
+   "planId": "00000000-0000-4000-8000-000000000006",
+   "planHash": "0123456789ABCDEF0123456789ABCDEF0123456789ABCDEF0123456789ABCDEF",
+   "consentIds": []
+  }
+ },
+ {
+  "contract": "queue.cancel",
+  "why": "version négative",
+  "at": "/expectedVersion",
+  "layer": "schema",
+  "value": {
+   "jobId": "00000000-0000-4000-8000-000000000004",
+   "expectedVersion": -1
+  }
+ },
+ {
+  "contract": "queue.list",
+  "why": "état inventé",
+  "at": "/states/0",
+  "layer": "schema",
+  "value": {
+   "batchId": null,
+   "assetId": null,
+   "states": [
+    "done",
+    "failed"
+   ],
+   "cursor": null,
+   "limit": 50
+  }
+ },
+ {
+  "contract": "export.plan",
+  "why": "JPEG en 16 bits",
+  "at": "/renditions/0/bitDepth",
+  "layer": "rule",
+  "value": {
+   "artifactIds": [
+    "00000000-0000-4000-8000-000000000003"
+   ],
+   "renditions": [
+    {
+     "dimension": null,
+     "upscaleOnly": true,
+     "format": "jpeg",
+     "bitDepth": 16,
+     "quality": 88,
+     "color": {
+      "kind": "srgb"
+     },
+     "metadata": "without_gps",
+     "watermarkId": null
+    },
+    {
+     "dimension": null,
+     "upscaleOnly": true,
+     "format": "tiff",
+     "bitDepth": 16,
+     "quality": null,
+     "color": {
+      "kind": "custom",
+      "profileId": "00000000-0000-4000-8000-000000000014"
+     },
+     "metadata": "all",
+     "watermarkId": null
+    }
+   ],
+   "destinationGrantId": "00000000-0000-4000-8000-000000000008",
+   "nameTemplate": "{stem}_{width}x{height}"
+  }
+ },
+ {
+  "contract": "export.plan",
+  "why": "JPEG sans qualité",
+  "at": "/renditions/0/quality",
+  "layer": "rule",
+  "value": {
+   "artifactIds": [
+    "00000000-0000-4000-8000-000000000003"
+   ],
+   "renditions": [
+    {
+     "dimension": null,
+     "upscaleOnly": true,
+     "format": "jpeg",
+     "bitDepth": 8,
+     "quality": null,
+     "color": {
+      "kind": "srgb"
+     },
+     "metadata": "without_gps",
+     "watermarkId": null
+    },
+    {
+     "dimension": null,
+     "upscaleOnly": true,
+     "format": "tiff",
+     "bitDepth": 16,
+     "quality": null,
+     "color": {
+      "kind": "custom",
+      "profileId": "00000000-0000-4000-8000-000000000014"
+     },
+     "metadata": "all",
+     "watermarkId": null
+    }
+   ],
+   "destinationGrantId": "00000000-0000-4000-8000-000000000008",
+   "nameTemplate": "{stem}_{width}x{height}"
+  }
+ },
+ {
+  "contract": "export.plan",
+  "why": "nom qui sort du dossier",
+  "at": "/nameTemplate",
+  "layer": "schema",
+  "value": {
+   "artifactIds": [
+    "00000000-0000-4000-8000-000000000003"
+   ],
+   "renditions": [
+    {
+     "dimension": null,
+     "upscaleOnly": true,
+     "format": "jpeg",
+     "bitDepth": 8,
+     "quality": 88,
+     "color": {
+      "kind": "srgb"
+     },
+     "metadata": "without_gps",
+     "watermarkId": null
+    },
+    {
+     "dimension": null,
+     "upscaleOnly": true,
+     "format": "tiff",
+     "bitDepth": 16,
+     "quality": null,
+     "color": {
+      "kind": "custom",
+      "profileId": "00000000-0000-4000-8000-000000000014"
+     },
+     "metadata": "all",
+     "watermarkId": null
+    }
+   ],
+   "destinationGrantId": "00000000-0000-4000-8000-000000000008",
+   "nameTemplate": "..\\{stem}"
+  }
+ },
+ {
+  "contract": "export.plan",
+  "why": "jeton inconnu dans le nom",
+  "at": "/nameTemplate",
+  "layer": "schema",
+  "value": {
+   "artifactIds": [
+    "00000000-0000-4000-8000-000000000003"
+   ],
+   "renditions": [
+    {
+     "dimension": null,
+     "upscaleOnly": true,
+     "format": "jpeg",
+     "bitDepth": 8,
+     "quality": 88,
+     "color": {
+      "kind": "srgb"
+     },
+     "metadata": "without_gps",
+     "watermarkId": null
+    },
+    {
+     "dimension": null,
+     "upscaleOnly": true,
+     "format": "tiff",
+     "bitDepth": 16,
+     "quality": null,
+     "color": {
+      "kind": "custom",
+      "profileId": "00000000-0000-4000-8000-000000000014"
+     },
+     "metadata": "all",
+     "watermarkId": null
+    }
+   ],
+   "destinationGrantId": "00000000-0000-4000-8000-000000000008",
+   "nameTemplate": "{stem}_{user}"
+  }
+ },
+ {
+  "contract": "export.plan",
+  "why": "plusieurs fichiers pour un seul nom",
+  "at": "/nameTemplate",
+  "layer": "rule",
+  "value": {
+   "artifactIds": [
+    "00000000-0000-4000-8000-000000000003"
+   ],
+   "renditions": [
+    {
+     "dimension": null,
+     "upscaleOnly": true,
+     "format": "jpeg",
+     "bitDepth": 8,
+     "quality": 88,
+     "color": {
+      "kind": "srgb"
+     },
+     "metadata": "without_gps",
+     "watermarkId": null
+    },
+    {
+     "dimension": null,
+     "upscaleOnly": true,
+     "format": "tiff",
+     "bitDepth": 16,
+     "quality": null,
+     "color": {
+      "kind": "custom",
+      "profileId": "00000000-0000-4000-8000-000000000014"
+     },
+     "metadata": "all",
+     "watermarkId": null
+    }
+   ],
+   "destinationGrantId": "00000000-0000-4000-8000-000000000008",
+   "nameTemplate": "photo"
+  }
+ },
+ {
+  "contract": "export.start",
+  "why": "remplacement forcé inventé",
+  "at": "/collision",
+  "layer": "schema",
+  "value": {
+   "planId": "00000000-0000-4000-8000-000000000006",
+   "planHash": "0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef",
+   "collision": "force"
+  }
+ },
+ {
+  "contract": "project.create",
+  "why": "commande prévue en P2, pas encore livrée",
+  "at": "",
+  "layer": "rule",
+  "value": {}
+ },
+ {
+  "contract": "shell.run",
+  "why": "commande qui n'existe pas",
+  "at": "",
+  "layer": "rule",
+  "value": {
+   "command": "dir"
+  }
+ },
+ {
+  "contract": "EventMessage",
+  "why": "événement inconnu",
+  "at": "/body",
+  "layer": "schema",
+  "value": {
+   "protocolVersion": 1,
+   "seq": 1,
+   "correlationId": "00000000-0000-4000-8000-00000000000c",
+   "body": {
+    "event": "job.finished",
+    "payload": {
+     "jobId": "00000000-0000-4000-8000-000000000004",
+     "phase": "process",
+     "done": 3,
+     "total": 12,
+     "etaMs": null
+    }
+   }
+  }
+ },
+ {
+  "contract": "EventMessage",
+  "why": "progression au-delà du total",
+  "at": "/body/payload/done",
+  "layer": "rule",
+  "value": {
+   "protocolVersion": 1,
+   "seq": 1,
+   "correlationId": "00000000-0000-4000-8000-00000000000c",
+   "body": {
+    "event": "job.progress",
+    "payload": {
+     "jobId": "00000000-0000-4000-8000-000000000004",
+     "phase": "process",
+     "done": 13,
+     "total": 12,
+     "etaMs": null
+    }
+   }
+  }
+ },
+ {
+  "contract": "EventMessage",
+  "why": "autre version de protocole",
+  "at": "/protocolVersion",
+  "layer": "schema",
+  "value": {
+   "protocolVersion": 2,
+   "seq": 1,
+   "correlationId": "00000000-0000-4000-8000-00000000000c",
+   "body": {
+    "event": "job.progress",
+    "payload": {
+     "jobId": "00000000-0000-4000-8000-000000000004",
+     "phase": "process",
+     "done": 3,
+     "total": 12,
+     "etaMs": null
+    }
+   }
+  }
+ },
+ {
+  "contract": "WorkerCommand",
+  "why": "remontée hors du dossier",
+  "at": "",
+  "layer": "schema",
+  "value": {
+   "jsonrpc": "2.0",
+   "id": "00000000-0000-4000-8000-000000000009",
+   "method": "run",
+   "params": {
+    "protocolVersion": 1,
+    "jobId": "00000000-0000-4000-8000-000000000004",
+    "step": {
+     "operation": "image.decode",
+     "params": {
+      "maxPixels": 250000000,
+      "keepEncoded": false
+     }
+    },
+    "inputs": [
+     {
+      "path": "inputs/source.jpg",
+      "sha256": "0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef"
+     }
+    ],
+    "output": "../original.tiles",
+    "expected": null,
+    "budget": {
+     "maxRamBytes": 2147483648,
+     "timeoutMs": 120000
+    },
+    "policy": {
+     "mode": "STRICT",
+     "denyGenerative": true
+    }
+   }
+  }
+ },
+ {
+  "contract": "WorkerCommand",
+  "why": "chemin absolu",
+  "at": "",
+  "layer": "schema",
+  "value": {
+   "jsonrpc": "2.0",
+   "id": "00000000-0000-4000-8000-000000000009",
+   "method": "run",
+   "params": {
+    "protocolVersion": 1,
+    "jobId": "00000000-0000-4000-8000-000000000004",
+    "step": {
+     "operation": "image.decode",
+     "params": {
+      "maxPixels": 250000000,
+      "keepEncoded": false
+     }
+    },
+    "inputs": [
+     {
+      "path": "inputs/source.jpg",
+      "sha256": "0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef"
+     }
+    ],
+    "output": "C:/Windows/x.tiles",
+    "expected": null,
+    "budget": {
+     "maxRamBytes": 2147483648,
+     "timeoutMs": 120000
+    },
+    "policy": {
+     "mode": "STRICT",
+     "denyGenerative": true
+    }
+   }
+  }
+ },
+ {
+  "contract": "WorkerCommand",
+  "why": "chemin réseau",
+  "at": "",
+  "layer": "schema",
+  "value": {
+   "jsonrpc": "2.0",
+   "id": "00000000-0000-4000-8000-000000000009",
+   "method": "run",
+   "params": {
+    "protocolVersion": 1,
+    "jobId": "00000000-0000-4000-8000-000000000004",
+    "step": {
+     "operation": "image.decode",
+     "params": {
+      "maxPixels": 250000000,
+      "keepEncoded": false
+     }
+    },
+    "inputs": [
+     {
+      "path": "inputs/source.jpg",
+      "sha256": "0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef"
+     }
+    ],
+    "output": "\\\\serveur\\x",
+    "expected": null,
+    "budget": {
+     "maxRamBytes": 2147483648,
+     "timeoutMs": 120000
+    },
+    "policy": {
+     "mode": "STRICT",
+     "denyGenerative": true
+    }
+   }
+  }
+ },
+ {
+  "contract": "WorkerCommand",
+  "why": "barre inversée",
+  "at": "",
+  "layer": "schema",
+  "value": {
+   "jsonrpc": "2.0",
+   "id": "00000000-0000-4000-8000-000000000009",
+   "method": "run",
+   "params": {
+    "protocolVersion": 1,
+    "jobId": "00000000-0000-4000-8000-000000000004",
+    "step": {
+     "operation": "image.decode",
+     "params": {
+      "maxPixels": 250000000,
+      "keepEncoded": false
+     }
+    },
+    "inputs": [
+     {
+      "path": "inputs/source.jpg",
+      "sha256": "0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef"
+     }
+    ],
+    "output": "out\\x.tiles",
+    "expected": null,
+    "budget": {
+     "maxRamBytes": 2147483648,
+     "timeoutMs": 120000
+    },
+    "policy": {
+     "mode": "STRICT",
+     "denyGenerative": true
+    }
+   }
+  }
+ },
+ {
+  "contract": "WorkerCommand",
+  "why": "flux caché NTFS",
+  "at": "",
+  "layer": "schema",
+  "value": {
+   "jsonrpc": "2.0",
+   "id": "00000000-0000-4000-8000-000000000009",
+   "method": "run",
+   "params": {
+    "protocolVersion": 1,
+    "jobId": "00000000-0000-4000-8000-000000000004",
+    "step": {
+     "operation": "image.decode",
+     "params": {
+      "maxPixels": 250000000,
+      "keepEncoded": false
+     }
+    },
+    "inputs": [
+     {
+      "path": "inputs/source.jpg",
+      "sha256": "0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef"
+     }
+    ],
+    "output": "work/x.tiles:cache",
+    "expected": null,
+    "budget": {
+     "maxRamBytes": 2147483648,
+     "timeoutMs": 120000
+    },
+    "policy": {
+     "mode": "STRICT",
+     "denyGenerative": true
+    }
+   }
+  }
+ },
+ {
+  "contract": "WorkerCommand",
+  "why": "segment vide",
+  "at": "",
+  "layer": "schema",
+  "value": {
+   "jsonrpc": "2.0",
+   "id": "00000000-0000-4000-8000-000000000009",
+   "method": "run",
+   "params": {
+    "protocolVersion": 1,
+    "jobId": "00000000-0000-4000-8000-000000000004",
+    "step": {
+     "operation": "image.decode",
+     "params": {
+      "maxPixels": 250000000,
+      "keepEncoded": false
+     }
+    },
+    "inputs": [
+     {
+      "path": "inputs/source.jpg",
+      "sha256": "0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef"
+     }
+    ],
+    "output": "work//x",
+    "expected": null,
+    "budget": {
+     "maxRamBytes": 2147483648,
+     "timeoutMs": 120000
+    },
+    "policy": {
+     "mode": "STRICT",
+     "denyGenerative": true
+    }
+   }
+  }
+ },
+ {
+  "contract": "WorkerCommand",
+  "why": "nom caché",
+  "at": "",
+  "layer": "schema",
+  "value": {
+   "jsonrpc": "2.0",
+   "id": "00000000-0000-4000-8000-000000000009",
+   "method": "run",
+   "params": {
+    "protocolVersion": 1,
+    "jobId": "00000000-0000-4000-8000-000000000004",
+    "step": {
+     "operation": "image.decode",
+     "params": {
+      "maxPixels": 250000000,
+      "keepEncoded": false
+     }
+    },
+    "inputs": [
+     {
+      "path": "inputs/source.jpg",
+      "sha256": "0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef"
+     }
+    ],
+    "output": "work/.cache",
+    "expected": null,
+    "budget": {
+     "maxRamBytes": 2147483648,
+     "timeoutMs": 120000
+    },
+    "policy": {
+     "mode": "STRICT",
+     "denyGenerative": true
+    }
+   }
+  }
+ },
+ {
+  "contract": "WorkerCommand",
+  "why": "nom réservé par Windows",
+  "at": "",
+  "layer": "schema_or_rule",
+  "value": {
+   "jsonrpc": "2.0",
+   "id": "00000000-0000-4000-8000-000000000009",
+   "method": "run",
+   "params": {
+    "protocolVersion": 1,
+    "jobId": "00000000-0000-4000-8000-000000000004",
+    "step": {
+     "operation": "image.decode",
+     "params": {
+      "maxPixels": 250000000,
+      "keepEncoded": false
+     }
+    },
+    "inputs": [
+     {
+      "path": "inputs/source.jpg",
+      "sha256": "0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef"
+     }
+    ],
+    "output": "work/NUL.tiles",
+    "expected": null,
+    "budget": {
+     "maxRamBytes": 2147483648,
+     "timeoutMs": 120000
+    },
+    "policy": {
+     "mode": "STRICT",
+     "denyGenerative": true
+    }
+   }
+  }
+ },
+ {
+  "contract": "WorkerCommand",
+  "why": "entrée réécrite",
+  "at": "/params/output",
+  "layer": "rule",
+  "value": {
+   "jsonrpc": "2.0",
+   "id": "00000000-0000-4000-8000-000000000009",
+   "method": "run",
+   "params": {
+    "protocolVersion": 1,
+    "jobId": "00000000-0000-4000-8000-000000000004",
+    "step": {
+     "operation": "image.decode",
+     "params": {
+      "maxPixels": 250000000,
+      "keepEncoded": false
+     }
+    },
+    "inputs": [
+     {
+      "path": "inputs/source.jpg",
+      "sha256": "0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef"
+     }
+    ],
+    "output": "inputs/source.jpg",
+    "expected": null,
+    "budget": {
+     "maxRamBytes": 2147483648,
+     "timeoutMs": 120000
+    },
+    "policy": {
+     "mode": "STRICT",
+     "denyGenerative": true
+    }
+   }
+  }
+ },
+ {
+  "contract": "WorkerCommand",
+  "why": "écriture sans destination",
+  "at": "/params/output",
+  "layer": "rule",
+  "value": {
+   "jsonrpc": "2.0",
+   "id": "00000000-0000-4000-8000-000000000009",
+   "method": "run",
+   "params": {
+    "protocolVersion": 1,
+    "jobId": "00000000-0000-4000-8000-000000000004",
+    "step": {
+     "operation": "image.decode",
+     "params": {
+      "maxPixels": 250000000,
+      "keepEncoded": false
+     }
+    },
+    "inputs": [
+     {
+      "path": "inputs/source.jpg",
+      "sha256": "0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef"
+     }
+    ],
+    "output": null,
+    "expected": null,
+    "budget": {
+     "maxRamBytes": 2147483648,
+     "timeoutMs": 120000
+    },
+    "policy": {
+     "mode": "STRICT",
+     "denyGenerative": true
+    }
+   }
+  }
+ },
+ {
+  "contract": "WorkerCommand",
+  "why": "génératif autorisé en mode Strict",
+  "at": "/params/policy/denyGenerative",
+  "layer": "rule",
+  "value": {
+   "jsonrpc": "2.0",
+   "id": "00000000-0000-4000-8000-000000000009",
+   "method": "run",
+   "params": {
+    "protocolVersion": 1,
+    "jobId": "00000000-0000-4000-8000-000000000004",
+    "step": {
+     "operation": "classic.resample",
+     "params": {
+      "target": {
+       "width": 3840,
+       "height": 2880
+      },
+      "kernel": "lanczos3_clamped"
+     }
+    },
+    "inputs": [
+     {
+      "path": "inputs/source.jpg",
+      "sha256": "0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef"
+     }
+    ],
+    "output": "outputs/candidate.tiles",
+    "expected": {
+     "width": 3840,
+     "height": 2880
+    },
+    "budget": {
+     "maxRamBytes": 2147483648,
+     "timeoutMs": 120000
+    },
+    "policy": {
+     "mode": "STRICT",
+     "denyGenerative": false
+    }
+   }
+  }
+ },
+ {
+  "contract": "WorkerCommand",
+  "why": "opération inconnue",
+  "at": "",
+  "layer": "schema",
+  "value": {
+   "jsonrpc": "2.0",
+   "id": "00000000-0000-4000-8000-000000000009",
+   "method": "run",
+   "params": {
+    "protocolVersion": 1,
+    "jobId": "00000000-0000-4000-8000-000000000004",
+    "step": {
+     "operation": "shell.exec",
+     "params": {
+      "target": {
+       "width": 3840,
+       "height": 2880
+      },
+      "kernel": "lanczos3_clamped"
+     }
+    },
+    "inputs": [
+     {
+      "path": "inputs/source.jpg",
+      "sha256": "0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef"
+     }
+    ],
+    "output": "outputs/candidate.tiles",
+    "expected": {
+     "width": 3840,
+     "height": 2880
+    },
+    "budget": {
+     "maxRamBytes": 2147483648,
+     "timeoutMs": 120000
+    },
+    "policy": {
+     "mode": "STRICT",
+     "denyGenerative": true
+    }
+   }
+  }
+ },
+ {
+  "contract": "WorkerMessage",
+  "why": "taille des pixels fausse",
+  "at": "/result/payloadBytes",
+  "layer": "rule",
+  "value": {
+   "jsonrpc": "2.0",
+   "id": "00000000-0000-4000-8000-000000000009",
+   "result": {
+    "kind": "preview_frame",
+    "generation": 12,
+    "size": {
+     "width": 1600,
+     "height": 1200
+    },
+    "format": "rgba8-srgb",
+    "payloadBytes": 4,
+    "metrics": {
+     "wallUs": 24000,
+     "peakRamBytes": null
+    }
+   }
+  }
+ },
+ {
+  "contract": "WorkerMessage",
+  "why": "résultat et erreur à la fois",
+  "at": "",
+  "layer": "schema",
+  "value": {
+   "jsonrpc": "2.0",
+   "id": "00000000-0000-4000-8000-000000000009",
+   "error": {
+    "code": -32000,
+    "message": "decodage interrompu",
+    "data": {
+     "code": "CANCELLED",
+     "retryable": false
+    }
+   },
+   "result": {
+    "kind": "self_test",
+    "passed": true,
+    "failedChecks": []
+   }
+  }
+ },
+ {
+  "contract": "ApiFailure",
+  "why": "code d'erreur inventé",
+  "at": "/error/code",
+  "layer": "schema",
+  "value": {
+   "protocolVersion": 1,
+   "correlationId": "00000000-0000-4000-8000-00000000000c",
+   "ok": false,
+   "error": {
+    "code": "OOPS",
+    "messageKey": "errors.out_of_space",
+    "retryable": true,
+    "safeDetails": {
+     "missingBytes": 119000000
+    }
+   }
+  }
+ },
+ {
+  "contract": "Preset",
+  "why": "preset qui impose un mode",
+  "at": "",
+  "layer": "schema",
+  "value": {
+   "schemaVersion": 1,
+   "id": "test-01",
+   "version": 1,
+   "name": "Essai",
+   "author": "TeraPhoto Studio",
+   "description": "Preset de test.",
+   "license": "Test",
+   "intent": "natural",
+   "compatibleAppVersion": 1,
+   "parameters": {
+    "contrast": 5,
+    "curve_luma": [
+     [
+      0,
+      0
+     ],
+     [
+      1,
+      1
+     ]
+    ]
+   },
+   "intensityInterpolatableKeys": [
+    "contrast"
+   ],
+   "requiredCapabilities": [
+    "classic.color"
+   ],
+   "policy": "inherit",
+   "createdAt": "2026-12-24T10:15:00Z",
+   "identityMode": "RESTORATION"
+  }
+ },
+ {
+  "contract": "Preset",
+  "why": "politique modifiée",
+  "at": "/policy",
+  "layer": "schema",
+  "value": {
+   "schemaVersion": 1,
+   "id": "test-01",
+   "version": 1,
+   "name": "Essai",
+   "author": "TeraPhoto Studio",
+   "description": "Preset de test.",
+   "license": "Test",
+   "intent": "natural",
+   "compatibleAppVersion": 1,
+   "parameters": {
+    "contrast": 5,
+    "curve_luma": [
+     [
+      0,
+      0
+     ],
+     [
+      1,
+      1
+     ]
+    ]
+   },
+   "intensityInterpolatableKeys": [
+    "contrast"
+   ],
+   "requiredCapabilities": [
+    "classic.color"
+   ],
+   "policy": "override",
+   "createdAt": "2026-12-24T10:15:00Z"
+  }
+ },
+ {
+  "contract": "Preset",
+  "why": "adresse de téléchargement",
+  "at": "",
+  "layer": "schema",
+  "value": {
+   "schemaVersion": 1,
+   "id": "test-01",
+   "version": 1,
+   "name": "Essai",
+   "author": "TeraPhoto Studio",
+   "description": "Preset de test.",
+   "license": "Test",
+   "intent": "natural",
+   "compatibleAppVersion": 1,
+   "parameters": {
+    "contrast": 5,
+    "curve_luma": [
+     [
+      0,
+      0
+     ],
+     [
+      1,
+      1
+     ]
+    ]
+   },
+   "intensityInterpolatableKeys": [
+    "contrast"
+   ],
+   "requiredCapabilities": [
+    "classic.color"
+   ],
+   "policy": "inherit",
+   "createdAt": "2026-12-24T10:15:00Z",
+   "downloadUrl": "https://example.com/x"
+  }
+ },
+ {
+  "contract": "Preset",
+  "why": "interpolation d'une courbe",
+  "at": "/intensityInterpolatableKeys/0",
+  "layer": "rule",
+  "value": {
+   "schemaVersion": 1,
+   "id": "test-01",
+   "version": 1,
+   "name": "Essai",
+   "author": "TeraPhoto Studio",
+   "description": "Preset de test.",
+   "license": "Test",
+   "intent": "natural",
+   "compatibleAppVersion": 1,
+   "parameters": {
+    "contrast": 5,
+    "curve_luma": [
+     [
+      0,
+      0
+     ],
+     [
+      1,
+      1
+     ]
+    ]
+   },
+   "intensityInterpolatableKeys": [
+    "curve_luma"
+   ],
+   "requiredCapabilities": [
+    "classic.color"
+   ],
+   "policy": "inherit",
+   "createdAt": "2026-12-24T10:15:00Z"
+  }
+ },
+ {
+  "contract": "ModelManifest",
+  "why": "fichier capable d'exécuter du code",
+  "at": "/artifact/format",
+  "layer": "schema",
+  "value": {
+   "schemaVersion": 1,
+   "modelId": "test.upscale-x4",
+   "release": "1.0.0",
+   "kind": "super_resolution",
+   "artifact": {
+    "sourceUrl": "https://example.com/upscale.onnx",
+    "sizeBytes": 1048576,
+    "sha256": "0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef",
+    "format": "pth"
+   },
+   "licenses": {
+    "code": "MIT",
+    "weights": "MIT",
+    "redistribution": "yes",
+    "commercialUse": "yes",
+    "source": "https://example.com/license"
+   },
+   "compatibility": {
+    "os": [
+     "windows-x64"
+    ],
+    "runtimePack": "winml@2.6.93",
+    "providers": [
+     "cpu",
+     "directml"
+    ],
+    "minVramMb": null,
+    "minRamMb": 4096
+   },
+   "capabilities": {
+    "scales": [
+     4
+    ],
+    "channels": [
+     3
+    ],
+    "inputColor": "srgb",
+    "inputRange": "0..1",
+    "maxTile": 512,
+    "overlap": 32,
+    "operationClass": "D",
+    "identityModes": [
+     "outside_protected_only"
+    ]
+   },
+   "selfTest": {
+    "fixtureId": "quality.half-4",
+    "toleranceProfile": "sr-default"
+   },
+   "origin": {
+    "publisher": "Éditeur de test",
+    "revision": "0123456",
+    "signature": "catalogue.sig"
+   }
+  }
+ },
+ {
+  "contract": "ModelManifest",
+  "why": "adresse non chiffrée",
+  "at": "/artifact/sourceUrl",
+  "layer": "schema",
+  "value": {
+   "schemaVersion": 1,
+   "modelId": "test.upscale-x4",
+   "release": "1.0.0",
+   "kind": "super_resolution",
+   "artifact": {
+    "sourceUrl": "http://example.com/x.onnx",
+    "sizeBytes": 1048576,
+    "sha256": "0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef",
+    "format": "onnx"
+   },
+   "licenses": {
+    "code": "MIT",
+    "weights": "MIT",
+    "redistribution": "yes",
+    "commercialUse": "yes",
+    "source": "https://example.com/license"
+   },
+   "compatibility": {
+    "os": [
+     "windows-x64"
+    ],
+    "runtimePack": "winml@2.6.93",
+    "providers": [
+     "cpu",
+     "directml"
+    ],
+    "minVramMb": null,
+    "minRamMb": 4096
+   },
+   "capabilities": {
+    "scales": [
+     4
+    ],
+    "channels": [
+     3
+    ],
+    "inputColor": "srgb",
+    "inputRange": "0..1",
+    "maxTile": 512,
+    "overlap": 32,
+    "operationClass": "D",
+    "identityModes": [
+     "outside_protected_only"
+    ]
+   },
+   "selfTest": {
+    "fixtureId": "quality.half-4",
+    "toleranceProfile": "sr-default"
+   },
+   "origin": {
+    "publisher": "Éditeur de test",
+    "revision": "0123456",
+    "signature": "catalogue.sig"
+   }
+  }
+ },
+ {
+  "contract": "ModelManifest",
+  "why": "taille inconnue",
+  "at": "/artifact/sizeBytes",
+  "layer": "schema",
+  "value": {
+   "schemaVersion": 1,
+   "modelId": "test.upscale-x4",
+   "release": "1.0.0",
+   "kind": "super_resolution",
+   "artifact": {
+    "sourceUrl": "https://example.com/upscale.onnx",
+    "sizeBytes": 0,
+    "sha256": "0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef",
+    "format": "onnx"
+   },
+   "licenses": {
+    "code": "MIT",
+    "weights": "MIT",
+    "redistribution": "yes",
+    "commercialUse": "yes",
+    "source": "https://example.com/license"
+   },
+   "compatibility": {
+    "os": [
+     "windows-x64"
+    ],
+    "runtimePack": "winml@2.6.93",
+    "providers": [
+     "cpu",
+     "directml"
+    ],
+    "minVramMb": null,
+    "minRamMb": 4096
+   },
+   "capabilities": {
+    "scales": [
+     4
+    ],
+    "channels": [
+     3
+    ],
+    "inputColor": "srgb",
+    "inputRange": "0..1",
+    "maxTile": 512,
+    "overlap": 32,
+    "operationClass": "D",
+    "identityModes": [
+     "outside_protected_only"
+    ]
+   },
+   "selfTest": {
+    "fixtureId": "quality.half-4",
+    "toleranceProfile": "sr-default"
+   },
+   "origin": {
+    "publisher": "Éditeur de test",
+    "revision": "0123456",
+    "signature": "catalogue.sig"
+   }
+  }
+ },
+ {
+  "contract": "ModelManifest",
+  "why": "agrandissement déclaré simple analyse",
+  "at": "/capabilities/operationClass",
+  "layer": "rule",
+  "value": {
+   "schemaVersion": 1,
+   "modelId": "test.upscale-x4",
+   "release": "1.0.0",
+   "kind": "super_resolution",
+   "artifact": {
+    "sourceUrl": "https://example.com/upscale.onnx",
+    "sizeBytes": 1048576,
+    "sha256": "0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef",
+    "format": "onnx"
+   },
+   "licenses": {
+    "code": "MIT",
+    "weights": "MIT",
+    "redistribution": "yes",
+    "commercialUse": "yes",
+    "source": "https://example.com/license"
+   },
+   "compatibility": {
+    "os": [
+     "windows-x64"
+    ],
+    "runtimePack": "winml@2.6.93",
+    "providers": [
+     "cpu",
+     "directml"
+    ],
+    "minVramMb": null,
+    "minRamMb": 4096
+   },
+   "capabilities": {
+    "scales": [
+     4
+    ],
+    "channels": [
+     3
+    ],
+    "inputColor": "srgb",
+    "inputRange": "0..1",
+    "maxTile": 512,
+    "overlap": 32,
+    "operationClass": null,
+    "identityModes": [
+     "outside_protected_only"
+    ]
+   },
+   "selfTest": {
+    "fixtureId": "quality.half-4",
+    "toleranceProfile": "sr-default"
+   },
+   "origin": {
+    "publisher": "Éditeur de test",
+    "revision": "0123456",
+    "signature": "catalogue.sig"
+   }
+  }
+ },
+ {
+  "contract": "ModelManifest",
+  "why": "modèle d'IA présenté comme classique",
+  "at": "/capabilities/operationClass",
+  "layer": "rule",
+  "value": {
+   "schemaVersion": 1,
+   "modelId": "test.upscale-x4",
+   "release": "1.0.0",
+   "kind": "super_resolution",
+   "artifact": {
+    "sourceUrl": "https://example.com/upscale.onnx",
+    "sizeBytes": 1048576,
+    "sha256": "0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef",
+    "format": "onnx"
+   },
+   "licenses": {
+    "code": "MIT",
+    "weights": "MIT",
+    "redistribution": "yes",
+    "commercialUse": "yes",
+    "source": "https://example.com/license"
+   },
+   "compatibility": {
+    "os": [
+     "windows-x64"
+    ],
+    "runtimePack": "winml@2.6.93",
+    "providers": [
+     "cpu",
+     "directml"
+    ],
+    "minVramMb": null,
+    "minRamMb": 4096
+   },
+   "capabilities": {
+    "scales": [
+     4
+    ],
+    "channels": [
+     3
+    ],
+    "inputColor": "srgb",
+    "inputRange": "0..1",
+    "maxTile": 512,
+    "overlap": 32,
+    "operationClass": "B",
+    "identityModes": [
+     "outside_protected_only"
+    ]
+   },
+   "selfTest": {
+    "fixtureId": "quality.half-4",
+    "toleranceProfile": "sr-default"
+   },
+   "origin": {
+    "publisher": "Éditeur de test",
+    "revision": "0123456",
+    "signature": "catalogue.sig"
+   }
+  }
+ },
+ {
+  "contract": "Workflow",
+  "why": "référence de protection issue d'une IA",
+  "at": "/edges/6",
+  "layer": "rule",
+  "value": {
+   "schemaVersion": 1,
+   "workflowId": "classic-upscale",
+   "version": 1,
+   "nodes": [
+    {
+     "id": "a",
+     "type": "INPUT",
+     "params": {}
+    },
+    {
+     "id": "b",
+     "type": "DECODE",
+     "params": {}
+    },
+    {
+     "id": "c",
+     "type": "ANALYZE",
+     "params": {}
+    },
+    {
+     "id": "d",
+     "type": "PROTECT",
+     "params": {
+      "policy": "inherit"
+     }
+    },
+    {
+     "id": "f",
+     "type": "RESAMPLE",
+     "params": {
+      "dimension": {
+       "mode": "long_edge",
+       "pixels": 3840
+      },
+      "mode": "fidelity",
+      "upscaleOnly": true
+     }
+    },
+    {
+     "id": "i",
+     "type": "QC",
+     "params": {}
+    },
+    {
+     "id": "j",
+     "type": "EXPORT",
+     "params": {
+      "profile": "web-jpeg"
+     }
+    },
+    {
+     "id": "g",
+     "type": "MODEL_ENHANCE",
+     "params": {
+      "dimension": {
+       "mode": "scale",
+       "factor": 4
+      },
+      "upscaleOnly": true,
+      "detailStrength": "policy_default",
+      "ifUnavailable": "skip"
+     }
+    }
+   ],
+   "edges": [
+    {
+     "from": "a.asset",
+     "to": "b.asset"
+    },
+    {
+     "from": "b.image",
+     "to": "c.image"
+    },
+    {
+     "from": "b.image",
+     "to": "d.image"
+    },
+    {
+     "from": "c.metrics",
+     "to": "d.metrics"
+    },
+    {
+     "from": "b.image",
+     "to": "f.image"
+    },
+    {
+     "from": "f.image",
+     "to": "i.image"
+    },
+    {
+     "from": "g.image",
+     "to": "i.reference"
+    },
+    {
+     "from": "d.context",
+     "to": "i.context"
+    },
+    {
+     "from": "i.approved",
+     "to": "j.approved"
+    },
+    {
+     "from": "b.image",
+     "to": "g.image"
+    },
+    {
+     "from": "d.context",
+     "to": "g.context"
+    }
+   ]
+  }
+ },
+ {
+  "contract": "Workflow",
+  "why": "export sans contrôle",
+  "at": "/edges/8",
+  "layer": "rule",
+  "value": {
+   "schemaVersion": 1,
+   "workflowId": "classic-upscale",
+   "version": 1,
+   "nodes": [
+    {
+     "id": "a",
+     "type": "INPUT",
+     "params": {}
+    },
+    {
+     "id": "b",
+     "type": "DECODE",
+     "params": {}
+    },
+    {
+     "id": "c",
+     "type": "ANALYZE",
+     "params": {}
+    },
+    {
+     "id": "d",
+     "type": "PROTECT",
+     "params": {
+      "policy": "inherit"
+     }
+    },
+    {
+     "id": "f",
+     "type": "RESAMPLE",
+     "params": {
+      "dimension": {
+       "mode": "long_edge",
+       "pixels": 3840
+      },
+      "mode": "fidelity",
+      "upscaleOnly": true
+     }
+    },
+    {
+     "id": "i",
+     "type": "QC",
+     "params": {}
+    },
+    {
+     "id": "j",
+     "type": "EXPORT",
+     "params": {
+      "profile": "web-jpeg"
+     }
+    }
+   ],
+   "edges": [
+    {
+     "from": "a.asset",
+     "to": "b.asset"
+    },
+    {
+     "from": "b.image",
+     "to": "c.image"
+    },
+    {
+     "from": "b.image",
+     "to": "d.image"
+    },
+    {
+     "from": "c.metrics",
+     "to": "d.metrics"
+    },
+    {
+     "from": "b.image",
+     "to": "f.image"
+    },
+    {
+     "from": "f.image",
+     "to": "i.image"
+    },
+    {
+     "from": "f.image",
+     "to": "i.reference"
+    },
+    {
+     "from": "d.context",
+     "to": "i.context"
+    },
+    {
+     "from": "f.image",
+     "to": "j.approved"
+    }
+   ]
+  }
+ },
+ {
+  "contract": "Workflow",
+  "why": "cycle",
+  "at": "/edges",
+  "layer": "rule",
+  "value": {
+   "schemaVersion": 1,
+   "workflowId": "classic-upscale",
+   "version": 1,
+   "nodes": [
+    {
+     "id": "a",
+     "type": "INPUT",
+     "params": {}
+    },
+    {
+     "id": "b",
+     "type": "DECODE",
+     "params": {}
+    },
+    {
+     "id": "c",
+     "type": "ANALYZE",
+     "params": {}
+    },
+    {
+     "id": "d",
+     "type": "PROTECT",
+     "params": {
+      "policy": "inherit"
+     }
+    },
+    {
+     "id": "f",
+     "type": "RESAMPLE",
+     "params": {
+      "dimension": {
+       "mode": "long_edge",
+       "pixels": 3840
+      },
+      "mode": "fidelity",
+      "upscaleOnly": true
+     }
+    },
+    {
+     "id": "i",
+     "type": "QC",
+     "params": {}
+    },
+    {
+     "id": "j",
+     "type": "EXPORT",
+     "params": {
+      "profile": "web-jpeg"
+     }
+    },
+    {
+     "id": "k",
+     "type": "RESAMPLE",
+     "params": {
+      "dimension": {
+       "mode": "scale",
+       "factor": 2
+      },
+      "mode": "fidelity",
+      "upscaleOnly": true
+     }
+    }
+   ],
+   "edges": [
+    {
+     "from": "a.asset",
+     "to": "b.asset"
+    },
+    {
+     "from": "b.image",
+     "to": "c.image"
+    },
+    {
+     "from": "b.image",
+     "to": "d.image"
+    },
+    {
+     "from": "c.metrics",
+     "to": "d.metrics"
+    },
+    {
+     "from": "k.image",
+     "to": "f.image"
+    },
+    {
+     "from": "f.image",
+     "to": "i.image"
+    },
+    {
+     "from": "f.image",
+     "to": "i.reference"
+    },
+    {
+     "from": "d.context",
+     "to": "i.context"
+    },
+    {
+     "from": "i.approved",
+     "to": "j.approved"
+    },
+    {
+     "from": "f.image",
+     "to": "k.image"
+    }
+   ]
+  }
+ },
+ {
+  "contract": "Workflow",
+  "why": "entrée non reliée",
+  "at": "/nodes/5",
+  "layer": "rule",
+  "value": {
+   "schemaVersion": 1,
+   "workflowId": "classic-upscale",
+   "version": 1,
+   "nodes": [
+    {
+     "id": "a",
+     "type": "INPUT",
+     "params": {}
+    },
+    {
+     "id": "b",
+     "type": "DECODE",
+     "params": {}
+    },
+    {
+     "id": "c",
+     "type": "ANALYZE",
+     "params": {}
+    },
+    {
+     "id": "d",
+     "type": "PROTECT",
+     "params": {
+      "policy": "inherit"
+     }
+    },
+    {
+     "id": "f",
+     "type": "RESAMPLE",
+     "params": {
+      "dimension": {
+       "mode": "long_edge",
+       "pixels": 3840
+      },
+      "mode": "fidelity",
+      "upscaleOnly": true
+     }
+    },
+    {
+     "id": "i",
+     "type": "QC",
+     "params": {}
+    },
+    {
+     "id": "j",
+     "type": "EXPORT",
+     "params": {
+      "profile": "web-jpeg"
+     }
+    }
+   ],
+   "edges": [
+    {
+     "from": "a.asset",
+     "to": "b.asset"
+    },
+    {
+     "from": "b.image",
+     "to": "c.image"
+    },
+    {
+     "from": "b.image",
+     "to": "d.image"
+    },
+    {
+     "from": "c.metrics",
+     "to": "d.metrics"
+    },
+    {
+     "from": "b.image",
+     "to": "f.image"
+    },
+    {
+     "from": "f.image",
+     "to": "i.image"
+    },
+    {
+     "from": "f.image",
+     "to": "i.reference"
+    },
+    {
+     "from": "i.approved",
+     "to": "j.approved"
+    }
+   ]
+  }
+ },
+ {
+  "contract": "Workflow",
+  "why": "port inconnu",
+  "at": "/edges/0/from",
+  "layer": "rule",
+  "value": {
+   "schemaVersion": 1,
+   "workflowId": "classic-upscale",
+   "version": 1,
+   "nodes": [
+    {
+     "id": "a",
+     "type": "INPUT",
+     "params": {}
+    },
+    {
+     "id": "b",
+     "type": "DECODE",
+     "params": {}
+    },
+    {
+     "id": "c",
+     "type": "ANALYZE",
+     "params": {}
+    },
+    {
+     "id": "d",
+     "type": "PROTECT",
+     "params": {
+      "policy": "inherit"
+     }
+    },
+    {
+     "id": "f",
+     "type": "RESAMPLE",
+     "params": {
+      "dimension": {
+       "mode": "long_edge",
+       "pixels": 3840
+      },
+      "mode": "fidelity",
+      "upscaleOnly": true
+     }
+    },
+    {
+     "id": "i",
+     "type": "QC",
+     "params": {}
+    },
+    {
+     "id": "j",
+     "type": "EXPORT",
+     "params": {
+      "profile": "web-jpeg"
+     }
+    }
+   ],
+   "edges": [
+    {
+     "from": "a.photo",
+     "to": "b.asset"
+    },
+    {
+     "from": "b.image",
+     "to": "c.image"
+    },
+    {
+     "from": "b.image",
+     "to": "d.image"
+    },
+    {
+     "from": "c.metrics",
+     "to": "d.metrics"
+    },
+    {
+     "from": "b.image",
+     "to": "f.image"
+    },
+    {
+     "from": "f.image",
+     "to": "i.image"
+    },
+    {
+     "from": "f.image",
+     "to": "i.reference"
+    },
+    {
+     "from": "d.context",
+     "to": "i.context"
+    },
+    {
+     "from": "i.approved",
+     "to": "j.approved"
+    }
+   ]
+  }
+ },
+ {
+  "contract": "Workflow",
+  "why": "identifiant répété",
+  "at": "/nodes/1/id",
+  "layer": "rule",
+  "value": {
+   "schemaVersion": 1,
+   "workflowId": "classic-upscale",
+   "version": 1,
+   "nodes": [
+    {
+     "id": "a",
+     "type": "INPUT",
+     "params": {}
+    },
+    {
+     "id": "a",
+     "type": "DECODE",
+     "params": {}
+    },
+    {
+     "id": "c",
+     "type": "ANALYZE",
+     "params": {}
+    },
+    {
+     "id": "d",
+     "type": "PROTECT",
+     "params": {
+      "policy": "inherit"
+     }
+    },
+    {
+     "id": "f",
+     "type": "RESAMPLE",
+     "params": {
+      "dimension": {
+       "mode": "long_edge",
+       "pixels": 3840
+      },
+      "mode": "fidelity",
+      "upscaleOnly": true
+     }
+    },
+    {
+     "id": "i",
+     "type": "QC",
+     "params": {}
+    },
+    {
+     "id": "j",
+     "type": "EXPORT",
+     "params": {
+      "profile": "web-jpeg"
+     }
+    }
+   ],
+   "edges": [
+    {
+     "from": "a.asset",
+     "to": "b.asset"
+    },
+    {
+     "from": "b.image",
+     "to": "c.image"
+    },
+    {
+     "from": "b.image",
+     "to": "d.image"
+    },
+    {
+     "from": "c.metrics",
+     "to": "d.metrics"
+    },
+    {
+     "from": "b.image",
+     "to": "f.image"
+    },
+    {
+     "from": "f.image",
+     "to": "i.image"
+    },
+    {
+     "from": "f.image",
+     "to": "i.reference"
+    },
+    {
+     "from": "d.context",
+     "to": "i.context"
+    },
+    {
+     "from": "i.approved",
+     "to": "j.approved"
+    }
+   ]
+  }
+ },
+ {
+  "contract": "Workflow",
+  "why": "deux images sur la même entrée",
+  "at": "/edges/9/to",
+  "layer": "rule",
+  "value": {
+   "schemaVersion": 1,
+   "workflowId": "classic-upscale",
+   "version": 1,
+   "nodes": [
+    {
+     "id": "a",
+     "type": "INPUT",
+     "params": {}
+    },
+    {
+     "id": "b",
+     "type": "DECODE",
+     "params": {}
+    },
+    {
+     "id": "c",
+     "type": "ANALYZE",
+     "params": {}
+    },
+    {
+     "id": "d",
+     "type": "PROTECT",
+     "params": {
+      "policy": "inherit"
+     }
+    },
+    {
+     "id": "f",
+     "type": "RESAMPLE",
+     "params": {
+      "dimension": {
+       "mode": "long_edge",
+       "pixels": 3840
+      },
+      "mode": "fidelity",
+      "upscaleOnly": true
+     }
+    },
+    {
+     "id": "i",
+     "type": "QC",
+     "params": {}
+    },
+    {
+     "id": "j",
+     "type": "EXPORT",
+     "params": {
+      "profile": "web-jpeg"
+     }
+    }
+   ],
+   "edges": [
+    {
+     "from": "a.asset",
+     "to": "b.asset"
+    },
+    {
+     "from": "b.image",
+     "to": "c.image"
+    },
+    {
+     "from": "b.image",
+     "to": "d.image"
+    },
+    {
+     "from": "c.metrics",
+     "to": "d.metrics"
+    },
+    {
+     "from": "b.image",
+     "to": "f.image"
+    },
+    {
+     "from": "f.image",
+     "to": "i.image"
+    },
+    {
+     "from": "f.image",
+     "to": "i.reference"
+    },
+    {
+     "from": "d.context",
+     "to": "i.context"
+    },
+    {
+     "from": "i.approved",
+     "to": "j.approved"
+    },
+    {
+     "from": "b.image",
+     "to": "i.image"
+    }
+   ]
+  }
+ },
+ {
+  "contract": "Workflow",
+  "why": "nœud inconnu",
+  "at": "/nodes/1",
+  "layer": "schema",
+  "value": {
+   "schemaVersion": 1,
+   "workflowId": "classic-upscale",
+   "version": 1,
+   "nodes": [
+    {
+     "id": "a",
+     "type": "INPUT",
+     "params": {}
+    },
+    {
+     "id": "b",
+     "type": "PYTHON",
+     "params": {}
+    },
+    {
+     "id": "c",
+     "type": "ANALYZE",
+     "params": {}
+    },
+    {
+     "id": "d",
+     "type": "PROTECT",
+     "params": {
+      "policy": "inherit"
+     }
+    },
+    {
+     "id": "f",
+     "type": "RESAMPLE",
+     "params": {
+      "dimension": {
+       "mode": "long_edge",
+       "pixels": 3840
+      },
+      "mode": "fidelity",
+      "upscaleOnly": true
+     }
+    },
+    {
+     "id": "i",
+     "type": "QC",
+     "params": {}
+    },
+    {
+     "id": "j",
+     "type": "EXPORT",
+     "params": {
+      "profile": "web-jpeg"
+     }
+    }
+   ],
+   "edges": [
+    {
+     "from": "a.asset",
+     "to": "b.asset"
+    },
+    {
+     "from": "b.image",
+     "to": "c.image"
+    },
+    {
+     "from": "b.image",
+     "to": "d.image"
+    },
+    {
+     "from": "c.metrics",
+     "to": "d.metrics"
+    },
+    {
+     "from": "b.image",
+     "to": "f.image"
+    },
+    {
+     "from": "f.image",
+     "to": "i.image"
+    },
+    {
+     "from": "f.image",
+     "to": "i.reference"
+    },
+    {
+     "from": "d.context",
+     "to": "i.context"
+    },
+    {
+     "from": "i.approved",
+     "to": "j.approved"
+    }
+   ]
+  }
+ },
+ {
+  "contract": "Workflow",
+  "why": "paramètre inconnu",
+  "at": "/nodes/0",
+  "layer": "schema",
+  "value": {
+   "schemaVersion": 1,
+   "workflowId": "classic-upscale",
+   "version": 1,
+   "nodes": [
+    {
+     "id": "a",
+     "type": "INPUT",
+     "params": {
+      "command": "dir"
+     }
+    },
+    {
+     "id": "b",
+     "type": "DECODE",
+     "params": {}
+    },
+    {
+     "id": "c",
+     "type": "ANALYZE",
+     "params": {}
+    },
+    {
+     "id": "d",
+     "type": "PROTECT",
+     "params": {
+      "policy": "inherit"
+     }
+    },
+    {
+     "id": "f",
+     "type": "RESAMPLE",
+     "params": {
+      "dimension": {
+       "mode": "long_edge",
+       "pixels": 3840
+      },
+      "mode": "fidelity",
+      "upscaleOnly": true
+     }
+    },
+    {
+     "id": "i",
+     "type": "QC",
+     "params": {}
+    },
+    {
+     "id": "j",
+     "type": "EXPORT",
+     "params": {
+      "profile": "web-jpeg"
+     }
+    }
+   ],
+   "edges": [
+    {
+     "from": "a.asset",
+     "to": "b.asset"
+    },
+    {
+     "from": "b.image",
+     "to": "c.image"
+    },
+    {
+     "from": "b.image",
+     "to": "d.image"
+    },
+    {
+     "from": "c.metrics",
+     "to": "d.metrics"
+    },
+    {
+     "from": "b.image",
+     "to": "f.image"
+    },
+    {
+     "from": "f.image",
+     "to": "i.image"
+    },
+    {
+     "from": "f.image",
+     "to": "i.reference"
+    },
+    {
+     "from": "d.context",
+     "to": "i.context"
+    },
+    {
+     "from": "i.approved",
+     "to": "j.approved"
+    }
+   ]
+  }
+ },
+ {
+  "contract": "preview.request",
+  "why": "résultat et brouillon à la fois",
+  "at": "/artifactId",
+  "layer": "rule",
+  "value": {
+   "assetId": "00000000-0000-4000-8000-000000000001",
+   "revisionId": null,
+   "artifactId": "00000000-0000-4000-8000-000000000003",
+   "draft": {},
+   "viewport": {
+    "x": 0,
+    "y": 0,
+    "size": {
+     "width": 4000,
+     "height": 3000
+    },
+    "output": {
+     "width": 1600,
+     "height": 1200
+    }
+   },
+   "generation": 12
+  }
+ }
+]

@@ -1,0 +1,3 @@
+#!/bin/sh
+# Contrôle rapide avant chaque enregistrement. Activé par scripts/setup.ps1 -Installer.
+exec pwsh -NoProfile -File scripts/check.ps1 -Rapide

@@ -1,0 +1,18 @@
+[package]
+name = "tp-protocol"
+description = "Contrats partagés : fenêtre, cœur, workers, fichiers durables"
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+publish.workspace = true
+license.workspace = true
+
+[dependencies]
+jsonschema = { version = "0.67.0", default-features = false }
+schemars = "1.2.3"
+serde = { version = "1.0.230", features = ["derive"] }
+serde_json = "1.0.157"
+uuid = { version = "1.30.0", features = ["serde", "v4"] }
+
+[lints]
+workspace = true

@@ -1,0 +1,11 @@
+# Automatically generated - DO NOT EDIT!
+
+[[permission]]
+identifier = "allow-preview-cancel"
+description = "Enables the preview_cancel command without any pre-configured scope."
+commands.allow = ["preview_cancel"]
+
+[[permission]]
+identifier = "deny-preview-cancel"
+description = "Denies the preview_cancel command without any pre-configured scope."
+commands.deny = ["preview_cancel"]

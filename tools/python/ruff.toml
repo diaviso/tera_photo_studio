@@ -1,0 +1,9 @@
+target-version = "py312"
+line-length = 140
+extend-exclude = ["../essais_p0"]
+
+[lint]
+select = ["E", "F", "W", "I", "B", "UP", "S", "RUF100"]
+# S101 : `assert` dans des outils de développement. S311 : hasard d'images de test.
+# S603, S607 : `git` appelé avec des arguments fixes.
+ignore = ["S101", "S311", "S603", "S607"]

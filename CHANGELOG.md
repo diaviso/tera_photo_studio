@@ -1,0 +1,59 @@
+# Journal des changements
+
+## Version 0.1 — 24 décembre 2026
+Première version installable, non signée. Limites : [KNOWN_LIMITATIONS.md](KNOWN_LIMITATIONS.md).
+
+- Importer des JPEG et des PNG, un par un, par dossier ou en les déposant. Les originaux restent à leur place et ne sont jamais modifiés.
+- Agrandir de 2 à 8 fois, par grand côté ou dans un cadre, une photo ou un lot, sans IA. Chaque pixel est recalculé et comparé avant l'export.
+- Comparer : volet, côte à côte, original, résultat, zoom jusqu'aux pixels, fond noir, gris ou blanc.
+- Exporter en JPEG ou PNG, avec les couleurs et les informations choisies. La position GPS est retirée par défaut. Un fichier existant n'est jamais remplacé.
+- Annuler, relancer, reprendre un lot après une coupure.
+- Interface en français et en anglais, sombre et claire, animations réductibles.
+- Interface redessinée à la demande du titulaire : une couleur par action, avancement réel visible partout, transitions entre écrans (doc 02).
+- Corrigé en cours d'étape : l'application pouvait rester en mémoire sans fenêtre après sa fermeture ; le composant d'affichage de Microsoft se connectait de lui-même à Internet (ADR-14).
+- Corrigé en cours d'étape : un arrêt brutal pouvait laisser un moteur photo en pause ; des démarrages simultanés pouvaient échouer (ADR-14).
+
+## Fin de P0 — 24 décembre 2026
+- Contrats de la version 0.1 : source unique en Rust, schémas et types TypeScript générés (ADR-13). 21 commandes, 9 événements, protocole des workers, workflows, presets, manifestes de modèles.
+- 64 images de test calculées, avec empreinte et comportement attendu.
+- `scripts/setup.ps1`, `generate.ps1` et `check.ps1` ; contrôle rapide avant chaque enregistrement Git.
+- Défauts du kit corrigés en écrivant les contrats : noms d'événements refusés par Tauri, masque sans origine, branchements sans destination, réglages de rendu manquants, référence de protection contournable.
+- Reliquats de P0 rattachés à la phase qu'ils bloquent (doc 16).
+
+## Essais P0 — 24 décembre 2026
+Expériences E1 à E8 exécutées sur la machine de référence. Détail dans chaque ADR, code jetable dans `tools/essais_p0/`.
+
+- Aperçu transmis par la mémoire partagée de WebView2 : 28 à 30 ms au lieu de 143 à 155 ms (ADR-01).
+- Un seul moteur d'inférence, avec DirectML comme étage immédiat ; CUDA séparé abandonné (ADR-05).
+- Isolation des workers prouvée, GPU compris (ADR-04).
+- Dosage de départ de l'IA autour des visages porté à 0,7, avec réduction automatique (ADR-06).
+- Modèles gratuits : inclus, installés en un clic ou importés (ADR-11).
+- RAW : refus explicite des appareils absents de la liste de LibRaw (ADR-03).
+- Non réglé : droits du modèle d'agrandissement, HEIC, WebP, AMD, avis de trois personnes sur le raccord.
+
+## v1.1 documentaire — 24 décembre 2026
+Révision avant codage. La version d'origine est conservée dans `archives/kit_v1.0_origine_2026-12-24.zip`.
+
+### Changements de fond
+- Moteur image et workers en Rust ; Python réservé au développement (ADR-01).
+- Deux moteurs d'inférence au lieu de six : processeur et Windows ML (ADR-05).
+- Raccord entre visage protégé et fond amélioré : dosage, transition, grain (ADR-06).
+- **Mode Strict précisé :** un débruitage classique léger, identique sur toute l'image, est désormais permis, visages compris. L'IA y reste interdite.
+- **Mode Documentaire resserré :** toute IA y est interdite, y compris hors des visages.
+- États de couverture et confirmation groupée : un lot se termine sans intervention (ADR-12).
+- Un contrôle par fichier exporté, au lieu d'un seul par image.
+- Une version installable par phase ; périmètre 1.0 inchangé (ADR-10).
+- Stratégie de droits des modèles, avec solution de secours (ADR-11).
+- HEIC lu par le codec de Windows (ADR-03).
+
+### Corrections
+- Phases : installation, sauvegarde, planche-contact et contrôle d'export étaient exigés avant d'exister ; T24 n'était rattaché à aucune phase avant la recette.
+- « Génératif » reçoit une définition vérifiable ; nouvelle matrice opération × mode × zone (doc 19).
+- Le contrôle final est placé à un seul endroit : `export_guard`, dans le cœur Rust.
+- `/4KUpgrade` et ses variantes ne réduisent plus les photos déjà grandes.
+- Exemples JSON du preset et du workflow rendus conformes à leurs propres règles.
+- MCP : version 2026-07-28 au lieu de 2025-06-18.
+- Contrats et base de données complétés : couverture, cohortes, profils couleur, coûts, provenance, installations, serveurs MCP.
+
+### Ajouts
+Tests I13 à I15 et T32 à T35, expériences E1 à E8, registre de suivi, guide du titulaire, douze ADR.

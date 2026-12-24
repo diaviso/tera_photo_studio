@@ -1,0 +1,118 @@
+//! Couleur : espace de travail sRGB linéaire non borné (ADR-02) et sorties.
+
+/// Courbe sRGB prolongée symétriquement : une valeur hors de 0–1 n'est pas perdue.
+pub fn encode(linear: f32) -> f32 {
+    let v = linear.abs();
+    let e = if v <= 0.003_130_8 {
+        v * 12.92
+    } else {
+        1.055 * v.powf(1.0 / 2.4) - 0.055
+    };
+    e.copysign(linear)
+}
+
+pub fn decode(encoded: f32) -> f32 {
+    let v = encoded.abs();
+    let l = if v <= 0.040_45 {
+        v / 12.92
+    } else {
+        ((v + 0.055) / 1.055).powf(2.4)
+    };
+    l.copysign(encoded)
+}
+
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub enum Gamut {
+    Srgb,
+    DisplayP3,
+}
+
+/// Primaires sRGB vers Display P3, en linéaire. Même blanc D65 : aucune adaptation.
+const SRGB_TO_P3: [[f32; 3]; 3] = [
+    [0.822_461_97, 0.177_538_03, 0.0],
+    [0.033_194_2, 0.966_805_8, 0.0],
+    [0.017_082_63, 0.072_397_44, 0.910_519_9],
+];
+
+/// Valeurs entières d'un fichier de sortie. Le moteur les écrit, le contrôle les recalcule.
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub struct Output {
+    pub gamut: Gamut,
+    pub sixteen_bits: bool,
+    /// Sans transparence, l'image est posée sur du blanc.
+    pub alpha: bool,
+}
+
+impl Output {
+    pub fn channels(self) -> usize {
+        if self.alpha { 4 } else { 3 }
+    }
+
+    pub fn max(self) -> f32 {
+        if self.sixteen_bits { 65535.0 } else { 255.0 }
+    }
+
+    /// `pixel` : 3 ou 4 valeurs linéaires. Rend jusqu'à 4 entiers.
+    pub fn quantize(self, pixel: &[f32]) -> [u16; 4] {
+        let alpha = pixel.get(3).copied().unwrap_or(1.0).clamp(0.0, 1.0);
+        let mut c = [pixel[0], pixel[1], pixel[2]];
+        if !self.alpha {
+            c = c.map(|v| v * alpha + (1.0 - alpha));
+        }
+        if self.gamut == Gamut::DisplayP3 {
+            c = SRGB_TO_P3.map(|m| m[0] * c[0] + m[1] * c[1] + m[2] * c[2]);
+        }
+        let max = self.max();
+        let q = |v: f32| (encode(v.clamp(0.0, 1.0)) * max).round() as u16;
+        [q(c[0]), q(c[1]), q(c[2]), (alpha * max).round() as u16]
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn every_integer_survives_the_round_trip() {
+        for (max, sixteen_bits) in [(255u32, false), (65535, true)] {
+            let out = Output {
+                gamut: Gamut::Srgb,
+                sixteen_bits,
+                alpha: true,
+            };
+            for i in 0..=max {
+                let v = decode(i as f32 / max as f32);
+                assert_eq!(u32::from(out.quantize(&[v, v, v, 1.0])[1]), i);
+            }
+        }
+    }
+
+    #[test]
+    fn values_outside_the_gamut_are_kept_while_working() {
+        for v in [-0.2f32, 1.7] {
+            assert!((decode(encode(v)) - v).abs() < 1e-5);
+        }
+    }
+
+    #[test]
+    fn display_p3_keeps_greys_and_shrinks_saturated_red() {
+        let out = Output {
+            gamut: Gamut::DisplayP3,
+            sixteen_bits: false,
+            alpha: false,
+        };
+        assert_eq!(out.quantize(&[1.0, 1.0, 1.0])[..3], [255, 255, 255]);
+        // Valeur publiée pour le rouge sRGB exprimé en Display P3.
+        assert_eq!(out.quantize(&[1.0, 0.0, 0.0])[..3], [234, 51, 35]);
+    }
+
+    #[test]
+    fn transparency_becomes_white_without_alpha() {
+        let out = Output {
+            gamut: Gamut::Srgb,
+            sixteen_bits: false,
+            alpha: false,
+        };
+        assert_eq!(out.quantize(&[0.0, 0.0, 0.0, 0.0])[..3], [255, 255, 255]);
+    }
+}

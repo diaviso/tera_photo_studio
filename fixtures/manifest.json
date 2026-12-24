@@ -1,0 +1,980 @@
+{
+ "schemaVersion": 1,
+ "origin": "Images entièrement calculées par tools/python/fixtures/generate.py. Aucune photo, aucune personne.",
+ "files": [
+  {
+   "path": "colour/adobe-rgb.icc",
+   "sha256": "45715e62ad67ef71d803897ed1cfe3a5c32193bf428f3e8cefda1bcb952ef000",
+   "bytes": 496,
+   "about": "Profil adobe-rgb de test",
+   "tests": [
+    "T03"
+   ],
+   "expect": "data"
+  },
+  {
+   "path": "colour/chart-adobe-rgb.tif",
+   "sha256": "8b1a9c19b2320630299981f38235086ceedc1a6f2b31a2a7b696c1bf504c9e0f",
+   "bytes": 3087,
+   "about": "24 plages de couleur connues, codées en adobe-rgb",
+   "tests": [
+    "T03",
+    "T10"
+   ],
+   "expect": "open",
+   "size": [
+    192,
+    128
+   ],
+   "depth": 16,
+   "icc": "adobe-rgb",
+   "reference": "colour/chart.json"
+  },
+  {
+   "path": "colour/chart-display-p3.tif",
+   "sha256": "ed5865bd59ce57bf8e626042cc3281cca0e7db9320c89f77f3e6142d4ac243bc",
+   "bytes": 11281,
+   "about": "24 plages de couleur connues, codées en display-p3",
+   "tests": [
+    "T03",
+    "T10"
+   ],
+   "expect": "open",
+   "size": [
+    192,
+    128
+   ],
+   "depth": 16,
+   "icc": "display-p3",
+   "reference": "colour/chart.json"
+  },
+  {
+   "path": "colour/chart-prophoto.tif",
+   "sha256": "b888879a6f7056a4003337d66583164ce41de79fd2b3b86039a30135fbc5255f",
+   "bytes": 3060,
+   "about": "24 plages de couleur connues, codées en prophoto",
+   "tests": [
+    "T03",
+    "T10"
+   ],
+   "expect": "open",
+   "size": [
+    192,
+    128
+   ],
+   "depth": 16,
+   "icc": "prophoto",
+   "reference": "colour/chart.json"
+  },
+  {
+   "path": "colour/chart-srgb.tif",
+   "sha256": "e4a4c86eb2bf7cbee2c0fa3ab7c195bb9c969090aa2956ec8d7e6ce41fa81e29",
+   "bytes": 11279,
+   "about": "24 plages de couleur connues, codées en srgb",
+   "tests": [
+    "T03",
+    "T10"
+   ],
+   "expect": "open",
+   "size": [
+    192,
+    128
+   ],
+   "depth": 16,
+   "icc": "srgb",
+   "reference": "colour/chart.json"
+  },
+  {
+   "path": "colour/chart.json",
+   "sha256": "a6a38eb8c5c100754cbda3de338e0284ba992b21552dafa0986849fa50ae24c9",
+   "bytes": 927,
+   "about": "Couleurs réelles (Lab D50) des 24 plages",
+   "tests": [
+    "T03",
+    "T10"
+   ],
+   "expect": "data"
+  },
+  {
+   "path": "colour/display-p3.icc",
+   "sha256": "66b3d294742045e98f95b2f1575f44cfa5e27d351a84bba5c227ca67fce8a8ed",
+   "bytes": 8684,
+   "about": "Profil display-p3 de test",
+   "tests": [
+    "T03"
+   ],
+   "expect": "data"
+  },
+  {
+   "path": "colour/prophoto.icc",
+   "sha256": "6e19b9520eda4e35257b6130378afbf663a14f98147ec139584edd71469f90fc",
+   "bytes": 496,
+   "about": "Profil prophoto de test",
+   "tests": [
+    "T03"
+   ],
+   "expect": "data"
+  },
+  {
+   "path": "colour/srgb.icc",
+   "sha256": "562ec76b85fa77040026a158b093c9c4819a6995f7eeb52741f1bb4f97034dd1",
+   "bytes": 8680,
+   "about": "Profil srgb de test",
+   "tests": [
+    "T03"
+   ],
+   "expect": "data"
+  },
+  {
+   "path": "geometry/alpha.webp",
+   "sha256": "8967e1a6450cbe837d86cec5ad18b64cd70c4d5db5b880d9c5bcfa43d60c1c24",
+   "bytes": 70,
+   "about": "Transparence, WebP sans perte",
+   "tests": [
+    "T19"
+   ],
+   "expect": "open",
+   "size": [
+    128,
+    96
+   ],
+   "depth": 8,
+   "alpha": true,
+   "reference": "geometry/alpha8.png"
+  },
+  {
+   "path": "geometry/alpha16.png",
+   "sha256": "d33e0fe7fb42421783873ae4b83bd71ab67b192faeb2148859462f0de2cb16bc",
+   "bytes": 1245,
+   "about": "Transparence, 16 bits",
+   "tests": [
+    "T19"
+   ],
+   "expect": "open",
+   "size": [
+    128,
+    96
+   ],
+   "depth": 16,
+   "alpha": true
+  },
+  {
+   "path": "geometry/alpha8.png",
+   "sha256": "0b1059c49299723f1e0b4dc80ade1db7dc96ac18320bad5402eaa86f10073409",
+   "bytes": 808,
+   "about": "Transparence progressive",
+   "tests": [
+    "T19"
+   ],
+   "expect": "open",
+   "size": [
+    128,
+    96
+   ],
+   "depth": 8,
+   "alpha": true
+  },
+  {
+   "path": "geometry/checker.png",
+   "sha256": "4c9463077a5e8ee9d7b0af7b94aa3182e286189091359984a4d8cd26efff6c57",
+   "bytes": 408,
+   "about": "Damier de 8 pixels",
+   "tests": [
+    "T06"
+   ],
+   "expect": "open",
+   "size": [
+    256,
+    256
+   ],
+   "depth": 8
+  },
+  {
+   "path": "geometry/edge.png",
+   "sha256": "7a8f581dcbdb3ffb0ed9d8f8c6afacd770ffd4f075d8d6ef253081a116dc7ec7",
+   "bytes": 1483,
+   "about": "Bord net incliné de 5 degrés : halos et netteté",
+   "tests": [
+    "T06",
+    "T07"
+   ],
+   "expect": "open",
+   "size": [
+    256,
+    256
+   ],
+   "depth": 16
+  },
+  {
+   "path": "geometry/lines.png",
+   "sha256": "64ea46c0682304c5b4759f7eee37220d3300c69b830abd1487a4e8ac9a247ee1",
+   "bytes": 322,
+   "about": "Traits fins, comme un texte ou un plan",
+   "tests": [
+    "T06"
+   ],
+   "expect": "open",
+   "size": [
+    256,
+    128
+   ],
+   "depth": 8
+  },
+  {
+   "path": "geometry/one.png",
+   "sha256": "995bc22eeaece79eb4ec18279d8647e45727b8720f9784802bab324665491612",
+   "bytes": 69,
+   "about": "Un seul pixel",
+   "tests": [
+    "T06",
+    "T26"
+   ],
+   "expect": "open",
+   "size": [
+    1,
+    1
+   ],
+   "depth": 8
+  },
+  {
+   "path": "geometry/tall.png",
+   "sha256": "ab73d329a3b76e79e8229072638de6f416df06492f1ef333daac36ecc4db9661",
+   "bytes": 502,
+   "about": "Un pixel de large",
+   "tests": [
+    "T06",
+    "T26"
+   ],
+   "expect": "open",
+   "size": [
+    1,
+    5000
+   ],
+   "depth": 8
+  },
+  {
+   "path": "geometry/wide.png",
+   "sha256": "507948b108618da7037a13880297c5dbcc7192f4ab4d94759da50ce82417aebd",
+   "bytes": 8167,
+   "about": "Très large : 20 000 pixels",
+   "tests": [
+    "T06",
+    "T26"
+   ],
+   "expect": "open",
+   "size": [
+    20000,
+    24
+   ],
+   "depth": 8
+  },
+  {
+   "path": "geometry/zoneplate.png",
+   "sha256": "8fa8e45ef120c393711385b11c268455b964232d104b3b3b5392277f22c35a2e",
+   "bytes": 28739,
+   "about": "Cercles de plus en plus serrés : moiré",
+   "tests": [
+    "T06",
+    "T07"
+   ],
+   "expect": "open",
+   "size": [
+    256,
+    256
+   ],
+   "depth": 8
+  },
+  {
+   "path": "hostile/bad-icc.png",
+   "sha256": "9b4ecba54323d2dfbf4e89e7911437f9bc16896d9d10471cc9e9e13e1eb1331d",
+   "bytes": 344,
+   "about": "Profil couleur illisible : image ouverte, sRGB supposé et annoncé",
+   "tests": [
+    "T26"
+   ],
+   "expect": "open",
+   "size": [
+    160,
+    96
+   ],
+   "depth": 8,
+   "reference": "orientation/upright.png"
+  },
+  {
+   "path": "hostile/bad-offset.tif",
+   "sha256": "4f626c02f59a267e7dfa0d2db37b27419e419307a20609be6db11827b15a87c3",
+   "bytes": 384,
+   "about": "TIFF pointant hors du fichier",
+   "tests": [
+    "T26"
+   ],
+   "expect": "refuse"
+  },
+  {
+   "path": "hostile/bomb.png",
+   "sha256": "35304b3c4e8400161506cda9028cc77ddb4d65d8c220147b570899386113f2f5",
+   "bytes": 254,
+   "about": "Petit fichier annonçant 3,6 milliards de pixels",
+   "tests": [
+    "T26"
+   ],
+   "expect": "refuse",
+   "size": [
+    60000,
+    60000
+   ]
+  },
+  {
+   "path": "hostile/corrupt.png",
+   "sha256": "e836c4c170177ce9c35da1e95189287c98cfb9ef630be8fac38726ef6d9e23f1",
+   "bytes": 311,
+   "about": "PNG dont un octet a changé",
+   "tests": [
+    "T26"
+   ],
+   "expect": "refuse"
+  },
+  {
+   "path": "hostile/empty.jpg",
+   "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+   "bytes": 0,
+   "about": "Fichier vide",
+   "tests": [
+    "T26"
+   ],
+   "expect": "refuse"
+  },
+  {
+   "path": "hostile/loop.tif",
+   "sha256": "3617b931180c141860ee6a28fff64ec35934e79628b1082bfd843cb689e120e3",
+   "bytes": 384,
+   "about": "TIFF dont les pages tournent en rond : première page ou refus, sans blocage",
+   "tests": [
+    "T26"
+   ],
+   "expect": "open_or_refuse",
+   "size": [
+    8,
+    8
+   ],
+   "depth": 8
+  },
+  {
+   "path": "hostile/really-png.jpg",
+   "sha256": "fb899932709535f076b1c121a2d55721e0567a49bdfaa5552d19183029d4599a",
+   "bytes": 311,
+   "about": "PNG renommé en .jpg : le contenu fait foi",
+   "tests": [
+    "T26"
+   ],
+   "expect": "open",
+   "size": [
+    160,
+    96
+   ],
+   "depth": 8,
+   "reference": "orientation/upright.png"
+  },
+  {
+   "path": "hostile/text.jpg",
+   "sha256": "0fdbe7f374c78f2e66461fd2db4637a212876297719576cfe9068fd9c5c9e30b",
+   "bytes": 520,
+   "about": "Texte renommé en .jpg",
+   "tests": [
+    "T26"
+   ],
+   "expect": "refuse"
+  },
+  {
+   "path": "hostile/truncated.jpg",
+   "sha256": "22f491544de8d0269e7460539e08be55e228f2d7c328467cf3b384301e4d982d",
+   "bytes": 466,
+   "about": "JPEG coupé",
+   "tests": [
+    "T26"
+   ],
+   "expect": "refuse"
+  },
+  {
+   "path": "hostile/truncated.png",
+   "sha256": "66e32c428152ab4df803d258ba46ebbba79f79e213f98b28b39963464b8900f9",
+   "bytes": 186,
+   "about": "PNG coupé",
+   "tests": [
+    "T26"
+   ],
+   "expect": "refuse"
+  },
+  {
+   "path": "hostile/zero-width.png",
+   "sha256": "13beab8624661897cde4b2aaa9b468bc6cf0f379cbcb19d9b7f45c22abfddd1b",
+   "bytes": 45,
+   "about": "Largeur nulle",
+   "tests": [
+    "T26"
+   ],
+   "expect": "refuse"
+  },
+  {
+   "path": "orientation/exif-1.jpg",
+   "sha256": "4a7fee53a8686fa66086add9e509a215866c9a4b93c9973dbf7b8932ee60f71b",
+   "bytes": 1309,
+   "about": "Orientation EXIF 1",
+   "tests": [
+    "T03"
+   ],
+   "expect": "open",
+   "size": [
+    160,
+    96
+   ],
+   "depth": 8,
+   "orientation": 1,
+   "reference": "orientation/upright.png",
+   "tolerance": 8
+  },
+  {
+   "path": "orientation/exif-2.jpg",
+   "sha256": "6207d996a6754c160dd0e62b4a341f432db2336915e9ad9c45be7808c34f8b0e",
+   "bytes": 1309,
+   "about": "Orientation EXIF 2",
+   "tests": [
+    "T03"
+   ],
+   "expect": "open",
+   "size": [
+    160,
+    96
+   ],
+   "depth": 8,
+   "orientation": 2,
+   "reference": "orientation/upright.png",
+   "tolerance": 8
+  },
+  {
+   "path": "orientation/exif-3.jpg",
+   "sha256": "0eb904f2669ec6b3576e9a34b4b3cab5e8444c59c9dcd35cc3fb863e0d43f12b",
+   "bytes": 1298,
+   "about": "Orientation EXIF 3",
+   "tests": [
+    "T03"
+   ],
+   "expect": "open",
+   "size": [
+    160,
+    96
+   ],
+   "depth": 8,
+   "orientation": 3,
+   "reference": "orientation/upright.png",
+   "tolerance": 8
+  },
+  {
+   "path": "orientation/exif-4.jpg",
+   "sha256": "3da417ab826c97fcd44f109cab6559ebd1a5ae0b5ff324c1742a069873d6245a",
+   "bytes": 1321,
+   "about": "Orientation EXIF 4",
+   "tests": [
+    "T03"
+   ],
+   "expect": "open",
+   "size": [
+    160,
+    96
+   ],
+   "depth": 8,
+   "orientation": 4,
+   "reference": "orientation/upright.png",
+   "tolerance": 8
+  },
+  {
+   "path": "orientation/exif-5.jpg",
+   "sha256": "5f0e58d56049731e1e91d6ecd87e149d240f6a1c09f00fd72081f41928fdea32",
+   "bytes": 1556,
+   "about": "Orientation EXIF 5",
+   "tests": [
+    "T03"
+   ],
+   "expect": "open",
+   "size": [
+    160,
+    96
+   ],
+   "depth": 8,
+   "orientation": 5,
+   "reference": "orientation/upright.png",
+   "tolerance": 8
+  },
+  {
+   "path": "orientation/exif-6.jpg",
+   "sha256": "629cebb40aaa289ac56b8aa0f0babbc88b29e0cae7b60968c0d5833be820a0bb",
+   "bytes": 1557,
+   "about": "Orientation EXIF 6",
+   "tests": [
+    "T03"
+   ],
+   "expect": "open",
+   "size": [
+    160,
+    96
+   ],
+   "depth": 8,
+   "orientation": 6,
+   "reference": "orientation/upright.png",
+   "tolerance": 8
+  },
+  {
+   "path": "orientation/exif-7.jpg",
+   "sha256": "03530017c48a6b8c0942333dc298f52fb9fdfe71f1c16398dc95d0296f72f30b",
+   "bytes": 1557,
+   "about": "Orientation EXIF 7",
+   "tests": [
+    "T03"
+   ],
+   "expect": "open",
+   "size": [
+    160,
+    96
+   ],
+   "depth": 8,
+   "orientation": 7,
+   "reference": "orientation/upright.png",
+   "tolerance": 8
+  },
+  {
+   "path": "orientation/exif-8.jpg",
+   "sha256": "7c7c3f48a12ee8f02a4d9b5c030637d1ab86e9334fc9543319569d08d8700575",
+   "bytes": 1538,
+   "about": "Orientation EXIF 8",
+   "tests": [
+    "T03"
+   ],
+   "expect": "open",
+   "size": [
+    160,
+    96
+   ],
+   "depth": 8,
+   "orientation": 8,
+   "reference": "orientation/upright.png",
+   "tolerance": 8
+  },
+  {
+   "path": "orientation/gps.jpg",
+   "sha256": "e9a8137a5ba9f39c59073e8fefdc40ce33d439157b610b64d067ae8dfca494e2",
+   "bytes": 1138,
+   "about": "Position GPS fictive, à retirer à l'export",
+   "tests": [
+    "T19",
+    "T27"
+   ],
+   "expect": "open",
+   "size": [
+    160,
+    96
+   ],
+   "depth": 8,
+   "gps": true
+  },
+  {
+   "path": "orientation/upright.png",
+   "sha256": "fb899932709535f076b1c121a2d55721e0567a49bdfaa5552d19183029d4599a",
+   "bytes": 311,
+   "about": "Image droite, référence des huit suivantes",
+   "tests": [
+    "T03"
+   ],
+   "expect": "open",
+   "size": [
+    160,
+    96
+   ],
+   "depth": 8
+  },
+  {
+   "path": "protection/mask.png",
+   "sha256": "3c3eca99614b58f08049df8009641f7af66b9f35478c5c13b4653d33ee9c4e74",
+   "bytes": 5936,
+   "about": "Masque de référence : 255 dans l'ovale, bord progressif",
+   "tests": [
+    "T08",
+    "T32",
+    "T34"
+   ],
+   "expect": "open",
+   "size": [
+    480,
+    320
+   ],
+   "depth": 8
+  },
+  {
+   "path": "protection/scene.png",
+   "sha256": "ef6c6960026324b93656bad7e5c3173f7546297fc4d2036f1444c149e64e3c68",
+   "bytes": 464228,
+   "about": "Ovale texturé sur un décor",
+   "tests": [
+    "T08",
+    "T32",
+    "T34"
+   ],
+   "expect": "open",
+   "size": [
+    480,
+    320
+   ],
+   "depth": 16
+  },
+  {
+   "path": "protection/tampered.png",
+   "sha256": "34521e41954ab10feb4911ca8071fd7f5eecb92f21e7a92b566edac0c15d0935",
+   "bytes": 464223,
+   "about": "Un seul bit changé dans la zone protégée : doit être rejeté",
+   "tests": [
+    "T08"
+   ],
+   "expect": "open",
+   "size": [
+    480,
+    320
+   ],
+   "depth": 16,
+   "reference": "protection/scene.png"
+  },
+  {
+   "path": "quality/half-2.png",
+   "sha256": "a39ad932e2d2ff1ede10f16ba8bbebe6f0c15212a1782950afc82d9788f1e39d",
+   "bytes": 67534,
+   "about": "Même décor, réduit 2 fois en lumière linéaire",
+   "tests": [
+    "T06"
+   ],
+   "expect": "open",
+   "size": [
+    480,
+    320
+   ],
+   "depth": 8,
+   "reference": "quality/truth.png"
+  },
+  {
+   "path": "quality/half-4.png",
+   "sha256": "90614b03e2d041c29e5e67a7fc11fb89afa75f4d102670412e2ea927c64c19c4",
+   "bytes": 23739,
+   "about": "Même décor, réduit 4 fois en lumière linéaire",
+   "tests": [
+    "T06"
+   ],
+   "expect": "open",
+   "size": [
+    240,
+    160
+   ],
+   "depth": 8,
+   "reference": "quality/truth.png"
+  },
+  {
+   "path": "quality/hot-pixels.png",
+   "sha256": "a5390d2ea38ed3a094a4bbd561141e7f9c0a9242a3f12d91dead4475e345215a",
+   "bytes": 67838,
+   "about": "Réduit 2 fois, 60 pixels chauds",
+   "tests": [
+    "T07"
+   ],
+   "expect": "open",
+   "size": [
+    480,
+    320
+   ],
+   "depth": 8,
+   "reference": "quality/half-2.png"
+  },
+  {
+   "path": "quality/jpeg-10.jpg",
+   "sha256": "6830aef1825ef278cfcbcf00a07c3c2ff93b9780a3b64f35f067e3ac87b28885",
+   "bytes": 5683,
+   "about": "Réduit 2 fois, JPEG qualité 10",
+   "tests": [
+    "T07"
+   ],
+   "expect": "open",
+   "size": [
+    480,
+    320
+   ],
+   "depth": 8,
+   "reference": "quality/half-2.png"
+  },
+  {
+   "path": "quality/jpeg-50.jpg",
+   "sha256": "18144037d5da305a7aac9d66ab57a32432387d3ecda3c88ef1b27e73357082c9",
+   "bytes": 13691,
+   "about": "Réduit 2 fois, JPEG qualité 50",
+   "tests": [
+    "T07"
+   ],
+   "expect": "open",
+   "size": [
+    480,
+    320
+   ],
+   "depth": 8,
+   "reference": "quality/half-2.png"
+  },
+  {
+   "path": "quality/jpeg-90.jpg",
+   "sha256": "da694a1a0f80dee29dc7fd8315027072ea596554e9d49e07389f2102d8a594af",
+   "bytes": 31712,
+   "about": "Réduit 2 fois, JPEG qualité 90",
+   "tests": [
+    "T07"
+   ],
+   "expect": "open",
+   "size": [
+    480,
+    320
+   ],
+   "depth": 8,
+   "reference": "quality/half-2.png"
+  },
+  {
+   "path": "quality/lossy.webp",
+   "sha256": "8b7baf78b1a929ee39f3e704aab800df6048c982a40bec8a840837aa987dee6f",
+   "bytes": 10442,
+   "about": "WebP avec pertes",
+   "tests": [
+    "T03",
+    "T19"
+   ],
+   "expect": "open",
+   "size": [
+    480,
+    320
+   ],
+   "depth": 8,
+   "reference": "quality/half-2.png"
+  },
+  {
+   "path": "quality/noisy.png",
+   "sha256": "83b0ec22b33223847a0552deead21840d8ef4e0f3ef6dc4dd2e4656a5b7f23ae",
+   "bytes": 393745,
+   "about": "Réduit 2 fois, bruit de capteur simulé",
+   "tests": [
+    "T07"
+   ],
+   "expect": "open",
+   "size": [
+    480,
+    320
+   ],
+   "depth": 8,
+   "reference": "quality/half-2.png"
+  },
+  {
+   "path": "quality/progressive.jpg",
+   "sha256": "fa397c0b67c3540b2f4a6068acfe24a30d1653bc4edaf94aab2f8cf772b428f8",
+   "bytes": 28215,
+   "about": "JPEG progressif",
+   "tests": [
+    "T03"
+   ],
+   "expect": "open",
+   "size": [
+    480,
+    320
+   ],
+   "depth": 8,
+   "reference": "quality/half-2.png"
+  },
+  {
+   "path": "quality/truth.png",
+   "sha256": "e133c6e4c09f480bc0995b0545bbe480e32e4f84683e13ba6ce9933091dd597d",
+   "bytes": 183325,
+   "about": "Décor calculé : vérité terrain",
+   "tests": [
+    "T06",
+    "T07"
+   ],
+   "expect": "open",
+   "size": [
+    960,
+    640
+   ],
+   "depth": 8
+  },
+  {
+   "path": "tiff/bigendian.tif",
+   "sha256": "369ce52d9ff60fbf438b3b3678723123d0bfd3e1f6b9aa6d2540f79b90c12996",
+   "bytes": 230592,
+   "about": "Octets inversés",
+   "tests": [
+    "T03"
+   ],
+   "expect": "open",
+   "reference": "tiff/plain.tif",
+   "size": [
+    240,
+    160
+   ],
+   "depth": 16
+  },
+  {
+   "path": "tiff/bigtiff.tif",
+   "sha256": "362228d945357c6f781905b9fde9f85e2e339ce3c714ed39e68625cc77bd0559",
+   "bytes": 230704,
+   "about": "BigTIFF",
+   "tests": [
+    "T03"
+   ],
+   "expect": "open",
+   "reference": "tiff/plain.tif",
+   "size": [
+    240,
+    160
+   ],
+   "depth": 16
+  },
+  {
+   "path": "tiff/cmyk.tif",
+   "sha256": "37e9c59abe414c645214fb73d6fa2b8a25315d8c401bf58bb0f6c466e019fa4f",
+   "bytes": 16592,
+   "about": "CMJN : non pris en charge",
+   "tests": [
+    "T03",
+    "T26"
+   ],
+   "expect": "refuse",
+   "size": [
+    64,
+    64
+   ],
+   "depth": 8
+  },
+  {
+   "path": "tiff/lzw-predictor.tif",
+   "sha256": "f7df9e0930dc7071f216c9eaf0dea5ee5c36531613db93f79eafae4b95a87726",
+   "bytes": 315761,
+   "about": "LZW avec prédiction",
+   "tests": [
+    "T03"
+   ],
+   "expect": "open",
+   "reference": "tiff/plain.tif",
+   "size": [
+    240,
+    160
+   ],
+   "depth": 16
+  },
+  {
+   "path": "tiff/plain.tif",
+   "sha256": "4186705689b16b7841ff3b4d781565c08bb18ed80dcc241b41b31fac1fcbaf9b",
+   "bytes": 230592,
+   "about": "TIFF 16 bits simple, référence des suivants",
+   "tests": [
+    "T03"
+   ],
+   "expect": "open",
+   "size": [
+    240,
+    160
+   ],
+   "depth": 16
+  },
+  {
+   "path": "tiff/planar.tif",
+   "sha256": "24f801602ff964015adcecc4d76f2f7057c440b5ee09818d0bf8fa07763d42e5",
+   "bytes": 230624,
+   "about": "Plans séparés : à réassembler ou à refuser, jamais à lire de travers",
+   "tests": [
+    "T03",
+    "T26"
+   ],
+   "expect": "open_or_refuse",
+   "reference": "tiff/plain.tif",
+   "size": [
+    240,
+    160
+   ],
+   "depth": 16
+  },
+  {
+   "path": "tiff/tiled.tif",
+   "sha256": "cf8494aeb99c7e5495d0947e3f5940bf049a26eb219ee77e6b78e7e784b368ad",
+   "bytes": 231775,
+   "about": "Pavé par tuiles",
+   "tests": [
+    "T03"
+   ],
+   "expect": "open",
+   "reference": "tiff/plain.tif",
+   "size": [
+    240,
+    160
+   ],
+   "depth": 16
+  },
+  {
+   "path": "tonal/gray16.tif",
+   "sha256": "dbebab752beb4196be1e4837aa97e69752429da88769efe0cf403dba4c6967db",
+   "bytes": 131248,
+   "about": "Niveaux de gris 16 bits",
+   "tests": [
+    "T03"
+   ],
+   "expect": "open",
+   "size": [
+    256,
+    256
+   ],
+   "depth": 16
+  },
+  {
+   "path": "tonal/gray8.jpg",
+   "sha256": "d330d3ecdad91c3f35405d16bbb6a8906b6098b8a8ed66cedd16c5c615d70c15",
+   "bytes": 5243,
+   "about": "JPEG en niveaux de gris",
+   "tests": [
+    "T03"
+   ],
+   "expect": "open",
+   "size": [
+    256,
+    256
+   ],
+   "depth": 8
+  },
+  {
+   "path": "tonal/ramp16.png",
+   "sha256": "ed0b6e1f04141c404eb4a014a61f75a36110dab9778897f4e8749cd7ecc92283",
+   "bytes": 374167,
+   "about": "Les 65 536 valeurs possibles sur chaque canal",
+   "tests": [
+    "T03"
+   ],
+   "expect": "open",
+   "size": [
+    256,
+    256
+   ],
+   "depth": 16,
+   "icc": "prophoto"
+  },
+  {
+   "path": "tonal/ramp16.tif",
+   "sha256": "8af2e936543399605dc35cf71fa878856ee10e324271125fc85a6c74e942eb6c",
+   "bytes": 363292,
+   "about": "Les 65 536 valeurs possibles sur chaque canal",
+   "tests": [
+    "T03"
+   ],
+   "expect": "open",
+   "size": [
+    256,
+    256
+   ],
+   "depth": 16,
+   "icc": "prophoto"
+  }
+ ]
+}

@@ -1,0 +1,11 @@
+# Automatically generated - DO NOT EDIT!
+
+[[permission]]
+identifier = "allow-guard-get"
+description = "Enables the guard_get command without any pre-configured scope."
+commands.allow = ["guard_get"]
+
+[[permission]]
+identifier = "deny-guard-get"
+description = "Denies the guard_get command without any pre-configured scope."
+commands.deny = ["guard_get"]

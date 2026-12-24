@@ -1,0 +1,466 @@
+//! File de travaux durable (doc 09). Chaque changement d'état passe par ici.
+
+use std::fs;
+use std::sync::Arc;
+use std::sync::atomic::{AtomicBool, Ordering};
+use std::thread::{self, JoinHandle};
+use std::time::{Duration, Instant};
+
+use rusqlite::{Connection, OptionalExtension, Row};
+use tp_protocol::commands::{JobKind, JobReport, JobReportItem, JobState, JobSummary};
+use tp_protocol::common::*;
+use tp_protocol::events::{BatchStateChanged, EventBody, JobPhase, JobProgress, JobStateChanged};
+
+use crate::db::{Word, word};
+use crate::engine::Engine;
+use crate::fault::{Fault, Result};
+use crate::store::Task;
+use crate::time::{now_ms, text};
+use crate::{Inner, lock};
+
+/// Essais automatiques après une panne passagère, le premier compris.
+const ATTEMPTS: u32 = 3;
+/// Un moteur sans travail est arrêté pour rendre sa mémoire.
+const IDLE: Duration = Duration::from_secs(60);
+const PROGRESS_EVERY: Duration = Duration::from_millis(100);
+
+pub struct Job {
+    pub id: JobId,
+    pub kind: JobKind,
+    pub batch: Option<BatchId>,
+    pub attempt: u32,
+    pub body: String,
+}
+
+/// Ce qu'un travail terminé laisse au catalogue.
+#[derive(Default)]
+pub struct Outcome {
+    pub artifact: Option<ArtifactId>,
+}
+
+pub const SUMMARY: &str = "SELECT j.seq, j.id, j.kind, j.batch_id, j.asset_id, j.state, j.version,
+    j.attempt, j.error_code, j.report, j.created_at, j.updated_at,
+    a.id, a.sha256, a.width, a.height, a.revision_id
+    FROM jobs j LEFT JOIN artifacts a ON a.id = j.artifact_id";
+
+fn optional<T: serde::de::DeserializeOwned>(r: &Row<'_>, i: usize) -> rusqlite::Result<Option<T>> {
+    Ok(r.get::<_, Option<Word<T>>>(i)?.map(|w| w.0))
+}
+
+/// Rend aussi le rang du travail, pour la pagination.
+pub fn summary(r: &Row<'_>) -> rusqlite::Result<(i64, JobSummary)> {
+    let report: Option<String> = r.get(9)?;
+    let artifact = match (optional(r, 12)?, optional(r, 16)?) {
+        (Some(artifact_id), Some(revision_id)) => Some(ArtifactRef {
+            artifact_id,
+            sha256: Sha256Hex(r.get(13)?),
+            size: PixelSize {
+                width: r.get(14)?,
+                height: r.get(15)?,
+            },
+            revision_id,
+        }),
+        _ => None,
+    };
+    let job = JobSummary {
+        job_id: r.get::<_, Word<_>>(1)?.0,
+        kind: r.get::<_, Word<_>>(2)?.0,
+        batch_id: optional(r, 3)?,
+        asset_id: optional(r, 4)?,
+        state: r.get::<_, Word<_>>(5)?.0,
+        version: r.get(6)?,
+        attempt: r.get(7)?,
+        error_code: optional(r, 8)?,
+        artifact,
+        report: report.and_then(|t| serde_json::from_str(&t).ok()),
+        created_at: text(r.get(10)?),
+        updated_at: text(r.get(11)?),
+    };
+    Ok((r.get(0)?, job))
+}
+
+pub fn read(db: &Connection, id: JobId) -> Result<JobSummary> {
+    let sql = format!("{SUMMARY} WHERE j.id = ?1");
+    let row = db.query_row(&sql, [word(&id)], summary).optional()?;
+    row.map(|r| r.1).ok_or(Fault::missing("errors.job_unknown"))
+}
+
+pub fn insert(
+    db: &Connection,
+    kind: JobKind,
+    batch: Option<BatchId>,
+    asset: Option<AssetId>,
+    body: &str,
+) -> Result<JobId> {
+    let id = JobId::random();
+    db.execute(
+        "INSERT INTO jobs(id, kind, batch_id, asset_id, state, body, created_at, updated_at)
+         VALUES (?1, ?2, ?3, ?4, 'queued', ?5, ?6, ?6)",
+        (
+            word(&id),
+            word(&kind),
+            batch.map(|b| word(&b)),
+            asset.map(|a| word(&a)),
+            body,
+            now_ms(),
+        ),
+    )?;
+    Ok(id)
+}
+
+const OVER: &str = "('completed', 'cancelled', 'failed')";
+
+impl Inner {
+    pub fn wake(&self) {
+        *lock(&self.work_count) += 1;
+        self.work_wake.notify_all();
+    }
+
+    pub fn unfinished(&self) -> Result<u32> {
+        let sql = format!("SELECT count(*) FROM jobs WHERE state NOT IN {OVER}");
+        self.db(|db| Ok(db.query_row(&sql, [], |r| r.get(0))?))
+    }
+
+    /// Après une fermeture ou une panne : rien ne reste « en cours ».
+    pub fn recover(&self) -> Result<()> {
+        self.transaction(|db| {
+            db.execute(
+                "UPDATE jobs SET state = 'cancelled', version = version + 1
+                 WHERE state = 'cancel_requested'",
+                [],
+            )?;
+            // Un travail interrompu trois fois sans avancer attend une décision.
+            db.execute(
+                "UPDATE jobs SET version = version + 1, error_code = 'INTERNAL',
+                   state = iif(attempt >= ?1, 'failed', 'queued')
+                 WHERE state IN ('running', 'qc', 'exporting')",
+                [ATTEMPTS],
+            )?;
+            db.execute(
+                "UPDATE jobs SET error_code = NULL WHERE state = 'queued'",
+                [],
+            )?;
+            Ok(())
+        })?;
+        self.clean_work_folder()
+    }
+
+    pub fn spawn_threads(self: &Arc<Self>) -> Vec<JoinHandle<()>> {
+        // Importer des photos n'attend pas la fin d'un long lot.
+        let lanes: [(&str, &'static str); 2] = [
+            ("tp-import", "('import')"),
+            ("tp-process", "('upscale', 'export')"),
+        ];
+        let mut threads: Vec<_> = lanes
+            .into_iter()
+            .filter_map(|(name, kinds)| {
+                let inner = Arc::clone(self);
+                let body = move || inner.lane(kinds);
+                thread::Builder::new().name(name.into()).spawn(body).ok()
+            })
+            .collect();
+        let inner = Arc::clone(self);
+        let previews = thread::Builder::new().name("tp-preview".into());
+        threads.extend(previews.spawn(move || inner.preview_lane()).ok());
+        threads
+    }
+
+    fn lane(&self, kinds: &str) {
+        let mut engine = Engine::default();
+        let mut last_work = Instant::now();
+        while !self.stopping() {
+            let seen = *lock(&self.work_count);
+            match self.claim(kinds) {
+                Ok(Some(job)) => {
+                    self.perform(&mut engine, &job);
+                    last_work = Instant::now();
+                }
+                other => {
+                    if let Err(e) = other {
+                        self.write_log("queue", e.key);
+                    }
+                    if last_work.elapsed() > IDLE {
+                        engine.stop();
+                    }
+                    let count = lock(&self.work_count);
+                    if *count == seen {
+                        // Le délai sert aux essais différés.
+                        let _ = self.work_wake.wait_timeout(count, Duration::from_secs(1));
+                    }
+                }
+            }
+        }
+    }
+
+    fn claim(&self, kinds: &str) -> Result<Option<Job>> {
+        let sql = format!(
+            "SELECT id, kind, batch_id, attempt, body, version FROM jobs
+             WHERE state IN ('queued', 'retry_wait') AND not_before <= ?1 AND kind IN {kinds}
+             ORDER BY seq LIMIT 1"
+        );
+        let found = self.transaction(|db| {
+            let row = db
+                .query_row(&sql, [now_ms()], |r| {
+                    let job = Job {
+                        id: r.get::<_, Word<_>>(0)?.0,
+                        kind: r.get::<_, Word<_>>(1)?.0,
+                        batch: optional(r, 2)?,
+                        attempt: r.get::<_, u32>(3)? + 1,
+                        body: r.get(4)?,
+                    };
+                    Ok((job, r.get::<_, u32>(5)?))
+                })
+                .optional()?;
+            let Some((job, version)) = row else {
+                return Ok(None);
+            };
+            db.execute(
+                "UPDATE jobs SET state = 'running', version = version + 1, attempt = ?2,
+                   error_code = NULL, updated_at = ?3 WHERE id = ?1",
+                (word(&job.id), job.attempt, now_ms()),
+            )?;
+            // Posé avant la fin de la transaction : une annulation le trouvera.
+            lock(&self.running).insert(job.id, Arc::new(AtomicBool::new(false)));
+            Ok(Some((job, version + 1)))
+        })?;
+        Ok(found.map(|(job, version)| {
+            self.announce(job.id, JobState::Running, version, None);
+            job
+        }))
+    }
+
+    fn announce(&self, job_id: JobId, state: JobState, version: u32, error: Option<ErrorCode>) {
+        self.emit(EventBody::JobState(JobStateChanged {
+            job_id,
+            state,
+            version,
+            error_code: error,
+        }));
+    }
+
+    fn perform(&self, engine: &mut Engine, job: &Job) {
+        let flag = lock(&self.running)
+            .get(&job.id)
+            .cloned()
+            .unwrap_or_default();
+        let cancelled = || flag.load(Ordering::SeqCst) || self.stopping();
+        let mut last: Option<(Instant, JobPhase)> = None;
+        let mut progress = |phase: JobPhase, done: u32, total: u32| {
+            let recent = last.is_some_and(|(at, p)| p == phase && at.elapsed() < PROGRESS_EVERY);
+            if recent && done < total {
+                return;
+            }
+            last = Some((Instant::now(), phase));
+            self.emit(EventBody::JobProgress(JobProgress {
+                job_id: job.id,
+                phase,
+                done: Some(done.min(total)),
+                total: Some(total),
+                eta_ms: None,
+            }));
+        };
+        let mut task = Task {
+            engine,
+            job: job.id,
+            cancelled: &cancelled,
+            progress: &mut progress,
+        };
+        let started = Instant::now();
+        let folder = self.folders.job(job.id);
+        let result = fs::create_dir_all(&folder)
+            .map_err(Fault::from)
+            .and_then(|()| match job.kind {
+                JobKind::Import => self.import(&mut task, job),
+                JobKind::Upscale => self.upscale(&mut task, job),
+                JobKind::Export => self.export(&mut task, job),
+            });
+        let _ = fs::remove_dir_all(&folder);
+        if let Err(e) = self.finish(job, result, started.elapsed()) {
+            self.write_log("finish", e.key);
+        }
+        lock(&self.running).remove(&job.id);
+        self.announce_batch(job.batch);
+    }
+
+    /// Passe au contrôle, sauf si une annulation vient d'être demandée.
+    pub fn enter_check(&self, id: JobId) -> Result<()> {
+        let version = self.db(|db| {
+            let changed = db.execute(
+                "UPDATE jobs SET state = 'qc', version = version + 1, updated_at = ?2
+                 WHERE id = ?1 AND state = 'running'",
+                (word(&id), now_ms()),
+            )?;
+            Ok((changed == 1).then_some(read(db, id)?.version))
+        })?;
+        if let Some(version) = version {
+            self.announce(id, JobState::Qc, version, None);
+        }
+        Ok(())
+    }
+
+    fn finish(&self, job: &Job, result: Result<Outcome>, elapsed: Duration) -> Result<()> {
+        let error = result.as_ref().err().cloned();
+        if let Some(e) = &error
+            && *e != Fault::CANCELLED
+        {
+            self.write_log(&format!("job.{}", word(&job.kind)), e.key);
+        }
+        let (state, wait) = match &error {
+            None => (JobState::Completed, 0),
+            // Fermeture de l'application : le travail reprendra, sans compter un essai.
+            Some(e) if *e == Fault::CANCELLED && self.stopping() => (JobState::Queued, 0),
+            Some(e) if *e == Fault::CANCELLED => (JobState::Cancelled, 0),
+            Some(e) if e.transient() && job.attempt < ATTEMPTS => {
+                (JobState::RetryWait, 1000 << job.attempt)
+            }
+            Some(_) => (JobState::Failed, 0),
+        };
+        let shown = match state {
+            JobState::Failed | JobState::RetryWait => error.map(|e| e.code),
+            _ => None,
+        };
+        let artifact = result.ok().and_then(|o| o.artifact);
+        let version = self.db(|db| {
+            db.execute(
+                "UPDATE jobs SET state = ?2, version = version + 1, error_code = ?3,
+                   not_before = ?4, artifact_id = coalesce(?5, artifact_id), elapsed_ms = ?6,
+                   attempt = attempt - ?7, updated_at = ?8 WHERE id = ?1",
+                (
+                    word(&job.id),
+                    word(&state),
+                    shown.map(|c| word(&c)),
+                    now_ms() + wait,
+                    artifact.map(|a| word(&a)),
+                    elapsed.as_millis() as i64,
+                    u32::from(state == JobState::Queued),
+                    now_ms(),
+                ),
+            )?;
+            Ok(read(db, job.id)?.version)
+        })?;
+        self.announce(job.id, state, version, shown);
+        Ok(())
+    }
+
+    fn announce_batch(&self, batch: Option<BatchId>) {
+        let Some(batch_id) = batch else { return };
+        let sql = "SELECT count(*), sum(state = 'completed'), sum(state = 'failed'),
+                   sum(state = 'cancelled') FROM jobs WHERE batch_id = ?1";
+        let counts = self.db(|db| {
+            Ok(db.query_row(sql, [word(&batch_id)], |r| {
+                Ok(BatchStateChanged {
+                    batch_id,
+                    total: r.get(0)?,
+                    completed: r.get(1)?,
+                    failed: r.get(2)?,
+                    cancelled: r.get(3)?,
+                    needs_review: 0,
+                })
+            })?)
+        });
+        if let Ok(b) = counts {
+            self.emit(EventBody::BatchState(b));
+        }
+    }
+
+    /// Refuse une demande fondée sur un état dépassé.
+    fn change(
+        &self,
+        id: JobId,
+        version: u32,
+        decide: impl FnOnce(JobState) -> Option<JobState>,
+        set: &str,
+    ) -> Result<JobSummary> {
+        let job = self.transaction(|db| {
+            let job = read(db, id)?;
+            if job.version != version {
+                return Err(Fault::invalid("errors.changed_meanwhile"));
+            }
+            let to = decide(job.state).ok_or(Fault::invalid("errors.not_possible_now"))?;
+            let sql = format!(
+                "UPDATE jobs SET state = ?2, version = version + 1, updated_at = ?3 {set}
+                 WHERE id = ?1"
+            );
+            db.execute(&sql, (word(&id), word(&to), now_ms()))?;
+            read(db, id)
+        })?;
+        self.announce(id, job.state, job.version, None);
+        self.announce_batch(job.batch_id);
+        Ok(job)
+    }
+
+    pub fn cancel(&self, id: JobId, version: u32) -> Result<JobSummary> {
+        let decide = |state| match state {
+            JobState::Queued | JobState::RetryWait => Some(JobState::Cancelled),
+            JobState::Running | JobState::Qc => Some(JobState::CancelRequested),
+            _ => None,
+        };
+        let job = self.change(id, version, decide, "")?;
+        if let Some(flag) = lock(&self.running).get(&id) {
+            flag.store(true, Ordering::SeqCst);
+        }
+        if job.kind == JobKind::Export && job.state == JobState::Cancelled {
+            self.close_exports(id, None)?;
+        }
+        Ok(job)
+    }
+
+    pub fn retry(&self, id: JobId, version: u32) -> Result<JobSummary> {
+        let decide = |state| match state {
+            JobState::Failed | JobState::Cancelled => Some(JobState::Queued),
+            _ => None,
+        };
+        let reset = ", attempt = 0, not_before = 0, error_code = NULL";
+        let job = self.change(id, version, decide, reset)?;
+        if job.kind == JobKind::Export {
+            self.reopen_exports(id)?;
+        }
+        self.wake();
+        Ok(job)
+    }
+
+    /// Un fichier de plus est traité. Les essais ne comptent que sans progrès : une
+    /// longue liste survit à autant de coupures qu'il faut.
+    pub fn save_report(&self, id: JobId, report: &JobReport, position: usize) -> Result<()> {
+        let report = serde_json::to_string(report)?;
+        self.db(|db| {
+            db.execute(
+                "UPDATE jobs SET report = ?2, position = ?3, attempt = 1 WHERE id = ?1",
+                (word(&id), report, position as i64),
+            )?;
+            Ok(())
+        })
+    }
+
+    /// Bilan déjà acquis avant une interruption, et rang du prochain fichier.
+    pub fn saved_report(&self, id: JobId) -> Result<(JobReport, usize)> {
+        let (report, position): (Option<String>, i64) = self.db(|db| {
+            let sql = "SELECT report, position FROM jobs WHERE id = ?1";
+            Ok(db.query_row(sql, [word(&id)], |r| Ok((r.get(0)?, r.get(1)?)))?)
+        })?;
+        let empty = JobReport {
+            succeeded: 0,
+            skipped: 0,
+            failed: 0,
+            items: Vec::new(),
+        };
+        let report = report.and_then(|t| serde_json::from_str(&t).ok());
+        Ok((report.unwrap_or(empty), position as usize))
+    }
+}
+
+/// Ajoute un fichier écarté au bilan.
+pub fn reject(report: &mut JobReport, name: &str, key: &str) {
+    report.failed += 1;
+    note(report, name, MessageKey(key.into()));
+}
+
+/// Ajoute une remarque sur un fichier. Le bilan reste court.
+pub fn note(report: &mut JobReport, name: &str, reason_key: MessageKey) {
+    if report.items.len() < 200 {
+        report.items.push(JobReportItem {
+            name: crate::names::display(name),
+            reason_key,
+        });
+    }
+}

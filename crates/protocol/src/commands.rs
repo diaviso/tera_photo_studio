@@ -1,0 +1,544 @@
+//! Commandes de la fenêtre vers le cœur, définies pour la version 0.1 (P1).
+//!
+//! Les autres commandes du doc 11 sont dans [`crate::catalog`] : leur contrat
+//! s'écrit au début de la phase qui les livre. Une commande non définie est
+//! refusée.
+
+use schemars::{JsonSchema, SchemaGenerator};
+use serde::{Deserialize, Serialize};
+
+use crate::adjustments::Adjustments;
+use crate::common::*;
+use crate::decode::{Contract, ContractError, Problem, decode};
+use crate::workflow::WorkflowRef;
+
+macro_rules! contracts {
+    ($($ty:ty),* $(,)?) => {$( impl Contract for $ty {} )*};
+}
+
+macro_rules! dto {
+    ($($(#[$doc:meta])* $name:ident { $($(#[$fdoc:meta])* $field:ident: $ty:ty),* $(,)? })*) => {$(
+        $(#[$doc])*
+        #[derive(Clone, Debug, PartialEq, Serialize, Deserialize, JsonSchema)]
+        #[serde(rename_all = "camelCase", deny_unknown_fields)]
+        pub struct $name { $($(#[$fdoc])* pub $field: $ty),* }
+    )*};
+}
+
+macro_rules! words {
+    ($($(#[$doc:meta])* $name:ident { $($word:ident),* $(,)? })*) => {$(
+        $(#[$doc])*
+        #[derive(Clone, Copy, Debug, PartialEq, Eq, Serialize, Deserialize, JsonSchema)]
+        #[serde(rename_all = "snake_case")]
+        pub enum $name { $($word),* }
+    )*};
+}
+
+words! {
+    PickerPurpose { ImportFiles, ImportFolder, ExportFolder }
+    GrantKind { File, Folder }
+    AssetStatus { Available, Missing, Changed }
+    /// État d'un travail (doc 09).
+    JobState {
+        Queued, Planning, Running, Qc, NeedsReview, ReadyExport, Exporting, Completed,
+        PauseRequested, Paused, CancelRequested, Cancelled, RetryWait, NeedsReconciliation,
+        Failed, Blocked,
+    }
+    ExportState { Pending, Writing, Verifying, Published, Skipped, Cancelled, Failed }
+    /// Fichier déjà présent à destination. Un original n'est jamais remplacé.
+    CollisionPolicy { Rename, Skip, Replace }
+    GpuVendor { Nvidia, Intel, Amd, Other }
+    JobKind { Import, Upscale, Export }
+}
+
+dto! {
+    Gpu {
+        name: DisplayText,
+        vendor: GpuVendor,
+        /// `null` si Windows ne le dit pas.
+        #[schemars(range(max = MAX_SAFE_INTEGER))]
+        vram_bytes: Option<u64>,
+    }
+    FormatSupport {
+        media_type: MediaType,
+        read: bool,
+        write: bool,
+        /// Raison affichée si la lecture est impossible.
+        reason_key: Option<MessageKey>,
+    }
+    Capabilities {
+        app_version: DisplayText,
+        protocol_version: ProtocolV1,
+        os_name: DisplayText,
+        os_build: DisplayText,
+        /// `fr` ou `en`.
+        #[schemars(regex(pattern = "^(?:fr|en)$"))]
+        locale: String,
+        cpu_name: DisplayText,
+        #[schemars(range(min = 1, max = 4096))]
+        cpu_threads: u32,
+        #[schemars(range(max = MAX_SAFE_INTEGER))]
+        ram_bytes: u64,
+        #[schemars(range(max = MAX_SAFE_INTEGER))]
+        free_disk_bytes: u64,
+        #[schemars(length(max = 16))]
+        gpus: Vec<Gpu>,
+        #[schemars(length(max = 64))]
+        formats: Vec<FormatSupport>,
+    }
+
+    PickerOpenRequest { purpose: PickerPurpose, multiple: bool }
+    /// Accès accordé par l'utilisateur. L'interface ne reçoit jamais le chemin complet.
+    Grant {
+        grant_id: GrantId,
+        kind: GrantKind,
+        display_name: DisplayText,
+        expires_at: Timestamp,
+    }
+    /// Liste vide si l'utilisateur annule.
+    PickerOpenResponse { #[schemars(length(max = 10_000))] grants: Vec<Grant> }
+
+    AssetImportRequest {
+        #[schemars(length(min = 1, max = 10_000))]
+        grant_ids: Vec<GrantId>,
+        project_id: Option<ProjectId>,
+        recursive: bool,
+    }
+    JobAccepted { job_id: JobId }
+
+    AssetListRequest {
+        project_id: Option<ProjectId>,
+        cursor: Option<Cursor>,
+        #[schemars(range(min = 1, max = 200))]
+        limit: u32,
+    }
+    AssetSummary {
+        asset_id: AssetId,
+        file_name: DisplayText,
+        media_type: MediaType,
+        /// Taille redressée selon l'orientation EXIF.
+        size: PixelSize,
+        #[schemars(range(max = MAX_SAFE_INTEGER))]
+        file_bytes: u64,
+        imported_at: Timestamp,
+        status: AssetStatus,
+        coverage: CoverageState,
+        /// Taille du dernier agrandissement réussi.
+        enlarged_to: Option<PixelSize>,
+    }
+    AssetListResponse {
+        #[schemars(length(max = 200))]
+        items: Vec<AssetSummary>,
+        next_cursor: Option<Cursor>,
+        #[schemars(range(max = MAX_SAFE_INTEGER))]
+        total: u64,
+    }
+    AssetGetRequest { asset_id: AssetId }
+    AssetDetail {
+        summary: AssetSummary,
+        sha256: Sha256Hex,
+        /// Orientation EXIF d'origine, de 1 à 8.
+        #[schemars(range(min = 1, max = 8))]
+        exif_orientation: u32,
+        bit_depth: BitDepth,
+        /// `null` : aucun profil, sRGB supposé et annoncé.
+        icc_name: Option<DisplayText>,
+        has_alpha: bool,
+        has_gps: bool,
+        current_revision_id: Option<RevisionId>,
+        identity_mode: IdentityMode,
+    }
+
+    CoverageGetRequest { #[schemars(length(min = 1, max = 200))] asset_ids: Vec<AssetId> }
+    CoverageItem {
+        asset_id: AssetId,
+        state: CoverageState,
+        confirmed_at: Option<Timestamp>,
+    }
+    CoverageGetResponse { #[schemars(length(max = 200))] items: Vec<CoverageItem> }
+
+    /// Le mode de protection n'est pas un paramètre : il est hérité, et ne change
+    /// que par `identity.setMode`.
+    RecipeCommitRequest {
+        asset_id: AssetId,
+        /// Révision modifiée ; `null` pour la première.
+        expected_revision_id: Option<RevisionId>,
+        adjustments: Adjustments,
+    }
+    RecipeSnapshot {
+        revision_id: RevisionId,
+        parent_revision_id: Option<RevisionId>,
+        asset_id: AssetId,
+        recipe_hash: Sha256Hex,
+        identity_mode: IdentityMode,
+        policy_version: Slug,
+        working_space: LinearSrgbUnbounded,
+        adjustments: Adjustments,
+        created_at: Timestamp,
+    }
+
+    /// Partie visible, en pixels de l'image redressée.
+    Viewport {
+        #[schemars(range(max = 1_000_000))]
+        x: u32,
+        #[schemars(range(max = 1_000_000))]
+        y: u32,
+        size: PixelSize,
+        /// Taille de l'image à produire.
+        output: PixelSize,
+    }
+    PreviewRequest {
+        asset_id: AssetId,
+        /// `null` : image d'origine.
+        revision_id: Option<RevisionId>,
+        /// Résultat à montrer à la place ; exclut révision et brouillon.
+        artifact_id: Option<ArtifactId>,
+        /// Brouillon non enregistré, appliqué par-dessus.
+        draft: Option<Adjustments>,
+        viewport: Viewport,
+        /// Croît à chaque demande : un résultat plus ancien est ignoré.
+        generation: u32,
+    }
+    PreviewAccepted { preview_id: PreviewId, generation: u32 }
+    PreviewCancelRequest { preview_id: PreviewId }
+
+    CompareResolveRequest {
+        asset_id: AssetId,
+        #[schemars(length(min = 1, max = 4))]
+        artifact_ids: Vec<ArtifactId>,
+    }
+    /// Passage des pixels de l'original redressé à ceux de l'image comparée.
+    CompareTransform {
+        #[schemars(range(min = 0.001, max = 1000.0))]
+        scale_x: f64,
+        #[schemars(range(min = 0.001, max = 1000.0))]
+        scale_y: f64,
+        #[schemars(range(min = -1_000_000.0, max = 1_000_000.0))]
+        offset_x: f64,
+        #[schemars(range(min = -1_000_000.0, max = 1_000_000.0))]
+        offset_y: f64,
+    }
+    CompareItem { artifact: ArtifactRef, transform: CompareTransform }
+    CompareResolveResponse { #[schemars(length(max = 4))] items: Vec<CompareItem> }
+
+    BatchPlanRequest {
+        #[schemars(length(min = 1, max = 10_000))]
+        asset_ids: Vec<AssetId>,
+        workflow: WorkflowRef,
+        /// Taille du maître ; `null` : taille d'origine.
+        dimension: Option<DimensionSpec>,
+        upscale_only: bool,
+    }
+    PlanWarning {
+        message_key: MessageKey,
+        #[schemars(range(min = 1))]
+        count: u32,
+    }
+    BatchPlanResponse {
+        plan_id: PlanId,
+        plan_hash: Sha256Hex,
+        #[schemars(range(min = 1, max = 10_000))]
+        job_count: u32,
+        #[schemars(range(max = MAX_SAFE_INTEGER))]
+        disk_bytes: u64,
+        /// Taille exacte du résultat, s'il n'y a qu'une photo.
+        output_size: Option<PixelSize>,
+        /// `null` tant qu'aucun travail comparable n'a été mesuré.
+        #[schemars(range(max = MAX_SAFE_INTEGER))]
+        duration_ms: Option<u64>,
+        #[schemars(length(max = 64))]
+        warnings: Vec<PlanWarning>,
+    }
+    BatchStartRequest {
+        plan_id: PlanId,
+        plan_hash: Sha256Hex,
+        #[schemars(length(max = 16))]
+        consent_ids: Vec<ConsentId>,
+    }
+    BatchStartResponse {
+        batch_id: BatchId,
+        #[schemars(length(min = 1, max = 10_000))]
+        job_ids: Vec<JobId>,
+    }
+
+    QueueListRequest {
+        batch_id: Option<BatchId>,
+        asset_id: Option<AssetId>,
+        /// Vide : tous les états.
+        #[schemars(length(max = 16))]
+        states: Vec<JobState>,
+        cursor: Option<Cursor>,
+        #[schemars(range(min = 1, max = 200))]
+        limit: u32,
+    }
+    /// Fichier écarté, et pourquoi.
+    JobReportItem { name: DisplayText, reason_key: MessageKey }
+    /// Bilan d'un import ou d'un export.
+    JobReport {
+        succeeded: u32,
+        /// Déjà présents.
+        skipped: u32,
+        failed: u32,
+        /// Premiers fichiers écartés ; les compteurs restent exacts.
+        #[schemars(length(max = 200))]
+        items: Vec<JobReportItem>,
+    }
+    JobSummary {
+        job_id: JobId,
+        kind: JobKind,
+        batch_id: Option<BatchId>,
+        asset_id: Option<AssetId>,
+        state: JobState,
+        /// Croît à chaque changement ; exigée pour annuler ou relancer.
+        version: u32,
+        attempt: u32,
+        error_code: Option<ErrorCode>,
+        artifact: Option<ArtifactRef>,
+        report: Option<JobReport>,
+        created_at: Timestamp,
+        updated_at: Timestamp,
+    }
+    QueueListResponse {
+        #[schemars(length(max = 200))]
+        items: Vec<JobSummary>,
+        next_cursor: Option<Cursor>,
+    }
+    QueueGetRequest { job_id: JobId }
+    QueueChangeRequest { job_id: JobId, expected_version: u32 }
+
+    GuardGetRequest { artifact_id: ArtifactId }
+    GuardReport {
+        guard_id: GuardId,
+        artifact_id: ArtifactId,
+        policy_version: Slug,
+        identity_mode: IdentityMode,
+        coverage: CoverageState,
+        /// Aucune IA n'a touché l'image (ADR-12).
+        classic_only: bool,
+        verdict: GuardVerdict,
+        #[schemars(length(max = 32))]
+        reason_keys: Vec<MessageKey>,
+        checked_at: Timestamp,
+    }
+
+    ExportPlanRequest {
+        #[schemars(length(min = 1, max = 10_000))]
+        artifact_ids: Vec<ArtifactId>,
+        #[schemars(length(min = 1, max = 16))]
+        renditions: Vec<RenditionSpec>,
+        destination_grant_id: GrantId,
+        name_template: NameTemplate,
+    }
+    ExportPlanItem {
+        artifact_id: ArtifactId,
+        /// Rang du rendu dans la demande.
+        #[schemars(range(max = 15))]
+        rendition: u32,
+        file_name: DisplayText,
+        size: PixelSize,
+        #[schemars(range(max = MAX_SAFE_INTEGER))]
+        estimated_bytes: Option<u64>,
+        already_exists: bool,
+        /// Renseigné si ce rendu ne sera pas produit.
+        refused_key: Option<MessageKey>,
+    }
+    ExportPlanResponse {
+        plan_id: PlanId,
+        plan_hash: Sha256Hex,
+        /// Premiers fichiers du plan ; `total` donne le nombre exact.
+        #[schemars(length(max = 200))]
+        items: Vec<ExportPlanItem>,
+        #[schemars(range(max = 160_000))]
+        total: u32,
+    }
+    ExportStartRequest {
+        plan_id: PlanId,
+        plan_hash: Sha256Hex,
+        collision: CollisionPolicy,
+    }
+    ExportStartResponse { job_id: JobId, #[schemars(range(max = 160_000))] total: u32 }
+    ExportCancelRequest { export_id: ExportId }
+    /// Montre un fichier exporté dans l'Explorateur de Windows.
+    ExportRevealRequest { export_id: ExportId }
+    ExportListRequest {
+        job_id: Option<JobId>,
+        cursor: Option<Cursor>,
+        #[schemars(range(min = 1, max = 200))]
+        limit: u32,
+    }
+    ExportSummary {
+        export_id: ExportId,
+        job_id: JobId,
+        artifact_id: ArtifactId,
+        guard_id: Option<GuardId>,
+        state: ExportState,
+        file_name: DisplayText,
+        size: PixelSize,
+        sha256: Option<Sha256Hex>,
+        error_code: Option<ErrorCode>,
+        published_at: Option<Timestamp>,
+    }
+    ExportListResponse {
+        #[schemars(length(max = 200))]
+        items: Vec<ExportSummary>,
+        next_cursor: Option<Cursor>,
+    }
+}
+
+/// Modèle de nom : texte et jetons `{stem}`, `{preset}`, `{width}`, `{height}`, `{index}`.
+#[derive(Clone, Debug, PartialEq, Eq, Serialize, Deserialize, JsonSchema)]
+#[serde(transparent)]
+pub struct NameTemplate(
+    #[schemars(
+        length(min = 1, max = 120),
+        regex(
+            pattern = r#"^(?:[^{}<>:"/\\|?*\u0000-\u001f]|\{(?:stem|preset|width|height|index)\})+$"#
+        )
+    )]
+    pub String,
+);
+
+fn unique<T: Eq + std::hash::Hash>(items: &[T], at: &str) -> Vec<Problem> {
+    let mut seen = std::collections::HashSet::new();
+    let repeated = items.iter().enumerate().filter(|(_, x)| !seen.insert(*x));
+    repeated
+        .map(|(i, _)| Problem::new(format!("{at}/{i}"), "élément répété"))
+        .collect()
+}
+
+contracts! {
+    Empty, Capabilities, PickerOpenRequest, PickerOpenResponse, JobAccepted, AssetListRequest,
+    AssetListResponse, AssetGetRequest, AssetDetail, CoverageGetRequest, CoverageGetResponse,
+    PreviewAccepted, PreviewCancelRequest, CompareResolveRequest, CompareResolveResponse,
+    BatchPlanResponse, BatchStartRequest, BatchStartResponse, QueueListRequest, QueueListResponse,
+    QueueGetRequest, QueueChangeRequest, JobSummary, GuardGetRequest, GuardReport,
+    ExportPlanResponse, ExportStartRequest, ExportStartResponse, ExportCancelRequest, ExportRevealRequest,
+    ExportListRequest, ExportListResponse, ExportSummary, ApiFailure,
+}
+
+impl Contract for AssetImportRequest {
+    fn problems(&self) -> Vec<Problem> {
+        unique(&self.grant_ids, "/grantIds")
+    }
+}
+
+impl Contract for BatchPlanRequest {
+    fn problems(&self) -> Vec<Problem> {
+        unique(&self.asset_ids, "/assetIds")
+    }
+}
+
+impl Contract for RecipeCommitRequest {
+    fn problems(&self) -> Vec<Problem> {
+        self.adjustments.problems("/adjustments")
+    }
+}
+
+impl Contract for RecipeSnapshot {
+    fn problems(&self) -> Vec<Problem> {
+        self.adjustments.problems("/adjustments")
+    }
+}
+
+impl Contract for PreviewRequest {
+    fn problems(&self) -> Vec<Problem> {
+        let mut out = self
+            .draft
+            .as_ref()
+            .map_or_else(Vec::new, |d| d.problems("/draft"));
+        if self.artifact_id.is_some() && (self.revision_id.is_some() || self.draft.is_some()) {
+            let m = "un résultat se montre tel quel, sans révision ni brouillon";
+            out.push(Problem::new("/artifactId", m));
+        }
+        out
+    }
+}
+
+impl Contract for ExportPlanRequest {
+    fn problems(&self) -> Vec<Problem> {
+        let mut out = unique(&self.artifact_ids, "/artifactIds");
+        for (i, r) in self.renditions.iter().enumerate() {
+            out.extend(r.problems(&format!("/renditions/{i}")));
+        }
+        // Deux rendus du même maître ne doivent pas viser le même nom.
+        let name = &self.name_template.0;
+        let several = self.artifact_ids.len() > 1 || self.renditions.len() > 1;
+        if several && !["{stem}", "{index}"].iter().any(|t| name.contains(t)) {
+            let m = "plusieurs fichiers : le nom doit contenir {stem} ou {index}";
+            out.push(Problem::new("/nameTemplate", m));
+        }
+        out
+    }
+}
+
+/// Une commande définie, et le nom de ses types dans les schémas.
+#[derive(Clone, Debug, PartialEq, Eq)]
+pub struct CommandContract {
+    pub name: &'static str,
+    pub request: String,
+    pub response: String,
+}
+
+macro_rules! commands {
+    ($($name:literal: $req:ty => $res:ty;)*) => {
+        /// Commandes définies à ce jour.
+        pub const DEFINED: &[&str] = &[$($name),*];
+
+        /// Contrôle une demande sans l'exécuter.
+        pub fn check_request(name: &str, text: &str) -> Result<(), ContractError> {
+            match name {
+                $($name => decode::<$req>(text).map(|_| ()),)*
+                _ => Err(unknown(name)),
+            }
+        }
+
+        /// Contrôle une réponse réussie, sans son enveloppe.
+        pub fn check_response(name: &str, text: &str) -> Result<(), ContractError> {
+            match name {
+                $($name => decode::<$res>(text).map(|_| ()),)*
+                _ => Err(unknown(name)),
+            }
+        }
+
+        pub(crate) fn describe(generator: &mut SchemaGenerator) -> Vec<CommandContract> {
+            $(
+                generator.subschema_for::<$req>();
+                generator.subschema_for::<$res>();
+            )*
+            vec![$(CommandContract {
+                name: $name,
+                request: <$req>::schema_name().into_owned(),
+                response: <$res>::schema_name().into_owned(),
+            }),*]
+        }
+    };
+}
+
+fn unknown(_name: &str) -> ContractError {
+    ContractError::Rule(vec![Problem::new("", "commande inconnue ou non livrée")])
+}
+
+commands! {
+    "system.capabilities": Empty => Capabilities;
+    "picker.open": PickerOpenRequest => PickerOpenResponse;
+    "asset.import": AssetImportRequest => JobAccepted;
+    "asset.list": AssetListRequest => AssetListResponse;
+    "asset.get": AssetGetRequest => AssetDetail;
+    "coverage.get": CoverageGetRequest => CoverageGetResponse;
+    "recipe.commit": RecipeCommitRequest => RecipeSnapshot;
+    "preview.request": PreviewRequest => PreviewAccepted;
+    "preview.cancel": PreviewCancelRequest => Empty;
+    "compare.resolve": CompareResolveRequest => CompareResolveResponse;
+    "batch.plan": BatchPlanRequest => BatchPlanResponse;
+    "batch.start": BatchStartRequest => BatchStartResponse;
+    "queue.list": QueueListRequest => QueueListResponse;
+    "queue.get": QueueGetRequest => JobSummary;
+    "queue.cancel": QueueChangeRequest => JobSummary;
+    "queue.retry": QueueChangeRequest => JobSummary;
+    "guard.get": GuardGetRequest => GuardReport;
+    "export.plan": ExportPlanRequest => ExportPlanResponse;
+    "export.start": ExportStartRequest => ExportStartResponse;
+    "export.cancel": ExportCancelRequest => ExportSummary;
+    "export.list": ExportListRequest => ExportListResponse;
+    "export.reveal": ExportRevealRequest => Empty;
+}

@@ -1,0 +1,25 @@
+# Décisions d'architecture (ADR)
+
+Une ADR consigne une décision, sa raison et la manière de revenir en arrière. Les documents `docs/` sont déjà alignés sur ces décisions.
+
+**Statuts**
+- `DÉCIDÉE` : choix pris par l'ingénieur en chef sur délégation du titulaire (24-12-2026). S'applique dès maintenant.
+- `À PROUVER` : l'ADR contient une hypothèse technique non encore vérifiée ; la preuve demandée doit être produite en P0. Si elle échoue, appliquer le « retour arrière » et mettre l'ADR à jour.
+- `REMPLACÉE` : une ADR plus récente fait foi.
+
+| ADR | Sujet | Statut |
+|---|---|---|
+| [01](ADR-01-stack.md) | Moteur image en Rust, Python hors produit | DÉCIDÉE · prouvée |
+| [02](ADR-02-couleur.md) | Profondeur et espaces couleur | DÉCIDÉE · prouvée |
+| [03](ADR-03-formats.md) | Formats et codecs | DÉCIDÉE · prouvée en partie |
+| [04](ADR-04-permissions.md) | Isolation des processus et confirmations | DÉCIDÉE · prouvée |
+| [05](ADR-05-gpu.md) | Un seul moteur d'inférence, accélération par étages | DÉCIDÉE · prouvée, sauf AMD |
+| [06](ADR-06-composition.md) | Composition protégée et raccord visage/fond | DÉCIDÉE · preuve technique ; avis de trois personnes attendu |
+| [07](ADR-07-sauvegarde.md) | Migrations et sauvegardes | DÉCIDÉE |
+| [08](ADR-08-distribution.md) | Installateur, signature, hébergement | DÉCIDÉE · pays du titulaire à confirmer |
+| [09](ADR-09-cloud.md) | Cloud et coûts | DÉCIDÉE |
+| [10](ADR-10-increments.md) | Une version installable par phase | DÉCIDÉE |
+| [11](ADR-11-droits-modeles.md) | Droits des modèles IA | DÉCIDÉE · modèle d'agrandissement à régler |
+| [12](ADR-12-couverture.md) | Couverture des personnes et lots | DÉCIDÉE · À PROUVER |
+| [13](ADR-13-contrats.md) | Contrats : une source unique en Rust | DÉCIDÉE · prouvée |
+| [14](ADR-14-version-0.1.md) | Version 0.1 : agrandissement, données, contrôle | DÉCIDÉE · prouvée |

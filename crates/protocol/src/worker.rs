@@ -1,0 +1,400 @@
+//! Protocole avec les workers isolés : JSON-RPC 2.0, une ligne par message.
+//!
+//! Le cœur ne croit pas un worker : il recalcule l'empreinte et les dimensions
+//! de tout fichier annoncé. Seule exception au texte : la réponse
+//! `preview_frame` est suivie d'exactement `payloadBytes` octets de pixels.
+
+use schemars::JsonSchema;
+use serde::{Deserialize, Serialize};
+
+use crate::adjustments::Adjustments;
+use crate::commands::Viewport;
+use crate::common::*;
+use crate::decode::{Contract, Problem};
+use crate::events::JobPhase;
+
+/// Opérations de `tp-image-worker` livrées en 0.1. Celles de l'IA arrivent en P4 et P5.
+#[derive(Clone, Copy, Debug, PartialEq, Eq, Serialize, Deserialize, JsonSchema)]
+pub enum OperationName {
+    #[serde(rename = "image.probe")]
+    ImageProbe,
+    #[serde(rename = "image.decode")]
+    ImageDecode,
+    #[serde(rename = "image.thumbnail")]
+    ImageThumbnail,
+    #[serde(rename = "classic.resample")]
+    ClassicResample,
+    #[serde(rename = "preview.render")]
+    PreviewRender,
+    #[serde(rename = "image.encode")]
+    ImageEncode,
+}
+
+#[derive(Clone, Copy, Debug, PartialEq, Eq, Serialize, Deserialize, JsonSchema)]
+#[serde(rename_all = "snake_case")]
+pub enum ResampleKernel {
+    /// Lanczos 3 avec limitation des halos, pour agrandir.
+    Lanczos3Clamped,
+    /// Moyenne exacte, pour réduire.
+    Area,
+}
+
+#[derive(Clone, Debug, PartialEq, Serialize, Deserialize, JsonSchema)]
+#[serde(tag = "operation", content = "params", deny_unknown_fields)]
+pub enum Operation {
+    #[serde(rename = "image.probe")]
+    ImageProbe(Empty),
+    #[serde(rename = "image.decode")]
+    ImageDecode(DecodeParams),
+    #[serde(rename = "image.thumbnail")]
+    ImageThumbnail(ThumbnailParams),
+    #[serde(rename = "classic.resample")]
+    ClassicResample(ResampleParams),
+    #[serde(rename = "preview.render")]
+    PreviewRender(Box<PreviewParams>),
+    #[serde(rename = "image.encode")]
+    ImageEncode(EncodeParams),
+}
+
+#[derive(Clone, Copy, Debug, PartialEq, Eq, Serialize, Deserialize, JsonSchema)]
+#[serde(rename_all = "camelCase", deny_unknown_fields)]
+pub struct DecodeParams {
+    /// Au-delà, l'image est refusée avant toute allocation.
+    #[schemars(range(min = 1, max = 4_000_000_000u32))]
+    pub max_pixels: u32,
+    /// Garde les valeurs du fichier, sans orientation ni couleur : relecture d'un export.
+    pub keep_encoded: bool,
+}
+
+/// Lit toute l'image et en fait une vignette JPEG redressée.
+#[derive(Clone, Copy, Debug, PartialEq, Eq, Serialize, Deserialize, JsonSchema)]
+#[serde(rename_all = "camelCase", deny_unknown_fields)]
+pub struct ThumbnailParams {
+    #[schemars(range(min = 1, max = 4_000_000_000u32))]
+    pub max_pixels: u32,
+    #[schemars(range(min = 16, max = 1024))]
+    pub long_edge: u32,
+}
+
+#[derive(Clone, Copy, Debug, PartialEq, Eq, Serialize, Deserialize, JsonSchema)]
+#[serde(rename_all = "camelCase", deny_unknown_fields)]
+pub struct ResampleParams {
+    /// Taille exacte, calculée par le cœur.
+    pub target: PixelSize,
+    pub kernel: ResampleKernel,
+}
+
+#[derive(Clone, Debug, PartialEq, Serialize, Deserialize, JsonSchema)]
+#[serde(rename_all = "camelCase", deny_unknown_fields)]
+pub struct PreviewParams {
+    pub adjustments: Adjustments,
+    pub viewport: Viewport,
+    pub generation: u32,
+}
+
+#[derive(Clone, Debug, PartialEq, Eq, Serialize, Deserialize, JsonSchema)]
+#[serde(rename_all = "camelCase", deny_unknown_fields)]
+pub struct EncodeParams {
+    pub rendition: RenditionSpec,
+}
+
+/// Fichier que le worker a le droit de lire.
+#[derive(Clone, Debug, PartialEq, Eq, Serialize, Deserialize, JsonSchema)]
+#[serde(rename_all = "camelCase", deny_unknown_fields)]
+pub struct WorkerInput {
+    pub path: RelativePath,
+    pub sha256: Sha256Hex,
+}
+
+#[derive(Clone, Copy, Debug, PartialEq, Eq, Serialize, Deserialize, JsonSchema)]
+#[serde(rename_all = "camelCase", deny_unknown_fields)]
+pub struct Budget {
+    #[schemars(range(min = 67_108_864, max = MAX_SAFE_INTEGER))]
+    pub max_ram_bytes: u64,
+    #[schemars(range(min = 100, max = 86_400_000))]
+    pub timeout_ms: u32,
+}
+
+#[derive(Clone, Copy, Debug, PartialEq, Eq, Serialize, Deserialize, JsonSchema)]
+#[serde(rename_all = "camelCase", deny_unknown_fields)]
+pub struct WorkerPolicy {
+    pub mode: IdentityMode,
+    pub deny_generative: bool,
+}
+
+#[derive(Clone, Debug, PartialEq, Serialize, Deserialize, JsonSchema)]
+#[serde(rename_all = "camelCase", deny_unknown_fields)]
+pub struct RunParams {
+    pub protocol_version: ProtocolV1,
+    pub job_id: JobId,
+    pub step: Operation,
+    #[schemars(length(min = 1, max = 8))]
+    pub inputs: Vec<WorkerInput>,
+    /// `null` pour un aperçu ou une lecture d'informations.
+    pub output: Option<RelativePath>,
+    /// Taille attendue du résultat, si elle est connue.
+    pub expected: Option<PixelSize>,
+    pub budget: Budget,
+    pub policy: WorkerPolicy,
+}
+
+#[derive(Clone, Debug, PartialEq, Eq, Serialize, Deserialize, JsonSchema)]
+#[serde(rename_all = "camelCase", deny_unknown_fields)]
+pub struct HelloParams {
+    pub protocol_version: ProtocolV1,
+    /// Empreinte du programme que le cœur vient de lancer.
+    pub build_hash: Sha256Hex,
+}
+
+#[derive(Clone, Copy, Debug, PartialEq, Eq, Serialize, Deserialize, JsonSchema)]
+#[serde(rename_all = "camelCase", deny_unknown_fields)]
+pub struct CancelParams {
+    pub request_id: RequestId,
+}
+
+/// Du cœur vers le worker.
+#[derive(Clone, Debug, PartialEq, Serialize, Deserialize, JsonSchema)]
+#[serde(tag = "method", deny_unknown_fields)]
+pub enum WorkerCommand {
+    #[serde(rename = "hello")]
+    Hello {
+        jsonrpc: JsonRpc2,
+        id: RequestId,
+        params: HelloParams,
+    },
+    #[serde(rename = "selfTest")]
+    SelfTest {
+        jsonrpc: JsonRpc2,
+        id: RequestId,
+        params: Empty,
+    },
+    #[serde(rename = "run")]
+    Run {
+        jsonrpc: JsonRpc2,
+        id: RequestId,
+        params: Box<RunParams>,
+    },
+    /// Sans réponse : l'arrêt est confirmé par l'erreur `CANCELLED` de la requête visée.
+    #[serde(rename = "cancel")]
+    Cancel {
+        jsonrpc: JsonRpc2,
+        params: CancelParams,
+    },
+    #[serde(rename = "shutdown")]
+    Shutdown { jsonrpc: JsonRpc2, params: Empty },
+}
+
+#[derive(Clone, Copy, Debug, PartialEq, Eq, Serialize, Deserialize, JsonSchema)]
+pub enum PixelFormat {
+    /// Rouge, vert, bleu, opacité, 8 bits chacun, sRGB.
+    #[serde(rename = "rgba8-srgb")]
+    Rgba8Srgb,
+}
+
+#[derive(Clone, Debug, PartialEq, Eq, Serialize, Deserialize, JsonSchema)]
+#[serde(rename_all = "camelCase", deny_unknown_fields)]
+pub struct WorkerMetrics {
+    #[schemars(range(max = MAX_SAFE_INTEGER))]
+    pub wall_us: u64,
+    #[schemars(range(max = MAX_SAFE_INTEGER))]
+    pub peak_ram_bytes: Option<u64>,
+}
+
+/// Informations lues dans un fichier, avant tout décodage complet.
+#[derive(Clone, Debug, PartialEq, Eq, Serialize, Deserialize, JsonSchema)]
+#[serde(rename_all = "camelCase", deny_unknown_fields)]
+pub struct ProbeInfo {
+    pub media_type: MediaType,
+    /// Taille stockée, avant orientation.
+    pub size: PixelSize,
+    #[schemars(range(min = 1, max = 8))]
+    pub exif_orientation: u32,
+    pub bit_depth: BitDepth,
+    pub has_alpha: bool,
+    pub has_gps: bool,
+    pub icc_name: Option<DisplayText>,
+}
+
+#[derive(Clone, Debug, PartialEq, Eq, Serialize, Deserialize, JsonSchema)]
+#[serde(
+    tag = "kind",
+    rename_all = "snake_case",
+    rename_all_fields = "camelCase",
+    deny_unknown_fields
+)]
+pub enum WorkerResult {
+    Hello {
+        protocol_version: ProtocolV1,
+        build_hash: Sha256Hex,
+        runtime_id: Slug,
+        #[schemars(length(min = 1, max = 64))]
+        operations: Vec<OperationName>,
+    },
+    SelfTest {
+        passed: bool,
+        #[schemars(length(max = 64))]
+        failed_checks: Vec<Slug>,
+    },
+    Probe {
+        info: ProbeInfo,
+        metrics: WorkerMetrics,
+    },
+    File {
+        path: RelativePath,
+        /// Déclarée par le worker, recalculée par le cœur.
+        sha256: Sha256Hex,
+        size: PixelSize,
+        metrics: WorkerMetrics,
+        #[schemars(length(max = 32))]
+        warning_keys: Vec<MessageKey>,
+    },
+    /// Suivi, après la fin de ligne, de `payloadBytes` octets.
+    PreviewFrame {
+        generation: u32,
+        size: PixelSize,
+        format: PixelFormat,
+        #[schemars(range(min = 4, max = 268_435_456))]
+        payload_bytes: u32,
+        metrics: WorkerMetrics,
+    },
+}
+
+#[derive(Clone, Debug, PartialEq, Serialize, Deserialize, JsonSchema)]
+#[serde(rename_all = "camelCase", deny_unknown_fields)]
+pub struct WorkerErrorData {
+    pub code: ErrorCode,
+    pub retryable: bool,
+}
+
+#[derive(Clone, Debug, PartialEq, Serialize, Deserialize, JsonSchema)]
+#[serde(deny_unknown_fields)]
+pub struct WorkerError {
+    /// Plage réservée aux erreurs par JSON-RPC 2.0.
+    #[schemars(range(min = -32_768, max = -32_000))]
+    pub code: i32,
+    /// Pour les journaux ; jamais affiché, et sans chemin.
+    pub message: DisplayText,
+    pub data: WorkerErrorData,
+}
+
+#[derive(Clone, Debug, PartialEq, Eq, Serialize, Deserialize, JsonSchema)]
+#[serde(rename_all = "camelCase", deny_unknown_fields)]
+pub struct WorkerProgress {
+    pub request_id: RequestId,
+    pub phase: JobPhase,
+    pub done: u32,
+    #[schemars(range(min = 1))]
+    pub total: u32,
+}
+
+#[derive(Clone, Copy, Debug, PartialEq, Eq, Serialize, Deserialize, JsonSchema)]
+#[serde(rename_all = "camelCase", deny_unknown_fields)]
+pub struct WorkerHeartbeat {
+    pub request_id: Option<RequestId>,
+}
+
+#[derive(Clone, Debug, PartialEq, Serialize, Deserialize, JsonSchema)]
+#[serde(deny_unknown_fields)]
+pub struct WorkerSuccess {
+    pub jsonrpc: JsonRpc2,
+    pub id: RequestId,
+    pub result: WorkerResult,
+}
+
+#[derive(Clone, Debug, PartialEq, Serialize, Deserialize, JsonSchema)]
+#[serde(deny_unknown_fields)]
+pub struct WorkerFailure {
+    pub jsonrpc: JsonRpc2,
+    pub id: RequestId,
+    pub error: WorkerError,
+}
+
+/// Message sans réponse attendue.
+#[derive(Clone, Debug, PartialEq, Eq, Serialize, Deserialize, JsonSchema)]
+#[serde(tag = "method", deny_unknown_fields)]
+pub enum WorkerNotification {
+    #[serde(rename = "progress")]
+    Progress {
+        jsonrpc: JsonRpc2,
+        params: WorkerProgress,
+    },
+    #[serde(rename = "heartbeat")]
+    Heartbeat {
+        jsonrpc: JsonRpc2,
+        params: WorkerHeartbeat,
+    },
+}
+
+/// Du worker vers le cœur.
+#[derive(Clone, Debug, PartialEq, Serialize, Deserialize, JsonSchema)]
+#[serde(untagged)]
+pub enum WorkerMessage {
+    Success(WorkerSuccess),
+    Failure(WorkerFailure),
+    Notification(WorkerNotification),
+}
+
+impl Contract for WorkerCommand {
+    fn problems(&self) -> Vec<Problem> {
+        let Self::Run { params, .. } = self else {
+            return Vec::new();
+        };
+        let mut out = Vec::new();
+        let writes = match &params.step {
+            Operation::ImageProbe(_) => false,
+            Operation::PreviewRender(p) => {
+                out.extend(p.adjustments.problems("/params/step/params/adjustments"));
+                false
+            }
+            Operation::ImageEncode(p) => {
+                out.extend(p.rendition.problems("/params/step/params/rendition"));
+                true
+            }
+            Operation::ImageDecode(_)
+            | Operation::ImageThumbnail(_)
+            | Operation::ClassicResample(_) => true,
+        };
+        if writes != params.output.is_some() {
+            let m = "sortie obligatoire pour une opération qui écrit, interdite sinon";
+            out.push(Problem::new("/params/output", m));
+        }
+        if let Some(o) = &params.output
+            && params.inputs.iter().any(|i| i.path == *o)
+        {
+            let m = "un worker ne réécrit pas son entrée";
+            out.push(Problem::new("/params/output", m));
+        }
+        if params.policy.mode != IdentityMode::Restoration && !params.policy.deny_generative {
+            let m = "seule la Restauration peut lever l'interdiction du génératif";
+            out.push(Problem::new("/params/policy/denyGenerative", m));
+        }
+        out
+    }
+}
+
+impl Contract for WorkerMessage {
+    fn problems(&self) -> Vec<Problem> {
+        match self {
+            Self::Success(WorkerSuccess {
+                result:
+                    WorkerResult::PreviewFrame {
+                        size,
+                        payload_bytes,
+                        ..
+                    },
+                ..
+            }) if u64::from(size.width) * u64::from(size.height) * 4
+                != u64::from(*payload_bytes) =>
+            {
+                let m = "ne correspond pas aux dimensions annoncées";
+                vec![Problem::new("/result/payloadBytes", m)]
+            }
+            Self::Notification(WorkerNotification::Progress { params, .. })
+                if params.done > params.total =>
+            {
+                vec![Problem::new("/params/done", "dépasse le total")]
+            }
+            _ => Vec::new(),
+        }
+    }
+}

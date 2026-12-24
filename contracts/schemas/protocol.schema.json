@@ -1,0 +1,5388 @@
+{
+  "$defs": {
+    "Adjustments": {
+      "additionalProperties": false,
+      "description": "Réglages non destructifs. Un champ absent est neutre.",
+      "properties": {
+        "auto_exposure_max_ev": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/AutoExposureEv"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "blacks": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/Percent"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "chromatic_aberration": {
+          "type": [
+            "boolean",
+            "null"
+          ]
+        },
+        "contrast": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/Percent"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "crop": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/CropRect"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "curve_blue": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/Curve"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "curve_green": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/Curve"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "curve_luma": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/Curve"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "curve_red": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/Curve"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "deblock": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/Unit"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "deblur": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/Unit"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "dehaze": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/Unit"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "denoise_chroma": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/Unit"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "denoise_luma": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/Unit"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "exposure_ev": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/ExposureEv"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "grain": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/Grain"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "highlights": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/Percent"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "hot_pixels": {
+          "type": [
+            "boolean",
+            "null"
+          ]
+        },
+        "hsl": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/Hsl"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "local_contrast": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/Percent"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "lut": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/LutUse"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "monochrome": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/Monochrome"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "rotation_deg": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/Degrees"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "saturation": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/Percent"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "shadows": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/Percent"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "sharpen_amount": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/Unit"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "sharpen_radius_px": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/RadiusPx"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "sharpen_threshold": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/Unit"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "split_tone": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/SplitTone"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "temperature_kelvin": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/Kelvin"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "description": "RAW seulement."
+        },
+        "temperature_shift": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/Percent"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "description": "Images déjà développées : décalage relatif, neutre à 0."
+        },
+        "tint": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/Percent"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "vibrance": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/Percent"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "vignette": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/Unit"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "whites": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/Percent"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        }
+      },
+      "type": "object"
+    },
+    "AllowedZone": {
+      "description": "Où le modèle peut agir.",
+      "enum": [
+        "analysis_only",
+        "outside_protected_only",
+        "restoration_with_consent"
+      ],
+      "type": "string"
+    },
+    "ApiError": {
+      "additionalProperties": false,
+      "properties": {
+        "code": {
+          "$ref": "#/$defs/ErrorCode"
+        },
+        "messageKey": {
+          "$ref": "#/$defs/MessageKey"
+        },
+        "retryable": {
+          "type": "boolean"
+        },
+        "safeDetails": {
+          "additionalProperties": {
+            "$ref": "#/$defs/SafeValue"
+          },
+          "maxProperties": 16,
+          "type": "object"
+        }
+      },
+      "required": [
+        "code",
+        "messageKey",
+        "retryable"
+      ],
+      "type": "object"
+    },
+    "ApiFailure": {
+      "additionalProperties": false,
+      "description": "Réponse en échec à une commande.",
+      "properties": {
+        "correlationId": {
+          "$ref": "#/$defs/CorrelationId"
+        },
+        "error": {
+          "$ref": "#/$defs/ApiError"
+        },
+        "ok": {
+          "const": false
+        },
+        "protocolVersion": {
+          "const": 1
+        }
+      },
+      "required": [
+        "protocolVersion",
+        "correlationId",
+        "ok",
+        "error"
+      ],
+      "type": "object"
+    },
+    "ArtifactId": {
+      "description": "Image produite : référence, candidat, maître ou rendu.",
+      "pattern": "^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$",
+      "type": "string"
+    },
+    "ArtifactRef": {
+      "additionalProperties": false,
+      "properties": {
+        "artifactId": {
+          "$ref": "#/$defs/ArtifactId"
+        },
+        "revisionId": {
+          "$ref": "#/$defs/RevisionId"
+        },
+        "sha256": {
+          "$ref": "#/$defs/Sha256Hex"
+        },
+        "size": {
+          "$ref": "#/$defs/PixelSize"
+        }
+      },
+      "required": [
+        "artifactId",
+        "sha256",
+        "size",
+        "revisionId"
+      ],
+      "type": "object"
+    },
+    "AssetDetail": {
+      "additionalProperties": false,
+      "properties": {
+        "bitDepth": {
+          "$ref": "#/$defs/BitDepth"
+        },
+        "currentRevisionId": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/RevisionId"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "exifOrientation": {
+          "description": "Orientation EXIF d'origine, de 1 à 8.",
+          "format": "uint32",
+          "maximum": 8,
+          "minimum": 1,
+          "type": "integer"
+        },
+        "hasAlpha": {
+          "type": "boolean"
+        },
+        "hasGps": {
+          "type": "boolean"
+        },
+        "iccName": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/DisplayText"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "description": "`null` : aucun profil, sRGB supposé et annoncé."
+        },
+        "identityMode": {
+          "$ref": "#/$defs/IdentityMode"
+        },
+        "sha256": {
+          "$ref": "#/$defs/Sha256Hex"
+        },
+        "summary": {
+          "$ref": "#/$defs/AssetSummary"
+        }
+      },
+      "required": [
+        "summary",
+        "sha256",
+        "exifOrientation",
+        "bitDepth",
+        "hasAlpha",
+        "hasGps",
+        "identityMode"
+      ],
+      "type": "object"
+    },
+    "AssetGetRequest": {
+      "additionalProperties": false,
+      "properties": {
+        "assetId": {
+          "$ref": "#/$defs/AssetId"
+        }
+      },
+      "required": [
+        "assetId"
+      ],
+      "type": "object"
+    },
+    "AssetId": {
+      "description": "Photo du catalogue.",
+      "pattern": "^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$",
+      "type": "string"
+    },
+    "AssetImportRequest": {
+      "additionalProperties": false,
+      "properties": {
+        "grantIds": {
+          "items": {
+            "$ref": "#/$defs/GrantId"
+          },
+          "maxItems": 10000,
+          "minItems": 1,
+          "type": "array"
+        },
+        "projectId": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/ProjectId"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "recursive": {
+          "type": "boolean"
+        }
+      },
+      "required": [
+        "grantIds",
+        "recursive"
+      ],
+      "type": "object"
+    },
+    "AssetListRequest": {
+      "additionalProperties": false,
+      "properties": {
+        "cursor": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/Cursor"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "limit": {
+          "format": "uint32",
+          "maximum": 200,
+          "minimum": 1,
+          "type": "integer"
+        },
+        "projectId": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/ProjectId"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        }
+      },
+      "required": [
+        "limit"
+      ],
+      "type": "object"
+    },
+    "AssetListResponse": {
+      "additionalProperties": false,
+      "properties": {
+        "items": {
+          "items": {
+            "$ref": "#/$defs/AssetSummary"
+          },
+          "maxItems": 200,
+          "type": "array"
+        },
+        "nextCursor": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/Cursor"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "total": {
+          "format": "uint64",
+          "maximum": 9007199254740991,
+          "minimum": 0,
+          "type": "integer"
+        }
+      },
+      "required": [
+        "items",
+        "total"
+      ],
+      "type": "object"
+    },
+    "AssetStatus": {
+      "enum": [
+        "available",
+        "missing",
+        "changed"
+      ],
+      "type": "string"
+    },
+    "AssetSummary": {
+      "additionalProperties": false,
+      "properties": {
+        "assetId": {
+          "$ref": "#/$defs/AssetId"
+        },
+        "coverage": {
+          "$ref": "#/$defs/CoverageState"
+        },
+        "enlargedTo": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/PixelSize"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "description": "Taille du dernier agrandissement réussi."
+        },
+        "fileBytes": {
+          "format": "uint64",
+          "maximum": 9007199254740991,
+          "minimum": 0,
+          "type": "integer"
+        },
+        "fileName": {
+          "$ref": "#/$defs/DisplayText"
+        },
+        "importedAt": {
+          "$ref": "#/$defs/Timestamp"
+        },
+        "mediaType": {
+          "$ref": "#/$defs/MediaType"
+        },
+        "size": {
+          "$ref": "#/$defs/PixelSize",
+          "description": "Taille redressée selon l'orientation EXIF."
+        },
+        "status": {
+          "$ref": "#/$defs/AssetStatus"
+        }
+      },
+      "required": [
+        "assetId",
+        "fileName",
+        "mediaType",
+        "size",
+        "fileBytes",
+        "importedAt",
+        "status",
+        "coverage"
+      ],
+      "type": "object"
+    },
+    "AutoExposureEv": {
+      "description": "Plafond de l'exposition automatique, en EV.",
+      "format": "double",
+      "maximum": 2.0,
+      "minimum": 0.0,
+      "type": "number"
+    },
+    "BatchId": {
+      "description": "Lot.",
+      "pattern": "^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$",
+      "type": "string"
+    },
+    "BatchPlanRequest": {
+      "additionalProperties": false,
+      "properties": {
+        "assetIds": {
+          "items": {
+            "$ref": "#/$defs/AssetId"
+          },
+          "maxItems": 10000,
+          "minItems": 1,
+          "type": "array"
+        },
+        "dimension": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/DimensionSpec"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "description": "Taille du maître ; `null` : taille d'origine."
+        },
+        "upscaleOnly": {
+          "type": "boolean"
+        },
+        "workflow": {
+          "$ref": "#/$defs/WorkflowRef"
+        }
+      },
+      "required": [
+        "assetIds",
+        "workflow",
+        "upscaleOnly"
+      ],
+      "type": "object"
+    },
+    "BatchPlanResponse": {
+      "additionalProperties": false,
+      "properties": {
+        "diskBytes": {
+          "format": "uint64",
+          "maximum": 9007199254740991,
+          "minimum": 0,
+          "type": "integer"
+        },
+        "durationMs": {
+          "description": "`null` tant qu'aucun travail comparable n'a été mesuré.",
+          "format": "uint64",
+          "maximum": 9007199254740991,
+          "minimum": 0,
+          "type": [
+            "integer",
+            "null"
+          ]
+        },
+        "jobCount": {
+          "format": "uint32",
+          "maximum": 10000,
+          "minimum": 1,
+          "type": "integer"
+        },
+        "outputSize": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/PixelSize"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "description": "Taille exacte du résultat, s'il n'y a qu'une photo."
+        },
+        "planHash": {
+          "$ref": "#/$defs/Sha256Hex"
+        },
+        "planId": {
+          "$ref": "#/$defs/PlanId"
+        },
+        "warnings": {
+          "items": {
+            "$ref": "#/$defs/PlanWarning"
+          },
+          "maxItems": 64,
+          "type": "array"
+        }
+      },
+      "required": [
+        "planId",
+        "planHash",
+        "jobCount",
+        "diskBytes",
+        "warnings"
+      ],
+      "type": "object"
+    },
+    "BatchStartRequest": {
+      "additionalProperties": false,
+      "properties": {
+        "consentIds": {
+          "items": {
+            "$ref": "#/$defs/ConsentId"
+          },
+          "maxItems": 16,
+          "type": "array"
+        },
+        "planHash": {
+          "$ref": "#/$defs/Sha256Hex"
+        },
+        "planId": {
+          "$ref": "#/$defs/PlanId"
+        }
+      },
+      "required": [
+        "planId",
+        "planHash",
+        "consentIds"
+      ],
+      "type": "object"
+    },
+    "BatchStartResponse": {
+      "additionalProperties": false,
+      "properties": {
+        "batchId": {
+          "$ref": "#/$defs/BatchId"
+        },
+        "jobIds": {
+          "items": {
+            "$ref": "#/$defs/JobId"
+          },
+          "maxItems": 10000,
+          "minItems": 1,
+          "type": "array"
+        }
+      },
+      "required": [
+        "batchId",
+        "jobIds"
+      ],
+      "type": "object"
+    },
+    "BatchStateChanged": {
+      "additionalProperties": false,
+      "properties": {
+        "batchId": {
+          "$ref": "#/$defs/BatchId"
+        },
+        "cancelled": {
+          "format": "uint32",
+          "minimum": 0,
+          "type": "integer"
+        },
+        "completed": {
+          "format": "uint32",
+          "minimum": 0,
+          "type": "integer"
+        },
+        "failed": {
+          "format": "uint32",
+          "minimum": 0,
+          "type": "integer"
+        },
+        "needsReview": {
+          "format": "uint32",
+          "minimum": 0,
+          "type": "integer"
+        },
+        "total": {
+          "format": "uint32",
+          "minimum": 0,
+          "type": "integer"
+        }
+      },
+      "required": [
+        "batchId",
+        "total",
+        "completed",
+        "failed",
+        "cancelled",
+        "needsReview"
+      ],
+      "type": "object"
+    },
+    "BitDepth": {
+      "description": "Bits par canal.",
+      "enum": [
+        8,
+        16
+      ]
+    },
+    "BranchParams": {
+      "additionalProperties": false,
+      "description": "Comparaison d'une mesure à un nombre. Une mesure inconnue active `unknown`.",
+      "properties": {
+        "metric": {
+          "$ref": "#/$defs/MetricName"
+        },
+        "op": {
+          "$ref": "#/$defs/CompareOp"
+        },
+        "value": {
+          "format": "double",
+          "maximum": 1000000.0,
+          "minimum": -1000000.0,
+          "type": "number"
+        }
+      },
+      "required": [
+        "metric",
+        "op",
+        "value"
+      ],
+      "type": "object"
+    },
+    "Budget": {
+      "additionalProperties": false,
+      "properties": {
+        "maxRamBytes": {
+          "format": "uint64",
+          "maximum": 9007199254740991,
+          "minimum": 67108864,
+          "type": "integer"
+        },
+        "timeoutMs": {
+          "format": "uint32",
+          "maximum": 86400000,
+          "minimum": 100,
+          "type": "integer"
+        }
+      },
+      "required": [
+        "maxRamBytes",
+        "timeoutMs"
+      ],
+      "type": "object"
+    },
+    "CancelParams": {
+      "additionalProperties": false,
+      "properties": {
+        "requestId": {
+          "$ref": "#/$defs/RequestId"
+        }
+      },
+      "required": [
+        "requestId"
+      ],
+      "type": "object"
+    },
+    "Capabilities": {
+      "additionalProperties": false,
+      "properties": {
+        "appVersion": {
+          "$ref": "#/$defs/DisplayText"
+        },
+        "cpuName": {
+          "$ref": "#/$defs/DisplayText"
+        },
+        "cpuThreads": {
+          "format": "uint32",
+          "maximum": 4096,
+          "minimum": 1,
+          "type": "integer"
+        },
+        "formats": {
+          "items": {
+            "$ref": "#/$defs/FormatSupport"
+          },
+          "maxItems": 64,
+          "type": "array"
+        },
+        "freeDiskBytes": {
+          "format": "uint64",
+          "maximum": 9007199254740991,
+          "minimum": 0,
+          "type": "integer"
+        },
+        "gpus": {
+          "items": {
+            "$ref": "#/$defs/Gpu"
+          },
+          "maxItems": 16,
+          "type": "array"
+        },
+        "locale": {
+          "description": "`fr` ou `en`.",
+          "pattern": "^(?:fr|en)$",
+          "type": "string"
+        },
+        "osBuild": {
+          "$ref": "#/$defs/DisplayText"
+        },
+        "osName": {
+          "$ref": "#/$defs/DisplayText"
+        },
+        "protocolVersion": {
+          "const": 1
+        },
+        "ramBytes": {
+          "format": "uint64",
+          "maximum": 9007199254740991,
+          "minimum": 0,
+          "type": "integer"
+        }
+      },
+      "required": [
+        "appVersion",
+        "protocolVersion",
+        "osName",
+        "osBuild",
+        "locale",
+        "cpuName",
+        "cpuThreads",
+        "ramBytes",
+        "freeDiskBytes",
+        "gpus",
+        "formats"
+      ],
+      "type": "object"
+    },
+    "CatalogChanged": {
+      "additionalProperties": false,
+      "properties": {
+        "revision": {
+          "format": "uint64",
+          "maximum": 9007199254740991,
+          "minimum": 0,
+          "type": "integer"
+        },
+        "scope": {
+          "$ref": "#/$defs/CatalogScope"
+        }
+      },
+      "required": [
+        "scope",
+        "revision"
+      ],
+      "type": "object"
+    },
+    "CatalogScope": {
+      "enum": [
+        "assets",
+        "projects"
+      ],
+      "type": "string"
+    },
+    "ChannelWeight": {
+      "description": "Poids d'un canal en noir et blanc.",
+      "format": "double",
+      "maximum": 2.0,
+      "minimum": -2.0,
+      "type": "number"
+    },
+    "CollisionPolicy": {
+      "description": "Fichier déjà présent à destination. Un original n'est jamais remplacé.",
+      "enum": [
+        "rename",
+        "skip",
+        "replace"
+      ],
+      "type": "string"
+    },
+    "ColorParams": {
+      "additionalProperties": false,
+      "properties": {
+        "adjustments": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/Adjustments"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "preset": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/Slug"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        }
+      },
+      "type": "object"
+    },
+    "ColorProfileId": {
+      "description": "Profil ICC ou LUT importé.",
+      "pattern": "^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$",
+      "type": "string"
+    },
+    "CompareItem": {
+      "additionalProperties": false,
+      "properties": {
+        "artifact": {
+          "$ref": "#/$defs/ArtifactRef"
+        },
+        "transform": {
+          "$ref": "#/$defs/CompareTransform"
+        }
+      },
+      "required": [
+        "artifact",
+        "transform"
+      ],
+      "type": "object"
+    },
+    "CompareOp": {
+      "enum": [
+        "lt",
+        "le",
+        "gt",
+        "ge"
+      ],
+      "type": "string"
+    },
+    "CompareResolveRequest": {
+      "additionalProperties": false,
+      "properties": {
+        "artifactIds": {
+          "items": {
+            "$ref": "#/$defs/ArtifactId"
+          },
+          "maxItems": 4,
+          "minItems": 1,
+          "type": "array"
+        },
+        "assetId": {
+          "$ref": "#/$defs/AssetId"
+        }
+      },
+      "required": [
+        "assetId",
+        "artifactIds"
+      ],
+      "type": "object"
+    },
+    "CompareResolveResponse": {
+      "additionalProperties": false,
+      "properties": {
+        "items": {
+          "items": {
+            "$ref": "#/$defs/CompareItem"
+          },
+          "maxItems": 4,
+          "type": "array"
+        }
+      },
+      "required": [
+        "items"
+      ],
+      "type": "object"
+    },
+    "CompareTransform": {
+      "additionalProperties": false,
+      "description": "Passage des pixels de l'original redressé à ceux de l'image comparée.",
+      "properties": {
+        "offsetX": {
+          "format": "double",
+          "maximum": 1000000.0,
+          "minimum": -1000000.0,
+          "type": "number"
+        },
+        "offsetY": {
+          "format": "double",
+          "maximum": 1000000.0,
+          "minimum": -1000000.0,
+          "type": "number"
+        },
+        "scaleX": {
+          "format": "double",
+          "maximum": 1000.0,
+          "minimum": 0.001,
+          "type": "number"
+        },
+        "scaleY": {
+          "format": "double",
+          "maximum": 1000.0,
+          "minimum": 0.001,
+          "type": "number"
+        }
+      },
+      "required": [
+        "scaleX",
+        "scaleY",
+        "offsetX",
+        "offsetY"
+      ],
+      "type": "object"
+    },
+    "ConsentId": {
+      "description": "Consentement accordé.",
+      "pattern": "^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$",
+      "type": "string"
+    },
+    "CorrelationId": {
+      "description": "Suit une action de bout en bout.",
+      "pattern": "^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$",
+      "type": "string"
+    },
+    "CoverageGetRequest": {
+      "additionalProperties": false,
+      "properties": {
+        "assetIds": {
+          "items": {
+            "$ref": "#/$defs/AssetId"
+          },
+          "maxItems": 200,
+          "minItems": 1,
+          "type": "array"
+        }
+      },
+      "required": [
+        "assetIds"
+      ],
+      "type": "object"
+    },
+    "CoverageGetResponse": {
+      "additionalProperties": false,
+      "properties": {
+        "items": {
+          "items": {
+            "$ref": "#/$defs/CoverageItem"
+          },
+          "maxItems": 200,
+          "type": "array"
+        }
+      },
+      "required": [
+        "items"
+      ],
+      "type": "object"
+    },
+    "CoverageItem": {
+      "additionalProperties": false,
+      "properties": {
+        "assetId": {
+          "$ref": "#/$defs/AssetId"
+        },
+        "confirmedAt": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/Timestamp"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "state": {
+          "$ref": "#/$defs/CoverageState"
+        }
+      },
+      "required": [
+        "assetId",
+        "state"
+      ],
+      "type": "object"
+    },
+    "CoverageState": {
+      "description": "État de couverture des personnes (ADR-12).",
+      "enum": [
+        "CONFIRMED",
+        "RELIABLE",
+        "NONE_FOUND",
+        "UNCERTAIN"
+      ],
+      "type": "string"
+    },
+    "CropRect": {
+      "additionalProperties": false,
+      "description": "Recadrage en fractions de l'image redressée.",
+      "properties": {
+        "height": {
+          "$ref": "#/$defs/Unit"
+        },
+        "width": {
+          "$ref": "#/$defs/Unit"
+        },
+        "x": {
+          "$ref": "#/$defs/Unit"
+        },
+        "y": {
+          "$ref": "#/$defs/Unit"
+        }
+      },
+      "required": [
+        "x",
+        "y",
+        "width",
+        "height"
+      ],
+      "type": "object"
+    },
+    "Cursor": {
+      "description": "Position de lecture d'une liste, opaque pour l'interface.",
+      "maxLength": 256,
+      "minLength": 1,
+      "pattern": "^[A-Za-z0-9_-]+$",
+      "type": "string"
+    },
+    "Curve": {
+      "description": "Courbe : de 2 à 32 points, x strictement croissants.",
+      "items": {
+        "$ref": "#/$defs/CurvePoint"
+      },
+      "maxItems": 32,
+      "minItems": 2,
+      "type": "array"
+    },
+    "CurvePoint": {
+      "description": "Point d'une courbe : `[x, y]`, entre 0 et 1.",
+      "items": {
+        "maximum": 1,
+        "minimum": 0,
+        "type": "number"
+      },
+      "maxItems": 2,
+      "minItems": 2,
+      "type": "array"
+    },
+    "DecodeParams": {
+      "additionalProperties": false,
+      "properties": {
+        "keepEncoded": {
+          "description": "Garde les valeurs du fichier, sans orientation ni couleur : relecture d'un export.",
+          "type": "boolean"
+        },
+        "maxPixels": {
+          "description": "Au-delà, l'image est refusée avant toute allocation.",
+          "format": "uint32",
+          "maximum": 4000000000,
+          "minimum": 1,
+          "type": "integer"
+        }
+      },
+      "required": [
+        "maxPixels",
+        "keepEncoded"
+      ],
+      "type": "object"
+    },
+    "Degrees": {
+      "description": "Angle en degrés.",
+      "format": "double",
+      "maximum": 180.0,
+      "minimum": -180.0,
+      "type": "number"
+    },
+    "DenoiseParams": {
+      "additionalProperties": false,
+      "properties": {
+        "chroma": {
+          "$ref": "#/$defs/Unit"
+        },
+        "luma": {
+          "$ref": "#/$defs/Unit"
+        }
+      },
+      "required": [
+        "luma",
+        "chroma"
+      ],
+      "type": "object"
+    },
+    "DetailStrength": {
+      "anyOf": [
+        {
+          "$ref": "#/$defs/PolicyDefault"
+        },
+        {
+          "$ref": "#/$defs/Unit"
+        }
+      ],
+      "description": "Dosage du détail IA : celui de la politique, ou une valeur qu'elle plafonne."
+    },
+    "DimensionSpec": {
+      "description": "Taille demandée.",
+      "oneOf": [
+        {
+          "additionalProperties": false,
+          "properties": {
+            "factor": {
+              "$ref": "#/$defs/ScaleFactor"
+            },
+            "mode": {
+              "const": "scale",
+              "type": "string"
+            }
+          },
+          "required": [
+            "mode",
+            "factor"
+          ],
+          "type": "object"
+        },
+        {
+          "additionalProperties": false,
+          "properties": {
+            "mode": {
+              "const": "long_edge",
+              "type": "string"
+            },
+            "pixels": {
+              "format": "uint32",
+              "maximum": 65535,
+              "minimum": 16,
+              "type": "integer"
+            }
+          },
+          "required": [
+            "mode",
+            "pixels"
+          ],
+          "type": "object"
+        },
+        {
+          "additionalProperties": false,
+          "properties": {
+            "fit": {
+              "$ref": "#/$defs/Fit"
+            },
+            "height": {
+              "format": "uint32",
+              "maximum": 65535,
+              "minimum": 16,
+              "type": "integer"
+            },
+            "mode": {
+              "const": "box",
+              "type": "string"
+            },
+            "width": {
+              "format": "uint32",
+              "maximum": 65535,
+              "minimum": 16,
+              "type": "integer"
+            }
+          },
+          "required": [
+            "mode",
+            "width",
+            "height",
+            "fit"
+          ],
+          "type": "object"
+        }
+      ]
+    },
+    "DisplayText": {
+      "description": "Texte affiché, sans caractère de contrôle.",
+      "maxLength": 500,
+      "minLength": 1,
+      "pattern": "^[^\\u0000-\\u001f\\u007f]*$",
+      "type": "string"
+    },
+    "Edge": {
+      "additionalProperties": false,
+      "properties": {
+        "from": {
+          "$ref": "#/$defs/PortRef"
+        },
+        "to": {
+          "$ref": "#/$defs/PortRef"
+        }
+      },
+      "required": [
+        "from",
+        "to"
+      ],
+      "type": "object"
+    },
+    "Empty": {
+      "additionalProperties": false,
+      "description": "Objet vide.",
+      "type": "object"
+    },
+    "EncodeParams": {
+      "additionalProperties": false,
+      "properties": {
+        "rendition": {
+          "$ref": "#/$defs/RenditionSpec"
+        }
+      },
+      "required": [
+        "rendition"
+      ],
+      "type": "object"
+    },
+    "EnhanceParams": {
+      "additionalProperties": false,
+      "properties": {
+        "detailStrength": {
+          "$ref": "#/$defs/DetailStrength"
+        },
+        "dimension": {
+          "$ref": "#/$defs/DimensionSpec"
+        },
+        "ifUnavailable": {
+          "$ref": "#/$defs/IfUnavailable"
+        },
+        "upscaleOnly": {
+          "type": "boolean"
+        }
+      },
+      "required": [
+        "dimension",
+        "upscaleOnly",
+        "detailStrength",
+        "ifUnavailable"
+      ],
+      "type": "object"
+    },
+    "ErrorCode": {
+      "enum": [
+        "INVALID_INPUT",
+        "NOT_FOUND",
+        "PERMISSION_DENIED",
+        "SOURCE_CHANGED",
+        "FORMAT_UNSUPPORTED",
+        "MODEL_UNAVAILABLE",
+        "LICENSE_BLOCKED",
+        "GPU_OOM",
+        "OUT_OF_SPACE",
+        "GUARD_REJECTED",
+        "REVIEW_REQUIRED",
+        "CONSENT_REQUIRED",
+        "BUDGET_EXCEEDED",
+        "NETWORK",
+        "RATE_LIMIT",
+        "REMOTE_UNKNOWN",
+        "CANCELLED",
+        "TIMEOUT",
+        "PROTOCOL_MISMATCH",
+        "INTERNAL"
+      ],
+      "type": "string"
+    },
+    "EventBody": {
+      "oneOf": [
+        {
+          "additionalProperties": false,
+          "properties": {
+            "event": {
+              "const": "job.progress",
+              "type": "string"
+            },
+            "payload": {
+              "$ref": "#/$defs/JobProgress"
+            }
+          },
+          "required": [
+            "event",
+            "payload"
+          ],
+          "type": "object"
+        },
+        {
+          "additionalProperties": false,
+          "properties": {
+            "event": {
+              "const": "job.state",
+              "type": "string"
+            },
+            "payload": {
+              "$ref": "#/$defs/JobStateChanged"
+            }
+          },
+          "required": [
+            "event",
+            "payload"
+          ],
+          "type": "object"
+        },
+        {
+          "additionalProperties": false,
+          "properties": {
+            "event": {
+              "const": "batch.state",
+              "type": "string"
+            },
+            "payload": {
+              "$ref": "#/$defs/BatchStateChanged"
+            }
+          },
+          "required": [
+            "event",
+            "payload"
+          ],
+          "type": "object"
+        },
+        {
+          "additionalProperties": false,
+          "properties": {
+            "event": {
+              "const": "preview.ready",
+              "type": "string"
+            },
+            "payload": {
+              "$ref": "#/$defs/PreviewReady"
+            }
+          },
+          "required": [
+            "event",
+            "payload"
+          ],
+          "type": "object"
+        },
+        {
+          "additionalProperties": false,
+          "properties": {
+            "event": {
+              "const": "preview.error",
+              "type": "string"
+            },
+            "payload": {
+              "$ref": "#/$defs/PreviewFailed"
+            }
+          },
+          "required": [
+            "event",
+            "payload"
+          ],
+          "type": "object"
+        },
+        {
+          "additionalProperties": false,
+          "properties": {
+            "event": {
+              "const": "catalog.changed",
+              "type": "string"
+            },
+            "payload": {
+              "$ref": "#/$defs/CatalogChanged"
+            }
+          },
+          "required": [
+            "event",
+            "payload"
+          ],
+          "type": "object"
+        },
+        {
+          "additionalProperties": false,
+          "properties": {
+            "event": {
+              "const": "guard.reviewRequired",
+              "type": "string"
+            },
+            "payload": {
+              "$ref": "#/$defs/ReviewRequired"
+            }
+          },
+          "required": [
+            "event",
+            "payload"
+          ],
+          "type": "object"
+        },
+        {
+          "additionalProperties": false,
+          "properties": {
+            "event": {
+              "const": "export.state",
+              "type": "string"
+            },
+            "payload": {
+              "$ref": "#/$defs/ExportStateChanged"
+            }
+          },
+          "required": [
+            "event",
+            "payload"
+          ],
+          "type": "object"
+        },
+        {
+          "additionalProperties": false,
+          "properties": {
+            "event": {
+              "const": "storage.warning",
+              "type": "string"
+            },
+            "payload": {
+              "$ref": "#/$defs/StorageWarning"
+            }
+          },
+          "required": [
+            "event",
+            "payload"
+          ],
+          "type": "object"
+        }
+      ]
+    },
+    "EventMessage": {
+      "additionalProperties": false,
+      "description": "Événement et son enveloppe. `seq` croît sans trou : un saut impose une relecture.",
+      "properties": {
+        "body": {
+          "$ref": "#/$defs/EventBody"
+        },
+        "correlationId": {
+          "$ref": "#/$defs/CorrelationId"
+        },
+        "protocolVersion": {
+          "const": 1
+        },
+        "seq": {
+          "format": "uint64",
+          "maximum": 9007199254740991,
+          "minimum": 1,
+          "type": "integer"
+        }
+      },
+      "required": [
+        "protocolVersion",
+        "seq",
+        "correlationId",
+        "body"
+      ],
+      "type": "object"
+    },
+    "ExportCancelRequest": {
+      "additionalProperties": false,
+      "properties": {
+        "exportId": {
+          "$ref": "#/$defs/ExportId"
+        }
+      },
+      "required": [
+        "exportId"
+      ],
+      "type": "object"
+    },
+    "ExportId": {
+      "description": "Fichier exporté.",
+      "pattern": "^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$",
+      "type": "string"
+    },
+    "ExportListRequest": {
+      "additionalProperties": false,
+      "properties": {
+        "cursor": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/Cursor"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "jobId": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/JobId"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "limit": {
+          "format": "uint32",
+          "maximum": 200,
+          "minimum": 1,
+          "type": "integer"
+        }
+      },
+      "required": [
+        "limit"
+      ],
+      "type": "object"
+    },
+    "ExportListResponse": {
+      "additionalProperties": false,
+      "properties": {
+        "items": {
+          "items": {
+            "$ref": "#/$defs/ExportSummary"
+          },
+          "maxItems": 200,
+          "type": "array"
+        },
+        "nextCursor": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/Cursor"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        }
+      },
+      "required": [
+        "items"
+      ],
+      "type": "object"
+    },
+    "ExportParams": {
+      "additionalProperties": false,
+      "properties": {
+        "profile": {
+          "$ref": "#/$defs/Slug"
+        }
+      },
+      "required": [
+        "profile"
+      ],
+      "type": "object"
+    },
+    "ExportPlanItem": {
+      "additionalProperties": false,
+      "properties": {
+        "alreadyExists": {
+          "type": "boolean"
+        },
+        "artifactId": {
+          "$ref": "#/$defs/ArtifactId"
+        },
+        "estimatedBytes": {
+          "format": "uint64",
+          "maximum": 9007199254740991,
+          "minimum": 0,
+          "type": [
+            "integer",
+            "null"
+          ]
+        },
+        "fileName": {
+          "$ref": "#/$defs/DisplayText"
+        },
+        "refusedKey": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/MessageKey"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "description": "Renseigné si ce rendu ne sera pas produit."
+        },
+        "rendition": {
+          "description": "Rang du rendu dans la demande.",
+          "format": "uint32",
+          "maximum": 15,
+          "minimum": 0,
+          "type": "integer"
+        },
+        "size": {
+          "$ref": "#/$defs/PixelSize"
+        }
+      },
+      "required": [
+        "artifactId",
+        "rendition",
+        "fileName",
+        "size",
+        "alreadyExists"
+      ],
+      "type": "object"
+    },
+    "ExportPlanRequest": {
+      "additionalProperties": false,
+      "properties": {
+        "artifactIds": {
+          "items": {
+            "$ref": "#/$defs/ArtifactId"
+          },
+          "maxItems": 10000,
+          "minItems": 1,
+          "type": "array"
+        },
+        "destinationGrantId": {
+          "$ref": "#/$defs/GrantId"
+        },
+        "nameTemplate": {
+          "$ref": "#/$defs/NameTemplate"
+        },
+        "renditions": {
+          "items": {
+            "$ref": "#/$defs/RenditionSpec"
+          },
+          "maxItems": 16,
+          "minItems": 1,
+          "type": "array"
+        }
+      },
+      "required": [
+        "artifactIds",
+        "renditions",
+        "destinationGrantId",
+        "nameTemplate"
+      ],
+      "type": "object"
+    },
+    "ExportPlanResponse": {
+      "additionalProperties": false,
+      "properties": {
+        "items": {
+          "description": "Premiers fichiers du plan ; `total` donne le nombre exact.",
+          "items": {
+            "$ref": "#/$defs/ExportPlanItem"
+          },
+          "maxItems": 200,
+          "type": "array"
+        },
+        "planHash": {
+          "$ref": "#/$defs/Sha256Hex"
+        },
+        "planId": {
+          "$ref": "#/$defs/PlanId"
+        },
+        "total": {
+          "format": "uint32",
+          "maximum": 160000,
+          "minimum": 0,
+          "type": "integer"
+        }
+      },
+      "required": [
+        "planId",
+        "planHash",
+        "items",
+        "total"
+      ],
+      "type": "object"
+    },
+    "ExportRevealRequest": {
+      "additionalProperties": false,
+      "description": "Montre un fichier exporté dans l'Explorateur de Windows.",
+      "properties": {
+        "exportId": {
+          "$ref": "#/$defs/ExportId"
+        }
+      },
+      "required": [
+        "exportId"
+      ],
+      "type": "object"
+    },
+    "ExportStartRequest": {
+      "additionalProperties": false,
+      "properties": {
+        "collision": {
+          "$ref": "#/$defs/CollisionPolicy"
+        },
+        "planHash": {
+          "$ref": "#/$defs/Sha256Hex"
+        },
+        "planId": {
+          "$ref": "#/$defs/PlanId"
+        }
+      },
+      "required": [
+        "planId",
+        "planHash",
+        "collision"
+      ],
+      "type": "object"
+    },
+    "ExportStartResponse": {
+      "additionalProperties": false,
+      "properties": {
+        "jobId": {
+          "$ref": "#/$defs/JobId"
+        },
+        "total": {
+          "format": "uint32",
+          "maximum": 160000,
+          "minimum": 0,
+          "type": "integer"
+        }
+      },
+      "required": [
+        "jobId",
+        "total"
+      ],
+      "type": "object"
+    },
+    "ExportState": {
+      "enum": [
+        "pending",
+        "writing",
+        "verifying",
+        "published",
+        "skipped",
+        "cancelled",
+        "failed"
+      ],
+      "type": "string"
+    },
+    "ExportStateChanged": {
+      "additionalProperties": false,
+      "properties": {
+        "errorCode": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/ErrorCode"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "exportId": {
+          "$ref": "#/$defs/ExportId"
+        },
+        "state": {
+          "$ref": "#/$defs/ExportState"
+        }
+      },
+      "required": [
+        "exportId",
+        "state"
+      ],
+      "type": "object"
+    },
+    "ExportSummary": {
+      "additionalProperties": false,
+      "properties": {
+        "artifactId": {
+          "$ref": "#/$defs/ArtifactId"
+        },
+        "errorCode": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/ErrorCode"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "exportId": {
+          "$ref": "#/$defs/ExportId"
+        },
+        "fileName": {
+          "$ref": "#/$defs/DisplayText"
+        },
+        "guardId": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/GuardId"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "jobId": {
+          "$ref": "#/$defs/JobId"
+        },
+        "publishedAt": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/Timestamp"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "sha256": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/Sha256Hex"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "size": {
+          "$ref": "#/$defs/PixelSize"
+        },
+        "state": {
+          "$ref": "#/$defs/ExportState"
+        }
+      },
+      "required": [
+        "exportId",
+        "jobId",
+        "artifactId",
+        "state",
+        "fileName",
+        "size"
+      ],
+      "type": "object"
+    },
+    "ExposureEv": {
+      "description": "Exposition en EV.",
+      "format": "double",
+      "maximum": 5.0,
+      "minimum": -5.0,
+      "type": "number"
+    },
+    "Fit": {
+      "oneOf": [
+        {
+          "const": "contain",
+          "description": "Image entière dans le cadre.",
+          "type": "string"
+        },
+        {
+          "const": "cover",
+          "description": "Cadre rempli, recadrage affiché.",
+          "type": "string"
+        },
+        {
+          "const": "pad",
+          "description": "Image entière, bandes ajoutées.",
+          "type": "string"
+        }
+      ]
+    },
+    "FormatSupport": {
+      "additionalProperties": false,
+      "properties": {
+        "mediaType": {
+          "$ref": "#/$defs/MediaType"
+        },
+        "read": {
+          "type": "boolean"
+        },
+        "reasonKey": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/MessageKey"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "description": "Raison affichée si la lecture est impossible."
+        },
+        "write": {
+          "type": "boolean"
+        }
+      },
+      "required": [
+        "mediaType",
+        "read",
+        "write"
+      ],
+      "type": "object"
+    },
+    "Gpu": {
+      "additionalProperties": false,
+      "properties": {
+        "name": {
+          "$ref": "#/$defs/DisplayText"
+        },
+        "vendor": {
+          "$ref": "#/$defs/GpuVendor"
+        },
+        "vramBytes": {
+          "description": "`null` si Windows ne le dit pas.",
+          "format": "uint64",
+          "maximum": 9007199254740991,
+          "minimum": 0,
+          "type": [
+            "integer",
+            "null"
+          ]
+        }
+      },
+      "required": [
+        "name",
+        "vendor"
+      ],
+      "type": "object"
+    },
+    "GpuVendor": {
+      "enum": [
+        "nvidia",
+        "intel",
+        "amd",
+        "other"
+      ],
+      "type": "string"
+    },
+    "Grain": {
+      "additionalProperties": false,
+      "description": "Grain créatif. La graine rend le résultat reproductible.",
+      "properties": {
+        "amount": {
+          "$ref": "#/$defs/Unit"
+        },
+        "seed": {
+          "format": "uint32",
+          "minimum": 0,
+          "type": "integer"
+        }
+      },
+      "required": [
+        "amount",
+        "seed"
+      ],
+      "type": "object"
+    },
+    "Grant": {
+      "additionalProperties": false,
+      "description": "Accès accordé par l'utilisateur. L'interface ne reçoit jamais le chemin complet.",
+      "properties": {
+        "displayName": {
+          "$ref": "#/$defs/DisplayText"
+        },
+        "expiresAt": {
+          "$ref": "#/$defs/Timestamp"
+        },
+        "grantId": {
+          "$ref": "#/$defs/GrantId"
+        },
+        "kind": {
+          "$ref": "#/$defs/GrantKind"
+        }
+      },
+      "required": [
+        "grantId",
+        "kind",
+        "displayName",
+        "expiresAt"
+      ],
+      "type": "object"
+    },
+    "GrantId": {
+      "description": "Accès accordé par une boîte de choix de Windows.",
+      "pattern": "^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$",
+      "type": "string"
+    },
+    "GrantKind": {
+      "enum": [
+        "file",
+        "folder"
+      ],
+      "type": "string"
+    },
+    "GuardGetRequest": {
+      "additionalProperties": false,
+      "properties": {
+        "artifactId": {
+          "$ref": "#/$defs/ArtifactId"
+        }
+      },
+      "required": [
+        "artifactId"
+      ],
+      "type": "object"
+    },
+    "GuardId": {
+      "description": "Verdict d'un contrôle.",
+      "pattern": "^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$",
+      "type": "string"
+    },
+    "GuardReport": {
+      "additionalProperties": false,
+      "properties": {
+        "artifactId": {
+          "$ref": "#/$defs/ArtifactId"
+        },
+        "checkedAt": {
+          "$ref": "#/$defs/Timestamp"
+        },
+        "classicOnly": {
+          "description": "Aucune IA n'a touché l'image (ADR-12).",
+          "type": "boolean"
+        },
+        "coverage": {
+          "$ref": "#/$defs/CoverageState"
+        },
+        "guardId": {
+          "$ref": "#/$defs/GuardId"
+        },
+        "identityMode": {
+          "$ref": "#/$defs/IdentityMode"
+        },
+        "policyVersion": {
+          "$ref": "#/$defs/Slug"
+        },
+        "reasonKeys": {
+          "items": {
+            "$ref": "#/$defs/MessageKey"
+          },
+          "maxItems": 32,
+          "type": "array"
+        },
+        "verdict": {
+          "$ref": "#/$defs/GuardVerdict"
+        }
+      },
+      "required": [
+        "guardId",
+        "artifactId",
+        "policyVersion",
+        "identityMode",
+        "coverage",
+        "classicOnly",
+        "verdict",
+        "reasonKeys",
+        "checkedAt"
+      ],
+      "type": "object"
+    },
+    "GuardVerdict": {
+      "enum": [
+        "PASS",
+        "REVIEW",
+        "REJECT"
+      ],
+      "type": "string"
+    },
+    "HelloParams": {
+      "additionalProperties": false,
+      "properties": {
+        "buildHash": {
+          "$ref": "#/$defs/Sha256Hex",
+          "description": "Empreinte du programme que le cœur vient de lancer."
+        },
+        "protocolVersion": {
+          "const": 1
+        }
+      },
+      "required": [
+        "protocolVersion",
+        "buildHash"
+      ],
+      "type": "object"
+    },
+    "Hsl": {
+      "additionalProperties": false,
+      "description": "Huit secteurs de couleur.",
+      "properties": {
+        "aqua": {
+          "$ref": "#/$defs/HslBand",
+          "default": {}
+        },
+        "blue": {
+          "$ref": "#/$defs/HslBand",
+          "default": {}
+        },
+        "green": {
+          "$ref": "#/$defs/HslBand",
+          "default": {}
+        },
+        "magenta": {
+          "$ref": "#/$defs/HslBand",
+          "default": {}
+        },
+        "orange": {
+          "$ref": "#/$defs/HslBand",
+          "default": {}
+        },
+        "purple": {
+          "$ref": "#/$defs/HslBand",
+          "default": {}
+        },
+        "red": {
+          "$ref": "#/$defs/HslBand",
+          "default": {}
+        },
+        "yellow": {
+          "$ref": "#/$defs/HslBand",
+          "default": {}
+        }
+      },
+      "type": "object"
+    },
+    "HslBand": {
+      "additionalProperties": false,
+      "properties": {
+        "hue": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/Degrees"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "luminance": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/Percent"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "saturation": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/Percent"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        }
+      },
+      "type": "object"
+    },
+    "HttpsUrl": {
+      "description": "Adresse HTTPS.",
+      "maxLength": 2048,
+      "minLength": 12,
+      "pattern": "^https://[A-Za-z0-9.-]+\\.[A-Za-z]{2,}(?:[/?#][!-~]*)?$",
+      "type": "string"
+    },
+    "HueDegrees": {
+      "description": "Teinte sur le cercle, en degrés.",
+      "format": "double",
+      "maximum": 360.0,
+      "minimum": 0.0,
+      "type": "number"
+    },
+    "IdentityMode": {
+      "description": "Mode de protection (doc 05). Jamais fourni par un preset ou un workflow.",
+      "enum": [
+        "STRICT",
+        "PRO",
+        "RESTORATION",
+        "DOCUMENTARY"
+      ],
+      "type": "string"
+    },
+    "IfUnavailable": {
+      "oneOf": [
+        {
+          "enum": [
+            "fail"
+          ],
+          "type": "string"
+        },
+        {
+          "const": "skip",
+          "description": "L'étape est sautée et le rapport le dit.",
+          "type": "string"
+        }
+      ]
+    },
+    "InputColor": {
+      "enum": [
+        "srgb",
+        "linear-srgb"
+      ],
+      "type": "string"
+    },
+    "InputRange": {
+      "enum": [
+        "0..1",
+        "0..255"
+      ],
+      "type": "string"
+    },
+    "JobAccepted": {
+      "additionalProperties": false,
+      "properties": {
+        "jobId": {
+          "$ref": "#/$defs/JobId"
+        }
+      },
+      "required": [
+        "jobId"
+      ],
+      "type": "object"
+    },
+    "JobId": {
+      "description": "Travail de la file.",
+      "pattern": "^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$",
+      "type": "string"
+    },
+    "JobKind": {
+      "enum": [
+        "import",
+        "upscale",
+        "export"
+      ],
+      "type": "string"
+    },
+    "JobPhase": {
+      "enum": [
+        "prepare",
+        "decode",
+        "process",
+        "compose",
+        "check",
+        "encode",
+        "publish"
+      ],
+      "type": "string"
+    },
+    "JobProgress": {
+      "additionalProperties": false,
+      "description": "Compteurs exacts, ou `null`. Jamais de pourcentage estimé.",
+      "properties": {
+        "done": {
+          "format": "uint32",
+          "minimum": 0,
+          "type": [
+            "integer",
+            "null"
+          ]
+        },
+        "etaMs": {
+          "format": "uint64",
+          "maximum": 9007199254740991,
+          "minimum": 0,
+          "type": [
+            "integer",
+            "null"
+          ]
+        },
+        "jobId": {
+          "$ref": "#/$defs/JobId"
+        },
+        "phase": {
+          "$ref": "#/$defs/JobPhase"
+        },
+        "total": {
+          "format": "uint32",
+          "minimum": 0,
+          "type": [
+            "integer",
+            "null"
+          ]
+        }
+      },
+      "required": [
+        "jobId",
+        "phase"
+      ],
+      "type": "object"
+    },
+    "JobReport": {
+      "additionalProperties": false,
+      "description": "Bilan d'un import ou d'un export.",
+      "properties": {
+        "failed": {
+          "format": "uint32",
+          "minimum": 0,
+          "type": "integer"
+        },
+        "items": {
+          "description": "Premiers fichiers écartés ; les compteurs restent exacts.",
+          "items": {
+            "$ref": "#/$defs/JobReportItem"
+          },
+          "maxItems": 200,
+          "type": "array"
+        },
+        "skipped": {
+          "description": "Déjà présents.",
+          "format": "uint32",
+          "minimum": 0,
+          "type": "integer"
+        },
+        "succeeded": {
+          "format": "uint32",
+          "minimum": 0,
+          "type": "integer"
+        }
+      },
+      "required": [
+        "succeeded",
+        "skipped",
+        "failed",
+        "items"
+      ],
+      "type": "object"
+    },
+    "JobReportItem": {
+      "additionalProperties": false,
+      "description": "Fichier écarté, et pourquoi.",
+      "properties": {
+        "name": {
+          "$ref": "#/$defs/DisplayText"
+        },
+        "reasonKey": {
+          "$ref": "#/$defs/MessageKey"
+        }
+      },
+      "required": [
+        "name",
+        "reasonKey"
+      ],
+      "type": "object"
+    },
+    "JobState": {
+      "description": "État d'un travail (doc 09).",
+      "enum": [
+        "queued",
+        "planning",
+        "running",
+        "qc",
+        "needs_review",
+        "ready_export",
+        "exporting",
+        "completed",
+        "pause_requested",
+        "paused",
+        "cancel_requested",
+        "cancelled",
+        "retry_wait",
+        "needs_reconciliation",
+        "failed",
+        "blocked"
+      ],
+      "type": "string"
+    },
+    "JobStateChanged": {
+      "additionalProperties": false,
+      "properties": {
+        "errorCode": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/ErrorCode"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "jobId": {
+          "$ref": "#/$defs/JobId"
+        },
+        "state": {
+          "$ref": "#/$defs/JobState"
+        },
+        "version": {
+          "format": "uint32",
+          "minimum": 0,
+          "type": "integer"
+        }
+      },
+      "required": [
+        "jobId",
+        "state",
+        "version"
+      ],
+      "type": "object"
+    },
+    "JobSummary": {
+      "additionalProperties": false,
+      "properties": {
+        "artifact": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/ArtifactRef"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "assetId": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/AssetId"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "attempt": {
+          "format": "uint32",
+          "minimum": 0,
+          "type": "integer"
+        },
+        "batchId": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/BatchId"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "createdAt": {
+          "$ref": "#/$defs/Timestamp"
+        },
+        "errorCode": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/ErrorCode"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "jobId": {
+          "$ref": "#/$defs/JobId"
+        },
+        "kind": {
+          "$ref": "#/$defs/JobKind"
+        },
+        "report": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/JobReport"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "state": {
+          "$ref": "#/$defs/JobState"
+        },
+        "updatedAt": {
+          "$ref": "#/$defs/Timestamp"
+        },
+        "version": {
+          "description": "Croît à chaque changement ; exigée pour annuler ou relancer.",
+          "format": "uint32",
+          "minimum": 0,
+          "type": "integer"
+        }
+      },
+      "required": [
+        "jobId",
+        "kind",
+        "state",
+        "version",
+        "attempt",
+        "createdAt",
+        "updatedAt"
+      ],
+      "type": "object"
+    },
+    "Kelvin": {
+      "description": "Température en kelvins, RAW seulement.",
+      "format": "double",
+      "maximum": 15000.0,
+      "minimum": 2000.0,
+      "type": "number"
+    },
+    "LutUse": {
+      "additionalProperties": false,
+      "properties": {
+        "amount": {
+          "$ref": "#/$defs/Unit"
+        },
+        "profile_id": {
+          "$ref": "#/$defs/ColorProfileId"
+        }
+      },
+      "required": [
+        "profile_id",
+        "amount"
+      ],
+      "type": "object"
+    },
+    "MaskEditParams": {
+      "additionalProperties": false,
+      "properties": {
+        "adjustments": {
+          "$ref": "#/$defs/Adjustments"
+        }
+      },
+      "required": [
+        "adjustments"
+      ],
+      "type": "object"
+    },
+    "MediaType": {
+      "description": "Type de média.",
+      "maxLength": 64,
+      "minLength": 3,
+      "pattern": "^[a-z]+/[a-z0-9.+-]+$",
+      "type": "string"
+    },
+    "MessageKey": {
+      "description": "Clé d'un texte traduit par l'interface.",
+      "maxLength": 96,
+      "minLength": 1,
+      "pattern": "^[a-z0-9_]+(?:\\.[a-z0-9_]+)*$",
+      "type": "string"
+    },
+    "MetadataPolicy": {
+      "description": "Informations de prise de vue conservées dans le fichier exporté.",
+      "oneOf": [
+        {
+          "enum": [
+            "all",
+            "none"
+          ],
+          "type": "string"
+        },
+        {
+          "const": "without_gps",
+          "description": "Tout sauf la position GPS.",
+          "type": "string"
+        }
+      ]
+    },
+    "MetricName": {
+      "enum": [
+        "long_edge_px",
+        "noise_level",
+        "sharpness",
+        "compression_level",
+        "clipped_highlights",
+        "clipped_shadows",
+        "mean_luma",
+        "iso"
+      ],
+      "type": "string"
+    },
+    "ModelArtifact": {
+      "additionalProperties": false,
+      "properties": {
+        "format": {
+          "$ref": "#/$defs/ModelFormat"
+        },
+        "sha256": {
+          "$ref": "#/$defs/Sha256Hex"
+        },
+        "sizeBytes": {
+          "format": "uint64",
+          "maximum": 9007199254740991,
+          "minimum": 1,
+          "type": "integer"
+        },
+        "sourceUrl": {
+          "$ref": "#/$defs/HttpsUrl"
+        }
+      },
+      "required": [
+        "sourceUrl",
+        "sizeBytes",
+        "sha256",
+        "format"
+      ],
+      "type": "object"
+    },
+    "ModelCapabilities": {
+      "additionalProperties": false,
+      "properties": {
+        "channels": {
+          "items": {
+            "format": "uint32",
+            "maximum": 4,
+            "minimum": 1,
+            "type": "integer"
+          },
+          "maxItems": 4,
+          "minItems": 1,
+          "type": "array"
+        },
+        "identityModes": {
+          "items": {
+            "$ref": "#/$defs/AllowedZone"
+          },
+          "maxItems": 3,
+          "minItems": 1,
+          "type": "array"
+        },
+        "inputColor": {
+          "$ref": "#/$defs/InputColor"
+        },
+        "inputRange": {
+          "$ref": "#/$defs/InputRange"
+        },
+        "maxTile": {
+          "format": "uint32",
+          "maximum": 8192,
+          "minimum": 16,
+          "type": "integer"
+        },
+        "operationClass": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/OperationClass"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "description": "C ou D (doc 19) ; `null` pour un modèle d'analyse."
+        },
+        "overlap": {
+          "format": "uint32",
+          "maximum": 1024,
+          "minimum": 0,
+          "type": "integer"
+        },
+        "scales": {
+          "description": "Facteurs d'agrandissement ; vide si sans objet.",
+          "items": {
+            "format": "uint32",
+            "maximum": 16,
+            "minimum": 1,
+            "type": "integer"
+          },
+          "maxItems": 8,
+          "type": "array"
+        }
+      },
+      "required": [
+        "scales",
+        "channels",
+        "inputColor",
+        "inputRange",
+        "maxTile",
+        "overlap",
+        "identityModes"
+      ],
+      "type": "object"
+    },
+    "ModelCompatibility": {
+      "additionalProperties": false,
+      "properties": {
+        "minRamMb": {
+          "format": "uint32",
+          "maximum": 1048576,
+          "minimum": 1,
+          "type": [
+            "integer",
+            "null"
+          ]
+        },
+        "minVramMb": {
+          "format": "uint32",
+          "maximum": 1048576,
+          "minimum": 1,
+          "type": [
+            "integer",
+            "null"
+          ]
+        },
+        "os": {
+          "items": {
+            "$ref": "#/$defs/TargetOs"
+          },
+          "maxItems": 4,
+          "minItems": 1,
+          "type": "array"
+        },
+        "providers": {
+          "items": {
+            "$ref": "#/$defs/Provider"
+          },
+          "maxItems": 8,
+          "minItems": 1,
+          "type": "array"
+        },
+        "runtimePack": {
+          "maxLength": 96,
+          "pattern": "^[a-z0-9]+(?:[._-][a-z0-9]+)*@[0-9A-Za-z.+-]+$",
+          "type": "string"
+        }
+      },
+      "required": [
+        "os",
+        "runtimePack",
+        "providers"
+      ],
+      "type": "object"
+    },
+    "ModelFormat": {
+      "description": "Seul format accepté : aucun fichier capable d'exécuter du code.",
+      "enum": [
+        "onnx"
+      ],
+      "type": "string"
+    },
+    "ModelKind": {
+      "enum": [
+        "super_resolution",
+        "denoise",
+        "restoration",
+        "inpainting",
+        "face_detection",
+        "person_detection",
+        "segmentation"
+      ],
+      "type": "string"
+    },
+    "ModelLicenses": {
+      "additionalProperties": false,
+      "properties": {
+        "code": {
+          "$ref": "#/$defs/DisplayText"
+        },
+        "commercialUse": {
+          "$ref": "#/$defs/Right"
+        },
+        "redistribution": {
+          "$ref": "#/$defs/Right"
+        },
+        "source": {
+          "$ref": "#/$defs/HttpsUrl"
+        },
+        "weights": {
+          "$ref": "#/$defs/DisplayText"
+        }
+      },
+      "required": [
+        "code",
+        "weights",
+        "redistribution",
+        "commercialUse",
+        "source"
+      ],
+      "type": "object"
+    },
+    "ModelManifest": {
+      "additionalProperties": false,
+      "properties": {
+        "artifact": {
+          "$ref": "#/$defs/ModelArtifact"
+        },
+        "capabilities": {
+          "$ref": "#/$defs/ModelCapabilities"
+        },
+        "compatibility": {
+          "$ref": "#/$defs/ModelCompatibility"
+        },
+        "kind": {
+          "$ref": "#/$defs/ModelKind"
+        },
+        "licenses": {
+          "$ref": "#/$defs/ModelLicenses"
+        },
+        "modelId": {
+          "$ref": "#/$defs/Slug"
+        },
+        "origin": {
+          "$ref": "#/$defs/ModelOrigin"
+        },
+        "release": {
+          "maxLength": 64,
+          "minLength": 1,
+          "pattern": "^[0-9A-Za-z][0-9A-Za-z._-]*$",
+          "type": "string"
+        },
+        "schemaVersion": {
+          "const": 1
+        },
+        "selfTest": {
+          "$ref": "#/$defs/ModelSelfTest"
+        }
+      },
+      "required": [
+        "schemaVersion",
+        "modelId",
+        "release",
+        "kind",
+        "artifact",
+        "licenses",
+        "compatibility",
+        "capabilities",
+        "selfTest",
+        "origin"
+      ],
+      "type": "object"
+    },
+    "ModelOrigin": {
+      "additionalProperties": false,
+      "properties": {
+        "publisher": {
+          "$ref": "#/$defs/DisplayText"
+        },
+        "revision": {
+          "maxLength": 64,
+          "minLength": 7,
+          "pattern": "^[0-9A-Za-z._-]+$",
+          "type": "string"
+        },
+        "signature": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/DisplayText"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "description": "Signature détachée du catalogue ; `null` avant signature."
+        }
+      },
+      "required": [
+        "publisher",
+        "revision"
+      ],
+      "type": "object"
+    },
+    "ModelSelfTest": {
+      "additionalProperties": false,
+      "properties": {
+        "fixtureId": {
+          "$ref": "#/$defs/Slug"
+        },
+        "toleranceProfile": {
+          "$ref": "#/$defs/Slug"
+        }
+      },
+      "required": [
+        "fixtureId",
+        "toleranceProfile"
+      ],
+      "type": "object"
+    },
+    "Monochrome": {
+      "additionalProperties": false,
+      "properties": {
+        "blue": {
+          "$ref": "#/$defs/ChannelWeight"
+        },
+        "green": {
+          "$ref": "#/$defs/ChannelWeight"
+        },
+        "red": {
+          "$ref": "#/$defs/ChannelWeight"
+        }
+      },
+      "required": [
+        "red",
+        "green",
+        "blue"
+      ],
+      "type": "object"
+    },
+    "NameTemplate": {
+      "description": "Modèle de nom : texte et jetons `{stem}`, `{preset}`, `{width}`, `{height}`, `{index}`.",
+      "maxLength": 120,
+      "minLength": 1,
+      "pattern": "^(?:[^{}<>:\"/\\\\|?*\\u0000-\\u001f]|\\{(?:stem|preset|width|height|index)\\})+$",
+      "type": "string"
+    },
+    "Node": {
+      "oneOf": [
+        {
+          "additionalProperties": false,
+          "properties": {
+            "id": {
+              "$ref": "#/$defs/NodeId"
+            },
+            "params": {
+              "$ref": "#/$defs/Empty"
+            },
+            "type": {
+              "const": "INPUT",
+              "type": "string"
+            }
+          },
+          "required": [
+            "type",
+            "id",
+            "params"
+          ],
+          "type": "object"
+        },
+        {
+          "additionalProperties": false,
+          "properties": {
+            "id": {
+              "$ref": "#/$defs/NodeId"
+            },
+            "params": {
+              "$ref": "#/$defs/Empty"
+            },
+            "type": {
+              "const": "PROBE",
+              "type": "string"
+            }
+          },
+          "required": [
+            "type",
+            "id",
+            "params"
+          ],
+          "type": "object"
+        },
+        {
+          "additionalProperties": false,
+          "properties": {
+            "id": {
+              "$ref": "#/$defs/NodeId"
+            },
+            "params": {
+              "$ref": "#/$defs/Empty"
+            },
+            "type": {
+              "const": "DECODE",
+              "type": "string"
+            }
+          },
+          "required": [
+            "type",
+            "id",
+            "params"
+          ],
+          "type": "object"
+        },
+        {
+          "additionalProperties": false,
+          "properties": {
+            "id": {
+              "$ref": "#/$defs/NodeId"
+            },
+            "params": {
+              "$ref": "#/$defs/Empty"
+            },
+            "type": {
+              "const": "RAW_DEVELOP",
+              "type": "string"
+            }
+          },
+          "required": [
+            "type",
+            "id",
+            "params"
+          ],
+          "type": "object"
+        },
+        {
+          "additionalProperties": false,
+          "properties": {
+            "id": {
+              "$ref": "#/$defs/NodeId"
+            },
+            "params": {
+              "$ref": "#/$defs/Empty"
+            },
+            "type": {
+              "const": "ANALYZE",
+              "type": "string"
+            }
+          },
+          "required": [
+            "type",
+            "id",
+            "params"
+          ],
+          "type": "object"
+        },
+        {
+          "additionalProperties": false,
+          "properties": {
+            "id": {
+              "$ref": "#/$defs/NodeId"
+            },
+            "params": {
+              "$ref": "#/$defs/ProtectParams"
+            },
+            "type": {
+              "const": "PROTECT",
+              "type": "string"
+            }
+          },
+          "required": [
+            "type",
+            "id",
+            "params"
+          ],
+          "type": "object"
+        },
+        {
+          "additionalProperties": false,
+          "properties": {
+            "id": {
+              "$ref": "#/$defs/NodeId"
+            },
+            "params": {
+              "$ref": "#/$defs/ColorParams"
+            },
+            "type": {
+              "const": "COLOR",
+              "type": "string"
+            }
+          },
+          "required": [
+            "type",
+            "id",
+            "params"
+          ],
+          "type": "object"
+        },
+        {
+          "additionalProperties": false,
+          "properties": {
+            "id": {
+              "$ref": "#/$defs/NodeId"
+            },
+            "params": {
+              "$ref": "#/$defs/DenoiseParams"
+            },
+            "type": {
+              "const": "CLASSIC_DENOISE",
+              "type": "string"
+            }
+          },
+          "required": [
+            "type",
+            "id",
+            "params"
+          ],
+          "type": "object"
+        },
+        {
+          "additionalProperties": false,
+          "properties": {
+            "id": {
+              "$ref": "#/$defs/NodeId"
+            },
+            "params": {
+              "$ref": "#/$defs/MaskEditParams"
+            },
+            "type": {
+              "const": "MASK_EDIT",
+              "type": "string"
+            }
+          },
+          "required": [
+            "type",
+            "id",
+            "params"
+          ],
+          "type": "object"
+        },
+        {
+          "additionalProperties": false,
+          "properties": {
+            "id": {
+              "$ref": "#/$defs/NodeId"
+            },
+            "params": {
+              "$ref": "#/$defs/RemoveParams"
+            },
+            "type": {
+              "const": "REMOVE",
+              "type": "string"
+            }
+          },
+          "required": [
+            "type",
+            "id",
+            "params"
+          ],
+          "type": "object"
+        },
+        {
+          "additionalProperties": false,
+          "properties": {
+            "id": {
+              "$ref": "#/$defs/NodeId"
+            },
+            "params": {
+              "$ref": "#/$defs/ResampleNodeParams"
+            },
+            "type": {
+              "const": "RESAMPLE",
+              "type": "string"
+            }
+          },
+          "required": [
+            "type",
+            "id",
+            "params"
+          ],
+          "type": "object"
+        },
+        {
+          "additionalProperties": false,
+          "properties": {
+            "id": {
+              "$ref": "#/$defs/NodeId"
+            },
+            "params": {
+              "$ref": "#/$defs/EnhanceParams"
+            },
+            "type": {
+              "const": "MODEL_ENHANCE",
+              "type": "string"
+            }
+          },
+          "required": [
+            "type",
+            "id",
+            "params"
+          ],
+          "type": "object"
+        },
+        {
+          "additionalProperties": false,
+          "properties": {
+            "id": {
+              "$ref": "#/$defs/NodeId"
+            },
+            "params": {
+              "$ref": "#/$defs/RestoreParams"
+            },
+            "type": {
+              "const": "RESTORE",
+              "type": "string"
+            }
+          },
+          "required": [
+            "type",
+            "id",
+            "params"
+          ],
+          "type": "object"
+        },
+        {
+          "additionalProperties": false,
+          "properties": {
+            "id": {
+              "$ref": "#/$defs/NodeId"
+            },
+            "params": {
+              "$ref": "#/$defs/Empty"
+            },
+            "type": {
+              "const": "COMPOSE",
+              "type": "string"
+            }
+          },
+          "required": [
+            "type",
+            "id",
+            "params"
+          ],
+          "type": "object"
+        },
+        {
+          "additionalProperties": false,
+          "properties": {
+            "id": {
+              "$ref": "#/$defs/NodeId"
+            },
+            "params": {
+              "$ref": "#/$defs/Empty"
+            },
+            "type": {
+              "const": "QC",
+              "type": "string"
+            }
+          },
+          "required": [
+            "type",
+            "id",
+            "params"
+          ],
+          "type": "object"
+        },
+        {
+          "additionalProperties": false,
+          "properties": {
+            "id": {
+              "$ref": "#/$defs/NodeId"
+            },
+            "params": {
+              "$ref": "#/$defs/Empty"
+            },
+            "type": {
+              "const": "REVIEW",
+              "type": "string"
+            }
+          },
+          "required": [
+            "type",
+            "id",
+            "params"
+          ],
+          "type": "object"
+        },
+        {
+          "additionalProperties": false,
+          "properties": {
+            "id": {
+              "$ref": "#/$defs/NodeId"
+            },
+            "params": {
+              "$ref": "#/$defs/ExportParams"
+            },
+            "type": {
+              "const": "EXPORT",
+              "type": "string"
+            }
+          },
+          "required": [
+            "type",
+            "id",
+            "params"
+          ],
+          "type": "object"
+        },
+        {
+          "additionalProperties": false,
+          "properties": {
+            "id": {
+              "$ref": "#/$defs/NodeId"
+            },
+            "params": {
+              "$ref": "#/$defs/BranchParams"
+            },
+            "type": {
+              "const": "BRANCH",
+              "type": "string"
+            }
+          },
+          "required": [
+            "type",
+            "id",
+            "params"
+          ],
+          "type": "object"
+        }
+      ]
+    },
+    "NodeId": {
+      "pattern": "^[a-z][a-z0-9_]{0,31}$",
+      "type": "string"
+    },
+    "Operation": {
+      "oneOf": [
+        {
+          "additionalProperties": false,
+          "properties": {
+            "operation": {
+              "const": "image.probe",
+              "type": "string"
+            },
+            "params": {
+              "$ref": "#/$defs/Empty"
+            }
+          },
+          "required": [
+            "operation",
+            "params"
+          ],
+          "type": "object"
+        },
+        {
+          "additionalProperties": false,
+          "properties": {
+            "operation": {
+              "const": "image.decode",
+              "type": "string"
+            },
+            "params": {
+              "$ref": "#/$defs/DecodeParams"
+            }
+          },
+          "required": [
+            "operation",
+            "params"
+          ],
+          "type": "object"
+        },
+        {
+          "additionalProperties": false,
+          "properties": {
+            "operation": {
+              "const": "image.thumbnail",
+              "type": "string"
+            },
+            "params": {
+              "$ref": "#/$defs/ThumbnailParams"
+            }
+          },
+          "required": [
+            "operation",
+            "params"
+          ],
+          "type": "object"
+        },
+        {
+          "additionalProperties": false,
+          "properties": {
+            "operation": {
+              "const": "classic.resample",
+              "type": "string"
+            },
+            "params": {
+              "$ref": "#/$defs/ResampleParams"
+            }
+          },
+          "required": [
+            "operation",
+            "params"
+          ],
+          "type": "object"
+        },
+        {
+          "additionalProperties": false,
+          "properties": {
+            "operation": {
+              "const": "preview.render",
+              "type": "string"
+            },
+            "params": {
+              "$ref": "#/$defs/PreviewParams"
+            }
+          },
+          "required": [
+            "operation",
+            "params"
+          ],
+          "type": "object"
+        },
+        {
+          "additionalProperties": false,
+          "properties": {
+            "operation": {
+              "const": "image.encode",
+              "type": "string"
+            },
+            "params": {
+              "$ref": "#/$defs/EncodeParams"
+            }
+          },
+          "required": [
+            "operation",
+            "params"
+          ],
+          "type": "object"
+        }
+      ]
+    },
+    "OperationClass": {
+      "description": "Classe d'une opération (doc 19).",
+      "enum": [
+        "A",
+        "B",
+        "C",
+        "D",
+        "E"
+      ],
+      "type": "string"
+    },
+    "OperationName": {
+      "description": "Opérations de `tp-image-worker` livrées en 0.1. Celles de l'IA arrivent en P4 et P5.",
+      "enum": [
+        "image.probe",
+        "image.decode",
+        "image.thumbnail",
+        "classic.resample",
+        "preview.render",
+        "image.encode"
+      ],
+      "type": "string"
+    },
+    "OutputColor": {
+      "description": "Espace couleur du fichier exporté.",
+      "oneOf": [
+        {
+          "additionalProperties": false,
+          "properties": {
+            "kind": {
+              "const": "srgb",
+              "type": "string"
+            }
+          },
+          "required": [
+            "kind"
+          ],
+          "type": "object"
+        },
+        {
+          "additionalProperties": false,
+          "properties": {
+            "kind": {
+              "const": "display_p3",
+              "type": "string"
+            }
+          },
+          "required": [
+            "kind"
+          ],
+          "type": "object"
+        },
+        {
+          "additionalProperties": false,
+          "properties": {
+            "kind": {
+              "const": "adobe_rgb",
+              "type": "string"
+            }
+          },
+          "required": [
+            "kind"
+          ],
+          "type": "object"
+        },
+        {
+          "additionalProperties": false,
+          "properties": {
+            "kind": {
+              "const": "prophoto",
+              "type": "string"
+            }
+          },
+          "required": [
+            "kind"
+          ],
+          "type": "object"
+        },
+        {
+          "additionalProperties": false,
+          "description": "Profil importé par l'utilisateur.",
+          "properties": {
+            "kind": {
+              "const": "custom",
+              "type": "string"
+            },
+            "profileId": {
+              "$ref": "#/$defs/ColorProfileId"
+            }
+          },
+          "required": [
+            "kind",
+            "profileId"
+          ],
+          "type": "object"
+        }
+      ]
+    },
+    "OutputFormat": {
+      "enum": [
+        "jpeg",
+        "png",
+        "tiff",
+        "webp"
+      ],
+      "type": "string"
+    },
+    "Percent": {
+      "description": "Réglage de -100 à 100, neutre à 0.",
+      "format": "double",
+      "maximum": 100.0,
+      "minimum": -100.0,
+      "type": "number"
+    },
+    "PickerOpenRequest": {
+      "additionalProperties": false,
+      "properties": {
+        "multiple": {
+          "type": "boolean"
+        },
+        "purpose": {
+          "$ref": "#/$defs/PickerPurpose"
+        }
+      },
+      "required": [
+        "purpose",
+        "multiple"
+      ],
+      "type": "object"
+    },
+    "PickerOpenResponse": {
+      "additionalProperties": false,
+      "description": "Liste vide si l'utilisateur annule.",
+      "properties": {
+        "grants": {
+          "items": {
+            "$ref": "#/$defs/Grant"
+          },
+          "maxItems": 10000,
+          "type": "array"
+        }
+      },
+      "required": [
+        "grants"
+      ],
+      "type": "object"
+    },
+    "PickerPurpose": {
+      "enum": [
+        "import_files",
+        "import_folder",
+        "export_folder"
+      ],
+      "type": "string"
+    },
+    "PixelFormat": {
+      "oneOf": [
+        {
+          "const": "rgba8-srgb",
+          "description": "Rouge, vert, bleu, opacité, 8 bits chacun, sRGB.",
+          "type": "string"
+        }
+      ]
+    },
+    "PixelSize": {
+      "additionalProperties": false,
+      "description": "Dimensions d'une image, en pixels.",
+      "properties": {
+        "height": {
+          "format": "uint32",
+          "maximum": 1000000,
+          "minimum": 1,
+          "type": "integer"
+        },
+        "width": {
+          "format": "uint32",
+          "maximum": 1000000,
+          "minimum": 1,
+          "type": "integer"
+        }
+      },
+      "required": [
+        "width",
+        "height"
+      ],
+      "type": "object"
+    },
+    "PlanId": {
+      "description": "Plan figé, de lot ou d'export.",
+      "pattern": "^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$",
+      "type": "string"
+    },
+    "PlanWarning": {
+      "additionalProperties": false,
+      "properties": {
+        "count": {
+          "format": "uint32",
+          "minimum": 1,
+          "type": "integer"
+        },
+        "messageKey": {
+          "$ref": "#/$defs/MessageKey"
+        }
+      },
+      "required": [
+        "messageKey",
+        "count"
+      ],
+      "type": "object"
+    },
+    "PolicyDefault": {
+      "enum": [
+        "policy_default"
+      ],
+      "type": "string"
+    },
+    "PortRef": {
+      "description": "Extrémité d'un lien : `noeud.port`.",
+      "pattern": "^[a-z][a-z0-9_]{0,31}\\.[a-z]{1,16}$",
+      "type": "string"
+    },
+    "Preset": {
+      "additionalProperties": false,
+      "description": "Preset : des réglages, jamais du code, une adresse ou un mode de protection.",
+      "properties": {
+        "author": {
+          "$ref": "#/$defs/DisplayText"
+        },
+        "compatibleAppVersion": {
+          "format": "uint32",
+          "minimum": 1,
+          "type": "integer"
+        },
+        "createdAt": {
+          "$ref": "#/$defs/Timestamp"
+        },
+        "description": {
+          "$ref": "#/$defs/DisplayText"
+        },
+        "id": {
+          "$ref": "#/$defs/Slug"
+        },
+        "intensityInterpolatableKeys": {
+          "items": {
+            "$ref": "#/$defs/Slug"
+          },
+          "maxItems": 64,
+          "type": "array"
+        },
+        "intent": {
+          "$ref": "#/$defs/Slug"
+        },
+        "license": {
+          "$ref": "#/$defs/DisplayText"
+        },
+        "name": {
+          "$ref": "#/$defs/DisplayText"
+        },
+        "parameters": {
+          "$ref": "#/$defs/Adjustments"
+        },
+        "policy": {
+          "const": "inherit"
+        },
+        "requiredCapabilities": {
+          "items": {
+            "$ref": "#/$defs/Slug"
+          },
+          "maxItems": 32,
+          "type": "array"
+        },
+        "schemaVersion": {
+          "const": 1
+        },
+        "version": {
+          "format": "uint32",
+          "minimum": 1,
+          "type": "integer"
+        }
+      },
+      "required": [
+        "schemaVersion",
+        "id",
+        "version",
+        "name",
+        "author",
+        "description",
+        "license",
+        "intent",
+        "compatibleAppVersion",
+        "parameters",
+        "intensityInterpolatableKeys",
+        "requiredCapabilities",
+        "policy",
+        "createdAt"
+      ],
+      "type": "object"
+    },
+    "PreviewAccepted": {
+      "additionalProperties": false,
+      "properties": {
+        "generation": {
+          "format": "uint32",
+          "minimum": 0,
+          "type": "integer"
+        },
+        "previewId": {
+          "$ref": "#/$defs/PreviewId"
+        }
+      },
+      "required": [
+        "previewId",
+        "generation"
+      ],
+      "type": "object"
+    },
+    "PreviewCancelRequest": {
+      "additionalProperties": false,
+      "properties": {
+        "previewId": {
+          "$ref": "#/$defs/PreviewId"
+        }
+      },
+      "required": [
+        "previewId"
+      ],
+      "type": "object"
+    },
+    "PreviewFailed": {
+      "additionalProperties": false,
+      "properties": {
+        "errorCode": {
+          "$ref": "#/$defs/ErrorCode"
+        },
+        "generation": {
+          "format": "uint32",
+          "minimum": 0,
+          "type": "integer"
+        },
+        "previewId": {
+          "$ref": "#/$defs/PreviewId"
+        }
+      },
+      "required": [
+        "previewId",
+        "generation",
+        "errorCode"
+      ],
+      "type": "object"
+    },
+    "PreviewId": {
+      "description": "Aperçu demandé.",
+      "pattern": "^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$",
+      "type": "string"
+    },
+    "PreviewParams": {
+      "additionalProperties": false,
+      "properties": {
+        "adjustments": {
+          "$ref": "#/$defs/Adjustments"
+        },
+        "generation": {
+          "format": "uint32",
+          "minimum": 0,
+          "type": "integer"
+        },
+        "viewport": {
+          "$ref": "#/$defs/Viewport"
+        }
+      },
+      "required": [
+        "adjustments",
+        "viewport",
+        "generation"
+      ],
+      "type": "object"
+    },
+    "PreviewReady": {
+      "additionalProperties": false,
+      "description": "En-tête seulement : les pixels sont dans la mémoire partagée (ADR-01).",
+      "properties": {
+        "bufferOffset": {
+          "description": "Début des pixels dans la mémoire partagée : 4 octets par pixel, sRGB.",
+          "format": "uint32",
+          "minimum": 0,
+          "type": "integer"
+        },
+        "elapsedUs": {
+          "format": "uint32",
+          "minimum": 0,
+          "type": "integer"
+        },
+        "generation": {
+          "format": "uint32",
+          "minimum": 0,
+          "type": "integer"
+        },
+        "previewId": {
+          "$ref": "#/$defs/PreviewId"
+        },
+        "size": {
+          "$ref": "#/$defs/PixelSize"
+        }
+      },
+      "required": [
+        "previewId",
+        "generation",
+        "size",
+        "bufferOffset",
+        "elapsedUs"
+      ],
+      "type": "object"
+    },
+    "PreviewRequest": {
+      "additionalProperties": false,
+      "properties": {
+        "artifactId": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/ArtifactId"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "description": "Résultat à montrer à la place ; exclut révision et brouillon."
+        },
+        "assetId": {
+          "$ref": "#/$defs/AssetId"
+        },
+        "draft": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/Adjustments"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "description": "Brouillon non enregistré, appliqué par-dessus."
+        },
+        "generation": {
+          "description": "Croît à chaque demande : un résultat plus ancien est ignoré.",
+          "format": "uint32",
+          "minimum": 0,
+          "type": "integer"
+        },
+        "revisionId": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/RevisionId"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "description": "`null` : image d'origine."
+        },
+        "viewport": {
+          "$ref": "#/$defs/Viewport"
+        }
+      },
+      "required": [
+        "assetId",
+        "viewport",
+        "generation"
+      ],
+      "type": "object"
+    },
+    "ProbeInfo": {
+      "additionalProperties": false,
+      "description": "Informations lues dans un fichier, avant tout décodage complet.",
+      "properties": {
+        "bitDepth": {
+          "$ref": "#/$defs/BitDepth"
+        },
+        "exifOrientation": {
+          "format": "uint32",
+          "maximum": 8,
+          "minimum": 1,
+          "type": "integer"
+        },
+        "hasAlpha": {
+          "type": "boolean"
+        },
+        "hasGps": {
+          "type": "boolean"
+        },
+        "iccName": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/DisplayText"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "mediaType": {
+          "$ref": "#/$defs/MediaType"
+        },
+        "size": {
+          "$ref": "#/$defs/PixelSize",
+          "description": "Taille stockée, avant orientation."
+        }
+      },
+      "required": [
+        "mediaType",
+        "size",
+        "exifOrientation",
+        "bitDepth",
+        "hasAlpha",
+        "hasGps"
+      ],
+      "type": "object"
+    },
+    "ProjectId": {
+      "description": "Projet.",
+      "pattern": "^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$",
+      "type": "string"
+    },
+    "ProtectParams": {
+      "additionalProperties": false,
+      "properties": {
+        "policy": {
+          "const": "inherit"
+        }
+      },
+      "required": [
+        "policy"
+      ],
+      "type": "object"
+    },
+    "Provider": {
+      "description": "Moteur de calcul (ADR-05).",
+      "enum": [
+        "cpu",
+        "directml",
+        "openvino",
+        "tensorrt_rtx"
+      ],
+      "type": "string"
+    },
+    "QueueChangeRequest": {
+      "additionalProperties": false,
+      "properties": {
+        "expectedVersion": {
+          "format": "uint32",
+          "minimum": 0,
+          "type": "integer"
+        },
+        "jobId": {
+          "$ref": "#/$defs/JobId"
+        }
+      },
+      "required": [
+        "jobId",
+        "expectedVersion"
+      ],
+      "type": "object"
+    },
+    "QueueGetRequest": {
+      "additionalProperties": false,
+      "properties": {
+        "jobId": {
+          "$ref": "#/$defs/JobId"
+        }
+      },
+      "required": [
+        "jobId"
+      ],
+      "type": "object"
+    },
+    "QueueListRequest": {
+      "additionalProperties": false,
+      "properties": {
+        "assetId": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/AssetId"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "batchId": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/BatchId"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "cursor": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/Cursor"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "limit": {
+          "format": "uint32",
+          "maximum": 200,
+          "minimum": 1,
+          "type": "integer"
+        },
+        "states": {
+          "description": "Vide : tous les états.",
+          "items": {
+            "$ref": "#/$defs/JobState"
+          },
+          "maxItems": 16,
+          "type": "array"
+        }
+      },
+      "required": [
+        "states",
+        "limit"
+      ],
+      "type": "object"
+    },
+    "QueueListResponse": {
+      "additionalProperties": false,
+      "properties": {
+        "items": {
+          "items": {
+            "$ref": "#/$defs/JobSummary"
+          },
+          "maxItems": 200,
+          "type": "array"
+        },
+        "nextCursor": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/Cursor"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        }
+      },
+      "required": [
+        "items"
+      ],
+      "type": "object"
+    },
+    "RadiusPx": {
+      "description": "Rayon de netteté en pixels.",
+      "format": "double",
+      "maximum": 4.0,
+      "minimum": 0.3,
+      "type": "number"
+    },
+    "RecipeCommitRequest": {
+      "additionalProperties": false,
+      "description": "Le mode de protection n'est pas un paramètre : il est hérité, et ne change\nque par `identity.setMode`.",
+      "properties": {
+        "adjustments": {
+          "$ref": "#/$defs/Adjustments"
+        },
+        "assetId": {
+          "$ref": "#/$defs/AssetId"
+        },
+        "expectedRevisionId": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/RevisionId"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "description": "Révision modifiée ; `null` pour la première."
+        }
+      },
+      "required": [
+        "assetId",
+        "adjustments"
+      ],
+      "type": "object"
+    },
+    "RecipeSnapshot": {
+      "additionalProperties": false,
+      "properties": {
+        "adjustments": {
+          "$ref": "#/$defs/Adjustments"
+        },
+        "assetId": {
+          "$ref": "#/$defs/AssetId"
+        },
+        "createdAt": {
+          "$ref": "#/$defs/Timestamp"
+        },
+        "identityMode": {
+          "$ref": "#/$defs/IdentityMode"
+        },
+        "parentRevisionId": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/RevisionId"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "policyVersion": {
+          "$ref": "#/$defs/Slug"
+        },
+        "recipeHash": {
+          "$ref": "#/$defs/Sha256Hex"
+        },
+        "revisionId": {
+          "$ref": "#/$defs/RevisionId"
+        },
+        "workingSpace": {
+          "const": "linear-srgb-unbounded"
+        }
+      },
+      "required": [
+        "revisionId",
+        "assetId",
+        "recipeHash",
+        "identityMode",
+        "policyVersion",
+        "workingSpace",
+        "adjustments",
+        "createdAt"
+      ],
+      "type": "object"
+    },
+    "RelativePath": {
+      "description": "Chemin relatif au dossier de travail d'un worker, séparé par `/`.",
+      "maxLength": 200,
+      "minLength": 1,
+      "pattern": "^[A-Za-z0-9_][A-Za-z0-9_.-]*(?:/[A-Za-z0-9_][A-Za-z0-9_.-]*)*$",
+      "type": "string"
+    },
+    "RemoveParams": {
+      "additionalProperties": false,
+      "properties": {
+        "ifUnavailable": {
+          "$ref": "#/$defs/IfUnavailable"
+        }
+      },
+      "required": [
+        "ifUnavailable"
+      ],
+      "type": "object"
+    },
+    "RenditionSpec": {
+      "additionalProperties": false,
+      "description": "Un rendu demandé. Chaque rendu reçoit son propre contrôle (doc 05).",
+      "properties": {
+        "bitDepth": {
+          "$ref": "#/$defs/BitDepth"
+        },
+        "color": {
+          "$ref": "#/$defs/OutputColor"
+        },
+        "dimension": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/DimensionSpec"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "description": "`null` : taille du maître."
+        },
+        "format": {
+          "$ref": "#/$defs/OutputFormat"
+        },
+        "metadata": {
+          "$ref": "#/$defs/MetadataPolicy"
+        },
+        "quality": {
+          "description": "JPEG et WebP seulement.",
+          "format": "uint32",
+          "maximum": 100,
+          "minimum": 1,
+          "type": [
+            "integer",
+            "null"
+          ]
+        },
+        "upscaleOnly": {
+          "type": "boolean"
+        },
+        "watermarkId": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/WatermarkId"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        }
+      },
+      "required": [
+        "upscaleOnly",
+        "format",
+        "bitDepth",
+        "color",
+        "metadata"
+      ],
+      "type": "object"
+    },
+    "RequestId": {
+      "description": "Requête envoyée à un worker.",
+      "pattern": "^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$",
+      "type": "string"
+    },
+    "ResampleKernel": {
+      "oneOf": [
+        {
+          "const": "lanczos3_clamped",
+          "description": "Lanczos 3 avec limitation des halos, pour agrandir.",
+          "type": "string"
+        },
+        {
+          "const": "area",
+          "description": "Moyenne exacte, pour réduire.",
+          "type": "string"
+        }
+      ]
+    },
+    "ResampleMode": {
+      "enum": [
+        "fidelity"
+      ],
+      "type": "string"
+    },
+    "ResampleNodeParams": {
+      "additionalProperties": false,
+      "properties": {
+        "dimension": {
+          "$ref": "#/$defs/DimensionSpec"
+        },
+        "mode": {
+          "$ref": "#/$defs/ResampleMode"
+        },
+        "upscaleOnly": {
+          "type": "boolean"
+        }
+      },
+      "required": [
+        "dimension",
+        "mode",
+        "upscaleOnly"
+      ],
+      "type": "object"
+    },
+    "ResampleParams": {
+      "additionalProperties": false,
+      "properties": {
+        "kernel": {
+          "$ref": "#/$defs/ResampleKernel"
+        },
+        "target": {
+          "$ref": "#/$defs/PixelSize",
+          "description": "Taille exacte, calculée par le cœur."
+        }
+      },
+      "required": [
+        "target",
+        "kernel"
+      ],
+      "type": "object"
+    },
+    "RestoreParams": {
+      "additionalProperties": false,
+      "properties": {
+        "ifUnavailable": {
+          "$ref": "#/$defs/IfUnavailable"
+        },
+        "strength": {
+          "$ref": "#/$defs/Unit"
+        }
+      },
+      "required": [
+        "strength",
+        "ifUnavailable"
+      ],
+      "type": "object"
+    },
+    "ReviewRequired": {
+      "additionalProperties": false,
+      "properties": {
+        "artifactId": {
+          "$ref": "#/$defs/ArtifactId"
+        },
+        "jobId": {
+          "$ref": "#/$defs/JobId"
+        },
+        "reasonKey": {
+          "$ref": "#/$defs/MessageKey"
+        }
+      },
+      "required": [
+        "jobId",
+        "artifactId",
+        "reasonKey"
+      ],
+      "type": "object"
+    },
+    "RevisionId": {
+      "description": "Version immuable d'une recette.",
+      "pattern": "^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$",
+      "type": "string"
+    },
+    "Right": {
+      "description": "Droit établi par une preuve, ou inconnu.",
+      "enum": [
+        "yes",
+        "no",
+        "unknown"
+      ],
+      "type": "string"
+    },
+    "RunParams": {
+      "additionalProperties": false,
+      "properties": {
+        "budget": {
+          "$ref": "#/$defs/Budget"
+        },
+        "expected": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/PixelSize"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "description": "Taille attendue du résultat, si elle est connue."
+        },
+        "inputs": {
+          "items": {
+            "$ref": "#/$defs/WorkerInput"
+          },
+          "maxItems": 8,
+          "minItems": 1,
+          "type": "array"
+        },
+        "jobId": {
+          "$ref": "#/$defs/JobId"
+        },
+        "output": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/RelativePath"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "description": "`null` pour un aperçu ou une lecture d'informations."
+        },
+        "policy": {
+          "$ref": "#/$defs/WorkerPolicy"
+        },
+        "protocolVersion": {
+          "const": 1
+        },
+        "step": {
+          "$ref": "#/$defs/Operation"
+        }
+      },
+      "required": [
+        "protocolVersion",
+        "jobId",
+        "step",
+        "inputs",
+        "budget",
+        "policy"
+      ],
+      "type": "object"
+    },
+    "SafeValue": {
+      "anyOf": [
+        {
+          "type": "boolean"
+        },
+        {
+          "format": "double",
+          "type": "number"
+        },
+        {
+          "maxLength": 200,
+          "type": "string"
+        }
+      ],
+      "description": "Valeur simple, sans chemin ni donnée personnelle."
+    },
+    "ScaleFactor": {
+      "description": "Facteur d'agrandissement proposé.",
+      "enum": [
+        2,
+        3,
+        4,
+        8
+      ]
+    },
+    "Sha256Hex": {
+      "description": "Empreinte SHA-256, en hexadécimal minuscule.",
+      "maxLength": 64,
+      "minLength": 64,
+      "pattern": "^[0-9a-f]{64}$",
+      "type": "string"
+    },
+    "Slug": {
+      "description": "Nom technique court : preset, workflow, profil, politique.",
+      "maxLength": 64,
+      "minLength": 1,
+      "pattern": "^[a-z0-9]+(?:[._-][a-z0-9]+)*$",
+      "type": "string"
+    },
+    "SplitTone": {
+      "additionalProperties": false,
+      "properties": {
+        "balance": {
+          "$ref": "#/$defs/Percent"
+        },
+        "highlights": {
+          "$ref": "#/$defs/ToneTint"
+        },
+        "shadows": {
+          "$ref": "#/$defs/ToneTint"
+        }
+      },
+      "required": [
+        "shadows",
+        "highlights",
+        "balance"
+      ],
+      "type": "object"
+    },
+    "StorageWarning": {
+      "additionalProperties": false,
+      "properties": {
+        "freeBytes": {
+          "format": "uint64",
+          "maximum": 9007199254740991,
+          "minimum": 0,
+          "type": "integer"
+        },
+        "requiredBytes": {
+          "format": "uint64",
+          "maximum": 9007199254740991,
+          "minimum": 0,
+          "type": "integer"
+        }
+      },
+      "required": [
+        "freeBytes",
+        "requiredBytes"
+      ],
+      "type": "object"
+    },
+    "TargetOs": {
+      "enum": [
+        "windows-x64"
+      ],
+      "type": "string"
+    },
+    "ThumbnailParams": {
+      "additionalProperties": false,
+      "description": "Lit toute l'image et en fait une vignette JPEG redressée.",
+      "properties": {
+        "longEdge": {
+          "format": "uint32",
+          "maximum": 1024,
+          "minimum": 16,
+          "type": "integer"
+        },
+        "maxPixels": {
+          "format": "uint32",
+          "maximum": 4000000000,
+          "minimum": 1,
+          "type": "integer"
+        }
+      },
+      "required": [
+        "maxPixels",
+        "longEdge"
+      ],
+      "type": "object"
+    },
+    "Timestamp": {
+      "description": "Date et heure UTC.",
+      "maxLength": 24,
+      "minLength": 20,
+      "pattern": "^\\d{4}-\\d{2}-\\d{2}T\\d{2}:\\d{2}:\\d{2}(?:\\.\\d{3})?Z$",
+      "type": "string"
+    },
+    "ToneSaturation": {
+      "description": "Saturation d'un virage partiel.",
+      "format": "double",
+      "maximum": 100.0,
+      "minimum": 0.0,
+      "type": "number"
+    },
+    "ToneTint": {
+      "additionalProperties": false,
+      "properties": {
+        "hue": {
+          "$ref": "#/$defs/HueDegrees"
+        },
+        "saturation": {
+          "$ref": "#/$defs/ToneSaturation"
+        }
+      },
+      "required": [
+        "hue",
+        "saturation"
+      ],
+      "type": "object"
+    },
+    "Unit": {
+      "description": "Fraction entre 0 et 1.",
+      "format": "double",
+      "maximum": 1.0,
+      "minimum": 0.0,
+      "type": "number"
+    },
+    "Viewport": {
+      "additionalProperties": false,
+      "description": "Partie visible, en pixels de l'image redressée.",
+      "properties": {
+        "output": {
+          "$ref": "#/$defs/PixelSize",
+          "description": "Taille de l'image à produire."
+        },
+        "size": {
+          "$ref": "#/$defs/PixelSize"
+        },
+        "x": {
+          "format": "uint32",
+          "maximum": 1000000,
+          "minimum": 0,
+          "type": "integer"
+        },
+        "y": {
+          "format": "uint32",
+          "maximum": 1000000,
+          "minimum": 0,
+          "type": "integer"
+        }
+      },
+      "required": [
+        "x",
+        "y",
+        "size",
+        "output"
+      ],
+      "type": "object"
+    },
+    "WatermarkId": {
+      "description": "Filigrane enregistré.",
+      "pattern": "^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$",
+      "type": "string"
+    },
+    "WorkerCommand": {
+      "description": "Du cœur vers le worker.",
+      "oneOf": [
+        {
+          "additionalProperties": false,
+          "properties": {
+            "id": {
+              "$ref": "#/$defs/RequestId"
+            },
+            "jsonrpc": {
+              "const": "2.0"
+            },
+            "method": {
+              "const": "hello",
+              "type": "string"
+            },
+            "params": {
+              "$ref": "#/$defs/HelloParams"
+            }
+          },
+          "required": [
+            "method",
+            "jsonrpc",
+            "id",
+            "params"
+          ],
+          "type": "object"
+        },
+        {
+          "additionalProperties": false,
+          "properties": {
+            "id": {
+              "$ref": "#/$defs/RequestId"
+            },
+            "jsonrpc": {
+              "const": "2.0"
+            },
+            "method": {
+              "const": "selfTest",
+              "type": "string"
+            },
+            "params": {
+              "$ref": "#/$defs/Empty"
+            }
+          },
+          "required": [
+            "method",
+            "jsonrpc",
+            "id",
+            "params"
+          ],
+          "type": "object"
+        },
+        {
+          "additionalProperties": false,
+          "properties": {
+            "id": {
+              "$ref": "#/$defs/RequestId"
+            },
+            "jsonrpc": {
+              "const": "2.0"
+            },
+            "method": {
+              "const": "run",
+              "type": "string"
+            },
+            "params": {
+              "$ref": "#/$defs/RunParams"
+            }
+          },
+          "required": [
+            "method",
+            "jsonrpc",
+            "id",
+            "params"
+          ],
+          "type": "object"
+        },
+        {
+          "additionalProperties": false,
+          "description": "Sans réponse : l'arrêt est confirmé par l'erreur `CANCELLED` de la requête visée.",
+          "properties": {
+            "jsonrpc": {
+              "const": "2.0"
+            },
+            "method": {
+              "const": "cancel",
+              "type": "string"
+            },
+            "params": {
+              "$ref": "#/$defs/CancelParams"
+            }
+          },
+          "required": [
+            "method",
+            "jsonrpc",
+            "params"
+          ],
+          "type": "object"
+        },
+        {
+          "additionalProperties": false,
+          "properties": {
+            "jsonrpc": {
+              "const": "2.0"
+            },
+            "method": {
+              "const": "shutdown",
+              "type": "string"
+            },
+            "params": {
+              "$ref": "#/$defs/Empty"
+            }
+          },
+          "required": [
+            "method",
+            "jsonrpc",
+            "params"
+          ],
+          "type": "object"
+        }
+      ]
+    },
+    "WorkerError": {
+      "additionalProperties": false,
+      "properties": {
+        "code": {
+          "description": "Plage réservée aux erreurs par JSON-RPC 2.0.",
+          "format": "int32",
+          "maximum": -32000,
+          "minimum": -32768,
+          "type": "integer"
+        },
+        "data": {
+          "$ref": "#/$defs/WorkerErrorData"
+        },
+        "message": {
+          "$ref": "#/$defs/DisplayText",
+          "description": "Pour les journaux ; jamais affiché, et sans chemin."
+        }
+      },
+      "required": [
+        "code",
+        "message",
+        "data"
+      ],
+      "type": "object"
+    },
+    "WorkerErrorData": {
+      "additionalProperties": false,
+      "properties": {
+        "code": {
+          "$ref": "#/$defs/ErrorCode"
+        },
+        "retryable": {
+          "type": "boolean"
+        }
+      },
+      "required": [
+        "code",
+        "retryable"
+      ],
+      "type": "object"
+    },
+    "WorkerFailure": {
+      "additionalProperties": false,
+      "properties": {
+        "error": {
+          "$ref": "#/$defs/WorkerError"
+        },
+        "id": {
+          "$ref": "#/$defs/RequestId"
+        },
+        "jsonrpc": {
+          "const": "2.0"
+        }
+      },
+      "required": [
+        "jsonrpc",
+        "id",
+        "error"
+      ],
+      "type": "object"
+    },
+    "WorkerHeartbeat": {
+      "additionalProperties": false,
+      "properties": {
+        "requestId": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/RequestId"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        }
+      },
+      "type": "object"
+    },
+    "WorkerInput": {
+      "additionalProperties": false,
+      "description": "Fichier que le worker a le droit de lire.",
+      "properties": {
+        "path": {
+          "$ref": "#/$defs/RelativePath"
+        },
+        "sha256": {
+          "$ref": "#/$defs/Sha256Hex"
+        }
+      },
+      "required": [
+        "path",
+        "sha256"
+      ],
+      "type": "object"
+    },
+    "WorkerMessage": {
+      "anyOf": [
+        {
+          "$ref": "#/$defs/WorkerSuccess"
+        },
+        {
+          "$ref": "#/$defs/WorkerFailure"
+        },
+        {
+          "$ref": "#/$defs/WorkerNotification"
+        }
+      ],
+      "description": "Du worker vers le cœur."
+    },
+    "WorkerMetrics": {
+      "additionalProperties": false,
+      "properties": {
+        "peakRamBytes": {
+          "format": "uint64",
+          "maximum": 9007199254740991,
+          "minimum": 0,
+          "type": [
+            "integer",
+            "null"
+          ]
+        },
+        "wallUs": {
+          "format": "uint64",
+          "maximum": 9007199254740991,
+          "minimum": 0,
+          "type": "integer"
+        }
+      },
+      "required": [
+        "wallUs"
+      ],
+      "type": "object"
+    },
+    "WorkerNotification": {
+      "description": "Message sans réponse attendue.",
+      "oneOf": [
+        {
+          "additionalProperties": false,
+          "properties": {
+            "jsonrpc": {
+              "const": "2.0"
+            },
+            "method": {
+              "const": "progress",
+              "type": "string"
+            },
+            "params": {
+              "$ref": "#/$defs/WorkerProgress"
+            }
+          },
+          "required": [
+            "method",
+            "jsonrpc",
+            "params"
+          ],
+          "type": "object"
+        },
+        {
+          "additionalProperties": false,
+          "properties": {
+            "jsonrpc": {
+              "const": "2.0"
+            },
+            "method": {
+              "const": "heartbeat",
+              "type": "string"
+            },
+            "params": {
+              "$ref": "#/$defs/WorkerHeartbeat"
+            }
+          },
+          "required": [
+            "method",
+            "jsonrpc",
+            "params"
+          ],
+          "type": "object"
+        }
+      ]
+    },
+    "WorkerPolicy": {
+      "additionalProperties": false,
+      "properties": {
+        "denyGenerative": {
+          "type": "boolean"
+        },
+        "mode": {
+          "$ref": "#/$defs/IdentityMode"
+        }
+      },
+      "required": [
+        "mode",
+        "denyGenerative"
+      ],
+      "type": "object"
+    },
+    "WorkerProgress": {
+      "additionalProperties": false,
+      "properties": {
+        "done": {
+          "format": "uint32",
+          "minimum": 0,
+          "type": "integer"
+        },
+        "phase": {
+          "$ref": "#/$defs/JobPhase"
+        },
+        "requestId": {
+          "$ref": "#/$defs/RequestId"
+        },
+        "total": {
+          "format": "uint32",
+          "minimum": 1,
+          "type": "integer"
+        }
+      },
+      "required": [
+        "requestId",
+        "phase",
+        "done",
+        "total"
+      ],
+      "type": "object"
+    },
+    "WorkerResult": {
+      "oneOf": [
+        {
+          "additionalProperties": false,
+          "properties": {
+            "buildHash": {
+              "$ref": "#/$defs/Sha256Hex"
+            },
+            "kind": {
+              "const": "hello",
+              "type": "string"
+            },
+            "operations": {
+              "items": {
+                "$ref": "#/$defs/OperationName"
+              },
+              "maxItems": 64,
+              "minItems": 1,
+              "type": "array"
+            },
+            "protocolVersion": {
+              "const": 1
+            },
+            "runtimeId": {
+              "$ref": "#/$defs/Slug"
+            }
+          },
+          "required": [
+            "kind",
+            "protocolVersion",
+            "buildHash",
+            "runtimeId",
+            "operations"
+          ],
+          "type": "object"
+        },
+        {
+          "additionalProperties": false,
+          "properties": {
+            "failedChecks": {
+              "items": {
+                "$ref": "#/$defs/Slug"
+              },
+              "maxItems": 64,
+              "type": "array"
+            },
+            "kind": {
+              "const": "self_test",
+              "type": "string"
+            },
+            "passed": {
+              "type": "boolean"
+            }
+          },
+          "required": [
+            "kind",
+            "passed",
+            "failedChecks"
+          ],
+          "type": "object"
+        },
+        {
+          "additionalProperties": false,
+          "properties": {
+            "info": {
+              "$ref": "#/$defs/ProbeInfo"
+            },
+            "kind": {
+              "const": "probe",
+              "type": "string"
+            },
+            "metrics": {
+              "$ref": "#/$defs/WorkerMetrics"
+            }
+          },
+          "required": [
+            "kind",
+            "info",
+            "metrics"
+          ],
+          "type": "object"
+        },
+        {
+          "additionalProperties": false,
+          "properties": {
+            "kind": {
+              "const": "file",
+              "type": "string"
+            },
+            "metrics": {
+              "$ref": "#/$defs/WorkerMetrics"
+            },
+            "path": {
+              "$ref": "#/$defs/RelativePath"
+            },
+            "sha256": {
+              "$ref": "#/$defs/Sha256Hex",
+              "description": "Déclarée par le worker, recalculée par le cœur."
+            },
+            "size": {
+              "$ref": "#/$defs/PixelSize"
+            },
+            "warningKeys": {
+              "items": {
+                "$ref": "#/$defs/MessageKey"
+              },
+              "maxItems": 32,
+              "type": "array"
+            }
+          },
+          "required": [
+            "kind",
+            "path",
+            "sha256",
+            "size",
+            "metrics",
+            "warningKeys"
+          ],
+          "type": "object"
+        },
+        {
+          "additionalProperties": false,
+          "description": "Suivi, après la fin de ligne, de `payloadBytes` octets.",
+          "properties": {
+            "format": {
+              "$ref": "#/$defs/PixelFormat"
+            },
+            "generation": {
+              "format": "uint32",
+              "minimum": 0,
+              "type": "integer"
+            },
+            "kind": {
+              "const": "preview_frame",
+              "type": "string"
+            },
+            "metrics": {
+              "$ref": "#/$defs/WorkerMetrics"
+            },
+            "payloadBytes": {
+              "format": "uint32",
+              "maximum": 268435456,
+              "minimum": 4,
+              "type": "integer"
+            },
+            "size": {
+              "$ref": "#/$defs/PixelSize"
+            }
+          },
+          "required": [
+            "kind",
+            "generation",
+            "size",
+            "format",
+            "payloadBytes",
+            "metrics"
+          ],
+          "type": "object"
+        }
+      ]
+    },
+    "WorkerSuccess": {
+      "additionalProperties": false,
+      "properties": {
+        "id": {
+          "$ref": "#/$defs/RequestId"
+        },
+        "jsonrpc": {
+          "const": "2.0"
+        },
+        "result": {
+          "$ref": "#/$defs/WorkerResult"
+        }
+      },
+      "required": [
+        "jsonrpc",
+        "id",
+        "result"
+      ],
+      "type": "object"
+    },
+    "Workflow": {
+      "additionalProperties": false,
+      "properties": {
+        "edges": {
+          "items": {
+            "$ref": "#/$defs/Edge"
+          },
+          "maxItems": 400,
+          "type": "array"
+        },
+        "nodes": {
+          "items": {
+            "$ref": "#/$defs/Node"
+          },
+          "maxItems": 100,
+          "minItems": 1,
+          "type": "array"
+        },
+        "schemaVersion": {
+          "const": 1
+        },
+        "version": {
+          "format": "uint32",
+          "minimum": 1,
+          "type": "integer"
+        },
+        "workflowId": {
+          "$ref": "#/$defs/Slug"
+        }
+      },
+      "required": [
+        "schemaVersion",
+        "workflowId",
+        "version",
+        "nodes",
+        "edges"
+      ],
+      "type": "object"
+    },
+    "WorkflowRef": {
+      "additionalProperties": false,
+      "properties": {
+        "version": {
+          "format": "uint32",
+          "minimum": 1,
+          "type": "integer"
+        },
+        "workflowId": {
+          "$ref": "#/$defs/Slug"
+        }
+      },
+      "required": [
+        "workflowId",
+        "version"
+      ],
+      "type": "object"
+    }
+  },
+  "$id": "urn:teraphoto:protocol:1",
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "description": "Tous les types partagés. Un message se valide contre l'un des `$defs`.",
+  "title": "TeraPhotoProtocol"
+}

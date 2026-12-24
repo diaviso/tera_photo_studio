@@ -1,0 +1,10 @@
+[package]
+name = "e3"
+version = "0.0.0"
+edition = "2021"
+[dependencies]
+tiff = "0.11"
+png = "0.18"
+lcms2 = "6"
+[profile.release]
+opt-level = 3

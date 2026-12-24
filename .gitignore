@@ -1,0 +1,26 @@
+# Données locales : photos d'essai, modèles, résultats. Jamais dans Git.
+/.local/
+*.onnx
+*.pth
+*.safetensors
+*.cr2
+*.cr3
+*.nef
+*.arw
+*.dng
+# Constructions
+target/
+node_modules/
+dist/
+__pycache__/
+.venv/
+*.log
+# Secrets
+.env
+*.pfx
+*.p12
+*.key
+*.pem
+# Produits à la construction
+/apps/desktop/src-tauri/gen/
+/apps/desktop/src-tauri/binaries/

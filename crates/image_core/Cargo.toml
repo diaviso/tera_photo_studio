@@ -1,0 +1,16 @@
+[package]
+name = "tp-image-core"
+description = "Calculs normatifs sur les images : format interne, couleur, tailles, agrandissement"
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+publish.workspace = true
+license.workspace = true
+
+[dependencies]
+bytemuck.workspace = true
+rayon.workspace = true
+sha2.workspace = true
+
+[lints]
+workspace = true

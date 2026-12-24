@@ -1,0 +1,6 @@
+numpy==2.5.5
+pillow==13.0.0
+tifffile==2026.12.12
+imagecodecs==2026.11.11
+opencv-python-headless==5.1.0.95
+ruff==0.17.8

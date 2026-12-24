@@ -1,0 +1,7 @@
+[package]
+name = "tp-image-worker"
+version = "0.0.1"
+edition = "2021"
+[dependencies]
+essai_core = { path = "../core" }
+image = { version = "0.25", default-features = false, features = ["jpeg","png","tiff"] }

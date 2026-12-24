@@ -1,0 +1,740 @@
+{
+  "$defs": {
+    "Adjustments": {
+      "additionalProperties": false,
+      "description": "Réglages non destructifs. Un champ absent est neutre.",
+      "properties": {
+        "auto_exposure_max_ev": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/AutoExposureEv"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "blacks": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/Percent"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "chromatic_aberration": {
+          "type": [
+            "boolean",
+            "null"
+          ]
+        },
+        "contrast": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/Percent"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "crop": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/CropRect"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "curve_blue": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/Curve"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "curve_green": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/Curve"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "curve_luma": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/Curve"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "curve_red": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/Curve"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "deblock": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/Unit"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "deblur": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/Unit"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "dehaze": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/Unit"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "denoise_chroma": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/Unit"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "denoise_luma": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/Unit"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "exposure_ev": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/ExposureEv"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "grain": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/Grain"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "highlights": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/Percent"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "hot_pixels": {
+          "type": [
+            "boolean",
+            "null"
+          ]
+        },
+        "hsl": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/Hsl"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "local_contrast": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/Percent"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "lut": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/LutUse"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "monochrome": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/Monochrome"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "rotation_deg": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/Degrees"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "saturation": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/Percent"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "shadows": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/Percent"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "sharpen_amount": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/Unit"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "sharpen_radius_px": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/RadiusPx"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "sharpen_threshold": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/Unit"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "split_tone": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/SplitTone"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "temperature_kelvin": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/Kelvin"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "description": "RAW seulement."
+        },
+        "temperature_shift": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/Percent"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "description": "Images déjà développées : décalage relatif, neutre à 0."
+        },
+        "tint": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/Percent"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "vibrance": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/Percent"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "vignette": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/Unit"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "whites": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/Percent"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        }
+      },
+      "type": "object"
+    },
+    "AutoExposureEv": {
+      "description": "Plafond de l'exposition automatique, en EV.",
+      "format": "double",
+      "maximum": 2.0,
+      "minimum": 0.0,
+      "type": "number"
+    },
+    "ChannelWeight": {
+      "description": "Poids d'un canal en noir et blanc.",
+      "format": "double",
+      "maximum": 2.0,
+      "minimum": -2.0,
+      "type": "number"
+    },
+    "ColorProfileId": {
+      "description": "Profil ICC ou LUT importé.",
+      "pattern": "^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$",
+      "type": "string"
+    },
+    "CropRect": {
+      "additionalProperties": false,
+      "description": "Recadrage en fractions de l'image redressée.",
+      "properties": {
+        "height": {
+          "$ref": "#/$defs/Unit"
+        },
+        "width": {
+          "$ref": "#/$defs/Unit"
+        },
+        "x": {
+          "$ref": "#/$defs/Unit"
+        },
+        "y": {
+          "$ref": "#/$defs/Unit"
+        }
+      },
+      "required": [
+        "x",
+        "y",
+        "width",
+        "height"
+      ],
+      "type": "object"
+    },
+    "Curve": {
+      "description": "Courbe : de 2 à 32 points, x strictement croissants.",
+      "items": {
+        "$ref": "#/$defs/CurvePoint"
+      },
+      "maxItems": 32,
+      "minItems": 2,
+      "type": "array"
+    },
+    "CurvePoint": {
+      "description": "Point d'une courbe : `[x, y]`, entre 0 et 1.",
+      "items": {
+        "maximum": 1,
+        "minimum": 0,
+        "type": "number"
+      },
+      "maxItems": 2,
+      "minItems": 2,
+      "type": "array"
+    },
+    "Degrees": {
+      "description": "Angle en degrés.",
+      "format": "double",
+      "maximum": 180.0,
+      "minimum": -180.0,
+      "type": "number"
+    },
+    "DisplayText": {
+      "description": "Texte affiché, sans caractère de contrôle.",
+      "maxLength": 500,
+      "minLength": 1,
+      "pattern": "^[^\\u0000-\\u001f\\u007f]*$",
+      "type": "string"
+    },
+    "ExposureEv": {
+      "description": "Exposition en EV.",
+      "format": "double",
+      "maximum": 5.0,
+      "minimum": -5.0,
+      "type": "number"
+    },
+    "Grain": {
+      "additionalProperties": false,
+      "description": "Grain créatif. La graine rend le résultat reproductible.",
+      "properties": {
+        "amount": {
+          "$ref": "#/$defs/Unit"
+        },
+        "seed": {
+          "format": "uint32",
+          "minimum": 0,
+          "type": "integer"
+        }
+      },
+      "required": [
+        "amount",
+        "seed"
+      ],
+      "type": "object"
+    },
+    "Hsl": {
+      "additionalProperties": false,
+      "description": "Huit secteurs de couleur.",
+      "properties": {
+        "aqua": {
+          "$ref": "#/$defs/HslBand",
+          "default": {}
+        },
+        "blue": {
+          "$ref": "#/$defs/HslBand",
+          "default": {}
+        },
+        "green": {
+          "$ref": "#/$defs/HslBand",
+          "default": {}
+        },
+        "magenta": {
+          "$ref": "#/$defs/HslBand",
+          "default": {}
+        },
+        "orange": {
+          "$ref": "#/$defs/HslBand",
+          "default": {}
+        },
+        "purple": {
+          "$ref": "#/$defs/HslBand",
+          "default": {}
+        },
+        "red": {
+          "$ref": "#/$defs/HslBand",
+          "default": {}
+        },
+        "yellow": {
+          "$ref": "#/$defs/HslBand",
+          "default": {}
+        }
+      },
+      "type": "object"
+    },
+    "HslBand": {
+      "additionalProperties": false,
+      "properties": {
+        "hue": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/Degrees"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "luminance": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/Percent"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "saturation": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/Percent"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        }
+      },
+      "type": "object"
+    },
+    "HueDegrees": {
+      "description": "Teinte sur le cercle, en degrés.",
+      "format": "double",
+      "maximum": 360.0,
+      "minimum": 0.0,
+      "type": "number"
+    },
+    "Kelvin": {
+      "description": "Température en kelvins, RAW seulement.",
+      "format": "double",
+      "maximum": 15000.0,
+      "minimum": 2000.0,
+      "type": "number"
+    },
+    "LutUse": {
+      "additionalProperties": false,
+      "properties": {
+        "amount": {
+          "$ref": "#/$defs/Unit"
+        },
+        "profile_id": {
+          "$ref": "#/$defs/ColorProfileId"
+        }
+      },
+      "required": [
+        "profile_id",
+        "amount"
+      ],
+      "type": "object"
+    },
+    "Monochrome": {
+      "additionalProperties": false,
+      "properties": {
+        "blue": {
+          "$ref": "#/$defs/ChannelWeight"
+        },
+        "green": {
+          "$ref": "#/$defs/ChannelWeight"
+        },
+        "red": {
+          "$ref": "#/$defs/ChannelWeight"
+        }
+      },
+      "required": [
+        "red",
+        "green",
+        "blue"
+      ],
+      "type": "object"
+    },
+    "Percent": {
+      "description": "Réglage de -100 à 100, neutre à 0.",
+      "format": "double",
+      "maximum": 100.0,
+      "minimum": -100.0,
+      "type": "number"
+    },
+    "RadiusPx": {
+      "description": "Rayon de netteté en pixels.",
+      "format": "double",
+      "maximum": 4.0,
+      "minimum": 0.3,
+      "type": "number"
+    },
+    "Slug": {
+      "description": "Nom technique court : preset, workflow, profil, politique.",
+      "maxLength": 64,
+      "minLength": 1,
+      "pattern": "^[a-z0-9]+(?:[._-][a-z0-9]+)*$",
+      "type": "string"
+    },
+    "SplitTone": {
+      "additionalProperties": false,
+      "properties": {
+        "balance": {
+          "$ref": "#/$defs/Percent"
+        },
+        "highlights": {
+          "$ref": "#/$defs/ToneTint"
+        },
+        "shadows": {
+          "$ref": "#/$defs/ToneTint"
+        }
+      },
+      "required": [
+        "shadows",
+        "highlights",
+        "balance"
+      ],
+      "type": "object"
+    },
+    "Timestamp": {
+      "description": "Date et heure UTC.",
+      "maxLength": 24,
+      "minLength": 20,
+      "pattern": "^\\d{4}-\\d{2}-\\d{2}T\\d{2}:\\d{2}:\\d{2}(?:\\.\\d{3})?Z$",
+      "type": "string"
+    },
+    "ToneSaturation": {
+      "description": "Saturation d'un virage partiel.",
+      "format": "double",
+      "maximum": 100.0,
+      "minimum": 0.0,
+      "type": "number"
+    },
+    "ToneTint": {
+      "additionalProperties": false,
+      "properties": {
+        "hue": {
+          "$ref": "#/$defs/HueDegrees"
+        },
+        "saturation": {
+          "$ref": "#/$defs/ToneSaturation"
+        }
+      },
+      "required": [
+        "hue",
+        "saturation"
+      ],
+      "type": "object"
+    },
+    "Unit": {
+      "description": "Fraction entre 0 et 1.",
+      "format": "double",
+      "maximum": 1.0,
+      "minimum": 0.0,
+      "type": "number"
+    }
+  },
+  "$id": "urn:teraphoto:preset:1",
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "additionalProperties": false,
+  "description": "Preset : des réglages, jamais du code, une adresse ou un mode de protection.",
+  "properties": {
+    "author": {
+      "$ref": "#/$defs/DisplayText"
+    },
+    "compatibleAppVersion": {
+      "format": "uint32",
+      "minimum": 1,
+      "type": "integer"
+    },
+    "createdAt": {
+      "$ref": "#/$defs/Timestamp"
+    },
+    "description": {
+      "$ref": "#/$defs/DisplayText"
+    },
+    "id": {
+      "$ref": "#/$defs/Slug"
+    },
+    "intensityInterpolatableKeys": {
+      "items": {
+        "$ref": "#/$defs/Slug"
+      },
+      "maxItems": 64,
+      "type": "array"
+    },
+    "intent": {
+      "$ref": "#/$defs/Slug"
+    },
+    "license": {
+      "$ref": "#/$defs/DisplayText"
+    },
+    "name": {
+      "$ref": "#/$defs/DisplayText"
+    },
+    "parameters": {
+      "$ref": "#/$defs/Adjustments"
+    },
+    "policy": {
+      "const": "inherit"
+    },
+    "requiredCapabilities": {
+      "items": {
+        "$ref": "#/$defs/Slug"
+      },
+      "maxItems": 32,
+      "type": "array"
+    },
+    "schemaVersion": {
+      "const": 1
+    },
+    "version": {
+      "format": "uint32",
+      "minimum": 1,
+      "type": "integer"
+    }
+  },
+  "required": [
+    "schemaVersion",
+    "id",
+    "version",
+    "name",
+    "author",
+    "description",
+    "license",
+    "intent",
+    "compatibleAppVersion",
+    "parameters",
+    "intensityInterpolatableKeys",
+    "requiredCapabilities",
+    "policy",
+    "createdAt"
+  ],
+  "title": "Preset",
+  "type": "object"
+}

@@ -1,0 +1,104 @@
+# 16 — Plan de réalisation
+
+## Règles
+- Chaque phase produit une **version installable** que le titulaire essaie ([ADR-10](../ADR/ADR-10-increments.md)). Le périmètre 1.0 reste complet.
+- Une phase commence quand le gate de la précédente est passé. Exception : l'entraînement du modèle maison (ADR-11) peut avancer en parallèle.
+- Une fonction absente n'apparaît pas dans l'interface. Aucun bouton factice.
+- Une preuve est une commande réellement exécutée avec son résultat. Sans machine ou sans droit : `BLOCKED`, jamais « probablement bon ».
+- Le titulaire est prévenu avant toute dépense, tout compte à créer et toute démarche juridique.
+
+## Phases
+| Phase | Version | Ce que l'on peut essayer | Travail |
+|---|---|---|---|
+| P0 | — | Rien encore : essais techniques et compte rendu | Dépôt Git et CI, outillage verrouillé, schémas de contrats, images de test, expériences E1 à E8 ci-dessous |
+| P1 | 0.1 | Importer un JPEG ou PNG, l'agrandir, comparer, exporter | Installateur non signé, fenêtre et navigation, catalogue minimal, file de travaux durable, worker image, orientation, agrandissement classique, mode Strict en classique complet, `export_guard`, comparateur simple |
+| P2 | 0.2 | Gérer une vraie photothèque | Dossiers, projets, collections, recherche, étoiles, doublons, flou et exposition, grandes grilles, accueil et diagnostic matériel, réglages de base, français/anglais, sauvegarde automatique |
+| P3 | 0.3 | Retoucher sérieusement, y compris les RAW | RAW, HEIC, TIFF, ICC, tous les réglages classiques, courbes, LUT, masques au pinceau, recadrage, historique, comparateur complet, aperçu en temps réel |
+| P4 | 0.4 | Vérifier la protection des visages | Détection, état de couverture, masques de tête et cheveux, modes Strict, Pro et Documentaire, matrice du doc 19, revue, provenance |
+| P5 | 0.5 | Améliorer avec l'IA locale | Catalogue signé, installation des modèles, processeur et Windows ML, agrandissement IA dosé, raccord visage/fond, restauration, nettoyage, masques assistés |
+| P6 | 0.6 | Laisser le logiciel proposer | Diagnostic et suggestions, presets, cohortes et harmonisation, éditeur de workflows, commandes rapides |
+| P7 | 0.7 | Traiter 500 photos | Assistant de lot, confirmation groupée, pause, reprise, plusieurs sorties, filigrane, planche-contact, rapport, mesures de vitesse |
+| P8 | 0.8 | Brancher des services externes, si souhaité | Un fournisseur de bout en bout puis les autres, coûts et consentements, extensions déclaratives, MCP |
+| P9 | 0.9 | Utiliser la version candidate | Restauration complète, mises à jour signées et retour arrière, aide, accessibilité, tous les réglages, désinstallation |
+| P10 | 1.0 | Diffuser | Recette du doc 17, sécurité, licences, signature, corrections |
+
+## Gates
+« Livrées » : la fonction est complète. « Entamées » : une étape utile est livrée, testée et marquée `PARTIAL`. Un test partiel porte seulement sur ce qui existe à ce stade ; il est rejoué en entier plus tard.
+
+| Phase | Fonctions livrées | Fonctions entamées | Tests complets | Tests partiels |
+|---|---|---|---|---|
+| P0 | — | — | E1–E8 | — |
+| P1 | — | F01, F02, F08, F10, F15, F23, F24, F28 | — | T01, T06, T11, T19, T22, T26 |
+| P2 | F01, F03 | F04, F25, F26, F27 | T02 | T01, T20, T21, T29 |
+| P3 | F02, F05, F06, F14, F15, F24, F34 | F07, F08, F09, F23 | T03, T04, T05, T11, T30, T35 | T06, T07, T10, T19 |
+| P4 | F11, F29, F32, F33 | F10 | T23, T25 | T08, T33, T34 |
+| P5 | F07, F08, F09, F10, F12, F13, F20 | — | T06, T07, T08, T09, T16, T32 | T28 |
+| P6 | F04, F16, F17, F19, F31 | — | T10, T12, T13, T15 | — |
+| P7 | F18, F23, F35 | F30 | T14, T19, T28, T29, T33, T34 | T24 |
+| P8 | F21, F22, F30 | — | T17, T18, T24 | — |
+| P9 | F25, F26, F27, F28 | — | T01, T20, T21, T22, T26 | — |
+| P10 | toutes, F01 à F35 | — | T27, T31, puis rejeu de T01 à T35 | — |
+
+T27 (originaux intacts, aucune fuite) et T31 (captures d'écran) sont exécutés à **chaque** phase sur ce qui existe. En P4, les tests T08 utilisent un faux moteur hostile, réservé aux tests, qui tente de modifier les visages ; ils sont rejoués en P5 avec les vrais modèles.
+
+## Expériences de P0
+Chaque expérience est courte, son code est jetable, et sa conclusion est écrite dans l'ADR correspondante.
+
+| ID | Question | Réussi si | Sinon |
+|---|---|---|---|
+| E1 | L'application s'installe-t-elle sans droits administrateur ? | installateur construit, installé et lancé sur un compte standard, hors connexion | corriger avant toute autre tâche |
+| E2 | L'aperçu est-il assez rapide dans la vraie fenêtre ? | moins de 150 ms (p95) à 1600×1067, transport compris | aperçu réduit pendant le geste ; revoir l'ADR-01 |
+| E3 | Les 16 bits, les RAW et les couleurs sont-ils exacts ? | aller-retour 16 bits sans écart ; un RAW par marque visée ; HEIC lu par Windows | format désactivé et affiché comme tel |
+| E4 | L'accélération GPU marche-t-elle par Windows ML ? | même modèle sur processeur, NVIDIA et Intel, puis hors connexion | plan B CUDA (ADR-05) |
+| E5 | Les workers sont-ils réellement isolés ? | lecture d'un original, du catalogue et accès réseau refusés | repli de l'ADR-04, affiché à l'utilisateur |
+| E6 | Le raccord visage/fond est-il invisible ? | 20 photos au moins, trois observateurs, aucun collage visible à 100 % | classique complet pour les photos de personnes (ADR-06) |
+| E7 | Quels modèles avons-nous le droit de livrer ? | fiche de droits par modèle, dont détection et segmentation tête/cheveux | modèle maison (ADR-11) |
+| E8 | L'interface réelle peut-elle être testée automatiquement ? | un test ouvre l'application et clique ; pilote Edge de même version que WebView2 | recette manuelle documentée |
+
+### Reliquats de P0
+Quatre expériences restent partielles. Aucune ne concerne la version 0.1, qui agrandit sans IA des JPEG et des PNG. Chaque reliquat bloque la phase qui en dépend, pas P1.
+
+| Reliquat | Bloque |
+|---|---|
+| E1 : compte standard distinct, ordinateur déconnecté | diffusion hors de cet ordinateur ; voir le bilan de P1 |
+| E3 : HEIC, WebP, un CR3 d'appareil reconnu | sortie de P3 pour HEIC et RAW ; P1 n'annonce ni l'un ni l'autre, ni WebP |
+| E6 : avis de trois observateurs sur le raccord | entrée en P5 |
+| E7 : droits du modèle d'agrandissement | sortie de P5 |
+
+E6 et E7 passent en premier : elles seules peuvent changer le produit lui-même. E6 utilise les modèles candidats **pour l'essai uniquement**, dans le respect de leurs licences ; rien n'en est distribué.
+
+## Bilan de P1
+Version 0.1 livrée le 24-12-2026. Preuves dans l'[ADR-14](../ADR/ADR-14-version-0.1.md), limites dans [KNOWN_LIMITATIONS.md](../KNOWN_LIMITATIONS.md).
+
+| Test, sur ce qui existe | Résultat |
+|---|---|
+| T01 | bon : installation sans compte à créer, français et anglais, réglages conservés |
+| T06 | bon : ×2 à ×8, grand côté, cadre, relecture ; 250 millions de pixels au plus |
+| T11 | bon : volet, côte à côte, zoom, clavier |
+| T19 | bon pour JPEG et PNG : transparence, profil, GPS, noms interdits, fichiers déjà présents ; disque plein non essayé |
+| T22 | en partie : installation, réinstallation et désinstallation sans droits administrateur ; voir ci-dessous |
+| T26 | en partie : fichiers piégés ou abîmés, original déplacé ou modifié, liens directs ; dossiers réseau et jonctions non essayés |
+| T27 | bon : originaux identiques après 500 photos et après 3 coupures ; aucune connexion réseau |
+| T31 | bon : 4 tailles, 2 thèmes, 200 % |
+
+| Reliquat de T22 | Statut | Ce qu'il faut |
+|---|---|---|
+| Compte Windows standard distinct | BLOCKED | l'accord du titulaire pour créer un compte d'essai |
+| Installation sur un ordinateur déconnecté | BLOCKED | couper Internet sur cet ordinateur pendant l'essai, ou une machine virtuelle |
+
+P2 peut commencer : ces deux points ne touchent pas la photothèque. Ils restent exigés avant de donner l'application à quelqu'un d'autre.
+
+## Sous-tâches de chaque phase
+1. Fixer schémas et migrations avant l'interface.
+2. Implémenter l'action entière : chargement, vide, succès, échec, bloqué, hors ligne, annulation.
+3. Écrire les tests positifs et négatifs, y compris les refus.
+4. Montrer un moteur indisponible comme tel, jamais une image simulée.
+5. Contrôler captures, clavier et persistance des réglages.
+6. Vérifier que les originaux n'ont pas changé.
+7. Construire l'installateur de la version et remettre un compte rendu en langage simple : ce qui marche, ce qui manque, ce qu'il faut essayer.
+
+## Registre
+Le suivi est dans [IMPLEMENTATION_STATUS.md](../IMPLEMENTATION_STATUS.md). États : `NOT_STARTED`, `IN_PROGRESS`, `PARTIAL`, `VERIFIED`, `BLOCKED`. `VERIFIED` exige que tous les tests liés soient passés en entier. Tenir aussi `CHANGELOG.md` et, dès P1, `KNOWN_LIMITATIONS.md`. Aucun TODO ne remplace un test. Une dette critique bloque la version.
+
+## Prompt de lancement
+> Tu es l'ingénieur responsable de TeraPhoto Studio. Lis AGENTS.md, les ADR et les 20 documents numérotés, puis exécute P0 en commençant par E6 et E7. Ne commence pas par une interface factice. Livre à chaque phase une version installable, testée, avec un compte rendu en langage simple. Respecte chaque règle IdentityLock et de sécurité. N'invente ni licence, ni format, ni coût, ni performance. Préviens-moi si une machine, un droit ou un compte manque.

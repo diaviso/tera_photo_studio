@@ -1,0 +1,512 @@
+{
+ "portrait_03-nuit": {
+  "visages": 1,
+  "raccord": {
+   "naif": 0.71,
+   "dose": 0.9,
+   "dose_fort": 0.87,
+   "dose_max": 0.83,
+   "classique": 1.0
+  },
+  "sr_s": 9.2,
+  "dim": [
+   470,
+   640
+  ]
+ },
+ "portrait_60-nuit": {
+  "visages": 1,
+  "raccord": {
+   "naif": 0.75,
+   "dose": 0.89,
+   "dose_fort": 0.85,
+   "dose_max": 0.81,
+   "classique": 1.0
+  },
+  "sr_s": 10.0,
+  "dim": [
+   640,
+   512
+  ]
+ },
+ "portrait_61-nuit": {
+  "visages": 1,
+  "raccord": {
+   "naif": 0.53,
+   "dose": 0.88,
+   "dose_fort": 0.84,
+   "dose_max": 0.78,
+   "classique": 1.0
+  },
+  "sr_s": 10.0,
+  "dim": [
+   640,
+   512
+  ]
+ },
+ "portrait_62-nuit": {
+  "visages": 1,
+  "raccord": {
+   "naif": 0.63,
+   "dose": 0.88,
+   "dose_fort": 0.85,
+   "dose_max": 0.81,
+   "classique": 1.0
+  },
+  "sr_s": 8.8,
+  "dim": [
+   640,
+   512
+  ]
+ },
+ "portrait_63-nuit": {
+  "visages": 1,
+  "raccord": {
+   "naif": 0.24,
+   "dose": 0.85,
+   "dose_fort": 0.8,
+   "dose_max": 0.72,
+   "classique": 1.0
+  },
+  "sr_s": 9.2,
+  "dim": [
+   640,
+   503
+  ]
+ },
+ "portrait_64-nuit": {
+  "visages": 1,
+  "raccord": {
+   "naif": 0.65,
+   "dose": 0.88,
+   "dose_fort": 0.84,
+   "dose_max": 0.79,
+   "classique": 1.0
+  },
+  "sr_s": 9.3,
+  "dim": [
+   640,
+   512
+  ]
+ },
+ "portrait_65-nuit": {
+  "visages": 1,
+  "raccord": {
+   "naif": 0.73,
+   "dose": 0.89,
+   "dose_fort": 0.86,
+   "dose_max": 0.83,
+   "classique": 1.0
+  },
+  "sr_s": 7.2,
+  "dim": [
+   640,
+   512
+  ]
+ },
+ "portrait_66-nuit": {
+  "visages": 1,
+  "raccord": {
+   "naif": 0.43,
+   "dose": 0.86,
+   "dose_fort": 0.81,
+   "dose_max": 0.73,
+   "classique": 1.0
+  },
+  "sr_s": 7.9,
+  "dim": [
+   640,
+   479
+  ]
+ },
+ "groupe_40-nuit": {
+  "visages": 18,
+  "raccord": {
+   "naif": 0.7,
+   "dose": 0.91,
+   "dose_fort": 0.87,
+   "dose_max": 0.83,
+   "classique": 1.0
+  },
+  "sr_s": 6.7,
+  "dim": [
+   427,
+   640
+  ]
+ },
+ "portrait_00": {
+  "visages": 1,
+  "raccord": {
+   "naif": 2.03,
+   "dose": 1.06,
+   "dose_fort": 1.11,
+   "dose_max": 1.19,
+   "classique": 1.0
+  },
+  "sr_s": 10.1,
+  "dim": [
+   640,
+   520
+  ]
+ },
+ "portrait_01": {
+  "visages": 1,
+  "raccord": {
+   "naif": 2.24,
+   "dose": 1.17,
+   "dose_fort": 1.26,
+   "dose_max": 1.43,
+   "classique": 1.0
+  },
+  "sr_s": 8.4,
+  "dim": [
+   420,
+   640
+  ]
+ },
+ "portrait_02": {
+  "visages": 1,
+  "raccord": {
+   "naif": 2.22,
+   "dose": 1.15,
+   "dose_fort": 1.23,
+   "dose_max": 1.38,
+   "classique": 1.0
+  },
+  "sr_s": 10.5,
+  "dim": [
+   640,
+   577
+  ]
+ },
+ "portrait_03": {
+  "visages": 2,
+  "raccord": {
+   "naif": 2.06,
+   "dose": 1.11,
+   "dose_fort": 1.18,
+   "dose_max": 1.28,
+   "classique": 1.0
+  },
+  "sr_s": 5.2,
+  "dim": [
+   470,
+   640
+  ]
+ },
+ "portrait_60": {
+  "visages": 1,
+  "raccord": {
+   "naif": 2.45,
+   "dose": 1.19,
+   "dose_fort": 1.3,
+   "dose_max": 1.47,
+   "classique": 1.0
+  },
+  "sr_s": 7.6,
+  "dim": [
+   640,
+   512
+  ]
+ },
+ "portrait_61": {
+  "visages": 1,
+  "raccord": {
+   "naif": 2.22,
+   "dose": 1.14,
+   "dose_fort": 1.22,
+   "dose_max": 1.35,
+   "classique": 1.0
+  },
+  "sr_s": 7.6,
+  "dim": [
+   640,
+   512
+  ]
+ },
+ "portrait_62": {
+  "visages": 1,
+  "raccord": {
+   "naif": 2.66,
+   "dose": 1.28,
+   "dose_fort": 1.43,
+   "dose_max": 1.69,
+   "classique": 1.0
+  },
+  "sr_s": 5.7,
+  "dim": [
+   640,
+   512
+  ]
+ },
+ "portrait_63": {
+  "visages": 1,
+  "raccord": {
+   "naif": 2.18,
+   "dose": 1.09,
+   "dose_fort": 1.16,
+   "dose_max": 1.29,
+   "classique": 1.0
+  },
+  "sr_s": 7.4,
+  "dim": [
+   640,
+   503
+  ]
+ },
+ "portrait_64": {
+  "visages": 1,
+  "raccord": {
+   "naif": 2.56,
+   "dose": 1.25,
+   "dose_fort": 1.38,
+   "dose_max": 1.61,
+   "classique": 1.0
+  },
+  "sr_s": 7.6,
+  "dim": [
+   640,
+   512
+  ]
+ },
+ "portrait_65": {
+  "visages": 1,
+  "raccord": {
+   "naif": 2.16,
+   "dose": 1.16,
+   "dose_fort": 1.25,
+   "dose_max": 1.41,
+   "classique": 1.0
+  },
+  "sr_s": 5.8,
+  "dim": [
+   640,
+   512
+  ]
+ },
+ "portrait_66": {
+  "visages": 1,
+  "raccord": {
+   "naif": 2.54,
+   "dose": 1.2,
+   "dose_fort": 1.31,
+   "dose_max": 1.5,
+   "classique": 1.0
+  },
+  "sr_s": 4.9,
+  "dim": [
+   640,
+   479
+  ]
+ },
+ "foule_71": {
+  "visages": 2,
+  "raccord": {
+   "naif": 1.99,
+   "dose": 1.13,
+   "dose_fort": 1.2,
+   "dose_max": 1.32,
+   "classique": 1.0
+  },
+  "sr_s": 1.4,
+  "dim": [
+   427,
+   640
+  ]
+ },
+ "foule_72": {
+  "visages": 1,
+  "raccord": {
+   "naif": 2.15,
+   "dose": 1.1,
+   "dose_fort": 1.16,
+   "dose_max": 1.28,
+   "classique": 1.0
+  },
+  "sr_s": 0.6,
+  "dim": [
+   640,
+   425
+  ]
+ },
+ "foule_04": {
+  "visages": 10,
+  "raccord": {
+   "naif": 1.81,
+   "dose": 1.07,
+   "dose_fort": 1.12,
+   "dose_max": 1.22,
+   "classique": 1.0
+  },
+  "sr_s": 0.8,
+  "dim": [
+   419,
+   640
+  ]
+ },
+ "foule_05": {
+  "visages": 4,
+  "raccord": {
+   "naif": 1.75,
+   "dose": 1.12,
+   "dose_fort": 1.18,
+   "dose_max": 1.29,
+   "classique": 1.0
+  },
+  "sr_s": 0.5,
+  "dim": [
+   493,
+   640
+  ]
+ },
+ "foule_06": {
+  "visages": 15,
+  "raccord": {
+   "naif": 1.85,
+   "dose": 1.09,
+   "dose_fort": 1.15,
+   "dose_max": 1.24,
+   "classique": 1.0
+  },
+  "sr_s": 0.4,
+  "dim": [
+   640,
+   427
+  ]
+ },
+ "foule_07": {
+  "visages": 2,
+  "raccord": {
+   "naif": 1.84,
+   "dose": 1.13,
+   "dose_fort": 1.21,
+   "dose_max": 1.33,
+   "classique": 1.0
+  },
+  "sr_s": 0.4,
+  "dim": [
+   466,
+   640
+  ]
+ },
+ "foule_08": {
+  "visages": 40,
+  "raccord": {
+   "naif": 1.68,
+   "dose": 1.08,
+   "dose_fort": 1.12,
+   "dose_max": 1.2,
+   "classique": 1.0
+  },
+  "sr_s": 0.5,
+  "dim": [
+   427,
+   640
+  ]
+ },
+ "foule_09": {
+  "visages": 5,
+  "raccord": {
+   "naif": 1.53,
+   "dose": 1.06,
+   "dose_fort": 1.1,
+   "dose_max": 1.18,
+   "classique": 1.0
+  },
+  "sr_s": 0.5,
+  "dim": [
+   480,
+   640
+  ]
+ },
+ "groupe_40": {
+  "visages": 18,
+  "raccord": {
+   "naif": 1.8,
+   "dose": 1.07,
+   "dose_fort": 1.11,
+   "dose_max": 1.18,
+   "classique": 1.0
+  },
+  "sr_s": 0.7,
+  "dim": [
+   427,
+   640
+  ]
+ },
+ "groupe_41": {
+  "visages": 5,
+  "raccord": {
+   "naif": 2.26,
+   "dose": 1.15,
+   "dose_fort": 1.25,
+   "dose_max": 1.4,
+   "classique": 1.0
+  },
+  "sr_s": 0.2,
+  "dim": [
+   480,
+   640
+  ]
+ },
+ "groupe_42": {
+  "visages": 14,
+  "raccord": {
+   "naif": 1.76,
+   "dose": 1.08,
+   "dose_fort": 1.14,
+   "dose_max": 1.23,
+   "classique": 1.0
+  },
+  "sr_s": 0.4,
+  "dim": [
+   390,
+   640
+  ]
+ },
+ "groupe_67": {
+  "visages": 3,
+  "raccord": {
+   "naif": 2.7,
+   "dose": 1.27,
+   "dose_fort": 1.41,
+   "dose_max": 1.64,
+   "classique": 1.0
+  },
+  "sr_s": 0.3,
+  "dim": [
+   512,
+   640
+  ]
+ },
+ "groupe_68": {
+  "visages": 2,
+  "raccord": {
+   "naif": 2.17,
+   "dose": 1.15,
+   "dose_fort": 1.24,
+   "dose_max": 1.39,
+   "classique": 1.0
+  },
+  "sr_s": 0.3,
+  "dim": [
+   512,
+   640
+  ]
+ },
+ "groupe_69": {
+  "visages": 7,
+  "raccord": {
+   "naif": 2.29,
+   "dose": 1.17,
+   "dose_fort": 1.27,
+   "dose_max": 1.43,
+   "classique": 1.0
+  },
+  "sr_s": 0.3,
+  "dim": [
+   512,
+   640
+  ]
+ }
+}

@@ -1,0 +1,92 @@
+# Guide du titulaire
+
+Ce guide explique le projet sans jargon. Vous n'avez pas besoin de lire le reste pour le piloter.
+
+## Le produit en une phrase
+Un logiciel Windows qui améliore vos photos, une par une ou par centaines, sans changer le visage des gens.
+
+## Comment le projet avance
+Dix étapes suivent une phase d'essais. Chacune, de la première à la neuvième, vous donne une version à installer et à essayer.
+
+| Version | Ce que vous pourrez faire |
+|---|---|
+| Essais (P0) | Je vérifie que les idées les plus risquées fonctionnent. Une petite application d'essai est installée sur votre ordinateur, pour juger la vitesse. |
+| 0.1 | Importer une photo, l'agrandir, comparer avant/après, exporter |
+| 0.2 | Ranger et retrouver toutes vos photos |
+| 0.3 | Retoucher lumière, couleurs et détails, y compris les fichiers RAW |
+| 0.4 | Voir la protection des visages à l'œuvre |
+| 0.5 | Utiliser l'IA, sur votre ordinateur |
+| 0.6 | Recevoir des suggestions et appliquer des styles |
+| 0.7 | Traiter 500 photos d'un coup |
+| 0.8 | Brancher des services en ligne, si vous le voulez |
+| 0.9 | Tester la version presque finale |
+| 1.0 | Diffuser le logiciel |
+
+## Les décisions déjà prises
+| Décision | Pourquoi |
+|---|---|
+| Le moteur photo est écrit en Rust plutôt qu'en Python | Dix fois plus rapide dans l'essai fait sur votre ordinateur : les curseurs devraient réagir immédiatement |
+| L'IA utilise des modèles gratuits, installés dans l'application | Pas d'abonnement, pas d'Internet nécessaire, comme VoiceStudio |
+| L'IA ne touche jamais aux visages en mode normal | C'est la promesse du produit |
+| Le fond est amélioré avec retenue autour des visages | Sinon le visage paraîtrait flou devant un décor trop net |
+| En cas de doute, la photo est traitée sans IA | Un lot de 500 photos se termine sans que vous validiez chaque image |
+| Une version installable à chaque étape | Vous jugez sur pièces au lieu d'attendre la fin |
+| Le cloud arrive en dernier | Le logiciel doit être complet sans Internet et sans abonnement |
+
+Les explications détaillées sont dans le dossier [ADR](ADR/README.md).
+
+## Ce que j'attends de vous
+| Quoi | Quand | Pourquoi |
+|---|---|---|
+| Me dire si le logiciel sera vendu, offert ou réservé à votre équipe | Dès que possible | Certains modèles d'IA sont interdits en usage commercial. En attendant, je suppose qu'il sera vendu. |
+| Une vingtaine de photos avec des personnes : portraits, groupes, nuit | Phase d'essais | Vérifier que le visage et le décor vont bien ensemble |
+| Le pays et le nom de l'éditeur | Avant la version 0.5 | Obtenir le certificat qui évite l'avertissement de Windows à l'installation |
+| Des portraits variés : teints clairs et foncés, tresses, barbes, lunettes, tous âges | Avant la version 0.4 | Sans eux, la protection des visages ne peut pas être validée honnêtement |
+| Quelques fichiers RAW de vos appareils | Avant la version 0.3 | Vérifier qu'ils sont bien lus : les appareils très récents ne le sont pas toujours |
+| Me dire si vous utilisez des photos d'iPhone (HEIC) | Avant la version 0.3 | Windows a besoin de deux extensions Microsoft, dont une à environ 1 € |
+
+Pour toute photo de personne, il faut un accord écrit, donné par un parent pour un enfant. Les photos restent sur votre ordinateur et n'entrent jamais dans le dépôt de code.
+
+## Ce que les essais ont montré (24 décembre 2026)
+- **Les curseurs réagissent tout de suite** : 0,03 seconde sur votre ordinateur.
+- **L'IA est isolée** : elle ne peut ni lire vos originaux, ni aller sur Internet.
+- **Votre carte graphique est utilisée** : 10 à 20 fois plus vite que le processeur.
+- **Le visage et le décor vont bien ensemble** dans 32 cas sur 34. Votre avis reste à recueillir.
+- **Ce qui manque** : un modèle d'agrandissement aux droits clairs, la lecture des photos HEIC, et les RAW de certains appareils sortis récemment.
+
+## La préparation est terminée
+- **Les règles d'échange** entre la fenêtre, le moteur photo et l'IA sont écrites et vérifiées. Une demande anormale est refusée.
+- **64 images de test**, toutes fabriquées par calcul, servent à vérifier chaque version.
+- **Un contrôle automatique** passe avant chaque enregistrement du travail. Il refuse aussi les mots de passe, les photos et les données personnelles.
+
+## La version 0.1 est prête à essayer
+1. Lancez l'installateur. Windows affiche « Éditeur inconnu » : c'est normal tant que l'application n'est pas signée.
+2. Déposez quelques photos JPEG ou PNG dans la fenêtre.
+3. Ouvrez-en une, choisissez une taille, cliquez sur « Agrandir ».
+4. Déplacez le volet pour comparer, puis exportez.
+5. Essayez aussi un dossier entier : sélectionnez tout et agrandissez en une fois.
+
+Cette version agrandit sans IA : l'image est plus grande et nette, sans détail nouveau. L'IA arrive en 0.5. Ce qui manque est écrit dans les [limites connues](KNOWN_LIMITATIONS.md).
+
+## Ce qui pourra coûter de l'argent
+- Un certificat de signature, pour la version 1.0.
+- Un service cloud, seulement si vous en voulez un.
+- Un avis juridique avant une vente : conseillé.
+
+Rien ne sera acheté ni souscrit sans votre accord.
+
+## Les risques à connaître
+1. **Les droits des modèles d'IA.** Gratuit ne veut pas dire « vendable » : certains modèles gratuits interdisent l'usage commercial. Les modèles de protection des visages sont trouvés. Celui d'agrandissement reste à régler ; solution de secours : entraîner le nôtre, gratuit lui aussi.
+2. **Le rendu autour des visages.** S'il n'est pas naturel, les photos de personnes seront agrandies sans IA.
+3. **L'ampleur.** 35 fonctions, c'est beaucoup. Les étapes permettent de corriger la direction en route.
+
+## Petit lexique
+| Mot | Sens |
+|---|---|
+| IdentityLock | La règle qui interdit de modifier les visages |
+| Mode Strict | Le mode normal, le plus protecteur |
+| RAW | Le fichier brut d'un appareil photo |
+| Lot | Un groupe de photos traitées ensemble |
+| Modèle | Un « cerveau » d'IA téléchargeable, spécialisé dans une tâche |
+| ADR | Une fiche qui explique une décision technique |
+| Gate | Les vérifications à réussir avant l'étape suivante |

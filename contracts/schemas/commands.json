@@ -1,0 +1,630 @@
+{
+  "commands": [
+    {
+      "name": "system.capabilities",
+      "phase": "P1",
+      "request": "Empty",
+      "response": "Capabilities"
+    },
+    {
+      "name": "system.benchmark",
+      "phase": "P5",
+      "request": null,
+      "response": null
+    },
+    {
+      "name": "picker.open",
+      "phase": "P1",
+      "request": "PickerOpenRequest",
+      "response": "PickerOpenResponse"
+    },
+    {
+      "name": "project.create",
+      "phase": "P2",
+      "request": null,
+      "response": null
+    },
+    {
+      "name": "project.list",
+      "phase": "P2",
+      "request": null,
+      "response": null
+    },
+    {
+      "name": "project.update",
+      "phase": "P2",
+      "request": null,
+      "response": null
+    },
+    {
+      "name": "project.archive",
+      "phase": "P2",
+      "request": null,
+      "response": null
+    },
+    {
+      "name": "asset.import",
+      "phase": "P1",
+      "request": "AssetImportRequest",
+      "response": "JobAccepted"
+    },
+    {
+      "name": "asset.list",
+      "phase": "P1",
+      "request": "AssetListRequest",
+      "response": "AssetListResponse"
+    },
+    {
+      "name": "asset.get",
+      "phase": "P1",
+      "request": "AssetGetRequest",
+      "response": "AssetDetail"
+    },
+    {
+      "name": "asset.relink",
+      "phase": "P2",
+      "request": null,
+      "response": null
+    },
+    {
+      "name": "asset.remove",
+      "phase": "P2",
+      "request": null,
+      "response": null
+    },
+    {
+      "name": "asset.annotate",
+      "phase": "P2",
+      "request": null,
+      "response": null
+    },
+    {
+      "name": "asset.collections",
+      "phase": "P2",
+      "request": null,
+      "response": null
+    },
+    {
+      "name": "asset.tags",
+      "phase": "P2",
+      "request": null,
+      "response": null
+    },
+    {
+      "name": "asset.analyze",
+      "phase": "P2",
+      "request": null,
+      "response": null
+    },
+    {
+      "name": "coverage.get",
+      "phase": "P1",
+      "request": "CoverageGetRequest",
+      "response": "CoverageGetResponse"
+    },
+    {
+      "name": "coverage.confirm",
+      "phase": "P4",
+      "request": null,
+      "response": null
+    },
+    {
+      "name": "duplicates.list",
+      "phase": "P2",
+      "request": null,
+      "response": null
+    },
+    {
+      "name": "cohort.list",
+      "phase": "P6",
+      "request": null,
+      "response": null
+    },
+    {
+      "name": "cohort.split",
+      "phase": "P6",
+      "request": null,
+      "response": null
+    },
+    {
+      "name": "cohort.merge",
+      "phase": "P6",
+      "request": null,
+      "response": null
+    },
+    {
+      "name": "cohort.setReference",
+      "phase": "P6",
+      "request": null,
+      "response": null
+    },
+    {
+      "name": "mask.create",
+      "phase": "P3",
+      "request": null,
+      "response": null
+    },
+    {
+      "name": "mask.update",
+      "phase": "P3",
+      "request": null,
+      "response": null
+    },
+    {
+      "name": "mask.list",
+      "phase": "P3",
+      "request": null,
+      "response": null
+    },
+    {
+      "name": "mask.delete",
+      "phase": "P3",
+      "request": null,
+      "response": null
+    },
+    {
+      "name": "recipe.new",
+      "phase": "P3",
+      "request": null,
+      "response": null
+    },
+    {
+      "name": "recipe.validate",
+      "phase": "P3",
+      "request": null,
+      "response": null
+    },
+    {
+      "name": "recipe.commit",
+      "phase": "P1",
+      "request": "RecipeCommitRequest",
+      "response": "RecipeSnapshot"
+    },
+    {
+      "name": "recipe.history",
+      "phase": "P3",
+      "request": null,
+      "response": null
+    },
+    {
+      "name": "recipe.restore",
+      "phase": "P3",
+      "request": null,
+      "response": null
+    },
+    {
+      "name": "identity.setMode",
+      "phase": "P4",
+      "request": null,
+      "response": null
+    },
+    {
+      "name": "preview.request",
+      "phase": "P1",
+      "request": "PreviewRequest",
+      "response": "PreviewAccepted"
+    },
+    {
+      "name": "preview.cancel",
+      "phase": "P1",
+      "request": "PreviewCancelRequest",
+      "response": "Empty"
+    },
+    {
+      "name": "compare.resolve",
+      "phase": "P1",
+      "request": "CompareResolveRequest",
+      "response": "CompareResolveResponse"
+    },
+    {
+      "name": "workflow.validate",
+      "phase": "P6",
+      "request": null,
+      "response": null
+    },
+    {
+      "name": "workflow.simulate",
+      "phase": "P6",
+      "request": null,
+      "response": null
+    },
+    {
+      "name": "workflow.save",
+      "phase": "P6",
+      "request": null,
+      "response": null
+    },
+    {
+      "name": "workflow.list",
+      "phase": "P6",
+      "request": null,
+      "response": null
+    },
+    {
+      "name": "workflow.delete",
+      "phase": "P6",
+      "request": null,
+      "response": null
+    },
+    {
+      "name": "workflow.import",
+      "phase": "P6",
+      "request": null,
+      "response": null
+    },
+    {
+      "name": "workflow.export",
+      "phase": "P6",
+      "request": null,
+      "response": null
+    },
+    {
+      "name": "preset.list",
+      "phase": "P6",
+      "request": null,
+      "response": null
+    },
+    {
+      "name": "preset.import",
+      "phase": "P6",
+      "request": null,
+      "response": null
+    },
+    {
+      "name": "preset.export",
+      "phase": "P6",
+      "request": null,
+      "response": null
+    },
+    {
+      "name": "preset.apply",
+      "phase": "P6",
+      "request": null,
+      "response": null
+    },
+    {
+      "name": "preset.save",
+      "phase": "P6",
+      "request": null,
+      "response": null
+    },
+    {
+      "name": "preset.delete",
+      "phase": "P6",
+      "request": null,
+      "response": null
+    },
+    {
+      "name": "profile.list",
+      "phase": "P3",
+      "request": null,
+      "response": null
+    },
+    {
+      "name": "profile.import",
+      "phase": "P3",
+      "request": null,
+      "response": null
+    },
+    {
+      "name": "profile.remove",
+      "phase": "P3",
+      "request": null,
+      "response": null
+    },
+    {
+      "name": "batch.plan",
+      "phase": "P1",
+      "request": "BatchPlanRequest",
+      "response": "BatchPlanResponse"
+    },
+    {
+      "name": "batch.start",
+      "phase": "P1",
+      "request": "BatchStartRequest",
+      "response": "BatchStartResponse"
+    },
+    {
+      "name": "queue.list",
+      "phase": "P1",
+      "request": "QueueListRequest",
+      "response": "QueueListResponse"
+    },
+    {
+      "name": "queue.get",
+      "phase": "P1",
+      "request": "QueueGetRequest",
+      "response": "JobSummary"
+    },
+    {
+      "name": "queue.pause",
+      "phase": "P7",
+      "request": null,
+      "response": null
+    },
+    {
+      "name": "queue.resume",
+      "phase": "P7",
+      "request": null,
+      "response": null
+    },
+    {
+      "name": "queue.cancel",
+      "phase": "P1",
+      "request": "QueueChangeRequest",
+      "response": "JobSummary"
+    },
+    {
+      "name": "queue.retry",
+      "phase": "P1",
+      "request": "QueueChangeRequest",
+      "response": "JobSummary"
+    },
+    {
+      "name": "queue.reprioritize",
+      "phase": "P7",
+      "request": null,
+      "response": null
+    },
+    {
+      "name": "guard.get",
+      "phase": "P1",
+      "request": "GuardGetRequest",
+      "response": "GuardReport"
+    },
+    {
+      "name": "guard.review",
+      "phase": "P4",
+      "request": null,
+      "response": null
+    },
+    {
+      "name": "export.plan",
+      "phase": "P1",
+      "request": "ExportPlanRequest",
+      "response": "ExportPlanResponse"
+    },
+    {
+      "name": "provenance.get",
+      "phase": "P4",
+      "request": null,
+      "response": null
+    },
+    {
+      "name": "export.start",
+      "phase": "P1",
+      "request": "ExportStartRequest",
+      "response": "ExportStartResponse"
+    },
+    {
+      "name": "export.cancel",
+      "phase": "P1",
+      "request": "ExportCancelRequest",
+      "response": "ExportSummary"
+    },
+    {
+      "name": "export.list",
+      "phase": "P1",
+      "request": "ExportListRequest",
+      "response": "ExportListResponse"
+    },
+    {
+      "name": "export.reveal",
+      "phase": "P1",
+      "request": "ExportRevealRequest",
+      "response": "Empty"
+    },
+    {
+      "name": "model.catalog",
+      "phase": "P5",
+      "request": null,
+      "response": null
+    },
+    {
+      "name": "model.installed",
+      "phase": "P5",
+      "request": null,
+      "response": null
+    },
+    {
+      "name": "model.probe",
+      "phase": "P5",
+      "request": null,
+      "response": null
+    },
+    {
+      "name": "model.install",
+      "phase": "P5",
+      "request": null,
+      "response": null
+    },
+    {
+      "name": "model.cancel",
+      "phase": "P5",
+      "request": null,
+      "response": null
+    },
+    {
+      "name": "model.remove",
+      "phase": "P5",
+      "request": null,
+      "response": null
+    },
+    {
+      "name": "model.selfTest",
+      "phase": "P5",
+      "request": null,
+      "response": null
+    },
+    {
+      "name": "provider.list",
+      "phase": "P8",
+      "request": null,
+      "response": null
+    },
+    {
+      "name": "provider.configure",
+      "phase": "P8",
+      "request": null,
+      "response": null
+    },
+    {
+      "name": "provider.test",
+      "phase": "P8",
+      "request": null,
+      "response": null
+    },
+    {
+      "name": "provider.estimate",
+      "phase": "P8",
+      "request": null,
+      "response": null
+    },
+    {
+      "name": "provider.revoke",
+      "phase": "P8",
+      "request": null,
+      "response": null
+    },
+    {
+      "name": "consent.create",
+      "phase": "P5",
+      "request": null,
+      "response": null
+    },
+    {
+      "name": "consent.revoke",
+      "phase": "P5",
+      "request": null,
+      "response": null
+    },
+    {
+      "name": "consent.list",
+      "phase": "P5",
+      "request": null,
+      "response": null
+    },
+    {
+      "name": "cost.list",
+      "phase": "P8",
+      "request": null,
+      "response": null
+    },
+    {
+      "name": "extension.inspect",
+      "phase": "P8",
+      "request": null,
+      "response": null
+    },
+    {
+      "name": "extension.install",
+      "phase": "P8",
+      "request": null,
+      "response": null
+    },
+    {
+      "name": "extension.disable",
+      "phase": "P8",
+      "request": null,
+      "response": null
+    },
+    {
+      "name": "extension.remove",
+      "phase": "P8",
+      "request": null,
+      "response": null
+    },
+    {
+      "name": "mcp.register",
+      "phase": "P8",
+      "request": null,
+      "response": null
+    },
+    {
+      "name": "mcp.unregister",
+      "phase": "P8",
+      "request": null,
+      "response": null
+    },
+    {
+      "name": "mcp.discover",
+      "phase": "P8",
+      "request": null,
+      "response": null
+    },
+    {
+      "name": "mcp.call",
+      "phase": "P8",
+      "request": null,
+      "response": null
+    },
+    {
+      "name": "mcp.cancel",
+      "phase": "P8",
+      "request": null,
+      "response": null
+    },
+    {
+      "name": "settings.get",
+      "phase": "P2",
+      "request": null,
+      "response": null
+    },
+    {
+      "name": "settings.update",
+      "phase": "P2",
+      "request": null,
+      "response": null
+    },
+    {
+      "name": "settings.reset",
+      "phase": "P2",
+      "request": null,
+      "response": null
+    },
+    {
+      "name": "backup.create",
+      "phase": "P2",
+      "request": null,
+      "response": null
+    },
+    {
+      "name": "backup.verify",
+      "phase": "P2",
+      "request": null,
+      "response": null
+    },
+    {
+      "name": "backup.restore",
+      "phase": "P9",
+      "request": null,
+      "response": null
+    },
+    {
+      "name": "diagnostics.export",
+      "phase": "P9",
+      "request": null,
+      "response": null
+    },
+    {
+      "name": "updater.check",
+      "phase": "P9",
+      "request": null,
+      "response": null
+    },
+    {
+      "name": "updater.install",
+      "phase": "P9",
+      "request": null,
+      "response": null
+    },
+    {
+      "name": "history.list",
+      "phase": "P3",
+      "request": null,
+      "response": null
+    }
+  ],
+  "eventChannel": "tp:event",
+  "protocolVersion": 1
+}

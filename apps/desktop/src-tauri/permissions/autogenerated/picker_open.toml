@@ -1,0 +1,11 @@
+# Automatically generated - DO NOT EDIT!
+
+[[permission]]
+identifier = "allow-picker-open"
+description = "Enables the picker_open command without any pre-configured scope."
+commands.allow = ["picker_open"]
+
+[[permission]]
+identifier = "deny-picker-open"
+description = "Denies the picker_open command without any pre-configured scope."
+commands.deny = ["picker_open"]

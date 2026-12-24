@@ -1,0 +1,26 @@
+{
+  "name": "@teraphoto/desktop",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "license": "UNLICENSED",
+  "scripts": {
+    "build": "vite build",
+    "check": "biome check --error-on-warnings . && tsc --noEmit && node --test"
+  },
+  "dependencies": {
+    "@tauri-apps/api": "2.13.0",
+    "@teraphoto/contracts": "workspace:*",
+    "react": "19.3.1",
+    "react-dom": "19.3.1"
+  },
+  "devDependencies": {
+    "@biomejs/biome": "2.6.11",
+    "@tauri-apps/cli": "2.13.1",
+    "@types/node": "24.19.4",
+    "@types/react": "19.3.4",
+    "@types/react-dom": "19.3.0",
+    "typescript": "7.1.2",
+    "vite": "8.4.4"
+  }
+}

@@ -1,0 +1,95 @@
+//! Erreurs du cœur. Chacune porte la clé d'un texte que l'interface sait afficher.
+
+use std::io;
+
+use tp_protocol::common::{ApiError, ErrorCode, MessageKey};
+
+#[derive(Clone, Debug, PartialEq, Eq)]
+pub struct Fault {
+    pub code: ErrorCode,
+    pub key: &'static str,
+}
+
+pub type Result<T> = std::result::Result<T, Fault>;
+
+impl Fault {
+    pub const fn new(code: ErrorCode, key: &'static str) -> Self {
+        Self { code, key }
+    }
+
+    pub const fn invalid(key: &'static str) -> Self {
+        Self::new(ErrorCode::InvalidInput, key)
+    }
+
+    pub const fn missing(key: &'static str) -> Self {
+        Self::new(ErrorCode::NotFound, key)
+    }
+
+    pub const CANCELLED: Self = Self::new(ErrorCode::Cancelled, "errors.cancelled");
+    pub const ENGINE: Self = Self::new(ErrorCode::Internal, "errors.engine_stopped");
+    pub const SPACE: Self = Self::new(ErrorCode::OutOfSpace, "errors.out_of_space");
+
+    /// Une nouvelle tentative, sans rien changer, peut réussir.
+    pub fn transient(&self) -> bool {
+        matches!(self.code, ErrorCode::Internal | ErrorCode::Timeout)
+    }
+
+    pub fn api(&self) -> ApiError {
+        ApiError {
+            code: self.code,
+            message_key: MessageKey(self.key.into()),
+            retryable: self.transient() || self.code == ErrorCode::OutOfSpace,
+            safe_details: Default::default(),
+        }
+    }
+
+    /// Erreur annoncée par le moteur photo.
+    pub fn from_worker(code: ErrorCode) -> Self {
+        let key = match code {
+            ErrorCode::FormatUnsupported => "files.unsupported",
+            ErrorCode::InvalidInput => "files.damaged",
+            ErrorCode::OutOfSpace => "errors.out_of_space",
+            ErrorCode::Cancelled => "errors.cancelled",
+            _ => "errors.engine_failed",
+        };
+        Self::new(code, key)
+    }
+}
+
+impl From<io::Error> for Fault {
+    fn from(e: io::Error) -> Self {
+        match e.kind() {
+            io::ErrorKind::StorageFull => Self::SPACE,
+            io::ErrorKind::NotFound => Self::missing("errors.file_missing"),
+            io::ErrorKind::PermissionDenied => {
+                Self::new(ErrorCode::PermissionDenied, "errors.access_denied")
+            }
+            _ => Self::new(ErrorCode::Internal, "errors.disk"),
+        }
+    }
+}
+
+impl From<rusqlite::Error> for Fault {
+    fn from(e: rusqlite::Error) -> Self {
+        match e.sqlite_error_code() {
+            Some(rusqlite::ErrorCode::DiskFull) => Self::SPACE,
+            _ => Self::new(ErrorCode::Internal, "errors.catalog"),
+        }
+    }
+}
+
+impl From<serde_json::Error> for Fault {
+    fn from(_: serde_json::Error) -> Self {
+        Self::new(ErrorCode::Internal, "errors.catalog")
+    }
+}
+
+impl From<tp_image_core::Error> for Fault {
+    fn from(e: tp_image_core::Error) -> Self {
+        match e {
+            tp_image_core::Error::Io(e) => e.into(),
+            tp_image_core::Error::Cancelled => Self::CANCELLED,
+            tp_image_core::Error::Invalid(_) => Self::new(ErrorCode::Internal, "errors.work_file"),
+        }
+    }
+}

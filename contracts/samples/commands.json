@@ -1,0 +1,712 @@
+{
+ "system.capabilities": {
+  "request": [
+   {}
+  ],
+  "response": [
+   {
+    "appVersion": "0.1.0",
+    "protocolVersion": 1,
+    "osName": "Windows 11 Pro",
+    "osBuild": "26300",
+    "locale": "fr",
+    "cpuName": "Processeur de test",
+    "cpuThreads": 24,
+    "ramBytes": 34359738368,
+    "freeDiskBytes": 500000000000,
+    "gpus": [
+     {
+      "name": "Carte de test",
+      "vendor": "nvidia",
+      "vramBytes": 8589934592
+     }
+    ],
+    "formats": [
+     {
+      "mediaType": "image/jpeg",
+      "read": true,
+      "write": true,
+      "reasonKey": null
+     },
+     {
+      "mediaType": "image/heic",
+      "read": false,
+      "write": false,
+      "reasonKey": "formats.heic_missing"
+     }
+    ]
+   }
+  ]
+ },
+ "picker.open": {
+  "request": [
+   {
+    "purpose": "import_files",
+    "multiple": true
+   }
+  ],
+  "response": [
+   {
+    "grants": [
+     {
+      "grantId": "00000000-0000-4000-8000-000000000008",
+      "kind": "file",
+      "displayName": "été 2026.jpg",
+      "expiresAt": "2026-12-24T10:15:00Z"
+     }
+    ]
+   },
+   {
+    "grants": []
+   }
+  ]
+ },
+ "asset.import": {
+  "request": [
+   {
+    "grantIds": [
+     "00000000-0000-4000-8000-000000000008"
+    ],
+    "projectId": null,
+    "recursive": false
+   }
+  ],
+  "response": [
+   {
+    "jobId": "00000000-0000-4000-8000-000000000004"
+   }
+  ]
+ },
+ "asset.list": {
+  "request": [
+   {
+    "projectId": null,
+    "cursor": null,
+    "limit": 100
+   }
+  ],
+  "response": [
+   {
+    "items": [
+     {
+      "assetId": "00000000-0000-4000-8000-000000000001",
+      "fileName": "été 2026.jpg",
+      "mediaType": "image/jpeg",
+      "size": {
+       "width": 4000,
+       "height": 3000
+      },
+      "fileBytes": 5242880,
+      "importedAt": "2026-12-24T10:15:00Z",
+      "status": "available",
+      "coverage": "UNCERTAIN",
+      "enlargedTo": {
+       "width": 8000,
+       "height": 6000
+      }
+     }
+    ],
+    "nextCursor": "eyJvIjoxMDB9",
+    "total": 130
+   }
+  ]
+ },
+ "asset.get": {
+  "request": [
+   {
+    "assetId": "00000000-0000-4000-8000-000000000001"
+   }
+  ],
+  "response": [
+   {
+    "summary": {
+     "assetId": "00000000-0000-4000-8000-000000000001",
+     "fileName": "été 2026.jpg",
+     "mediaType": "image/jpeg",
+     "size": {
+      "width": 4000,
+      "height": 3000
+     },
+     "fileBytes": 5242880,
+     "importedAt": "2026-12-24T10:15:00Z",
+     "status": "available",
+     "coverage": "UNCERTAIN"
+    },
+    "sha256": "0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef",
+    "exifOrientation": 6,
+    "bitDepth": 8,
+    "iccName": null,
+    "hasAlpha": false,
+    "hasGps": true,
+    "currentRevisionId": null,
+    "identityMode": "STRICT"
+   }
+  ]
+ },
+ "coverage.get": {
+  "request": [
+   {
+    "assetIds": [
+     "00000000-0000-4000-8000-000000000001"
+    ]
+   }
+  ],
+  "response": [
+   {
+    "items": [
+     {
+      "assetId": "00000000-0000-4000-8000-000000000001",
+      "state": "UNCERTAIN",
+      "confirmedAt": null
+     }
+    ]
+   }
+  ]
+ },
+ "recipe.commit": {
+  "request": [
+   {
+    "assetId": "00000000-0000-4000-8000-000000000001",
+    "expectedRevisionId": null,
+    "adjustments": {}
+   },
+   {
+    "assetId": "00000000-0000-4000-8000-000000000001",
+    "expectedRevisionId": "00000000-0000-4000-8000-000000000002",
+    "adjustments": {
+     "exposure_ev": 0.35,
+     "temperature_kelvin": 5600,
+     "tint": -4,
+     "contrast": 8,
+     "curve_luma": [
+      [
+       0,
+       0
+      ],
+      [
+       0.25,
+       0.22
+      ],
+      [
+       1,
+       1
+      ]
+     ],
+     "hsl": {
+      "blue": {
+       "saturation": -12
+      }
+     },
+     "split_tone": {
+      "shadows": {
+       "hue": 220,
+       "saturation": 8
+      },
+      "highlights": {
+       "hue": 45,
+       "saturation": 6
+      },
+      "balance": 0
+     },
+     "monochrome": {
+      "red": 0.3,
+      "green": 0.59,
+      "blue": 0.11
+     },
+     "lut": {
+      "profile_id": "00000000-0000-4000-8000-000000000015",
+      "amount": 0.6
+     },
+     "sharpen_radius_px": 0.8,
+     "grain": {
+      "amount": 0.1,
+      "seed": 7
+     },
+     "hot_pixels": true,
+     "crop": {
+      "x": 0.1,
+      "y": 0,
+      "width": 0.8,
+      "height": 1
+     },
+     "rotation_deg": -1.5
+    }
+   }
+  ],
+  "response": [
+   {
+    "revisionId": "00000000-0000-4000-8000-000000000002",
+    "parentRevisionId": null,
+    "assetId": "00000000-0000-4000-8000-000000000001",
+    "recipeHash": "0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef",
+    "identityMode": "STRICT",
+    "policyVersion": "matrix-1",
+    "workingSpace": "linear-srgb-unbounded",
+    "adjustments": {
+     "exposure_ev": 0.5
+    },
+    "createdAt": "2026-12-24T10:15:00Z"
+   }
+  ]
+ },
+ "preview.request": {
+  "request": [
+   {
+    "assetId": "00000000-0000-4000-8000-000000000001",
+    "revisionId": null,
+    "artifactId": null,
+    "draft": {
+     "contrast": 10
+    },
+    "viewport": {
+     "x": 0,
+     "y": 0,
+     "size": {
+      "width": 4000,
+      "height": 3000
+     },
+     "output": {
+      "width": 1600,
+      "height": 1200
+     }
+    },
+    "generation": 12
+   },
+   {
+    "assetId": "00000000-0000-4000-8000-000000000001",
+    "revisionId": null,
+    "artifactId": "00000000-0000-4000-8000-000000000003",
+    "draft": null,
+    "viewport": {
+     "x": 0,
+     "y": 0,
+     "size": {
+      "width": 4000,
+      "height": 3000
+     },
+     "output": {
+      "width": 1600,
+      "height": 1200
+     }
+    },
+    "generation": 12
+   }
+  ],
+  "response": [
+   {
+    "previewId": "00000000-0000-4000-8000-00000000000a",
+    "generation": 12
+   }
+  ]
+ },
+ "preview.cancel": {
+  "request": [
+   {
+    "previewId": "00000000-0000-4000-8000-00000000000a"
+   }
+  ],
+  "response": [
+   {}
+  ]
+ },
+ "compare.resolve": {
+  "request": [
+   {
+    "assetId": "00000000-0000-4000-8000-000000000001",
+    "artifactIds": [
+     "00000000-0000-4000-8000-000000000003"
+    ]
+   }
+  ],
+  "response": [
+   {
+    "items": [
+     {
+      "artifact": {
+       "artifactId": "00000000-0000-4000-8000-000000000003",
+       "sha256": "0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef",
+       "size": {
+        "width": 3840,
+        "height": 2880
+       },
+       "revisionId": "00000000-0000-4000-8000-000000000002"
+      },
+      "transform": {
+       "scaleX": 0.96,
+       "scaleY": 0.96,
+       "offsetX": 0,
+       "offsetY": 0
+      }
+     }
+    ]
+   }
+  ]
+ },
+ "batch.plan": {
+  "request": [
+   {
+    "assetIds": [
+     "00000000-0000-4000-8000-000000000001"
+    ],
+    "workflow": {
+     "workflowId": "classic-upscale",
+     "version": 1
+    },
+    "dimension": {
+     "mode": "long_edge",
+     "pixels": 3840
+    },
+    "upscaleOnly": true
+   },
+   {
+    "assetIds": [
+     "00000000-0000-4000-8000-000000000001"
+    ],
+    "workflow": {
+     "workflowId": "classic-upscale",
+     "version": 1
+    },
+    "dimension": {
+     "mode": "scale",
+     "factor": 2
+    },
+    "upscaleOnly": true
+   }
+  ],
+  "response": [
+   {
+    "planId": "00000000-0000-4000-8000-000000000006",
+    "planHash": "0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef",
+    "jobCount": 1,
+    "diskBytes": 120000000,
+    "outputSize": {
+     "width": 3840,
+     "height": 2880
+    },
+    "durationMs": null,
+    "warnings": [
+     {
+      "messageKey": "plan.already_large_enough",
+      "count": 1
+     }
+    ]
+   }
+  ]
+ },
+ "batch.start": {
+  "request": [
+   {
+    "planId": "00000000-0000-4000-8000-000000000006",
+    "planHash": "0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef",
+    "consentIds": []
+   }
+  ],
+  "response": [
+   {
+    "batchId": "00000000-0000-4000-8000-000000000005",
+    "jobIds": [
+     "00000000-0000-4000-8000-000000000004"
+    ]
+   }
+  ]
+ },
+ "queue.list": {
+  "request": [
+   {
+    "batchId": null,
+    "assetId": null,
+    "states": [
+     "running",
+     "failed"
+    ],
+    "cursor": null,
+    "limit": 50
+   }
+  ],
+  "response": [
+   {
+    "items": [
+     {
+      "jobId": "00000000-0000-4000-8000-000000000004",
+      "kind": "upscale",
+      "batchId": "00000000-0000-4000-8000-000000000005",
+      "assetId": "00000000-0000-4000-8000-000000000001",
+      "state": "running",
+      "version": 3,
+      "attempt": 1,
+      "errorCode": null,
+      "artifact": null,
+      "report": null,
+      "createdAt": "2026-12-24T10:15:00Z",
+      "updatedAt": "2026-12-24T10:15:00Z"
+     }
+    ],
+    "nextCursor": null
+   }
+  ]
+ },
+ "queue.get": {
+  "request": [
+   {
+    "jobId": "00000000-0000-4000-8000-000000000004"
+   }
+  ],
+  "response": [
+   {
+    "jobId": "00000000-0000-4000-8000-000000000004",
+    "kind": "upscale",
+    "batchId": "00000000-0000-4000-8000-000000000005",
+    "assetId": "00000000-0000-4000-8000-000000000001",
+    "state": "ready_export",
+    "version": 3,
+    "attempt": 1,
+    "errorCode": null,
+    "artifact": {
+     "artifactId": "00000000-0000-4000-8000-000000000003",
+     "sha256": "0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef",
+     "size": {
+      "width": 3840,
+      "height": 2880
+     },
+     "revisionId": "00000000-0000-4000-8000-000000000002"
+    },
+    "report": null,
+    "createdAt": "2026-12-24T10:15:00Z",
+    "updatedAt": "2026-12-24T10:15:00Z"
+   },
+   {
+    "jobId": "00000000-0000-4000-8000-000000000004",
+    "kind": "import",
+    "batchId": null,
+    "assetId": null,
+    "state": "completed",
+    "version": 3,
+    "attempt": 1,
+    "errorCode": null,
+    "artifact": null,
+    "report": {
+     "succeeded": 12,
+     "skipped": 2,
+     "failed": 1,
+     "items": [
+      {
+       "name": "abîmée.jpg",
+       "reasonKey": "files.damaged"
+      }
+     ]
+    },
+    "createdAt": "2026-12-24T10:15:00Z",
+    "updatedAt": "2026-12-24T10:15:00Z"
+   }
+  ]
+ },
+ "queue.cancel": {
+  "request": [
+   {
+    "jobId": "00000000-0000-4000-8000-000000000004",
+    "expectedVersion": 3
+   }
+  ],
+  "response": [
+   {
+    "jobId": "00000000-0000-4000-8000-000000000004",
+    "kind": "upscale",
+    "batchId": "00000000-0000-4000-8000-000000000005",
+    "assetId": "00000000-0000-4000-8000-000000000001",
+    "state": "cancel_requested",
+    "version": 4,
+    "attempt": 1,
+    "errorCode": null,
+    "artifact": null,
+    "report": null,
+    "createdAt": "2026-12-24T10:15:00Z",
+    "updatedAt": "2026-12-24T10:15:00Z"
+   }
+  ]
+ },
+ "queue.retry": {
+  "request": [
+   {
+    "jobId": "00000000-0000-4000-8000-000000000004",
+    "expectedVersion": 5
+   }
+  ],
+  "response": [
+   {
+    "jobId": "00000000-0000-4000-8000-000000000004",
+    "kind": "upscale",
+    "batchId": "00000000-0000-4000-8000-000000000005",
+    "assetId": "00000000-0000-4000-8000-000000000001",
+    "state": "queued",
+    "version": 6,
+    "attempt": 2,
+    "errorCode": "TIMEOUT",
+    "artifact": null,
+    "report": null,
+    "createdAt": "2026-12-24T10:15:00Z",
+    "updatedAt": "2026-12-24T10:15:00Z"
+   }
+  ]
+ },
+ "guard.get": {
+  "request": [
+   {
+    "artifactId": "00000000-0000-4000-8000-000000000003"
+   }
+  ],
+  "response": [
+   {
+    "guardId": "00000000-0000-4000-8000-00000000000b",
+    "artifactId": "00000000-0000-4000-8000-000000000003",
+    "policyVersion": "matrix-1",
+    "identityMode": "STRICT",
+    "coverage": "UNCERTAIN",
+    "classicOnly": true,
+    "verdict": "PASS",
+    "reasonKeys": [
+     "guard.full_protection"
+    ],
+    "checkedAt": "2026-12-24T10:15:00Z"
+   }
+  ]
+ },
+ "export.plan": {
+  "request": [
+   {
+    "artifactIds": [
+     "00000000-0000-4000-8000-000000000003"
+    ],
+    "renditions": [
+     {
+      "dimension": null,
+      "upscaleOnly": true,
+      "format": "jpeg",
+      "bitDepth": 8,
+      "quality": 88,
+      "color": {
+       "kind": "srgb"
+      },
+      "metadata": "without_gps",
+      "watermarkId": null
+     },
+     {
+      "dimension": null,
+      "upscaleOnly": true,
+      "format": "tiff",
+      "bitDepth": 16,
+      "quality": null,
+      "color": {
+       "kind": "custom",
+       "profileId": "00000000-0000-4000-8000-000000000014"
+      },
+      "metadata": "all",
+      "watermarkId": null
+     }
+    ],
+    "destinationGrantId": "00000000-0000-4000-8000-000000000008",
+    "nameTemplate": "{stem}_{width}x{height}"
+   }
+  ],
+  "response": [
+   {
+    "planId": "00000000-0000-4000-8000-000000000006",
+    "planHash": "0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef",
+    "items": [
+     {
+      "artifactId": "00000000-0000-4000-8000-000000000003",
+      "rendition": 0,
+      "fileName": "été 2026_3840x2880.jpg",
+      "size": {
+       "width": 3840,
+       "height": 2880
+      },
+      "estimatedBytes": null,
+      "alreadyExists": false,
+      "refusedKey": null
+     }
+    ],
+    "total": 1
+   }
+  ]
+ },
+ "export.start": {
+  "request": [
+   {
+    "planId": "00000000-0000-4000-8000-000000000006",
+    "planHash": "0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef",
+    "collision": "rename"
+   }
+  ],
+  "response": [
+   {
+    "jobId": "00000000-0000-4000-8000-000000000004",
+    "total": 1
+   }
+  ]
+ },
+ "export.cancel": {
+  "request": [
+   {
+    "exportId": "00000000-0000-4000-8000-000000000007"
+   }
+  ],
+  "response": [
+   {
+    "exportId": "00000000-0000-4000-8000-000000000007",
+    "jobId": "00000000-0000-4000-8000-000000000004",
+    "artifactId": "00000000-0000-4000-8000-000000000003",
+    "guardId": "00000000-0000-4000-8000-00000000000b",
+    "state": "cancelled",
+    "fileName": "été 2026_3840x2880.jpg",
+    "size": {
+     "width": 3840,
+     "height": 2880
+    },
+    "sha256": null,
+    "errorCode": null,
+    "publishedAt": null
+   }
+  ]
+ },
+ "export.list": {
+  "request": [
+   {
+    "jobId": "00000000-0000-4000-8000-000000000004",
+    "cursor": null,
+    "limit": 200
+   }
+  ],
+  "response": [
+   {
+    "items": [
+     {
+      "exportId": "00000000-0000-4000-8000-000000000007",
+      "jobId": "00000000-0000-4000-8000-000000000004",
+      "artifactId": "00000000-0000-4000-8000-000000000003",
+      "guardId": "00000000-0000-4000-8000-00000000000b",
+      "state": "published",
+      "fileName": "été 2026_3840x2880.jpg",
+      "size": {
+       "width": 3840,
+       "height": 2880
+      },
+      "sha256": "0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef",
+      "errorCode": null,
+      "publishedAt": "2026-12-24T10:15:00Z"
+     }
+    ],
+    "nextCursor": null
+   }
+  ]
+ },
+ "export.reveal": {
+  "request": [
+   {
+    "exportId": "00000000-0000-4000-8000-000000000007"
+   }
+  ],
+  "response": [
+   {}
+  ]
+ }
+}

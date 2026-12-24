@@ -1,0 +1,16 @@
+{
+  "name": "@teraphoto/contracts",
+  "version": "0.0.0",
+  "private": true,
+  "type": "module",
+  "license": "UNLICENSED",
+  "exports": "./generated/protocol.ts",
+  "scripts": {
+    "generate": "node generate.mjs",
+    "check": "node generate.mjs --check && tsc --noEmit"
+  },
+  "devDependencies": {
+    "json-schema-to-typescript": "16.0.0",
+    "typescript": "7.1.2"
+  }
+}

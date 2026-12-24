@@ -1,0 +1,280 @@
+import type { JobSummary } from "@teraphoto/contracts";
+import { memo, useRef, useState } from "react";
+import { call } from "../api.ts";
+import { fail, jobs, jobsRead, moreJobs, olderJobs, openPhoto, progress, putJob } from "../data.ts";
+import { codeKey, type Key, useText } from "../i18n.ts";
+import { Icon } from "../icons.tsx";
+import { type Group, group, isOver, Pace, status } from "../model.ts";
+import { ExportPanel } from "../panels/export.tsx";
+import { useStore } from "../store.ts";
+import { Bar, Button, Done, Empty, IconButton, PhotoName, Ring, Segments, Steps } from "../ui.tsx";
+
+const STATES: string[] = [
+  "queued",
+  "running",
+  "qc",
+  "completed",
+  "cancel_requested",
+  "cancelled",
+  "retry_wait",
+  "failed",
+];
+
+function stateKey(state: string): Key {
+  return STATES.includes(state) ? (`state.${state}` as Key) : "state.other";
+}
+
+async function change(kind: "queue.cancel" | "queue.retry", job: JobSummary): Promise<void> {
+  const request = { jobId: job.jobId, expectedVersion: job.version };
+  try {
+    putJob(await call(kind, request));
+  } catch {
+    // L'état a pu avancer entre l'affichage et le clic : un seul nouvel essai.
+    const now = await call("queue.get", { jobId: job.jobId });
+    putJob(now);
+    if (kind === "queue.cancel" && isOver(now)) return;
+    putJob(await call(kind, { ...request, expectedVersion: now.version }));
+  }
+}
+
+async function changeAll(kind: "queue.cancel" | "queue.retry", list: JobSummary[]) {
+  try {
+    // Les derniers d'abord : aucun nouveau travail ne démarre pendant l'annulation.
+    for (const job of list) await change(kind, job);
+  } catch (e) {
+    fail(e);
+  }
+}
+
+/** Une case par photo, dans l'ordre : on voit le lot se remplir. */
+const Mosaic = memo(function Mosaic({ states, label }: { states: string; label: string }) {
+  return (
+    <div className="mosaic" role="img" aria-label={label}>
+      {states.split(" ").map((s, i) => (
+        // biome-ignore lint/suspicious/noArrayIndexKey: la place dans le lot est l'identité.
+        <i key={i} data-state={s} />
+      ))}
+    </div>
+  );
+});
+
+function Card(props: { group: Group; onExport: (ids: string[]) => void }) {
+  const t = useText();
+  const steps = useStore(progress);
+  const pace = useRef(new Pace());
+  const list = props.group.jobs;
+  const first = list[0];
+  if (!first) return null;
+  const now = status(props.group, steps);
+  const batch = list.length > 1;
+  const { kind, active, running } = now;
+  const step = running ? steps.get(running.jobId) : undefined;
+  const inside = step?.done != null && step.total ? step.done / step.total : null;
+  const left = batch
+    ? active && pace.current.left(now.over, now.total, Date.now())
+    : (step?.etaMs ?? null);
+  const cancellable = list.filter((j) => !isOver(j) && j.state !== "cancel_requested");
+  const redo = list.filter((j) => j.state === "failed" || j.state === "cancelled");
+  const failures = list.filter((j) => j.state === "failed");
+  const results = list.flatMap((j) =>
+    j.kind === "upscale" && j.state === "completed" && j.artifact ? [j.artifact.artifactId] : [],
+  );
+  const took =
+    Math.max(...list.map((j) => Date.parse(j.updatedAt))) -
+    Math.min(...list.map((j) => Date.parse(j.createdAt)));
+  const good = !active && now.failed === 0 && now.cancelled === 0;
+  const { report } = first;
+  const state = active
+    ? batch
+      ? t("jobs.progress", { done: now.over, total: now.total })
+      : t(stateKey(first.state))
+    : batch || report
+      ? t.report(kind, now)
+      : t(stateKey(first.state));
+  return (
+    <li
+      className="card"
+      data-id="job"
+      data-kind={kind}
+      data-hue={kind}
+      data-active={active}
+      data-good={good}
+    >
+      <div className="card-mark">
+        {active ? (
+          <Ring part={now.part} hue={kind}>
+            {now.part === null ? <Icon name={kind} /> : `${Math.floor(now.part * 100)}`}
+          </Ring>
+        ) : good ? (
+          <Done hue={kind} />
+        ) : (
+          <span className="badge-icon large" data-bad={now.failed > 0}>
+            <Icon name={now.failed > 0 ? "warning" : kind} />
+          </span>
+        )}
+      </div>
+      <div className="card-body">
+        <div className="row">
+          <h2>
+            {batch ? t("jobs.batch", { n: list.length }) : t(`jobs.${kind}`)}
+            {!batch && first.assetId && (
+              <button
+                type="button"
+                className="link ellipsis"
+                onClick={() => openPhoto(first.assetId ?? "")}
+              >
+                <PhotoName assetId={first.assetId} />
+              </button>
+            )}
+          </h2>
+          <span className="spring" />
+          <time className="muted" dateTime={first.createdAt}>
+            {new Date(first.createdAt).toLocaleString(t.language, {
+              dateStyle: "short",
+              timeStyle: "short",
+            })}
+          </time>
+        </div>
+        <p className="muted">
+          <span data-id="job-state">{state}</span>
+          {!active && now.succeeded > 0 && ` · ${t("jobs.took", { time: t.duration(took) })}`}
+          {active && left ? ` · ${t("activity.left", { time: t.duration(left) })}` : ""}
+        </p>
+        {active && (
+          <>
+            <Bar part={now.part} label={t(`jobs.${kind}`)} />
+            {kind !== "import" && step && <Steps kind={kind} phase={now.phase} part={inside} />}
+            {batch && running?.assetId && (
+              <p className="note ellipsis">
+                <PhotoName assetId={running.assetId} />
+              </p>
+            )}
+          </>
+        )}
+        {batch && (
+          <Mosaic
+            label={t("jobs.mosaic")}
+            states={list
+              .toReversed()
+              .map((j) => (isOver(j) ? j.state : steps.has(j.jobId) ? "now" : "next"))
+              .join(" ")}
+          />
+        )}
+        {!batch && first.state === "failed" && !report?.items.length && (
+          <p className="problem">{t(codeKey(first.errorCode))}</p>
+        )}
+        {report && report.items.length > 0 && (
+          <details>
+            <summary>{t("jobs.notes", { n: report.items.length })}</summary>
+            <ul className="notes">
+              {report.items.map((i, n) => (
+                // biome-ignore lint/suspicious/noArrayIndexKey: liste figée, noms parfois répétés.
+                <li key={n}>
+                  <strong>{i.name}</strong> : {t.message(i.reasonKey)}
+                </li>
+              ))}
+            </ul>
+          </details>
+        )}
+        {batch && failures.length > 0 && (
+          <details>
+            <summary>{t("jobs.notes", { n: failures.length })}</summary>
+            <ul className="notes">
+              {failures.slice(0, 200).map((j) => (
+                <li key={j.jobId}>
+                  <strong>
+                    <PhotoName assetId={j.assetId ?? null} />
+                  </strong>
+                  {" : "}
+                  {t(codeKey(j.errorCode))}
+                </li>
+              ))}
+            </ul>
+          </details>
+        )}
+        <div className="row actions">
+          {cancellable.length > 0 && (
+            <Button icon="close" onClick={() => changeAll("queue.cancel", cancellable)}>
+              {t("jobs.cancel")}
+            </Button>
+          )}
+          {!active && redo.length > 0 && (
+            <Button onClick={() => changeAll("queue.retry", redo)}>{t("jobs.retry")}</Button>
+          )}
+          {!active && results.length > 0 && (
+            <Button
+              id="export-results"
+              icon="export"
+              hue="export"
+              onClick={() => props.onExport(results)}
+            >
+              {t.count("jobs.export_results", results.length)}
+            </Button>
+          )}
+        </div>
+      </div>
+    </li>
+  );
+}
+
+type Filter = "all" | "active" | "over";
+
+export function Jobs() {
+  const t = useText();
+  const more = useStore(moreJobs);
+  const all = group(useStore(jobs), more);
+  const [filter, setFilter] = useState<Filter>("all");
+  const [exporting, setExporting] = useState<string[] | null>(null);
+  const read = useStore(jobsRead);
+  if (all.length === 0 && !read) return <div aria-busy="true" />;
+  if (all.length === 0)
+    return <Empty icon="jobs" title={t("jobs.empty")} text={t("jobs.empty_text")} />;
+  const groups = all.filter(
+    (g) => filter === "all" || g.jobs.every(isOver) === (filter === "over"),
+  );
+  return (
+    <div className={exporting ? "with-panel" : "with-panel alone"}>
+      <div className="main scroll">
+        <header className="toolbar">
+          <h1>{t("nav.jobs")}</h1>
+          <span className="spring" />
+          <Segments<Filter>
+            label={t("jobs.filter")}
+            value={filter}
+            onChange={setFilter}
+            options={[
+              { value: "all", label: t("jobs.all") },
+              { value: "active", label: t("jobs.active") },
+              { value: "over", label: t("jobs.over") },
+            ]}
+          />
+        </header>
+        {groups.length === 0 && <p className="note padded">{t("jobs.none_here")}</p>}
+        <ul className="job-list" aria-label={t("jobs.list")}>
+          {groups.map((g) => (
+            <Card key={g.id} group={g} onExport={setExporting} />
+          ))}
+        </ul>
+        {more && (
+          <div className="padded">
+            <Button onClick={() => olderJobs().catch(fail)}>{t("jobs.more")}</Button>
+          </div>
+        )}
+      </div>
+      {exporting && (
+        <aside className="side">
+          <div className="row end">
+            <IconButton
+              label={t("jobs.close_panel")}
+              icon="close"
+              onClick={() => setExporting(null)}
+            />
+          </div>
+          <div className="side-body">
+            <ExportPanel key={exporting.join()} artifactIds={exporting} />
+          </div>
+        </aside>
+      )}
+    </div>
+  );
+}

@@ -1,0 +1,284 @@
+"""Pilote la vraie application, comme un utilisateur : clics, clavier, boîtes de Windows.
+
+Protocole WebDriver officiel (msedgedriver) pour la page, messages Windows pour les
+boîtes de fichiers et la taille de la fenêtre. Pillow pour les captures de la fenêtre.
+"""
+
+import base64
+import ctypes
+import json
+import os
+import subprocess
+import time
+import urllib.error
+import urllib.request
+from ctypes import wintypes
+from pathlib import Path
+
+from PIL import ImageGrab
+
+USER32 = ctypes.WinDLL("user32", use_last_error=True)
+# Sans cela, Windows donne des tailles fausses dès que l'écran est agrandi (125 %, 150 %…).
+USER32.SetProcessDpiAwarenessContext(ctypes.c_void_p(-4))
+KERNEL32 = ctypes.WinDLL("kernel32", use_last_error=True)
+CALLBACK = ctypes.WINFUNCTYPE(wintypes.BOOL, wintypes.HWND, wintypes.LPARAM)
+USER32.SendMessageW.argtypes = [wintypes.HWND, wintypes.UINT, wintypes.WPARAM, wintypes.LPVOID]
+USER32.PostMessageW.argtypes = [wintypes.HWND, wintypes.UINT, wintypes.WPARAM, wintypes.LPARAM]
+USER32.GetDlgItem.restype = wintypes.HWND
+USER32.GetDlgItem.argtypes = [wintypes.HWND, ctypes.c_int]
+USER32.EnumWindows.argtypes = [CALLBACK, wintypes.LPARAM]
+USER32.EnumChildWindows.argtypes = [wintypes.HWND, CALLBACK, wintypes.LPARAM]
+SYNCHRONIZE = 0x100000
+WM_SETTEXT, WM_CLOSE, BM_CLICK = 0x000C, 0x0010, 0x00F5
+FILE_NAME, FOLDER_NAME, OK, CANCEL = 0x047C, 0x0480, 1, 2
+KEYS = {"enter": "\ue007", "escape": "\ue00c", "left": "\ue012", "up": "\ue013", "right": "\ue014", "down": "\ue015", "tab": "\ue004"}
+MODIFIERS = {"ctrl": "\ue009", "shift": "\ue008"}
+
+
+def wait(what, condition, seconds=30.0, every=0.1):
+    end = time.monotonic() + seconds
+    while time.monotonic() < end:
+        found = condition()
+        if found:
+            return found
+        time.sleep(every)
+    raise AssertionError(f"délai dépassé ({seconds} s) : {what}")
+
+
+def window_text(handle, function=USER32.GetWindowTextW):
+    text = ctypes.create_unicode_buffer(512)
+    function(handle, text, 512)
+    return text.value
+
+
+def windows(pid=None, name=None, title=None):
+    """Fenêtres visibles d'un processus, d'une classe ou d'un titre."""
+    found = []
+
+    def visit(handle, _):
+        owner = wintypes.DWORD()
+        USER32.GetWindowThreadProcessId(wintypes.HWND(handle), ctypes.byref(owner))
+        if (
+            USER32.IsWindowVisible(wintypes.HWND(handle))
+            and (pid is None or owner.value == pid)
+            and (name is None or window_text(handle, USER32.GetClassNameW) == name)
+            and (title is None or window_text(handle) == title)
+        ):
+            found.append((handle, owner.value))
+        return True
+
+    USER32.EnumWindows(CALLBACK(visit), 0)
+    return found
+
+
+def children(parent, name):
+    found = []
+
+    def visit(handle, _):
+        if window_text(handle, USER32.GetClassNameW) == name:
+            found.append(handle)
+        return True
+
+    USER32.EnumChildWindows(parent, CALLBACK(visit), 0)
+    return found
+
+
+def parent_of(pid):
+    """Processus qui a lancé celui-ci."""
+    facts = (ctypes.c_size_t * 6)()  # PROCESS_BASIC_INFORMATION ; le parent est le dernier champ
+    handle = KERNEL32.OpenProcess(0x1000, False, pid)
+    ctypes.WinDLL("ntdll").NtQueryInformationProcess(handle, 0, ctypes.byref(facts), ctypes.sizeof(facts), None)
+    KERNEL32.CloseHandle(handle)
+    return facts[5]
+
+
+class App:
+    """Une ouverture de l'application, sur un dossier de données à part."""
+
+    def __init__(self, program, driver, data, scale=None):
+        self.program, self.data = Path(program).resolve(), Path(data).resolve()
+        self.port = 9600 + os.getpid() % 300
+        env = dict(os.environ)
+        if scale:
+            env["WEBVIEW2_ADDITIONAL_BROWSER_ARGUMENTS"] = f"--force-device-scale-factor={scale}"
+        quiet = {"stdout": subprocess.DEVNULL, "stderr": subprocess.DEVNULL}
+        self.driver = subprocess.Popen([str(Path(driver).resolve()), f"--port={self.port}"], env=env, **quiet)
+        self.session = ""
+        try:
+            wait("pilote", self._ready, 10)
+            options = {"binary": str(self.program), "args": [f"--data-dir={self.data}"]}
+            wanted = {"alwaysMatch": {"browserName": "webview2", "ms:edgeOptions": options}}
+            started = time.monotonic()
+            self.session = "/session/" + self.ask("POST", "/session", {"capabilities": wanted})["sessionId"]
+            wait("écran", lambda: self.js("return !!document.querySelector('.rail')"))
+            self.started_in = round(time.monotonic() - started, 2)
+            # Notre fenêtre, et pas celle d'un autre essai ou de l'utilisateur.
+            ours = [w for w in windows(title="TeraPhoto Studio") if parent_of(w[1]) == self.driver.pid]
+            self.window, self.pid = ours[0]
+        except BaseException:
+            self.driver.kill()
+            raise
+
+    def __enter__(self):
+        return self
+
+    def __exit__(self, *_):
+        self.close()
+
+    def _ready(self):
+        try:
+            return self.ask("GET", "/status", timeout=1)["ready"]
+        except OSError:
+            return False
+
+    def ask(self, method, path, body=None, timeout=60):
+        data = None if body is None else json.dumps(body).encode()
+        request = urllib.request.Request(
+            f"http://127.0.0.1:{self.port}{path}", method=method, data=data, headers={"Content-Type": "application/json"}
+        )
+        try:
+            with urllib.request.urlopen(request, timeout=timeout) as reply:  # noqa: S310
+                return json.load(reply)["value"]
+        except urllib.error.HTTPError as error:
+            raise AssertionError(json.loads(error.read())["value"]["message"][:400]) from None
+
+    def js(self, script, *arguments):
+        return self.ask("POST", self.session + "/execute/sync", {"script": script, "args": list(arguments)})
+
+    def find(self, css):
+        return next(iter(self.ask("POST", self.session + "/element", {"using": "css selector", "value": css}).values()))
+
+    def exists(self, css):
+        return self.js("return !!document.querySelector(arguments[0])", css)
+
+    def text(self, css):
+        return self.js("return document.querySelector(arguments[0])?.textContent ?? null", css)
+
+    def click(self, css):
+        """Vrai clic de souris : échoue si l'élément est absent, grisé ou caché par un autre."""
+        wait(f"{css} utilisable", lambda: self.js("const e = document.querySelector(arguments[0]); return !!e && !e.disabled", css))
+        self.ask("POST", f"{self.session}/element/{self.find(css)}/click", {})
+
+    def click_text(self, css, text):
+        script = "return [...document.querySelectorAll(arguments[0])].findIndex(e => e.textContent.trim() === arguments[1] && !e.disabled)"
+        index = wait(f"{css} « {text} »", lambda: self.js(script, css, text) + 1) - 1
+        found = self.ask("POST", self.session + "/elements", {"using": "css selector", "value": css})
+        self.ask("POST", f"{self.session}/element/{next(iter(found[index].values()))}/click", {})
+
+    def type(self, css, text):
+        self.click(css)
+        self.press("a", "ctrl")
+        self.ask("POST", f"{self.session}/element/{self.find(css)}/value", {"text": text})
+
+    def press(self, key, *modifiers):
+        held = [MODIFIERS[m] for m in modifiers]
+        key = KEYS.get(key, key)
+        steps = [{"type": "keyDown", "value": k} for k in [*held, key]]
+        steps += [{"type": "keyUp", "value": k} for k in [key, *reversed(held)]]
+        self.ask("POST", self.session + "/actions", {"actions": [{"type": "key", "id": "clavier", "actions": steps}]})
+
+    def screenshot(self, file):
+        Path(file).write_bytes(base64.b64decode(self.ask("GET", self.session + "/screenshot")))
+
+    def resize(self, width, height):
+        """Taille utile de la page, en pixels de la page."""
+        for _ in range(3):
+            inner = self.js("return [innerWidth, innerHeight, devicePixelRatio]")
+            rect = wintypes.RECT()
+            USER32.GetWindowRect(self.window, ctypes.byref(rect))
+            w = rect.right - rect.left + round((width - inner[0]) * inner[2])
+            h = rect.bottom - rect.top + round((height - inner[1]) * inner[2])
+            USER32.SetWindowPos(self.window, None, 0, 0, w, h, 0x0014)
+            time.sleep(0.4)
+        return self.js("return [innerWidth, innerHeight, devicePixelRatio]")
+
+    def dialog(self):
+        """Boîte de fichiers ou de question ouverte par l'application."""
+        return wait("boîte de Windows", lambda: windows(self.pid, "#32770"))[0][0]
+
+    def choose(self, *paths, folder=False):
+        """Remplit la boîte de fichiers de Windows et valide."""
+        box = self.dialog()
+        control = FOLDER_NAME if folder else FILE_NAME
+        field = wait("champ du nom", lambda: USER32.GetDlgItem(box, control))
+        edits = children(field, "Edit")
+        text = str(paths[0]) if len(paths) == 1 else " ".join(f'"{p}"' for p in paths)
+        time.sleep(0.4)
+        USER32.SendMessageW(edits[0] if edits else field, WM_SETTEXT, 0, ctypes.c_wchar_p(text))
+        USER32.PostMessageW(USER32.GetDlgItem(box, OK), BM_CLICK, 0, 0)
+        wait("fermeture de la boîte", lambda: not USER32.IsWindow(wintypes.HWND(box)), 15)
+
+    def answer(self, label):
+        """Répond à une question de Windows par le texte du bouton."""
+        box = self.dialog()
+        buttons = {window_text(b).replace("&", ""): b for b in children(box, "Button")}
+        USER32.PostMessageW(buttons[label], BM_CLICK, 0, 0)
+
+    def display_programs(self):
+        """Programmes d'affichage (« renderer ») nés de cette ouverture, et d'elle seule."""
+        script = "Get-CimInstance Win32_Process |"
+        script += ' ForEach-Object { "$($_.ProcessId)|$($_.ParentProcessId)|$($_.CommandLine)" }'
+        command = ["powershell", "-NoProfile", "-Command", script]
+        listed = subprocess.run(command, capture_output=True, text=True, errors="replace", timeout=20, check=True).stdout
+        rows = [line.split("|", 2) for line in listed.splitlines() if line.count("|") >= 2]
+        parents = {int(pid): int(parent) for pid, parent, _ in rows if pid.isdigit() and parent.isdigit()}
+        renderers = {int(pid) for pid, _, line in rows if pid.isdigit() and "--type=renderer" in line}
+
+        def ours(pid):
+            seen = set()
+            while pid in parents and pid not in seen and pid != self.pid:
+                seen.add(pid)
+                pid = parents[pid]
+            return pid == self.pid
+
+        return {pid for pid in renderers if ours(pid)}
+
+    def stop(self, pids):
+        for pid in pids:
+            handle = KERNEL32.OpenProcess(1, False, pid)
+            KERNEL32.TerminateProcess(handle, 1)
+            KERNEL32.CloseHandle(handle)
+
+    def picture(self, file):
+        """Capture de la fenêtre à l'écran, sans passer par la page."""
+        rect = wintypes.RECT()
+        USER32.SetForegroundWindow(self.window)
+        time.sleep(0.5)
+        USER32.GetWindowRect(self.window, ctypes.byref(rect))
+        ImageGrab.grab((rect.left, rect.top, rect.right, rect.bottom), all_screens=True).save(file)
+
+    def ask_to_close(self):
+        USER32.PostMessageW(self.window, WM_CLOSE, 0, 0)
+
+    def running(self):
+        """Le programme lui-même, et pas seulement sa fenêtre."""
+        handle = KERNEL32.OpenProcess(SYNCHRONIZE, False, self.pid)
+        if not handle:
+            return False
+        alive = KERNEL32.WaitForSingleObject(handle, 0) != 0
+        KERNEL32.CloseHandle(handle)
+        return alive
+
+    def close_every_window(self):
+        """Windows demande à toutes les fenêtres du programme de se fermer, la vraie en dernier."""
+        for handle, _ in windows(self.pid):
+            if handle != self.window:
+                USER32.PostMessageW(handle, WM_CLOSE, 0, 0)
+        time.sleep(1)
+        self.ask_to_close()
+
+    def kill(self):
+        """Coupure brutale : aucun code de fermeture ne s'exécute."""
+        handle = KERNEL32.OpenProcess(1, False, self.pid)
+        KERNEL32.TerminateProcess(handle, 1)
+        KERNEL32.CloseHandle(handle)
+        self.driver.kill()
+
+    def close(self):
+        if self.running():
+            self.ask_to_close()
+            time.sleep(0.5)
+            if windows(self.pid, "#32770"):
+                self.kill()
+            wait("sortie complète du programme", lambda: not self.running(), 15)
+        self.driver.kill()

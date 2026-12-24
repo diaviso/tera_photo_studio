@@ -1,0 +1,102 @@
+[
+ {
+  "fichier": "Canon_EOS_R6_Mark_III.cr3",
+  "marque": "Canon",
+  "modele": "EOS R6 Mark III",
+  "mo": 16.31,
+  "source": "https://raw.pixls.us/getfile.php/8962/nice/Canon - EOS R6 Mark III - CRAW (3:2).CR3",
+  "sha256": "1395adbae77aaf0ea344fbe2eb2eb7ff825ccae815177cc499fb65e55eaaa495",
+  "licence": "CC0-1.0",
+  "empreinte_ok": true
+ },
+ {
+  "fichier": "Canon_EOS_Kiss_F.cr2",
+  "marque": "Canon",
+  "modele": "EOS Kiss F",
+  "mo": 9.0,
+  "source": "https://raw.pixls.us/getfile.php/6457/nice/Canon - EOS Kiss F - RAW (3:2).CR2",
+  "sha256": "12402b46f3cfaa66a671c7b6524c741dd17d6a2add3bc6cc41dcaf1570b0e722",
+  "licence": "CC0-1.0",
+  "empreinte_ok": true
+ },
+ {
+  "fichier": "Nikon_D2Xs.nef",
+  "marque": "Nikon",
+  "modele": "D2Xs",
+  "mo": 10.01,
+  "source": "https://raw.pixls.us/getfile.php/9066/nice/Nikon - D2Xs - 12bit compressed (Lossy (type 1)) (3:2).NEF",
+  "sha256": "266d4f2bb6e56f5086714ad059871d2184edb06419c5ee7cd0d138f28796b216",
+  "licence": "CC0-1.0",
+  "empreinte_ok": true
+ },
+ {
+  "fichier": "Sony_ILCE_7M5.arw",
+  "marque": "Sony",
+  "modele": "ILCE-7M5",
+  "mo": 22.23,
+  "source": "https://raw.pixls.us/getfile.php/8847/nice/Sony - ILCE-7M5 - 14bit (3:2).ARW",
+  "sha256": "46d73475dfd8f96fd7e2f4d4a721a36cbbaba3d6ea95a4851809cd9d252b2a80",
+  "licence": "CC0-1.0",
+  "empreinte_ok": true
+ },
+ {
+  "fichier": "Fujifilm_X_T30_III.raf",
+  "marque": "Fujifilm",
+  "modele": "X-T30 III",
+  "mo": 28.66,
+  "source": "https://raw.pixls.us/getfile.php/8769/nice/Fujifilm - X-T30 III - 14bit compressed (3:2).RAF",
+  "sha256": "49f77d6162abfa5c94d2d8b90e4e926b7386c42bcf7e84a152c9ffe1ebd584da",
+  "licence": "CC0-1.0",
+  "empreinte_ok": true
+ },
+ {
+  "fichier": "Panasonic_DC_FZ83.rw2",
+  "marque": "Panasonic",
+  "modele": "DC-FZ83",
+  "mo": 20.9,
+  "source": "https://raw.pixls.us/getfile.php/9551/nice/Panasonic - DC-FZ83 - 16:9.RW2",
+  "sha256": "320900fa99261efd24cf716410e2c2d27d80231f39f68ceecac945b685c187b5",
+  "licence": "CC0-1.0",
+  "empreinte_ok": true
+ },
+ {
+  "fichier": "Olympus_SP550UZ.orf",
+  "marque": "Olympus",
+  "modele": "SP550UZ",
+  "mo": 10.29,
+  "source": "https://raw.pixls.us/getfile.php/8609/nice/Olympus - SP550UZ - 12bit (4:3).ORF",
+  "sha256": "05f49918e1b1894c3abd2b5451b356f7a00adb1c8568abc5babff33fcade1bb2",
+  "licence": "CC0-1.0",
+  "empreinte_ok": true
+ },
+ {
+  "fichier": "Pentax_K_r.pef",
+  "marque": "Pentax",
+  "modele": "K-r",
+  "mo": 12.72,
+  "source": "https://raw.pixls.us/getfile.php/8171/nice/Pentax - K-r - 12bit compressed (3:2).PEF",
+  "sha256": "dd0d7b76d89039995d253adddcfb44d131414fad2179610d9ea4d8d4bb876b7b",
+  "licence": "CC0-1.0",
+  "empreinte_ok": true
+ },
+ {
+  "fichier": "Leica_M8.dng",
+  "marque": "Leica",
+  "modele": "M8",
+  "mo": 10.09,
+  "source": "https://raw.pixls.us/getfile.php/2988/nice/Leica - M8 - 8bit 8bit uncompressed (3:2).DNG",
+  "sha256": "7fdcca2371bb07fbf9483fcb08e3b5ab093eca1ca3924cbc86d6863736c31153",
+  "licence": "CC0-1.0",
+  "empreinte_ok": true
+ },
+ {
+  "fichier": "Samsung_Galaxy_S23_Ultra.dng",
+  "marque": "Samsung",
+  "modele": "Galaxy S23 Ultra",
+  "mo": 29.86,
+  "source": "https://raw.pixls.us/getfile.php/6758/nice/Samsung - Galaxy S23 Ultra - 4:3.dng",
+  "sha256": "4f9d1b085b328b6c7ae21437c4106889cb38d52fab604a786091bf5fe5ef3da4",
+  "licence": "CC0-1.0",
+  "empreinte_ok": true
+ }
+]

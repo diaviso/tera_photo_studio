@@ -1,0 +1,11 @@
+# Automatically generated - DO NOT EDIT!
+
+[[permission]]
+identifier = "allow-compare-resolve"
+description = "Enables the compare_resolve command without any pre-configured scope."
+commands.allow = ["compare_resolve"]
+
+[[permission]]
+identifier = "deny-compare-resolve"
+description = "Denies the compare_resolve command without any pre-configured scope."
+commands.deny = ["compare_resolve"]

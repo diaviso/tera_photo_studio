@@ -1,0 +1,322 @@
+//! Cœur de l'application : catalogue, travaux, contrôles, exports.
+//!
+//! Seul le cœur connaît les chemins des photos et décide de ce qui sort. La
+//! fenêtre l'interroge par [`Core::call`] ; le moteur photo travaille pour lui
+//! dans un dossier isolé.
+
+mod commands;
+mod db;
+mod engine;
+mod export;
+mod fault;
+mod import;
+mod jobs;
+mod names;
+mod preview;
+mod size;
+mod store;
+mod time;
+mod upscale;
+
+use std::collections::{HashMap, HashSet};
+use std::fmt;
+use std::fs::{self, File};
+use std::io::Write;
+use std::os::windows::fs::OpenOptionsExt;
+use std::path::{Path, PathBuf};
+use std::sync::atomic::{AtomicBool, Ordering};
+use std::sync::{Arc, Condvar, Mutex, MutexGuard, PoisonError};
+use std::thread::JoinHandle;
+
+use rusqlite::Connection;
+use tp_platform::sandbox::{Access, Sandbox};
+use tp_protocol::commands::{GrantKind, PickerPurpose};
+use tp_protocol::common::*;
+use tp_protocol::events::{EventBody, EventMessage};
+
+use engine::Launcher;
+use fault::{Fault, Result};
+
+/// Ce que le cœur demande à la fenêtre qui l'héberge.
+pub trait Host: Send + Sync + 'static {
+    /// Boîte de choix de Windows. Vide si l'utilisateur annule.
+    fn pick(&self, purpose: PickerPurpose, multiple: bool) -> Vec<PathBuf>;
+    fn emit(&self, event: &EventMessage);
+    /// Copie les pixels d'une demande dans la mémoire partagée ; rend leur position.
+    fn show(&self, generation: u32, pixels: &[u8]) -> Option<u32>;
+    /// Montre un fichier dans l'Explorateur.
+    fn reveal(&self, file: &Path);
+}
+
+pub struct Config {
+    /// Dossier de données de l'application.
+    pub data: PathBuf,
+    /// Programme du moteur photo, et son empreinte connue à la construction.
+    pub worker: PathBuf,
+    pub worker_sha256: String,
+    pub version: String,
+    /// Place accordée aux images de travail. `None` : selon le disque.
+    pub store_limit: Option<u64>,
+}
+
+/// L'application ne peut pas démarrer.
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub enum StartError {
+    AlreadyOpen,
+    CatalogDamaged,
+    CatalogTooRecent,
+    Folder,
+    Sandbox,
+}
+
+impl fmt::Display for StartError {
+    fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
+        fmt::Debug::fmt(self, f)
+    }
+}
+
+impl std::error::Error for StartError {}
+
+/// Nom de l'identité isolée, visible dans Windows.
+const SANDBOX: &str = "TeraPhoto.Studio.ImageWorker";
+
+struct Granted {
+    path: PathBuf,
+    kind: GrantKind,
+    expires: i64,
+}
+
+struct Folders {
+    /// Seul dossier ouvert au moteur : `work/jobs` et `work/store`.
+    work: PathBuf,
+    thumbs: PathBuf,
+    log: PathBuf,
+    data: PathBuf,
+}
+
+pub(crate) struct Inner {
+    config: Config,
+    folders: Folders,
+    launcher: Launcher,
+    host: Box<dyn Host>,
+    db: Mutex<Connection>,
+    grants: Mutex<HashMap<GrantId, Granted>>,
+    /// Drapeau d'annulation de chaque travail en cours.
+    running: Mutex<HashMap<JobId, Arc<AtomicBool>>>,
+    /// Images de travail utilisées en ce moment : jamais effacées.
+    pinned: Mutex<HashMap<ArtifactId, u32>>,
+    /// Photos en cours de décodage : une seule fois à la fois.
+    decoding: Mutex<HashSet<AssetId>>,
+    decoded: Condvar,
+    previews: Mutex<preview::Requests>,
+    preview_wake: Condvar,
+    /// Compte les réveils de la file, pour n'en manquer aucun.
+    work_count: Mutex<u64>,
+    work_wake: Condvar,
+    sequence: Mutex<u64>,
+    stopping: AtomicBool,
+    log: Mutex<()>,
+    _lock: File,
+}
+
+pub struct Core {
+    inner: Arc<Inner>,
+    threads: Mutex<Vec<JoinHandle<()>>>,
+}
+
+fn lock<T>(m: &Mutex<T>) -> MutexGuard<'_, T> {
+    m.lock().unwrap_or_else(PoisonError::into_inner)
+}
+
+impl Core {
+    pub fn start(config: Config, host: Box<dyn Host>) -> std::result::Result<Self, StartError> {
+        let folder = |_| StartError::Folder;
+        let data = config.data.clone();
+        let folders = Folders {
+            work: data.join("work"),
+            thumbs: data.join("catalog").join("thumbs"),
+            log: data.join("logs"),
+            data: data.clone(),
+        };
+        for f in [&folders.thumbs, &folders.log, &folders.work] {
+            fs::create_dir_all(f).map_err(folder)?;
+        }
+        let held = File::options()
+            .write(true)
+            .create(true)
+            .truncate(false)
+            .share_mode(0)
+            .open(data.join("catalog").join("lock"))
+            .map_err(|_| StartError::AlreadyOpen)?;
+        let connection = db::open(&data.join("catalog").join("catalog.sqlite"))?;
+        let sandbox = Sandbox::open(SANDBOX).map_err(|_| StartError::Sandbox)?;
+        // Accordé avant de créer les sous-dossiers : ils en héritent.
+        sandbox
+            .grant(&folders.work, Access::WriteFolder)
+            .map_err(|_| StartError::Sandbox)?;
+        let memory = tp_platform::system::memory() / 4 * 3;
+        let launcher = Launcher {
+            program: config.worker.clone(),
+            sha256: config.worker_sha256.clone(),
+            sandbox,
+            folder: folders.work.clone(),
+            max_memory: memory.max(2 << 30),
+        };
+        let inner = Arc::new(Inner {
+            config,
+            folders,
+            launcher,
+            host,
+            db: Mutex::new(connection),
+            grants: Mutex::default(),
+            running: Mutex::default(),
+            pinned: Mutex::default(),
+            decoding: Mutex::default(),
+            decoded: Condvar::new(),
+            previews: Mutex::default(),
+            preview_wake: Condvar::new(),
+            work_count: Mutex::default(),
+            work_wake: Condvar::new(),
+            sequence: Mutex::default(),
+            stopping: AtomicBool::new(false),
+            log: Mutex::default(),
+            _lock: held,
+        });
+        inner.recover().map_err(|_| StartError::CatalogDamaged)?;
+        inner.write_log("start", "");
+        let threads = Mutex::new(inner.spawn_threads());
+        Ok(Self { inner, threads })
+    }
+
+    /// Exécute une commande du contrat. Rend toujours une enveloppe JSON.
+    pub fn call(&self, name: &str, request: &str) -> String {
+        self.inner.call(name, request)
+    }
+
+    /// Photos déposées sur la fenêtre : même parcours qu'un choix dans la boîte.
+    pub fn drop_files(&self, paths: Vec<PathBuf>) {
+        if let Err(e) = self.inner.import_dropped(paths) {
+            self.inner.write_log("drop", e.key);
+        }
+    }
+
+    /// Vignette JPEG d'une photo.
+    pub fn thumbnail(&self, asset: &str) -> Option<Vec<u8>> {
+        let id: AssetId = serde_json::from_value(asset.into()).ok()?;
+        fs::read(self.inner.folders.thumb(id)).ok()
+    }
+
+    /// Travaux qui reprendront au prochain démarrage si l'on ferme maintenant.
+    pub fn unfinished(&self) -> u32 {
+        self.inner.unfinished().unwrap_or(0)
+    }
+
+    /// Retire de Windows l'identité isolée, à la désinstallation.
+    pub fn uninstall() {
+        let _ = Sandbox::remove(SANDBOX);
+    }
+}
+
+impl Drop for Core {
+    fn drop(&mut self) {
+        self.stop();
+    }
+}
+
+impl Core {
+    /// Arrête les travaux en cours ; ils reprendront au prochain démarrage.
+    pub fn stop(&self) {
+        let threads = std::mem::take(&mut *lock(&self.threads));
+        if threads.is_empty() {
+            return;
+        }
+        self.inner.stopping.store(true, Ordering::SeqCst);
+        self.inner.wake();
+        self.inner.preview_wake.notify_all();
+        self.inner.decoded.notify_all();
+        for t in threads {
+            let _ = t.join();
+        }
+        self.inner.write_log("stop", "");
+    }
+}
+
+impl Folders {
+    fn thumb(&self, asset: AssetId) -> PathBuf {
+        self.thumbs.join(format!("{}.jpg", asset.0))
+    }
+
+    fn job(&self, job: JobId) -> PathBuf {
+        self.work.join("jobs").join(job.0.to_string())
+    }
+}
+
+impl Inner {
+    fn stopping(&self) -> bool {
+        self.stopping.load(Ordering::SeqCst)
+    }
+
+    fn emit(&self, body: EventBody) {
+        // Le verrou est gardé pendant l'envoi : les numéros partent dans l'ordre.
+        let mut seq = lock(&self.sequence);
+        *seq += 1;
+        self.host.emit(&EventMessage {
+            protocol_version: ProtocolV1,
+            seq: *seq,
+            correlation_id: CorrelationId::random(),
+            body,
+        });
+    }
+
+    /// Accès au catalogue. Ne jamais appeler une autre fonction du cœur dedans.
+    fn db<T>(&self, run: impl FnOnce(&Connection) -> Result<T>) -> Result<T> {
+        run(&lock(&self.db))
+    }
+
+    /// Tout est enregistré, ou rien.
+    fn transaction<T>(&self, run: impl FnOnce(&Connection) -> Result<T>) -> Result<T> {
+        let mut db = lock(&self.db);
+        let tx = db.transaction()?;
+        let out = run(&tx)?;
+        tx.commit()?;
+        Ok(out)
+    }
+
+    /// Journal d'incidents : des mots fixes, jamais un nom de fichier ni un chemin.
+    fn write_log(&self, what: &str, detail: &str) {
+        let _guard = lock(&self.log);
+        let file = self.folders.log.join("app.log");
+        if fs::metadata(&file).is_ok_and(|m| m.len() > 1 << 20) {
+            let _ = fs::rename(&file, self.folders.log.join("app.old.log"));
+        }
+        if let Ok(mut f) = File::options().append(true).create(true).open(file) {
+            let _ = writeln!(f, "{} {what} {detail}", time::text(time::now_ms()).0);
+        }
+    }
+
+    fn grant(&self, path: PathBuf, kind: GrantKind) -> (GrantId, i64) {
+        let (id, now) = (GrantId::random(), time::now_ms());
+        // Durée d'une séance de travail.
+        let expires = now + 12 * 3_600_000;
+        let mut grants = lock(&self.grants);
+        grants.retain(|_, g| g.expires > now);
+        grants.insert(
+            id,
+            Granted {
+                path,
+                kind,
+                expires,
+            },
+        );
+        (id, expires)
+    }
+
+    fn granted(&self, id: GrantId, wanted: Option<GrantKind>) -> Result<PathBuf> {
+        let grants = lock(&self.grants);
+        let grant = grants
+            .get(&id)
+            .filter(|g| g.expires > time::now_ms() && wanted.is_none_or(|kind| kind == g.kind));
+        let refused = Fault::new(ErrorCode::PermissionDenied, "errors.grant_expired");
+        grant.map(|g| g.path.clone()).ok_or(refused)
+    }
+}

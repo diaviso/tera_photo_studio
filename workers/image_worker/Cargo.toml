@@ -1,0 +1,30 @@
+[package]
+name = "tp-image-worker"
+description = "Moteur photo isolé : lecture, agrandissement, aperçu, écriture"
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+publish.workspace = true
+license.workspace = true
+
+[lib]
+name = "tp_image_worker"
+
+[dependencies]
+image = { version = "0.25.10", default-features = false, features = ["jpeg"] }
+lcms2 = "6.3.0"
+png = "0.18.1"
+rayon.workspace = true
+serde_json.workspace = true
+sha2.workspace = true
+tp-image-core.workspace = true
+tp-protocol.workspace = true
+zune-core = "0.5.6"
+zune-jpeg = "0.5.19"
+
+[dev-dependencies]
+tp-export-guard.workspace = true
+serde_json.workspace = true
+
+[lints]
+workspace = true

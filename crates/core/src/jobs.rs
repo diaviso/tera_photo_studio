@@ -16,6 +16,7 @@ use tp_protocol::events::{
 use crate::db::{Word, word};
 use crate::engine::Engine;
 use crate::fault::{Fault, Result};
+use crate::finder::Finder;
 use crate::store::Task;
 use crate::time::{now_ms, text};
 use crate::{Inner, lock};
@@ -127,6 +128,16 @@ impl Inner {
         self.db(|db| Ok(db.query_row(&sql, [], |r| r.get(0))?))
     }
 
+    /// Travaux demandés par l'utilisateur. L'analyse et la recherche des personnes n'en sont
+    /// pas : elles reprennent seules à la prochaine ouverture.
+    pub fn requested(&self) -> Result<u32> {
+        let sql = format!(
+            "SELECT count(*) FROM jobs WHERE state NOT IN {OVER}
+             AND kind NOT IN ('analyze', 'people')"
+        );
+        self.db(|db| Ok(db.query_row(&sql, [], |r| r.get(0))?))
+    }
+
     /// Après une fermeture ou une panne : rien ne reste « en cours ».
     pub fn recover(&self) -> Result<()> {
         self.transaction(|db| {
@@ -153,9 +164,10 @@ impl Inner {
 
     pub fn spawn_threads(self: &Arc<Self>) -> Vec<JoinHandle<()>> {
         // Importer des photos n'attend pas la fin d'un long lot.
-        let lanes: [(&str, &'static str); 2] = [
+        let lanes: [(&str, &'static str); 3] = [
             ("tp-import", "('import', 'relink', 'analyze')"),
             ("tp-process", "('upscale', 'develop', 'export')"),
+            ("tp-people", "('people')"),
         ];
         let mut threads: Vec<_> = lanes
             .into_iter()
@@ -174,7 +186,7 @@ impl Inner {
         threads
     }
 
-    /// Soins de fond : copie du jour, présence des originaux, photos à mesurer.
+    /// Soins de fond : copie du jour, présence des originaux, photos à mesurer et à regarder.
     fn care_lane(&self) {
         const EVERY: Duration = Duration::from_secs(3600);
         let note = |what: &str, done: Result<()>| {
@@ -185,6 +197,7 @@ impl Inner {
         note("backup.daily", self.daily_backup());
         note("sources", self.check_all_sources());
         note("analyze", self.analyze_leftovers());
+        note("people", self.seek_people());
         let mut last = Instant::now();
         while !self.stopping() {
             let mut asked = lock(&self.to_look);
@@ -228,13 +241,13 @@ impl Inner {
     }
 
     fn lane(&self, kinds: &str) {
-        let mut engine = Engine::default();
+        let (mut engine, mut finder) = (Engine::default(), Finder::default());
         let mut last_work = Instant::now();
         while !self.stopping() {
             let seen = *lock(&self.work_count);
             match self.claim(kinds) {
                 Ok(Some(job)) => {
-                    self.perform(&mut engine, &job);
+                    self.perform(&mut engine, &mut finder, &job);
                     last_work = Instant::now();
                 }
                 other => {
@@ -243,6 +256,7 @@ impl Inner {
                     }
                     if last_work.elapsed() > IDLE {
                         engine.stop();
+                        finder.stop();
                     }
                     let count = lock(&self.work_count);
                     if *count == seen {
@@ -300,7 +314,7 @@ impl Inner {
         }));
     }
 
-    fn perform(&self, engine: &mut Engine, job: &Job) {
+    fn perform(&self, engine: &mut Engine, finder: &mut Finder, job: &Job) {
         let flag = lock(&self.running)
             .get(&job.id)
             .cloned()
@@ -337,6 +351,7 @@ impl Inner {
                 JobKind::Export => self.export(&mut task, job),
                 JobKind::Analyze => self.analyze(&mut task, job),
                 JobKind::Relink => self.relink(&mut task, job),
+                JobKind::People => self.search_all(&mut task, finder, job),
             });
         let _ = fs::remove_dir_all(&folder);
         if let Err(e) = self.finish(job, result, started.elapsed()) {
@@ -344,6 +359,15 @@ impl Inner {
         }
         lock(&self.running).remove(&job.id);
         self.announce_batch(job.batch);
+        match job.kind {
+            JobKind::Import | JobKind::Relink => {
+                if let Err(e) = self.seek_people() {
+                    self.write_log("people", e.key);
+                }
+            }
+            JobKind::People => self.search_again(),
+            _ => {}
+        }
     }
 
     /// Passe au contrôle, sauf si une annulation vient d'être demandée.

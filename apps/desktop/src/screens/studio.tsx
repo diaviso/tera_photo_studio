@@ -3,16 +3,19 @@ import { type ReactNode, useCallback, useEffect, useMemo, useRef, useState } fro
 import { call } from "../api.ts";
 import { jobs } from "../data.ts";
 import { Filmstrip } from "../filmstrip.tsx";
-import { type Key, useText } from "../i18n.ts";
-import { Icon } from "../icons.tsx";
+import { useText } from "../i18n.ts";
 import { Facts } from "../library/details.tsx";
 import { mark, rate, revealPhoto } from "../library.ts";
 import { go, opened, type Tab, tab } from "../nav.ts";
+import { fail } from "../notices.ts";
 import { CropFrame, CropPanel } from "../panels/crop.tsx";
 import { EnlargePanel } from "../panels/enlarge.tsx";
 import { ExportPanel } from "../panels/export.tsx";
+import { GuardCard } from "../panels/guard.tsx";
+import { PeopleFrame, PeoplePanel } from "../panels/people.tsx";
 import { RetouchBar, RetouchPanel } from "../panels/retouch.tsx";
 import { ZonesFrame, ZonesPanel } from "../panels/zones.tsx";
+import { closePeople, openPeople } from "../people/session.ts";
 import type { Shot } from "../preview.ts";
 import { measure } from "../retouch/histogram.tsx";
 import { FRAMING, without } from "../retouch/recipe.ts";
@@ -32,20 +35,27 @@ import {
 } from "../ui.tsx";
 import { type Mode, type Place, Viewer } from "../viewer.tsx";
 
-/** Résultats de la photo, relus à chaque travail terminé. */
-function useResults(assetId: string): { list: ArtifactRef[]; fresh: string | null } {
+const MADE = ["completed" as const, "needs_review" as const];
+
+interface Results {
+  list: ArtifactRef[];
+  /** Arrivé pendant que la photo est ouverte. */
+  fresh: string | null;
+  /** Ceux qui attendent l'avis de l'utilisateur. */
+  waiting: Set<string>;
+}
+
+/** Résultats de la photo, relus à chaque travail terminé et à chaque avis donné. */
+function useResults(assetId: string): Results {
   const all = useStore(jobs);
-  const count = all.filter((j) => j.assetId === assetId && j.state === "completed").length;
-  const [found, setFound] = useState<{ list: ArtifactRef[]; fresh: string | null }>({
-    list: [],
-    fresh: null,
-  });
+  const mine = all.filter((j) => j.assetId === assetId && MADE.some((s) => s === j.state));
+  const count = mine.map((j) => j.jobId + j.state).join();
+  const [found, setFound] = useState<Results>({ list: [], fresh: null, waiting: new Set() });
   const known = useRef<Set<string> | null>(null);
   // biome-ignore lint/correctness/useExhaustiveDependencies: `count` signale un résultat de plus.
   useEffect(() => {
     let current = true;
-    const states = ["completed" as const];
-    call("queue.list", { assetId, batchId: null, states, cursor: null, limit: 100 })
+    call("queue.list", { assetId, batchId: null, states: MADE, cursor: null, limit: 100 })
       .then(({ items }) => {
         if (!current) return;
         const list = items.flatMap((j) => (j.artifact ? [j.artifact] : []));
@@ -53,7 +63,9 @@ function useResults(assetId: string): { list: ArtifactRef[]; fresh: string | nul
         const before = known.current;
         const fresh = before && list.find((r) => !before.has(r.artifactId))?.artifactId;
         known.current = new Set(list.map((r) => r.artifactId));
-        setFound({ list, fresh: fresh ?? null });
+        const asked = items.flatMap((j) => (j.state === "needs_review" ? [j.artifact] : []));
+        const waiting = new Set(asked.flatMap((r) => (r ? [r.artifactId] : [])));
+        setFound({ list, fresh: fresh ?? null, waiting });
       })
       .catch(() => {});
     return () => {
@@ -63,27 +75,9 @@ function useResults(assetId: string): { list: ArtifactRef[]; fresh: string | nul
   return found;
 }
 
-function Guard({ artifactId }: { artifactId: string }) {
-  const t = useText();
-  const { data } = useReply(artifactId, () => call("guard.get", { artifactId }));
-  if (!data) return null;
-  const titles: Record<string, Key> = { PASS: "guard.pass", REVIEW: "guard.review" };
-  return (
-    <div className={`guard ${data.verdict === "PASS" ? "good" : "bad"}`} data-id="guard">
-      <Icon name={data.verdict === "PASS" ? "shield" : "warning"} />
-      <div>
-        <strong>{t(titles[data.verdict] ?? "guard.reject")}</strong>
-        <span className="muted"> · {t("guard.strict")}</span>
-        {data.reasonKeys.map((k) => (
-          <p key={k}>{t.message(k)}</p>
-        ))}
-      </div>
-    </div>
-  );
-}
-
-function Results(props: {
+function ResultList(props: {
   results: ArtifactRef[];
+  waiting: Set<string>;
   chosen: string | null;
   /** Recette d'aujourd'hui : un résultat plus ancien le dit. */
   current: string | undefined;
@@ -120,6 +114,9 @@ function Results(props: {
           <span className={r.revisionId === current ? "muted" : "problem under"}>
             {r.revisionId === current ? t.megapixels(r.size) : t("studio.stale")}
           </span>
+          {props.waiting.has(r.artifactId) && (
+            <span className="problem under">{t("guard.review")}</span>
+          )}
         </label>
       ))}
     </div>
@@ -176,13 +173,21 @@ const SHOWN = {
 };
 
 /** Versions de la photo à montrer, selon l'onglet et le résultat choisi. */
-function useShots(assetId: string, result: ArtifactRef | null, cropping: boolean) {
+function useShots(assetId: string, result: ArtifactRef | null, shown: Tab, whole?: PixelSize) {
   const t = useText();
   const s = useSession();
   const origin = useOrigin(assetId, result);
+  const [cropping, people] = [shown === "crop", shown === "people"];
   const { seen, check } = s ?? {};
   return useMemo((): { before: Shot | null; after: Shot } | null => {
     if (!seen || !check) return null;
+    // Les personnes se cherchent sur la photo d'origine, entière.
+    if (people) {
+      if (!whole) return null;
+      const ask = { ...SHOWN, draft: {}, uncropped: true };
+      const label = t("studio.photo");
+      return { before: null, after: { key: "whole", version: "", size: whole, label, ask } };
+    }
     if (cropping) {
       const draft = without(seen, ["crop"]);
       const version = JSON.stringify(draft);
@@ -224,12 +229,13 @@ function useShots(assetId: string, result: ArtifactRef | null, cropping: boolean
         ask: { ...SHOWN, draft: seen },
       },
     };
-  }, [t, seen, check, result, origin, cropping]);
+  }, [t, seen, check, result, origin, cropping, people, whole]);
 }
 
 const OVERLAYS: Partial<Record<Tab, (place: Place) => ReactNode>> = {
   crop: (place) => <CropFrame place={place} />,
   zones: (place) => <ZonesFrame place={place} />,
+  people: (place) => <PeopleFrame place={place} />,
 };
 const pipette = (place: Place) => <WhitePicker place={place} />;
 
@@ -237,7 +243,7 @@ function Open({ assetId }: { assetId: string }) {
   const t = useText();
   const photo = usePhoto(assetId);
   const s = useSession();
-  const { list, fresh } = useResults(assetId);
+  const { list, fresh, waiting } = useResults(assetId);
   /** Résultat choisi à la main ; `null` : la photo elle-même. */
   const [picked, setPicked] = useState<string | null | undefined>(undefined);
   /** Une retouche se regarde seule, un agrandissement se compare. */
@@ -248,7 +254,9 @@ function Open({ assetId }: { assetId: string }) {
   const picks = useStore(picking);
   useEffect(() => {
     void openRecipe(assetId);
+    openPeople(assetId).catch(fail);
     return () => {
+      void closePeople();
       void closeRecipe();
     };
   }, [assetId]);
@@ -268,11 +276,13 @@ function Open({ assetId }: { assetId: string }) {
     picked === undefined ? latest : (enlarged.find((r) => r.artifactId === picked) ?? null);
   const comparing = shown === "enlarge" || shown === "export" || shown === "info";
   const result = comparing ? chosen : null;
-  const shots = useShots(assetId, result, shown === "crop");
-  const made = shots?.after.key === result?.artifactId;
   const summary = photo?.summary;
+  const shots = useShots(assetId, result, shown, summary?.size);
+  const made = shots?.after.key === result?.artifactId;
   /** Photo déjà rendue à sa taille avec la recette d'aujourd'hui. */
   const ready = list.find((r) => s && r.revisionId === current && same(r.size, s.check.size));
+  const leaving = chosen ?? ready;
+  const undecided = leaving !== undefined && waiting.has(leaving.artifactId);
   return (
     <div className="with-panel">
       <div className="main">
@@ -317,6 +327,7 @@ function Open({ assetId }: { assetId: string }) {
               { value: "retouch", label: t("retouch.tab"), icon: "develop", hue: "sort" },
               { value: "crop", label: t("crop.tab"), icon: "crop", hue: "sort" },
               { value: "zones", label: t("zones.tab"), icon: "gradient", hue: "sort" },
+              { value: "people", label: t("people.tab"), icon: "people", hue: "sort" },
               { value: "enlarge", label: t("enlarge.title"), icon: "upscale" },
               { value: "export", label: t("export.title"), icon: "export", hue: "export" },
               { value: "info", label: t("studio.info"), icon: "info", hue: "import" },
@@ -327,14 +338,16 @@ function Open({ assetId }: { assetId: string }) {
           {shown === "retouch" && <RetouchPanel />}
           {shown === "crop" && <CropPanel />}
           {shown === "zones" && <ZonesPanel />}
+          {shown === "people" && <PeoplePanel />}
           {shown === "enlarge" && (
             <>
               {s && <EnlargePanel assetIds={[assetId]} size={s.check.size} />}
               <Panel title={t("studio.results")} id="results" icon="result">
                 {enlarged.length === 0 && <p className="note">{t("studio.no_result")}</p>}
                 {enlarged.length > 0 && (
-                  <Results
+                  <ResultList
                     results={enlarged}
+                    waiting={waiting}
                     chosen={chosen?.artifactId ?? null}
                     current={current}
                     onChoose={setPicked}
@@ -342,7 +355,7 @@ function Open({ assetId }: { assetId: string }) {
                 )}
                 {chosen && (
                   <>
-                    <Guard artifactId={chosen.artifactId} />
+                    <GuardCard artifactId={chosen.artifactId} />
                     <Button icon="export" id="to-export" onClick={() => tab.set("export")}>
                       {t("studio.to_export")}
                     </Button>
@@ -355,8 +368,9 @@ function Open({ assetId }: { assetId: string }) {
             <>
               {enlarged.length > 0 && (
                 <Panel title={t("export.result")} id="results" icon="result">
-                  <Results
+                  <ResultList
                     results={enlarged}
+                    waiting={waiting}
                     chosen={chosen?.artifactId ?? null}
                     current={current}
                     onChoose={setPicked}
@@ -364,9 +378,11 @@ function Open({ assetId }: { assetId: string }) {
                   />
                 </Panel>
               )}
+              {leaving && undecided && <GuardCard artifactId={leaving.artifactId} />}
               <ExportPanel
                 key={chosen?.artifactId ?? "own"}
-                artifactIds={chosen ? [chosen.artifactId] : ready ? [ready.artifactId] : []}
+                undecided={undecided}
+                artifactIds={leaving ? [leaving.artifactId] : []}
                 assetIds={[assetId]}
                 size={chosen?.size ?? s.check.size}
               />

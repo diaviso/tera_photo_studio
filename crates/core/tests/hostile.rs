@@ -14,7 +14,7 @@ use std::time::{Duration, Instant};
 use common::*;
 use rusqlite::Connection;
 use serde_json::{Value, json};
-use tp_core::Config;
+use tp_core::{Config, Shipped};
 
 /// Moteur hostile, construit pour cet essai et jamais livré.
 fn hostile() -> (PathBuf, String) {
@@ -80,8 +80,10 @@ fn a_hostile_engine_gets_nothing_false_out() {
     let before = state(&room.join("photos"));
     let (worker, worker_sha256) = hostile();
     let config = Config {
-        worker,
-        worker_sha256: worker_sha256.clone(),
+        worker: Shipped {
+            path: worker,
+            sha256: worker_sha256.clone(),
+        },
         raw: None,
         ..config(&room)
     };

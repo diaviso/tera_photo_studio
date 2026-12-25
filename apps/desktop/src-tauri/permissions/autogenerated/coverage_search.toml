@@ -1,0 +1,11 @@
+# Automatically generated - DO NOT EDIT!
+
+[[permission]]
+identifier = "allow-coverage-search"
+description = "Enables the coverage_search command without any pre-configured scope."
+commands.allow = ["coverage_search"]
+
+[[permission]]
+identifier = "deny-coverage-search"
+description = "Denies the coverage_search command without any pre-configured scope."
+commands.deny = ["coverage_search"]

@@ -109,7 +109,7 @@ fn hello() -> Result<AiResult> {
     Ok(AiResult::Hello {
         protocol_version: ProtocolV1,
         build_hash: Sha256Hex(hex(&hash.finalize())),
-        runtime_id: Slug("people-1".into()),
+        runtime_id: Slug(tp_people::VERSION.into()),
         operations: vec![AiOperationName::PeopleDetect],
     })
 }

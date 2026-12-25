@@ -8,8 +8,13 @@ ALTER TABLE revisions ADD COLUMN kind TEXT NOT NULL DEFAULT 'edit'
 CREATE TABLE people(
   asset_id TEXT PRIMARY KEY REFERENCES assets(id),
   state TEXT NOT NULL CHECK(state IN ('RELIABLE', 'NONE_FOUND', 'UNCERTAIN')),
-  detector TEXT NOT NULL, mask_sha256 TEXT, found_at INTEGER NOT NULL) STRICT;
+  reasons TEXT NOT NULL, detector TEXT NOT NULL, mask_sha256 TEXT,
+  found_at INTEGER NOT NULL) STRICT;
 CREATE INDEX people_mask ON people(mask_sha256);
+
+-- Zones confirmées par l'utilisateur : le masque retenu, et ce qu'il a ajouté à la main (JSON).
+ALTER TABLE coverage ADD COLUMN mask_sha256 TEXT;
+ALTER TABLE coverage ADD COLUMN added TEXT;
 
 -- Pixels protégés au moment du contrôle, masque utilisé, écarts mesurés (JSON).
 ALTER TABLE guards ADD COLUMN zone TEXT NOT NULL DEFAULT 'whole'

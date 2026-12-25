@@ -3099,7 +3099,8 @@
   "layer": "schema",
   "value": {
    "assetIds": [],
-   "nobody": true
+   "answer": "nobody",
+   "added": []
   }
  },
  {
@@ -3112,7 +3113,8 @@
     "00000000-0000-4000-8000-000000000001",
     "00000000-0000-4000-8000-000000000001"
    ],
-   "nobody": true
+   "answer": "nobody",
+   "added": []
   }
  },
  {
@@ -3124,8 +3126,70 @@
    "assetIds": [
     "00000000-0000-4000-8000-000000000001"
    ],
-   "nobody": true,
+   "answer": "nobody",
+   "added": [],
    "state": "RELIABLE"
+  }
+ },
+ {
+  "contract": "coverage.confirm",
+  "why": "zones montrées pour deux photos à la fois",
+  "at": "/added",
+  "layer": "rule",
+  "value": {
+   "assetIds": [
+    "00000000-0000-4000-8000-000000000001",
+    "00000000-0000-4000-8000-000000000002"
+   ],
+   "answer": "zones",
+   "added": [
+    {
+     "x": 0.4,
+     "y": 0.3,
+     "halfWidth": 0.05,
+     "halfHeight": 0.07
+    }
+   ]
+  }
+ },
+ {
+  "contract": "coverage.confirm",
+  "why": "zones montrées avec « personne »",
+  "at": "/added",
+  "layer": "rule",
+  "value": {
+   "assetIds": [
+    "00000000-0000-4000-8000-000000000001"
+   ],
+   "answer": "nobody",
+   "added": [
+    {
+     "x": 0.4,
+     "y": 0.3,
+     "halfWidth": 0.05,
+     "halfHeight": 0.07
+    }
+   ]
+  }
+ },
+ {
+  "contract": "coverage.confirm",
+  "why": "zone plus fine qu'un visage",
+  "at": "/added/0/halfWidth",
+  "layer": "schema",
+  "value": {
+   "assetIds": [
+    "00000000-0000-4000-8000-000000000001"
+   ],
+   "answer": "zones",
+   "added": [
+    {
+     "x": 0.4,
+     "y": 0.3,
+     "halfWidth": 0.0001,
+     "halfHeight": 0.07
+    }
+   ]
   }
  },
  {

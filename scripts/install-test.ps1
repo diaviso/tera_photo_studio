@@ -72,8 +72,11 @@ Test-Point 'sans droits administrateur' (-not $compte.IsInRole('Administrators')
 
 Install-Programme 'installation'
 $fichiers = @(Get-ChildItem $dossier -File | ForEach-Object Name)
-$attendus = 'teraphoto-studio.exe', 'tp-photo-engine.exe', 'tp-raw.dll', 'licences-tierces.txt', 'uninstall.exe'
+$attendus = 'teraphoto-studio.exe', 'tp-photo-engine.exe', 'tp-raw.dll', 'tp-ai-engine.exe', 'onnxruntime.dll',
+  'msvcp140.dll', 'msvcp140_1.dll', 'vcruntime140.dll', 'vcruntime140_1.dll', 'licences-tierces.txt', 'uninstall.exe'
 Test-Point 'fichiers installés' (-not ($attendus | Where-Object { $_ -notin $fichiers })) ($fichiers -join ', ')
+$modeles = @(Get-ChildItem (Join-Path $dossier 'modeles') -File -ErrorAction Ignore | ForEach-Object Name)
+Test-Point 'modèles de la recherche des personnes' ($modeles.Count -eq 3) ($modeles -join ', ')
 Test-Point 'menu Démarrer' (Test-Path $raccourci)
 $fiche = Get-ItemProperty $cle
 Test-Point 'fiche de Windows' ($fiche.DisplayVersion -eq $version) "$($fiche.DisplayName) $($fiche.DisplayVersion), $($fiche.Publisher)"

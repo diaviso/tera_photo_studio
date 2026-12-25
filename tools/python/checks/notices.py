@@ -19,6 +19,23 @@ NATIVE = [
     ("libjpeg-turbo", "3.2.2", "IJG AND BSD-3-Clause", "https://github.com/libjpeg-turbo/libjpeg-turbo", ["LICENSE.md", "README.ijg"]),
     ("zlib", "1.3.2", "Zlib", "https://github.com/madler/zlib", ["LICENSE"]),
 ]
+#: Moteur de calcul et modèles de la recherche des personnes (scripts/modeles.ps1).
+ENGINE = (
+    "ONNX Runtime",
+    "1.24.4",
+    "MIT",
+    "https://github.com/microsoft/onnxruntime",
+    ["onnxruntime-licence.txt", "onnxruntime-notices.txt"],
+)
+MODELS = [
+    ("Modèle BlazeFace pleine portée, MediaPipe, © Google", "1", "https://ai.google.dev/edge/mediapipe/solutions/vision/face_detector"),
+    (
+        "Modèle de segmentation selfie multiclasse, MediaPipe, © Google",
+        "1",
+        "https://ai.google.dev/edge/mediapipe/solutions/vision/image_segmenter",
+    ),
+    ("Modèle YOLOX-S, © Megvii, via OpenCV Zoo", "2022nov", "https://github.com/opencv/opencv_zoo"),
+]
 OPEN = "Le code source de cette bibliothèque, utilisée sans modification, est public : "
 
 
@@ -27,8 +44,8 @@ def run(tool, *arguments):
 
 
 def rust():
-    """Bibliothèques réellement liées à l'application et au moteur photo."""
-    chosen = ("--package", "teraphoto-studio", "--package", "tp-image-worker")
+    """Bibliothèques réellement liées à l'application et à ses deux moteurs."""
+    chosen = [part for name in ("teraphoto-studio", "tp-image-worker", "tp-ai-worker") for part in ("--package", name)]
     tree = run(
         "cargo", "tree", "--locked", "--offline", *chosen, "--target", TARGET, "--edges", "normal", "--prefix", "none", "--format", "{p}"
     )
@@ -49,6 +66,10 @@ def javascript():
 def native():
     for name, version, licence, url, files in NATIVE:
         yield name, version, licence, url, [ROOT / ".local/libraw/sources" / name / f for f in files]
+    name, version, licence, url, files = ENGINE
+    yield name, version, licence, url, [ROOT / ".local/modeles" / f for f in files]
+    for name, version, url in MODELS:
+        yield name, version, "Apache-2.0", url, [ROOT / "tools/models/apache-2.0.txt"]
 
 
 def texts(place):

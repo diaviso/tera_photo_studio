@@ -17,3 +17,7 @@ pub mod picture;
 pub mod search;
 
 pub use search::{analyse, check, confirmed, nobody};
+
+/// Cette façon de chercher : modèles, lecture et décision. À changer avec l'une d'elles :
+/// toutes les photos seront alors regardées de nouveau.
+pub const VERSION: &str = "people-1";

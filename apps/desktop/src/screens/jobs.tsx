@@ -5,7 +5,7 @@ import { jobs, jobsRead, moreJobs, olderJobs, progress, putJob } from "../data.t
 import { codeKey, type Key, useText } from "../i18n.ts";
 import { Icon } from "../icons.tsx";
 import { counted, type Group, group, isOver, Pace, status } from "../model.ts";
-import { openPhoto } from "../nav.ts";
+import { openPhoto, tab } from "../nav.ts";
 import { fail } from "../notices.ts";
 import { ExportPanel } from "../panels/export.tsx";
 import { useStore } from "../store.ts";
@@ -16,6 +16,7 @@ const STATES: string[] = [
   "running",
   "qc",
   "completed",
+  "needs_review",
   "cancel_requested",
   "cancelled",
   "retry_wait",
@@ -84,7 +85,9 @@ function Card(props: { group: Group; onExport: (ids: string[]) => void }) {
   const took =
     Math.max(...list.map((j) => Date.parse(j.updatedAt))) -
     Math.min(...list.map((j) => Date.parse(j.createdAt)));
-  const good = !active && now.failed === 0 && now.cancelled === 0;
+  /** Résultats à regarder, le plus ancien d'abord. */
+  const waiting = list.filter((j) => j.state === "needs_review").toReversed();
+  const good = !active && now.failed === 0 && now.cancelled === 0 && now.review === 0;
   const { report } = first;
   const state = active
     ? batch
@@ -111,7 +114,7 @@ function Card(props: { group: Group; onExport: (ids: string[]) => void }) {
           <Done hue={kind} />
         ) : (
           <span className="badge-icon large" data-bad={now.failed > 0}>
-            <Icon name={now.failed > 0 ? "warning" : kind} />
+            <Icon name={now.failed > 0 ? "warning" : now.review > 0 ? "people" : kind} />
           </span>
         )}
       </div>
@@ -202,6 +205,18 @@ function Card(props: { group: Group; onExport: (ids: string[]) => void }) {
           )}
           {!active && redo.length > 0 && (
             <Button onClick={() => changeAll("queue.retry", redo)}>{t("jobs.retry")}</Button>
+          )}
+          {waiting[0]?.assetId && (
+            <Button
+              id="review-results"
+              icon="shield"
+              onClick={() => {
+                tab.set("enlarge");
+                openPhoto(waiting[0]?.assetId ?? "");
+              }}
+            >
+              {waiting.length > 1 ? t("jobs.review_many", { n: waiting.length }) : t("jobs.review")}
+            </Button>
           )}
           {!active && results.length > 0 && (
             <Button

@@ -9,11 +9,12 @@ use std::time::{Duration, Instant, SystemTime};
 
 use serde_json::{Value, json};
 use sha2::{Digest, Sha256};
-use tp_core::{Config, Core, Host, People, Question, StartError};
+use tp_core::{Config, Core, Host, People, Question, Shipped, StartError};
 use tp_image_core::shield::Shield;
 use tp_protocol::commands::PickerPurpose;
 use tp_protocol::common::{CoverageState, Slug};
 use tp_protocol::events::EventMessage;
+use tp_protocol::settings::Language;
 
 pub fn root() -> PathBuf {
     let here = Path::new(env!("CARGO_MANIFEST_DIR"));
@@ -92,10 +93,11 @@ impl Host for Window {
     fn reveal(&self, file: &Path) {
         self.0.revealed.lock().unwrap().push(file.to_owned());
     }
-    fn confirm(&self, question: &Question<'_>) -> bool {
+    fn confirm(&self, question: &Question<'_>, _: Language) -> bool {
         self.0.questions.lock().unwrap().push(match question {
             Question::WeakerMode { photo, from, to } => format!("{photo} : {from:?} vers {to:?}"),
             Question::AcceptResult { photo } => format!("{photo} : accepter"),
+            Question::NobodyThere { photo } => format!("{photo} : personne"),
         });
         let _shown = self.0.hold.lock().unwrap();
         // Sans réponse prévue, la boîte est fermée.
@@ -121,9 +123,9 @@ pub fn config(room: &Path) -> Config {
     let (path, sha) = worker().clone();
     Config {
         data: room.join("data"),
-        worker: path,
-        worker_sha256: sha,
-        raw: raw_reader(),
+        worker: Shipped { path, sha256: sha },
+        raw: raw_reader().map(|(path, sha256)| Shipped { path, sha256 }),
+        detector: None,
         version: "0.1.0".into(),
         store_limit: None,
     }
@@ -458,7 +460,8 @@ impl App {
     }
 
     pub fn nobody(&self, id: &Value, nobody: bool) -> Value {
-        let request = json!({"assetIds": [id], "nobody": nobody});
+        let answer = if nobody { "nobody" } else { "forget" };
+        let request = json!({"assetIds": [id], "answer": answer, "added": []});
         self.ok("coverage.confirm", request)
     }
 
@@ -524,6 +527,7 @@ impl App {
     pub fn detected(&self, id: &Value, mask: &Shield) {
         let found = People {
             state: CoverageState::Reliable,
+            reasons: Vec::new(),
             detector: Slug("essai-1".into()),
             mask: Some(mask.clone()),
         };

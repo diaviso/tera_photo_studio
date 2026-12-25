@@ -54,10 +54,16 @@ export interface Range {
   max: number;
 }
 
+const family = (path: string) => `recipe.${path.replace(/^hsl\.\w+\./, "hsl.")}`;
+
 /** Bornes imposées par la protection ; `null` : tout le domaine est permis. */
 export function limitOf(limits: RecipeLimits, path: string): Range | null {
-  const family = path.replace(/^hsl\.\w+\./, "hsl.");
-  return limits.limits.find((l) => l.key === `recipe.${family}`) ?? null;
+  return limits.limits.find((l) => l.key === family(path)) ?? null;
+}
+
+/** Bornes plus serrées que gardent les personnes, quand leurs zones sont connues. */
+export function softOf(limits: RecipeLimits, path: string): Range | null {
+  return limits.people.find((l) => l.key === family(path)) ?? null;
 }
 
 /** Cadrage : propre à chaque photo, il ne se copie pas de l'une à l'autre. */

@@ -11,7 +11,7 @@ interface Size {
   width: number;
   height: number;
 }
-type Counts = Pick<Status, "succeeded" | "skipped" | "cancelled" | "failed">;
+type Counts = Pick<Status, "succeeded" | "skipped" | "cancelled" | "failed"> & { review?: number };
 
 const TEXTS: Record<Language, Record<Key, string>> = { fr, en };
 
@@ -39,6 +39,7 @@ export function text(lang: Language, key: Key, values: Values = {}): string {
 const REPORT: Partial<Record<JobKind, Partial<Record<keyof Counts, Key>>>> = {
   import: { succeeded: "report.added", skipped: "report.known", failed: "report.refused" },
   analyze: { succeeded: "report.analyzed" },
+  people: { succeeded: "report.looked" },
   relink: { succeeded: "report.found", failed: "report.not_found" },
 };
 
@@ -105,6 +106,7 @@ export function translator(lang: Language): Translate {
     const words = REPORT[kind] ?? {};
     const parts: [Key, number][] = [
       [words.succeeded ?? "report.done", counts.succeeded],
+      ["report.review", counts.review ?? 0],
       [words.skipped ?? "report.skipped", counts.skipped],
       ["report.cancelled", counts.cancelled],
       [words.failed ?? "report.failed", counts.failed],

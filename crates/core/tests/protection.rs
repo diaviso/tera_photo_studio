@@ -134,6 +134,7 @@ impl App {
         let detector = Slug("essai-1".into());
         let found = People {
             state,
+            reasons: Vec::new(),
             detector,
             mask,
         };
@@ -236,8 +237,14 @@ fn a_mask_frees_nothing_until_the_coverage_allows_it() {
     assert!(names(&masks).is_empty());
 
     // Personne, dit l'utilisateur : tout s'ouvre. Il se dédit : les zones reviennent.
+    // Comme l'application a vu quelqu'un, une boîte de Windows le demande d'abord.
     app.people(&id, Reliable, Some(map)).unwrap();
+    let done = app.nobody(&id, true);
+    assert_eq!((&done["count"], &done["skipped"]), (&json!(0), &json!(1)));
+    assert_eq!(app.zone(&id), "people");
+    app.answer(true);
     app.nobody(&id, true);
+    assert_eq!(app.asked().len(), 2);
     assert_eq!(app.zone(&id), "nobody");
     app.nobody(&id, false);
     assert_eq!(app.zone(&id), "people");
@@ -247,4 +254,115 @@ fn a_mask_frees_nothing_until_the_coverage_allows_it() {
     app.ok("asset.remove", ids.clone());
     app.ok("asset.purge", ids);
     assert!(names(&masks).is_empty());
+}
+
+/// Une petite photo, et une zone montrée à la main.
+fn head(x: f64) -> Value {
+    json!({"x": x, "y": 0.4, "halfWidth": 0.05, "halfHeight": 0.07})
+}
+
+impl App {
+    fn confirm(&self, ids: &[Value], answer: &str, added: &[Value]) -> Result<Value, String> {
+        let request = json!({"assetIds": ids, "answer": answer, "added": added});
+        self.call("coverage.confirm", request)
+    }
+
+    /// Cellules protégées de la carte montrée à l'écran.
+    fn shown(&self, id: &Value) -> (Value, usize) {
+        let zones = self.ok("coverage.zones", json!({"assetId": id}));
+        let cells = zones["map"]["cells"].as_str().unwrap_or_default();
+        let filled = cells.bytes().filter(|c| !b"A=".contains(c)).count();
+        (zones["added"].clone(), filled)
+    }
+}
+
+#[test]
+fn zones_confirmed_by_hand_protect_and_last() {
+    use CoverageState::*;
+    let (room, app, id) = one("zones");
+    let ids = [id.clone()];
+    let state = |app: &App| app.recipe(&id)["limits"]["coverage"].clone();
+    let sharp = json!({"sharpen_amount": 0.2});
+    let free = |app: &App| app.checked(&id, sharp.clone())["changes"] == json!([]);
+
+    // Rien n'a été vu : rien à confirmer, sauf si l'utilisateur montre une tête.
+    assert_eq!(
+        app.confirm(&ids, "zones", &[]).unwrap_err(),
+        "errors.no_zone"
+    );
+    app.people(&id, NoneFound, None).unwrap();
+    assert_eq!(app.shown(&id), (json!([]), 0));
+    let done = app.confirm(&ids, "zones", &[head(0.3)]).unwrap();
+    assert_eq!(done["items"][0]["state"], "CONFIRMED");
+    assert_eq!(
+        (app.zone(&id), state(&app)),
+        (json!("people"), json!("CONFIRMED"))
+    );
+    assert!(free(&app));
+    let (added, alone) = app.shown(&id);
+    assert_eq!(added, json!([head(0.3)]));
+    assert!(alone > 100);
+
+    // L'application regarde de nouveau et voit quelqu'un d'autre : les deux sont protégés.
+    app.people(&id, Uncertain, Some(disc(320, 240))).unwrap();
+    assert_eq!(
+        (app.zone(&id), state(&app)),
+        (json!("people"), json!("CONFIRMED"))
+    );
+    let both = app.shown(&id).1;
+    assert!(both > alone, "{both} contre {alone}");
+    app.edit(&id, sharp.clone());
+
+    // Le masque perdu, tout est protégé ; la photo revue, la tête montrée revient aussi.
+    drop(app);
+    let masks = room.join("data/catalog/masks");
+    for name in names(&masks) {
+        fs::remove_file(masks.join(name)).unwrap();
+    }
+    let app = open(&room);
+    assert_eq!(app.zone(&id), "whole");
+    assert!(!free(&app));
+    app.people(&id, NoneFound, None).unwrap();
+    assert_eq!(app.zone(&id), "people");
+    assert_eq!(app.shown(&id), (json!([head(0.3)]), alone));
+
+    // L'utilisateur se dédit : l'avis de l'application revient, et la retouche avec.
+    let done = app.confirm(&ids, "forget", &[]).unwrap();
+    assert_eq!(
+        (app.zone(&id), state(&app)),
+        (json!("whole"), json!("NONE_FOUND"))
+    );
+    assert_eq!(done["limited"], 1);
+    assert!(names(&masks).is_empty());
+}
+
+#[test]
+fn a_group_is_confirmed_at_once_except_where_someone_was_seen() {
+    use CoverageState::*;
+    let room = room("groupe");
+    for seed in 0..3 {
+        picture(&room.join(format!("photos/{seed}.png")), 320, 240, seed);
+    }
+    let app = open(&room);
+    app.import(vec![room.join("photos")]);
+    app.settle();
+    let ids: Vec<Value> = app.assets().iter().map(|a| a["assetId"].clone()).collect();
+    app.people(&ids[0], NoneFound, None).unwrap();
+    app.people(&ids[1], Reliable, Some(disc(320, 240))).unwrap();
+    app.people(&ids[2], Uncertain, None).unwrap();
+
+    let done = app.confirm(&ids, "nobody", &[]).unwrap();
+    assert_eq!((&done["count"], &done["skipped"]), (&json!(2), &json!(1)));
+    assert!(app.asked().is_empty(), "aucune boîte pour un groupe");
+    let zones: Vec<Value> = ids.iter().map(|id| app.zone(id)).collect();
+    assert_eq!(zones, ["nobody", "people", "nobody"]);
+
+    // Confirmer les zones en groupe laisse de côté les photos qui n'en ont pas.
+    let done = app.confirm(&ids, "zones", &[]).unwrap();
+    assert_eq!((&done["count"], &done["skipped"]), (&json!(1), &json!(2)));
+    assert_eq!(app.zone(&ids[1]), "people");
+    assert_eq!(app.recipe(&ids[1])["limits"]["coverage"], "CONFIRMED");
+    // Des zones dessinées ne valent que pour une photo.
+    let refused = app.confirm(&ids, "zones", &[head(0.5)]).unwrap_err();
+    assert_eq!(refused, "errors.invalid_request");
 }

@@ -10,6 +10,7 @@ use std::time::Duration;
 use common::*;
 use rusqlite::Connection;
 use serde_json::{Value, json};
+use tp_core::Shipped;
 
 #[test]
 fn a_photo_is_edited_enlarged_and_exported() {
@@ -357,7 +358,10 @@ fn a_replaced_raw_reader_is_never_loaded() {
     let fake = room.join("tp-raw.dll");
     fs::write(&fake, b"MZ pas un lecteur").unwrap();
     let mut config = config(&room);
-    config.raw = Some((fake, "0".repeat(64)));
+    config.raw = Some(Shipped {
+        path: fake,
+        sha256: "0".repeat(64),
+    });
     let app = try_open(config).unwrap();
     let formats = app.ok("system.capabilities", json!({}))["formats"].clone();
     let raw = formats.as_array().unwrap().iter();

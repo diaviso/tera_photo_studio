@@ -56,6 +56,11 @@ impl Filter {
             LibraryView::ToCheck => {
                 self.and("a.flag = 'unmarked' AND (d.blurry OR d.dark OR d.bright)");
             }
+            LibraryView::NobodySeen => self.and(
+                "EXISTS (SELECT 1 FROM people p WHERE p.asset_id = a.id
+                 AND p.state = 'NONE_FOUND')
+                 AND NOT EXISTS (SELECT 1 FROM coverage c WHERE c.asset_id = a.id)",
+            ),
             LibraryView::Enlarged => self.and(
                 "EXISTS (SELECT 1 FROM jobs j WHERE j.asset_id = a.id
                  AND j.kind = 'upscale' AND j.state = 'completed' AND j.artifact_id IS NOT NULL)",
@@ -396,6 +401,7 @@ impl Inner {
                 picked: count(LibraryView::Picked)?,
                 rejected: count(LibraryView::Rejected)?,
                 to_check: count(LibraryView::ToCheck)?,
+                nobody_seen: count(LibraryView::NobodySeen)?,
                 enlarged: count(LibraryView::Enlarged)?,
                 missing: count(LibraryView::Missing)?,
                 removed: count(LibraryView::Removed)?,

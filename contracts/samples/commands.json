@@ -240,7 +240,18 @@
      {
       "assetId": "00000000-0000-4000-8000-000000000001",
       "state": "UNCERTAIN",
-      "confirmedAt": null
+      "confirmedAt": null,
+      "searched": false,
+      "reasonKeys": []
+     },
+     {
+      "assetId": "00000000-0000-4000-8000-000000000002",
+      "state": "UNCERTAIN",
+      "confirmedAt": null,
+      "searched": true,
+      "reasonKeys": [
+       "coverage.person_without_clear_face"
+      ]
      }
     ]
    }
@@ -252,14 +263,30 @@
     "assetIds": [
      "00000000-0000-4000-8000-000000000001"
     ],
-    "nobody": true
+    "answer": "nobody",
+    "added": []
+   },
+   {
+    "assetIds": [
+     "00000000-0000-4000-8000-000000000001"
+    ],
+    "answer": "zones",
+    "added": [
+     {
+      "x": 0.4,
+      "y": 0.3,
+      "halfWidth": 0.05,
+      "halfHeight": 0.07
+     }
+    ]
    },
    {
     "assetIds": [
      "00000000-0000-4000-8000-000000000001",
      "00000000-0000-4000-8000-000000000002"
     ],
-    "nobody": false
+    "answer": "forget",
+    "added": []
    }
   ],
   "response": [
@@ -268,10 +295,13 @@
      {
       "assetId": "00000000-0000-4000-8000-000000000001",
       "state": "CONFIRMED",
-      "confirmedAt": "2026-12-24T10:15:00Z"
+      "confirmedAt": "2026-12-24T10:15:00Z",
+      "searched": true,
+      "reasonKeys": []
      }
     ],
     "count": 1,
+    "skipped": 0,
     "limited": 0,
     "changes": []
    },
@@ -280,10 +310,13 @@
      {
       "assetId": "00000000-0000-4000-8000-000000000001",
       "state": "RELIABLE",
-      "confirmedAt": null
+      "confirmedAt": null,
+      "searched": true,
+      "reasonKeys": []
      }
     ],
     "count": 1,
+    "skipped": 1,
     "limited": 1,
     "changes": [
      {
@@ -292,6 +325,54 @@
       "kept": 2
      }
     ]
+   }
+  ]
+ },
+ "coverage.search": {
+  "request": [
+   {
+    "assetIds": []
+   },
+   {
+    "assetIds": [
+     "00000000-0000-4000-8000-000000000001"
+    ]
+   }
+  ],
+  "response": [
+   {
+    "jobId": "00000000-0000-4000-8000-000000000004"
+   },
+   {
+    "jobId": null
+   }
+  ]
+ },
+ "coverage.zones": {
+  "request": [
+   {
+    "assetId": "00000000-0000-4000-8000-000000000001"
+   }
+  ],
+  "response": [
+   {
+    "map": {
+     "width": 3,
+     "height": 2,
+     "cells": "AAD/AP8A"
+    },
+    "added": [
+     {
+      "x": 0.4,
+      "y": 0.3,
+      "halfWidth": 0.05,
+      "halfHeight": 0.07
+     }
+    ]
+   },
+   {
+    "map": null,
+    "added": []
    }
   ]
  },
@@ -338,7 +419,8 @@
       "y": 0,
       "width": 0.8,
       "height": 1
-     }
+     },
+     "cutsPeople": false
     },
     "limits": {
      "identityMode": "STRICT",
@@ -397,7 +479,8 @@
       "y": 0,
       "width": 0.8,
       "height": 1
-     }
+     },
+     "cutsPeople": false
     },
     "limits": {
      "identityMode": "STRICT",
@@ -457,7 +540,8 @@
      "y": 0,
      "width": 0.8,
      "height": 1
-    }
+    },
+    "cutsPeople": false
    }
   ]
  },
@@ -598,7 +682,8 @@
       "y": 0,
       "width": 0.8,
       "height": 1
-     }
+     },
+     "cutsPeople": false
     },
     "limits": {
      "identityMode": "STRICT",
@@ -722,7 +807,8 @@
       "y": 0,
       "width": 0.8,
       "height": 1
-     }
+     },
+     "cutsPeople": false
     },
     "limits": {
      "identityMode": "STRICT",
@@ -1626,6 +1712,7 @@
      "picked": 60,
      "rejected": 12,
      "toCheck": 18,
+     "nobodySeen": 310,
      "enlarged": 30,
      "missing": 2,
      "removed": 5,
@@ -2046,7 +2133,8 @@
      },
      "bitDepth": 8,
      "metadata": "without_gps",
-     "collision": "rename"
+     "collision": "rename",
+     "provenance": false
     },
     "backup": {
      "daily": true,
@@ -2100,7 +2188,8 @@
      },
      "bitDepth": 8,
      "metadata": "without_gps",
-     "collision": "rename"
+     "collision": "rename",
+     "provenance": false
     },
     "backup": {
      "daily": true,
@@ -2136,7 +2225,8 @@
      },
      "bitDepth": 8,
      "metadata": "without_gps",
-     "collision": "rename"
+     "collision": "rename",
+     "provenance": false
     },
     "backup": {
      "daily": true,
@@ -2182,7 +2272,8 @@
      },
      "bitDepth": 8,
      "metadata": "without_gps",
-     "collision": "rename"
+     "collision": "rename",
+     "provenance": false
     },
     "backup": {
      "daily": true,
@@ -2376,7 +2467,8 @@
        "y": 0,
        "width": 0.8,
        "height": 1
-      }
+      },
+      "cutsPeople": false
      },
      "limits": {
       "identityMode": "PRO",
@@ -2434,7 +2526,8 @@
        "y": 0,
        "width": 0.8,
        "height": 1
-      }
+      },
+      "cutsPeople": false
      },
      "limits": {
       "identityMode": "STRICT",
@@ -2503,7 +2596,8 @@
        "y": 0,
        "width": 0.8,
        "height": 1
-      }
+      },
+      "cutsPeople": false
      },
      "limits": {
       "identityMode": "STRICT",

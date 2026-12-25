@@ -183,7 +183,7 @@ export type FolderId = string
  * Étiquette.
  */
 export type TagId = string
-export type LibraryView = (("all" | "last_import" | "picked" | "rejected" | "enlarged") | "to_check" | "missing" | "removed")
+export type LibraryView = (("all" | "last_import" | "picked" | "rejected" | "enlarged") | "to_check" | "nobody_seen" | "missing" | "removed")
 export type AssetSort = ("imported" | "taken" | "name" | "rating" | "sharpness" | "format" | "camera" | "pixels")
 /**
  * Nom donné par l'utilisateur : ni vide, ni bordé d'espaces.
@@ -258,6 +258,11 @@ export type CollectionKind = ("manual" | "smart")
  * Fichier déjà présent à destination. Un original n'est jamais remplacé.
  */
 export type CollisionPolicy = ("rename" | "skip" | "replace")
+/**
+ * Ce que l'utilisateur dit d'une photo : personne n'y est, les zones montrées couvrent
+ * tout le monde, ou rien, et l'avis de l'application revient.
+ */
+export type CoverageAnswer = ("nobody" | "zones" | "forget")
 /**
  * Position de lecture d'une liste, opaque pour l'interface.
  */
@@ -378,7 +383,7 @@ export type InputRange = ("0..1" | "0..255")
 /**
  * `develop` : la photo retouchée, à sa taille.
  */
-export type JobKind = ("import" | "upscale" | "develop" | "export" | "analyze" | "relink")
+export type JobKind = ("import" | "upscale" | "develop" | "export" | "analyze" | "relink" | "people")
 export type LibraryLayout = ("grid" | "list")
 export type TileSize = ("small" | "medium" | "large")
 /**
@@ -1362,16 +1367,31 @@ export interface CompareResolveResponse {
  */
 items: CompareItem[]
 }
-/**
- * `nobody` : l'utilisateur confirme qu'aucune personne n'est sur ces photos.
- */
 export interface CoverageConfirmRequest {
+/**
+ * Zones ajoutées à celles de l'application. Avec `zones`, et pour une seule photo.
+ * 
+ * @maxItems 100
+ */
+added: HeadZone[]
+answer: CoverageAnswer
 /**
  * @minItems 1
  * @maxItems 10000
  */
 assetIds: AssetId[]
-nobody: boolean
+}
+/**
+ * Tête montrée à la main : une ellipse, en fractions de la photo entière et redressée.
+ */
+export interface HeadZone {
+halfHeight: number
+/**
+ * Demi-largeur et demi-hauteur, en part du grand côté de la photo.
+ */
+halfWidth: number
+x: number
+y: number
 }
 export interface CoverageConfirmResponse {
 /**
@@ -1391,6 +1411,11 @@ items: CoverageItem[]
  * Photos dont la retouche a dû être ramenée aux bornes.
  */
 limited: number
+/**
+ * Photos laissées telles quelles : l'application y a vu quelqu'un, ou n'a aucune
+ * zone à confirmer. Elles se règlent une par une.
+ */
+skipped: number
 }
 /**
  * Réglage ramené à la borne permise.
@@ -1403,6 +1428,16 @@ key: MessageKey
 export interface CoverageItem {
 assetId: AssetId
 confirmedAt?: (Timestamp | null)
+/**
+ * Pourquoi la photo est incertaine, en clés de texte.
+ * 
+ * @maxItems 16
+ */
+reasonKeys: MessageKey[]
+/**
+ * Faux tant que l'application n'a pas regardé la photo.
+ */
+searched: boolean
 state: CoverageState
 }
 export interface CoverageGetRequest {
@@ -1417,6 +1452,43 @@ export interface CoverageGetResponse {
  * @maxItems 200
  */
 items: CoverageItem[]
+}
+/**
+ * Vide : toutes les photos qui n'ont pas encore été regardées. Sinon, celles-ci le sont
+ * de nouveau.
+ */
+export interface CoverageSearchRequest {
+/**
+ * @maxItems 10000
+ */
+assetIds: AssetId[]
+}
+/**
+ * `null` : il ne reste rien à regarder.
+ */
+export interface CoverageSearchResponse {
+jobId?: (JobId | null)
+}
+export interface CoverageZonesResponse {
+/**
+ * @maxItems 100
+ */
+added: HeadZone[]
+/**
+ * Zones trouvées ou confirmées. `null` : rien n'a été trouvé.
+ */
+map?: (ZoneMap | null)
+}
+/**
+ * Carte de ce qui est protégé, une valeur de 0 à 255 par cellule, ligne par ligne.
+ */
+export interface ZoneMap {
+/**
+ * En base 64.
+ */
+cells: string
+height: number
+width: number
 }
 export interface DecodeParams {
 /**
@@ -1682,6 +1754,10 @@ collision: CollisionPolicy
 color: OutputColor
 format: OutputFormat
 metadata: MetadataPolicy
+/**
+ * Un rapport de provenance accompagne chaque fichier.
+ */
+provenance?: boolean
 quality: number
 }
 export interface ExportStartRequest {
@@ -1840,6 +1916,10 @@ adjustments: Adjustments
  */
 changes: RecipeChange[]
 crop: CropRect1
+/**
+ * Un bord du cadre traverse une zone où quelqu'un a été vu.
+ */
+cutsPeople: boolean
 decision: PolicyDecision
 frame: PixelSize2
 size: PixelSize3
@@ -1967,6 +2047,7 @@ copies: number
 enlarged: number
 lastImport: number
 missing: number
+nobodySeen: number
 picked: number
 rejected: number
 removed: number
@@ -2895,6 +2976,8 @@ export interface Commands {
   "collection.update": { request: CollectionUpdateRequest; response: Collection };
   "collection.remove": { request: CollectionRemoveRequest; response: ChangeReceipt };
   "coverage.get": { request: CoverageGetRequest; response: CoverageGetResponse };
+  "coverage.search": { request: CoverageSearchRequest; response: CoverageSearchResponse };
+  "coverage.zones": { request: AssetGetRequest; response: CoverageZonesResponse };
   "coverage.confirm": { request: CoverageConfirmRequest; response: CoverageConfirmResponse };
   "duplicates.list": { request: DuplicatesListRequest; response: DuplicatesListResponse };
   "duplicates.dismiss": { request: AssetIdsRequest; response: ChangeReceipt };

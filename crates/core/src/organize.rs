@@ -353,8 +353,11 @@ impl Inner {
             }
             let list = |sql: &str| ids(db, &format!("{sql} IN {IDS}"), &[assets.clone().into()]);
             let files = list("SELECT id FROM artifacts WHERE asset_id")?;
-            let masks =
+            let mut masks =
                 list("SELECT mask_sha256 FROM people WHERE mask_sha256 IS NOT NULL AND asset_id")?;
+            masks.extend(list(
+                "SELECT mask_sha256 FROM coverage WHERE mask_sha256 IS NOT NULL AND asset_id",
+            )?);
             for sql in [
                 format!("UPDATE exports SET guard_id = NULL WHERE artifact_id IN {artifacts}"),
                 format!(

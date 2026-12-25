@@ -17,14 +17,25 @@ use tauri::{
     WebviewWindowBuilder, WindowEvent, async_runtime, ipc,
 };
 use tauri_plugin_dialog::{DialogExt, MessageDialogButtons, MessageDialogKind};
-use tp_core::{Config, Core, StartError};
+use tp_core::{Config, Core, Detector, Shipped, StartError};
 use tp_platform::system;
 
 use crate::shared::Shared;
 
 const TITLE: &str = "TeraPhoto Studio";
-const ENGINE: &str = "tp-photo-engine.exe";
-const RAW: &str = "tp-raw.dll";
+/// Fichiers livrés à côté de l'application, et leur empreinte.
+const ENGINE: [&str; 2] = ["tp-photo-engine.exe", env!("TP_ENGINE_SHA256")];
+const RAW: [&str; 2] = ["tp-raw.dll", env!("TP_RAW_SHA256")];
+const FINDER: [&str; 2] = ["tp-ai-engine.exe", env!("TP_FINDER_SHA256")];
+const RUNTIME: [&str; 2] = ["onnxruntime.dll", env!("TP_RUNTIME_SHA256")];
+/// Bibliothèques de Microsoft dont la précédente a besoin : un PC neuf ne les a pas.
+const LIBRARIES: [[&str; 2]; 4] = [
+    ["msvcp140.dll", env!("TP_MSVCP140_SHA256")],
+    ["msvcp140_1.dll", env!("TP_MSVCP140_1_SHA256")],
+    ["vcruntime140.dll", env!("TP_VCRUNTIME140_SHA256")],
+    ["vcruntime140_1.dll", env!("TP_VCRUNTIME140_1_SHA256")],
+];
+const MODELS: &str = "modeles";
 
 /// Le cœur, absent seulement pendant l'arrêt.
 #[derive(Default)]
@@ -69,6 +80,9 @@ commands! {
     asset_get = "asset.get",
     coverage_get = "coverage.get",
     coverage_confirm = "coverage.confirm",
+    coverage_search = "coverage.search",
+    coverage_zones = "coverage.zones",
+    identity_set_mode = "identity.setMode",
     recipe_get = "recipe.get",
     recipe_validate = "recipe.validate",
     recipe_pick_white = "recipe.pickWhite",
@@ -88,6 +102,8 @@ commands! {
     queue_cancel = "queue.cancel",
     queue_retry = "queue.retry",
     guard_get = "guard.get",
+    guard_review = "guard.review",
+    provenance_get = "provenance.get",
     export_plan = "export.plan",
     export_start = "export.start",
     export_cancel = "export.cancel",
@@ -259,11 +275,21 @@ fn data_folder(app: &AppHandle) -> Result<PathBuf, Box<dyn std::error::Error>> {
 
 fn open_core(app: &AppHandle) -> Result<(), Box<dyn std::error::Error>> {
     let program = std::env::current_exe()?;
+    let shipped = |[name, sha256]: [&str; 2]| Shipped {
+        path: program.with_file_name(name),
+        sha256: sha256.into(),
+    };
     let config = Config {
         data: data_folder(app)?,
-        worker: program.with_file_name(ENGINE),
-        worker_sha256: env!("TP_ENGINE_SHA256").into(),
-        raw: Some((program.with_file_name(RAW), env!("TP_RAW_SHA256").into())),
+        worker: shipped(ENGINE),
+        raw: Some(shipped(RAW)),
+        detector: Some(Detector {
+            program: shipped(FINDER),
+            runtime: shipped(RUNTIME),
+            libraries: LIBRARIES.map(shipped).into(),
+            folder: program.with_file_name(MODELS),
+            models: tp_core::shipped_models(),
+        }),
         version: app.package_info().version.to_string(),
         store_limit: None,
     };
@@ -356,7 +382,7 @@ fn confirm_close(window: &tauri::Window) {
 fn on_window_event(window: &tauri::Window, event: &WindowEvent) {
     let core = || window.state::<App>().core();
     match event {
-        WindowEvent::CloseRequested { api, .. } if core().is_some_and(|c| c.unfinished() > 0) => {
+        WindowEvent::CloseRequested { api, .. } if core().is_some_and(|c| c.requested() > 0) => {
             api.prevent_close();
             confirm_close(window);
         }
@@ -447,7 +473,15 @@ mod tests {
             serde_json::from_str(include_str!("../capabilities/main.json")).unwrap();
         let permissions = allowed["permissions"].as_array().unwrap();
         for name in NAMES {
-            let wanted = format!("allow-{}", name.replace('.', "-"));
+            // `recipe.pickWhite` s'autorise par `allow-recipe-pick-white`.
+            let mut wanted = String::from("allow-");
+            for c in name.chars() {
+                match c {
+                    '.' => wanted.push('-'),
+                    c if c.is_ascii_uppercase() => wanted.extend(['-', c.to_ascii_lowercase()]),
+                    c => wanted.push(c),
+                }
+            }
             assert!(permissions.iter().any(|p| *p == *wanted), "{wanted}");
         }
         // Rien d'autre que ces commandes, la connexion, le thème, la réouverture et l'écoute.

@@ -3,10 +3,18 @@
   "bundle": {
     "active": true,
     "targets": ["nsis"],
-    "externalBin": ["binaries/tp-photo-engine"],
+    "externalBin": ["binaries/tp-photo-engine", "binaries/tp-ai-engine"],
     "resources": {
       "binaries/licences-tierces.txt": "licences-tierces.txt",
-      "binaries/tp-raw.dll": "tp-raw.dll"
+      "binaries/tp-raw.dll": "tp-raw.dll",
+      "binaries/onnxruntime.dll": "onnxruntime.dll",
+      "binaries/msvcp140.dll": "msvcp140.dll",
+      "binaries/msvcp140_1.dll": "msvcp140_1.dll",
+      "binaries/vcruntime140.dll": "vcruntime140.dll",
+      "binaries/vcruntime140_1.dll": "vcruntime140_1.dll",
+      "binaries/modeles/blaze_face_full_range.onnx": "modeles/blaze_face_full_range.onnx",
+      "binaries/modeles/object_detection_yolox_2022nov.onnx": "modeles/object_detection_yolox_2022nov.onnx",
+      "binaries/modeles/selfie_multiclass_256x256.onnx": "modeles/selfie_multiclass_256x256.onnx"
     },
     "publisher": "TeraPhoto Studio",
     "category": "Photography",

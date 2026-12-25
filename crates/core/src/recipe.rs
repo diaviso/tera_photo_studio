@@ -2,6 +2,7 @@
 //! Une recette enregistrée ne change plus ; chaque modification en crée une autre.
 
 use std::collections::BTreeMap;
+use std::sync::Arc;
 
 use rusqlite::{Connection, OptionalExtension};
 use tp_protocol::adjustments::Adjustments;
@@ -10,13 +11,14 @@ use tp_protocol::common::*;
 use tp_protocol::identity::PolicyAction;
 use tp_protocol::recipe::*;
 
-use crate::Inner;
 use crate::commands::{next, position};
-use crate::db::{Word, list, word};
+use crate::db::{Word, word};
 use crate::fault::{Fault, Result};
-use crate::policy::{Checked, MAX_RECIPE, Rules, key, settings};
+use crate::people::{Known, Mask};
+use crate::policy::{Checked, MAX_RECIPE, key, settings};
 use crate::time::{now_ms, text};
 use crate::upscale::digest;
+use crate::{Inner, lock};
 
 /// Réglages cités pour une étape de l'historique.
 const SHOWN: usize = 12;
@@ -148,9 +150,10 @@ fn snapshot(db: &Connection, asset: AssetId) -> Result<RecipeSnapshot> {
     Ok(s)
 }
 
-fn shown(c: Checked) -> RecipeCheck {
+fn shown(c: Checked, seen: Option<&Arc<Mask>>) -> RecipeCheck {
     let [x, y, width, height] = c.geometry.crop().map(Unit);
     RecipeCheck {
+        cuts_people: seen.is_some_and(|m| m.is_cut_by(&c.geometry)),
         size: c.geometry.size(),
         frame: c.geometry.frame(),
         crop: tp_protocol::adjustments::CropRect {
@@ -166,9 +169,9 @@ fn shown(c: Checked) -> RecipeCheck {
 }
 
 /// `checked` : contrôle de la recette demandée, qui dit ce qui a été ramené aux bornes.
-fn told(snapshot: RecipeSnapshot, rules: &Rules, checked: Checked) -> RecipeState {
+fn told(snapshot: RecipeSnapshot, (rules, seen): &Known, checked: Checked) -> RecipeState {
     RecipeState {
-        check: shown(checked),
+        check: shown(checked, seen.as_ref()),
         limits: rules.limits(),
         shot_kelvin: rules.shot_kelvin,
         snapshot,
@@ -193,9 +196,9 @@ fn edits(before: &Adjustments, after: &Adjustments) -> Result<Vec<RecipeEdit>> {
 
 impl Inner {
     pub fn state(&self, db: &Connection, asset: AssetId) -> Result<RecipeState> {
-        let (snapshot, rules) = (snapshot(db, asset)?, self.rules(db, asset)?);
-        let checked = rules.check(&snapshot.adjustments)?;
-        Ok(told(snapshot, &rules, checked))
+        let (snapshot, known) = (snapshot(db, asset)?, self.known(db, asset, None)?);
+        let checked = known.0.check(&snapshot.adjustments)?;
+        Ok(told(snapshot, &known, checked))
     }
 
     /// Ramène la retouche courante aux bornes d'aujourd'hui, et rend ce qui a changé.
@@ -210,12 +213,17 @@ impl Inner {
         Ok(Vec::new())
     }
 
-    pub fn recipe(&self, r: &RecipeGetRequest) -> Result<RecipeState> {
+    /// La photo s'ouvre à l'écran : la recherche des personnes commence par elle.
+    pub fn open_recipe(&self, r: &RecipeGetRequest) -> Result<RecipeState> {
+        *lock(&self.wanted) = Some(r.asset_id);
         self.db(|db| self.state(db, r.asset_id))
     }
 
     pub fn validate_recipe(&self, r: &RecipeValidateRequest) -> Result<RecipeCheck> {
-        self.db(|db| Ok(shown(self.rules(db, r.asset_id)?.check(&r.adjustments)?)))
+        self.db(|db| {
+            let (rules, seen) = self.known(db, r.asset_id, None)?;
+            Ok(shown(rules.check(&r.adjustments)?, seen.as_ref()))
+        })
     }
 
     pub fn commit_recipe(&self, r: &RecipeCommitRequest) -> Result<RecipeState> {
@@ -225,15 +233,15 @@ impl Inner {
                 return Err(Fault::invalid("errors.changed_meanwhile"));
             }
             crate::profiles::known(db, &r.adjustments)?;
-            let rules = self.rules(db, r.asset_id)?;
-            let checked = rules.check(&r.adjustments)?;
+            let known = self.known(db, r.asset_id, None)?;
+            let checked = known.0.check(&r.adjustments)?;
             // En Documentaire, une opération interdite ne s'enregistre pas, même en partie.
             if checked.decision.action == PolicyAction::Deny {
                 let code = ErrorCode::GuardRejected;
                 return Err(Fault::new(code, "errors.documentary_forbidden"));
             }
             let changed = change(db, r.asset_id, current, &checked.adjustments)?;
-            Ok((told(snapshot(db, r.asset_id)?, &rules, checked), changed))
+            Ok((told(snapshot(db, r.asset_id)?, &known, checked), changed))
         })?;
         if changed {
             self.redraw_thumbs();
@@ -297,78 +305,6 @@ impl Inner {
         Ok(RecipeHistoryResponse {
             next_cursor: next(&items, r.limit),
             items: items.into_iter().map(|i| i.1).collect(),
-        })
-    }
-
-    pub fn coverage(&self, ids: &[AssetId]) -> Result<Vec<CoverageItem>> {
-        let sql = "SELECT a.id, coalesce(c.state, p.state), c.confirmed_at FROM assets a
-                   LEFT JOIN coverage c ON c.asset_id = a.id
-                   LEFT JOIN people p ON p.asset_id = a.id
-                   WHERE a.id IN (SELECT value FROM json_each(?1))";
-        self.db(|db| {
-            crate::library::known(db, ids)?;
-            let mut q = db.prepare(sql)?;
-            let rows = q.query_map([list(ids)], |r| {
-                Ok(CoverageItem {
-                    asset_id: r.get::<_, Word<_>>(0)?.0,
-                    state: r
-                        .get::<_, Option<Word<_>>>(1)?
-                        .map_or(CoverageState::Uncertain, |w| w.0),
-                    confirmed_at: r.get::<_, Option<i64>>(2)?.map(text),
-                })
-            })?;
-            Ok(rows.collect::<rusqlite::Result<_>>()?)
-        })
-    }
-
-    /// L'utilisateur dit s'il y a des personnes. Se dédire ramène la retouche aux bornes.
-    pub fn confirm_coverage(&self, r: &CoverageConfirmRequest) -> Result<CoverageConfirmResponse> {
-        let ids = list(&r.asset_ids);
-        let (limited, changes) = self.transaction(|db| {
-            crate::library::known(db, &r.asset_ids)?;
-            // Avec un masque, la même recette ne rend plus la même image.
-            let sql = "UPDATE assets SET thumb_hash = '' WHERE edited = 1
-                       AND id IN (SELECT value FROM json_each(?1))
-                       AND id IN (SELECT asset_id FROM people WHERE mask_sha256 IS NOT NULL)";
-            db.execute(sql, [&ids])?;
-            if r.nobody {
-                db.execute(
-                    "INSERT INTO coverage(asset_id, state, nobody, confirmed_at)
-                     SELECT value, ?2, 1, ?3 FROM json_each(?1) WHERE true
-                     ON CONFLICT(asset_id) DO UPDATE SET state = ?2, nobody = 1,
-                       confirmed_at = ?3 WHERE nobody = 0",
-                    (&ids, word(&CoverageState::Confirmed), now_ms()),
-                )?;
-                return Ok((0, Vec::new()));
-            }
-            let drop = "DELETE FROM coverage WHERE asset_id IN (SELECT value FROM json_each(?1))";
-            db.execute(drop, [&ids])?;
-            let sql = "SELECT id FROM assets WHERE edited = 1
-                       AND id IN (SELECT value FROM json_each(?1))";
-            let edited: Vec<AssetId> = {
-                let mut q = db.prepare(sql)?;
-                let rows = q.query_map([&ids], |r| Ok(r.get::<_, Word<_>>(0)?.0))?;
-                rows.collect::<rusqlite::Result<_>>()?
-            };
-            let (mut limited, mut changes) = (0, Vec::new());
-            for asset in edited {
-                changes = self.tighten(db, asset)?;
-                limited += u32::from(!changes.is_empty());
-            }
-            if r.asset_ids.len() > 1 {
-                // Plusieurs photos : la liste d'une seule d'entre elles tromperait.
-                changes = Vec::new();
-            }
-            Ok((limited, changes))
-        })?;
-        self.redraw_thumbs();
-        self.touch();
-        let first = &r.asset_ids[..r.asset_ids.len().min(200)];
-        Ok(CoverageConfirmResponse {
-            items: self.coverage(first)?,
-            count: r.asset_ids.len() as u32,
-            limited,
-            changes,
         })
     }
 }

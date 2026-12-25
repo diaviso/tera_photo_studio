@@ -125,8 +125,13 @@ impl Inner {
                 let items = self.coverage(&r.asset_ids)?;
                 out(CoverageGetResponse { items })
             }
+            "coverage.search" => out(self.search_people(&read(q)?)?),
+            "coverage.zones" => {
+                let r: AssetGetRequest = read(q)?;
+                out(self.coverage_zones(r.asset_id)?)
+            }
             "coverage.confirm" => out(self.confirm_coverage(&read(q)?)?),
-            "recipe.get" => out(self.recipe(&read(q)?)?),
+            "recipe.get" => out(self.open_recipe(&read(q)?)?),
             "recipe.validate" => out(self.validate_recipe(&read(q)?)?),
             "recipe.history" => out(self.recipe_history(&read(q)?)?),
             "recipe.restore" => out(self.restore_recipe(&read(q)?)?),

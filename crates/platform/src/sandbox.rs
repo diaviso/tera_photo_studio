@@ -37,11 +37,12 @@ use windows::Win32::System::JobObjects::{
 };
 use windows::Win32::System::Pipes::CreatePipe;
 use windows::Win32::System::Threading::{
-    CREATE_NO_WINDOW, CreateProcessW, DeleteProcThreadAttributeList, EXTENDED_STARTUPINFO_PRESENT,
-    InitializeProcThreadAttributeList, LPPROC_THREAD_ATTRIBUTE_LIST,
+    BELOW_NORMAL_PRIORITY_CLASS, CREATE_NO_WINDOW, CreateProcessW, DeleteProcThreadAttributeList,
+    EXTENDED_STARTUPINFO_PRESENT, InitializeProcThreadAttributeList, LPPROC_THREAD_ATTRIBUTE_LIST,
     PROC_THREAD_ATTRIBUTE_HANDLE_LIST, PROC_THREAD_ATTRIBUTE_JOB_LIST,
-    PROC_THREAD_ATTRIBUTE_SECURITY_CAPABILITIES, PROCESS_INFORMATION, STARTF_USESTDHANDLES,
-    STARTUPINFOEXW, STARTUPINFOW, TerminateProcess, UpdateProcThreadAttribute, WaitForSingleObject,
+    PROC_THREAD_ATTRIBUTE_SECURITY_CAPABILITIES, PROCESS_CREATION_FLAGS, PROCESS_INFORMATION,
+    STARTF_USESTDHANDLES, STARTUPINFOEXW, STARTUPINFOW, TerminateProcess,
+    UpdateProcThreadAttribute, WaitForSingleObject,
 };
 use windows::core::{PCWSTR, PWSTR};
 
@@ -174,13 +175,15 @@ impl Sandbox {
         }
     }
 
-    /// Lance `program` dans `folder`, avec deux tubes pour seule liaison.
+    /// Lance `program` dans `folder`, avec deux tubes pour seule liaison. `quiet` : il passe
+    /// après les autres programmes quand le processeur est demandé.
     pub fn spawn(
         &self,
         program: &Path,
         arguments: &[&str],
         folder: &Path,
         max_memory: u64,
+        quiet: bool,
     ) -> io::Result<(Worker, Pipes)> {
         let (their_input, to_worker) = pipe(true)?;
         let (from_worker, their_output) = pipe(false)?;
@@ -192,6 +195,11 @@ impl Sandbox {
         let (application, folder) = (wide(program)?, wide(folder)?);
         let job = job(max_memory)?;
 
+        let priority = if quiet {
+            BELOW_NORMAL_PRIORITY_CLASS
+        } else {
+            PROCESS_CREATION_FLAGS::default()
+        };
         let handles = [
             HANDLE(their_input.as_raw_handle()),
             HANDLE(their_output.as_raw_handle()),
@@ -260,7 +268,7 @@ impl Sandbox {
                     None,
                     None,
                     true,
-                    EXTENDED_STARTUPINFO_PRESENT | CREATE_NO_WINDOW,
+                    EXTENDED_STARTUPINFO_PRESENT | CREATE_NO_WINDOW | priority,
                     None,
                     PCWSTR(folder.as_ptr()),
                     &startup.StartupInfo,

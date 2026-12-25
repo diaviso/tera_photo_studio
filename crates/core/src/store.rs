@@ -60,6 +60,20 @@ impl Drop for Decoding<'_> {
     }
 }
 
+/// Taille d'une photo redressée, et nombre de ses canaux.
+pub fn asset_size(db: &Connection, asset: AssetId) -> Result<(PixelSize, u64)> {
+    let sql = "SELECT width, height, has_alpha FROM assets WHERE id = ?1";
+    let row = db.query_row(sql, [word(&asset)], |r| {
+        let size = PixelSize {
+            width: r.get(0)?,
+            height: r.get(1)?,
+        };
+        Ok((size, 3 + r.get::<_, u64>(2)?))
+    });
+    row.optional()?
+        .ok_or(Fault::missing("errors.photo_unknown"))
+}
+
 /// Durée admise pour une opération sur tant de pixels : très large, sert de filet.
 pub fn time_limit(pixels: u64) -> Duration {
     Duration::from_secs(120 + pixels / 1_000_000 * 4)
@@ -268,18 +282,7 @@ impl Inner {
     }
 
     pub fn asset_size(&self, asset: AssetId) -> Result<(PixelSize, u64)> {
-        let sql = "SELECT width, height, has_alpha FROM assets WHERE id = ?1";
-        self.db(|db| {
-            let row = db.query_row(sql, [word(&asset)], |r| {
-                let size = PixelSize {
-                    width: r.get(0)?,
-                    height: r.get(1)?,
-                };
-                Ok((size, 3 + r.get::<_, u64>(2)?))
-            });
-            row.optional()?
-                .ok_or(Fault::missing("errors.photo_unknown"))
-        })
+        self.db(|db| asset_size(db, asset))
     }
 
     /// Place que les images de travail peuvent prendre en tout.

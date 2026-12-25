@@ -3,8 +3,8 @@
 .SYNOPSIS
   Construit l'installateur Windows de TeraPhoto Studio.
 .DESCRIPTION
-  1. l'interface ; 2. le moteur photo, dont l'empreinte est fixée dans l'application ;
-  3. l'application et son installateur. L'installateur n'est pas signé.
+  1. l'interface ; 2. les deux moteurs isolés, dont l'empreinte est fixée dans
+  l'application ; 3. l'application et son installateur. L'installateur n'est pas signé.
   Résultat : .local/livrables/
 .EXAMPLE
   pwsh -NoProfile -File scripts/build.ps1
@@ -22,20 +22,33 @@ Push-Location $racine
 try {
   # Les chemins de cet ordinateur ne doivent pas se retrouver dans les programmes.
   $caisses = Join-Path ($env:CARGO_HOME ?? (Join-Path $HOME '.cargo')) 'registry/src'
-  $env:CARGO_ENCODED_RUSTFLAGS = "--remap-path-prefix=$caisses=crates", "--remap-path-prefix=$racine=src" -join [char]0x1f
+  # Un PC neuf n'a pas les bibliothèques Visual C++ : nos programmes les contiennent.
+  $env:CARGO_ENCODED_RUSTFLAGS = '-Ctarget-feature=+crt-static', "--remap-path-prefix=$caisses=crates", "--remap-path-prefix=$racine=src" -join [char]0x1f
 
   Write-Host '1/3  Interface'
   pnpm --dir $application run --silent build
-  Write-Host '2/3  Moteur photo'
-  cargo build --release --locked --package tp-image-worker --quiet
+  Write-Host '2/3  Moteur photo et moteur d''analyse'
+  cargo build --release --locked --package tp-image-worker --package tp-ai-worker --quiet
   $dossier = Join-Path $application 'src-tauri/binaries'
   New-Item -ItemType Directory -Force $dossier | Out-Null
-  $moteur = Join-Path $dossier 'tp-photo-engine-x86_64-pc-windows-msvc.exe'
-  Copy-Item 'target/release/tp-image-worker.exe' $moteur
+  $cible = 'x86_64-pc-windows-msvc.exe'
+  Copy-Item 'target/release/tp-image-worker.exe' (Join-Path $dossier "tp-photo-engine-$cible")
+  Copy-Item 'target/release/tp-ai-engine.exe' (Join-Path $dossier "tp-ai-engine-$cible")
   $raw = Join-Path $racine '.local/libraw/tp-raw.dll'
   if (-not (Test-Path $raw)) { & (Join-Path $PSScriptRoot 'libraw.ps1') }
   Copy-Item $raw (Join-Path $dossier 'tp-raw.dll')
+  & (Join-Path $PSScriptRoot 'modeles.ps1') | Out-Null
+  $modeles = Join-Path $racine '.local/modeles'
+  Copy-Item (Join-Path $modeles 'onnxruntime.dll') $dossier
+  New-Item -ItemType Directory -Force (Join-Path $dossier 'modeles') | Out-Null
+  $noms = (Get-Content 'tools/models/files.json' -Raw | ConvertFrom-Json).name -like '*.onnx'
+  foreach ($nom in $noms) { Copy-Item (Join-Path $modeles $nom) (Join-Path $dossier 'modeles') }
+  # Bibliothèques Visual C++ dont ONNX Runtime a besoin (ADR-08, droits au doc 18).
+  $visual = & "${env:ProgramFiles(x86)}\Microsoft Visual Studio\Installer\vswhere.exe" -latest -products * -property installationPath
+  $crt = Get-ChildItem "$visual\VC\Redist\MSVC\*\x64\Microsoft.VC*.CRT" -Directory | Sort-Object FullName | Select-Object -Last 1
+  foreach ($nom in 'msvcp140.dll', 'msvcp140_1.dll', 'vcruntime140.dll', 'vcruntime140_1.dll') { Copy-Item (Join-Path $crt $nom) $dossier }
   $python = Join-Path $racine '.local/venv/Scripts/python.exe'
+  & $python -I tools/python/checks/imports.py $dossier
   & $python -I tools/python/checks/notices.py (Join-Path $dossier 'licences-tierces.txt')
   Write-Host '3/3  Application et installateur'
   Push-Location $application

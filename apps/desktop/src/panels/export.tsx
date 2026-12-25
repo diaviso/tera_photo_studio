@@ -15,7 +15,7 @@ import { fail, toast } from "../notices.ts";
 import { flush } from "../retouch/session.ts";
 import { change, useSettings } from "../settings.ts";
 import { useStore, value } from "../store.ts";
-import { Button, Done, Field, Panel, Segments, Select, Steps } from "../ui.tsx";
+import { Button, Done, Field, Panel, Segments, Select, Steps, Toggle } from "../ui.tsx";
 
 /** Dossier choisi, valable tant que l'application reste ouverte. */
 const destination = value<{ grantId: string; name: string } | null>(null);
@@ -125,12 +125,22 @@ export function ExportChoices() {
           ["skip", t("export.skip")],
         ]}
       />
+      <Toggle
+        id="export-provenance"
+        label={t("export.provenance")}
+        note={t("export.provenance_text")}
+        checked={c.provenance ?? false}
+        onChange={(provenance) => set({ provenance })}
+      />
     </>
   );
 }
 
 /** Rend ces photos à leur taille, retouches comprises : c'est ce que l'on exporte. */
-async function prepare(assetIds: string[], onJobs: (ids: string[]) => void): Promise<string[]> {
+async function prepare(
+  assetIds: string[],
+  onJobs: (ids: string[]) => void,
+): Promise<{ ready: string[]; undecided: number }> {
   const { planId, planHash } = await call("batch.plan", {
     assetIds,
     workflow: { workflowId: "classic-upscale", version: 1 },
@@ -142,9 +152,12 @@ async function prepare(assetIds: string[], onJobs: (ids: string[]) => void): Pro
   onJobs(jobIds);
   try {
     const done = await allFinished(jobIds);
-    return done.flatMap((j) =>
-      j.state === "completed" && j.artifact ? [j.artifact.artifactId] : [],
-    );
+    return {
+      ready: done.flatMap((j) =>
+        j.state === "completed" && j.artifact ? [j.artifact.artifactId] : [],
+      ),
+      undecided: done.filter((j) => j.state === "needs_review").length,
+    };
   } finally {
     for (const id of jobIds) watched.delete(id);
   }
@@ -176,6 +189,8 @@ export function ExportPanel(props: {
   /** Photos à préparer d'abord, s'il n'y a pas encore de résultat. */
   assetIds?: string[];
   size?: PixelSize;
+  /** Le résultat attend encore l'avis de l'utilisateur. */
+  undecided?: boolean;
 }) {
   const { artifactIds, assetIds = [], size } = props;
   const t = useText();
@@ -225,10 +240,14 @@ export function ExportPanel(props: {
     try {
       // Les derniers réglages d'abord : l'export porte sur ce que l'on voit.
       await flush();
-      const ready = artifactIds.length > 0 ? artifactIds : await prepare(assetIds, setPreparing);
+      const { ready, undecided } =
+        artifactIds.length > 0
+          ? { ready: artifactIds, undecided: 0 }
+          : await prepare(assetIds, setPreparing);
       setPreparing(null);
+      if (undecided > 0) toast(t.count("toast.review_some", undecided));
       if (ready.length === 0) {
-        toast(t("toast.develop_failed"), "bad");
+        if (undecided === 0) toast(t("toast.develop_failed"), "bad");
         return;
       }
       const plan = await call("export.plan", {
@@ -236,6 +255,7 @@ export function ExportPanel(props: {
         renditions: [rendition],
         destinationGrantId: folder.grantId,
         nameTemplate: "{stem}_{width}x{height}",
+        provenance: c.provenance ?? false,
       });
       const { planId, planHash } = plan;
       const started = await call("export.start", { planId, planHash, collision: c.collision });
@@ -299,10 +319,11 @@ export function ExportPanel(props: {
         id="export-start"
         onClick={start}
         busy={busy}
-        disabled={!folder}
+        disabled={!folder || !!props.undecided}
       >
         {many ? t("export.start_many", { n: count }) : t("export.start")}
       </Button>
+      {props.undecided && <p className="note warning">{t("toast.review_first")}</p>}
       <div ref={outcome} className="outcome">
         {preparing && <Preparing ids={preparing} />}
         {job && (

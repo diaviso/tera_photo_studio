@@ -8,11 +8,11 @@ use tp_protocol::common::*;
 use tp_protocol::identity::*;
 use tp_protocol::recipe::RecipeStepKind;
 
-use crate::Inner;
 use crate::db::{Word, word};
 use crate::fault::{Fault, Result};
 use crate::policy::UNAVAILABLE;
 use crate::recipe::{Revision, current_revision, make_current, recipe_of};
+use crate::{Inner, lock};
 
 /// Question posée dans une boîte de Windows. Le nom de la photo s'y montre ; il ne va jamais
 /// dans le journal.
@@ -25,6 +25,8 @@ pub enum Question<'a> {
     },
     /// Accepter un résultat dont la retouche locale s'écarte de la photo.
     AcceptResult { photo: &'a str },
+    /// Dire qu'il n'y a personne là où l'application a vu quelqu'un.
+    NobodyThere { photo: &'a str },
 }
 
 /// Force d'une protection, de la plus faible à la plus forte.
@@ -58,7 +60,8 @@ impl Inner {
             Err(TryLockError::Poisoned(one)) => one.into_inner(),
             Err(TryLockError::WouldBlock) => return Err(Fault::invalid("errors.question_open")),
         };
-        Ok(self.host.confirm(question))
+        let language = lock(&self.settings).display.language;
+        Ok(self.host.confirm(question, language))
     }
 
     /// Un mode moins protecteur demande l'accord de l'utilisateur. Un mode plus protecteur

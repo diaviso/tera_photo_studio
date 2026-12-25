@@ -114,6 +114,7 @@ impl Launcher {
             sandbox: &self.sandbox,
             folder: &self.folder,
             max_memory: self.max_memory,
+            quiet: false,
         })
     }
 }

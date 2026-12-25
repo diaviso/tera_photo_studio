@@ -16,11 +16,14 @@ import {
   projects,
   type Query,
   query,
+  selectAll,
+  selection,
   show,
   visit,
 } from "../library.ts";
 import { isOver, status } from "../model.ts";
 import { kept } from "../nav.ts";
+import { nobodyOn } from "../retouch/session.ts";
 import { useStore } from "../store.ts";
 import { Bar, Button, Empty, type Hue, IconButton } from "../ui.tsx";
 
@@ -132,6 +135,7 @@ function Nothing({ q }: { q: Query }) {
 const WORKING = {
   import: "library.adding",
   analyze: "library.analyzing",
+  people: "library.searching",
   relink: "library.relinking",
 } as const;
 
@@ -139,9 +143,7 @@ const WORKING = {
 function Adding() {
   const t = useText();
   const steps = useStore(progress);
-  const job = useStore(jobs).findLast(
-    (j) => (j.kind === "import" || j.kind === "analyze" || j.kind === "relink") && !isOver(j),
-  );
+  const job = useStore(jobs).findLast((j) => j.kind in WORKING && !isOver(j));
   if (!job) return null;
   const now = status({ id: job.jobId, jobs: [job] }, steps);
   const label = t(WORKING[job.kind as keyof typeof WORKING]);
@@ -232,6 +234,19 @@ export function Library() {
             <span>{t("missing.text")}</span>
             <Button hue="sort" id="relink-all" onClick={() => void searchOriginals([])}>
               {t("actions.relink")}
+            </Button>
+          </div>
+        )}
+        {!kind && q.view === "nobody_seen" && total > 0 && (
+          <div className="advice inline">
+            <Icon name="people" />
+            <span>{t("nobody.text")}</span>
+            <Button
+              hue="sort"
+              id="nobody-all"
+              onClick={() => void selectAll().then(() => nobodyOn([...selection.get()]))}
+            >
+              {t("nobody.all")}
             </Button>
           </div>
         )}

@@ -19,6 +19,8 @@ words! {
         All, LastImport, Picked, Rejected,
         /// Signalées par l'analyse et pas encore décidées.
         ToCheck,
+        /// L'application n'y a vu personne, et l'utilisateur ne l'a pas encore confirmé.
+        NobodySeen,
         Enlarged,
         /// L'original n'est plus à sa place, ou a changé.
         Missing,
@@ -247,6 +249,7 @@ dto! {
         picked: u32,
         rejected: u32,
         to_check: u32,
+        nobody_seen: u32,
         enlarged: u32,
         missing: u32,
         removed: u32,

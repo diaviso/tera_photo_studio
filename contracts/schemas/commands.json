@@ -169,8 +169,20 @@
       "response": "CoverageGetResponse"
     },
     {
+      "name": "coverage.search",
+      "phase": "P4",
+      "request": "CoverageSearchRequest",
+      "response": "CoverageSearchResponse"
+    },
+    {
+      "name": "coverage.zones",
+      "phase": "P4",
+      "request": "AssetGetRequest",
+      "response": "CoverageZonesResponse"
+    },
+    {
       "name": "coverage.confirm",
-      "phase": "P3",
+      "phase": "P4",
       "request": "CoverageConfirmRequest",
       "response": "CoverageConfirmResponse"
     },

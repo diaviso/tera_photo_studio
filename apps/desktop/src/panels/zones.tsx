@@ -1,6 +1,6 @@
 /** Zones : retoucher une partie de la photo, avec un dégradé, un ovale ou un pinceau. */
 
-import type { Adjustments, Mask, MaskShape, Stroke } from "@teraphoto/contracts";
+import type { Adjustments, Fill, Mask, MaskShape, Stroke } from "@teraphoto/contracts";
 import { type PointerEvent, type ReactNode, useState } from "react";
 import { type Key, useText } from "../i18n.ts";
 import type { IconName } from "../icons.tsx";
@@ -10,14 +10,20 @@ import { limited, mapping, type Spot } from "../retouch/place.ts";
 import { limitOf, without } from "../retouch/recipe.ts";
 import { adjust, type Session, useSession } from "../retouch/session.ts";
 import { useStore, value } from "../store.ts";
-import { Button, IconButton, Panel, Toggle } from "../ui.tsx";
+import { Button, IconButton, Panel, Segments, Toggle } from "../ui.tsx";
 import type { Place } from "../viewer.tsx";
 import { Protection } from "./retouch.tsx";
 
 type Kind = MaskShape["kind"];
 type Local = keyof Mask["adjustments"];
 
-const ICONS: Record<Kind, IconName> = { linear: "gradient", radial: "oval", brush: "brush" };
+const ICONS: Record<Kind, IconName> = {
+  linear: "gradient",
+  radial: "oval",
+  brush: "brush",
+  similar: "target",
+  sky: "sky",
+};
 const MOST = 16;
 const chosen = value(0);
 /** Pinceau en main : taille et bord en parts, comme dans la recette. */
@@ -34,7 +40,21 @@ const store = (change: (all: Mask[]) => Mask[]) =>
 const edit = (at: number, change: (m: Mask) => Mask) =>
   store((all) => all.map((m, i) => (i === at ? change(m) : m)));
 
-const FRESH: Record<"linear" | "radial", MaskShape> = {
+/** Montre la zone choisie en couleur vive, sans rien changer à la recette. */
+export const marking = value(false);
+/** Recette à montrer : la photo, ou la zone choisie en évidence. */
+export function marked(a: Adjustments, on: boolean): Adjustments {
+  const all = zones(a);
+  const at = chosen.get();
+  if (!on || !all[at] || fresh.get()) return a;
+  const vivid: Fill = { kind: "color", red: 1, green: 0.16, blue: 0.55 };
+  const masks = all.map((m, i) => (i === at ? { ...m, disabled: false, fill: vivid } : m));
+  return { ...a, masks: masks as unknown as [Mask, ...Mask[]] };
+}
+
+const FRESH: Record<Exclude<Kind, "brush">, MaskShape> = {
+  similar: { kind: "similar", at: [0.5, 0.5], tolerance: 0.35, touching: true },
+  sky: { kind: "sky" },
   linear: { kind: "linear", from: [0.5, 0.15], to: [0.5, 0.6] },
   radial: {
     kind: "radial",
@@ -91,7 +111,7 @@ export function ZonesPanel() {
   return (
     <Panel title={t("zones.title")} id="zones" icon="gradient">
       <div className="tools">
-        {(["linear", "radial", "brush"] as const).map((k) => (
+        {(["linear", "radial", "brush", "similar", "sky"] as const).map((k) => (
           <Button
             key={k}
             icon={ICONS[k]}
@@ -161,6 +181,32 @@ export function ZonesPanel() {
       )}
       {zone && (
         <Zone key={at} zone={zone} at={at} s={s}>
+          {zone.shape.kind === "similar" && (
+            <>
+              <p className="note">{t("zones.similar_help")}</p>
+              <Dial
+                id="zone-tolerance"
+                label={t("zones.tolerance")}
+                value={zone.shape.tolerance * 100}
+                neutral={35}
+                range={{ min: 0, max: 100 }}
+                onChange={(n) =>
+                  edit(at, (z) => ({
+                    ...z,
+                    shape: { ...z.shape, tolerance: n / 100 } as MaskShape,
+                  }))
+                }
+              />
+              <Toggle
+                label={t("zones.touching")}
+                checked={zone.shape.touching}
+                onChange={(touching) =>
+                  edit(at, (z) => ({ ...z, shape: { ...z.shape, touching } as MaskShape }))
+                }
+              />
+            </>
+          )}
+          {zone.shape.kind === "sky" && <p className="note">{t("zones.sky_help")}</p>}
           {zone.shape.kind === "radial" && (
             <Dial
               label={t("zones.feather")}
@@ -182,24 +228,73 @@ const fresh = value(false);
 
 function Zone(props: { zone: Mask; at: number; s: Session; children: ReactNode }) {
   const t = useText();
-  const { zone, at } = props;
+  const { zone, at, s } = props;
+  const lit = useStore(marking);
+  const fill = zone.fill ?? null;
+  /** Remplacer change le contenu : jamais quand quelqu'un peut être n'importe où. */
+  const replaces = s.saved.limits.zone !== "whole";
+  const color = fill?.kind === "color" ? fill : null;
+  const put = (next: Fill | null) =>
+    edit(at, ({ fill: _, ...z }) => (next ? { ...z, fill: next } : z) as Mask);
   return (
     <div className="stack" data-id="zone">
+      <Button
+        icon={lit ? "seen" : "hidden"}
+        id="zone-mark"
+        pressed={lit}
+        onClick={() => marking.update((v) => !v)}
+      >
+        {t("zones.mark")}
+      </Button>
       <h4>{t("zones.effect")}</h4>
-      {LOCAL.map(([name, max, track]) => (
-        <Dial
-          key={name}
-          id={`local-${name}`}
-          label={t(`recipe.${name}` as Key)}
-          value={zone.adjustments[name] ?? 0}
-          range={{ min: -max, max }}
-          step={max === 5 ? 0.05 : 1}
-          {...(track && { track })}
-          onChange={(n) =>
-            edit(at, (z) => ({ ...z, adjustments: { ...z.adjustments, [name]: n } }))
+      {replaces && (
+        <Segments<"none" | Fill["kind"]>
+          label={t("zones.fill")}
+          id="zone-fill"
+          value={fill?.kind ?? "none"}
+          onChange={(k) =>
+            put(
+              k === "none"
+                ? null
+                : k === "color"
+                  ? { kind: "color", red: 1, green: 1, blue: 1 }
+                  : { kind: "transparent" },
+            )
           }
+          options={[
+            { value: "none", label: t("zones.fill_none") },
+            { value: "transparent", label: t("zones.fill_transparent") },
+            { value: "color", label: t("zones.fill_color") },
+          ]}
         />
-      ))}
+      )}
+      {color && (
+        <label className="row">
+          <span>{t("zones.color")}</span>
+          <input
+            type="color"
+            data-id="zone-color"
+            value={hex(color)}
+            onChange={(e) => put({ kind: "color", ...parts(e.target.value) })}
+          />
+        </label>
+      )}
+      {fill && <p className="note">{t("zones.fill_note")}</p>}
+      {!fill &&
+        LOCAL.map(([name, max, track]) => (
+          <Dial
+            key={name}
+            id={`local-${name}`}
+            label={t(`recipe.${name}` as Key)}
+            value={zone.adjustments[name] ?? 0}
+            range={{ min: -max, max }}
+            step={max === 5 ? 0.05 : 1}
+            {...(track && { track })}
+            onChange={(n) =>
+              edit(at, (z) => ({ ...z, adjustments: { ...z.adjustments, [name]: n } }))
+            }
+          />
+        ))}
       {props.children}
       <Toggle
         label={t("zones.invert")}
@@ -209,6 +304,20 @@ function Zone(props: { zone: Mask; at: number; s: Session; children: ReactNode }
     </div>
   );
 }
+
+type Rgb = { red: number; green: number; blue: number };
+const hex = ({ red, green, blue }: Rgb) =>
+  `#${[red, green, blue]
+    .map((v) =>
+      Math.round(v * 255)
+        .toString(16)
+        .padStart(2, "0"),
+    )
+    .join("")}`;
+const parts = (s: string): Rgb => {
+  const one = (i: number) => Number.parseInt(s.slice(i, i + 2), 16) / 255;
+  return { red: one(1), green: one(3), blue: one(5) };
+};
 
 /** Formes dessinées sur la photo, avec leurs poignées. */
 export function ZonesFrame({ place }: { place: Place }) {
@@ -303,7 +412,7 @@ export function ZonesFrame({ place }: { place: Place }) {
       </svg>
     );
   }
-  if (!shape) return null;
+  if (!shape || shape.kind === "sky") return null;
 
   /** Poignée : `spot` dit où elle est sur la photo, `change` ce que la déplacer produit. */
   const handle = (
@@ -329,6 +438,15 @@ export function ZonesFrame({ place }: { place: Place }) {
       .filter((p) => p !== null)
       .map((p, i) => `${i ? "L" : "M"}${p.join(" ")}`)
       .join("");
+
+  if (shape.kind === "similar") {
+    const similar = (from: MaskShape) => from as Extract<MaskShape, { kind: "similar" }>;
+    return handle(
+      "zones.pin_colour",
+      (f) => similar(f).at as Spot,
+      (f, to) => ({ ...similar(f), at: to }),
+    );
+  }
 
   if (shape.kind === "linear") {
     const linear = (from: MaskShape) => from as Extract<MaskShape, { kind: "linear" }>;

@@ -242,6 +242,16 @@
             }
           ]
         },
+        "repairs": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/Repairs"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
         "rotation_deg": {
           "anyOf": [
             {
@@ -671,6 +681,50 @@
       "minimum": -5.0,
       "type": "number"
     },
+    "Fill": {
+      "description": "Ce qui remplace une zone. La photo d'origine n'est jamais touchée (doc 19, classe E).",
+      "oneOf": [
+        {
+          "additionalProperties": false,
+          "properties": {
+            "kind": {
+              "const": "transparent",
+              "type": "string"
+            }
+          },
+          "required": [
+            "kind"
+          ],
+          "type": "object"
+        },
+        {
+          "additionalProperties": false,
+          "description": "Couleur unie, comme elle s'affiche : rouge, vert, bleu.",
+          "properties": {
+            "blue": {
+              "$ref": "#/$defs/Unit"
+            },
+            "green": {
+              "$ref": "#/$defs/Unit"
+            },
+            "kind": {
+              "const": "color",
+              "type": "string"
+            },
+            "red": {
+              "$ref": "#/$defs/Unit"
+            }
+          },
+          "required": [
+            "kind",
+            "red",
+            "green",
+            "blue"
+          ],
+          "type": "object"
+        }
+      ]
+    },
     "Fit": {
       "oneOf": [
         {
@@ -916,6 +970,17 @@
           "description": "Masque gardé mais sans effet.",
           "type": "boolean"
         },
+        "fill": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/Fill"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "description": "Absent : la zone est seulement retouchée."
+        },
         "invert": {
           "type": "boolean"
         },
@@ -1026,6 +1091,47 @@
             "radius_y",
             "angle",
             "feather"
+          ],
+          "type": "object"
+        },
+        {
+          "additionalProperties": false,
+          "description": "Couleurs proches de celle du point désigné.",
+          "properties": {
+            "at": {
+              "$ref": "#/$defs/Position"
+            },
+            "kind": {
+              "const": "similar",
+              "type": "string"
+            },
+            "tolerance": {
+              "$ref": "#/$defs/Unit"
+            },
+            "touching": {
+              "description": "Seulement ce qui rejoint ce point sans interruption.",
+              "type": "boolean"
+            }
+          },
+          "required": [
+            "kind",
+            "at",
+            "tolerance",
+            "touching"
+          ],
+          "type": "object"
+        },
+        {
+          "additionalProperties": false,
+          "description": "Ce qui ressemble à un ciel, en haut de la photo.",
+          "properties": {
+            "kind": {
+              "const": "sky",
+              "type": "string"
+            }
+          },
+          "required": [
+            "kind"
           ],
           "type": "object"
         }
@@ -1458,6 +1564,17 @@
       "pattern": "^[a-z][a-z0-9_]{0,31}$",
       "type": "string"
     },
+    "Offset": {
+      "description": "Écart entre deux endroits de la photo, en fractions de chaque côté.",
+      "items": {
+        "maximum": 1,
+        "minimum": -1,
+        "type": "number"
+      },
+      "maxItems": 2,
+      "minItems": 2,
+      "type": "array"
+    },
     "Percent": {
       "description": "Réglage de -100 à 100, neutre à 0.",
       "format": "double",
@@ -1538,6 +1655,84 @@
         "ifUnavailable"
       ],
       "type": "object"
+    },
+    "Repair": {
+      "additionalProperties": false,
+      "description": "Trait qui remplace une poussière, une rayure ou un détail par un autre endroit de la même\nphoto. Toujours posé à la main (doc 19, classe E).",
+      "properties": {
+        "disabled": {
+          "description": "Gardée mais sans effet.",
+          "type": "boolean"
+        },
+        "feather": {
+          "$ref": "#/$defs/Unit",
+          "description": "Part du rayon où l'effet s'efface."
+        },
+        "kind": {
+          "$ref": "#/$defs/RepairKind"
+        },
+        "opacity": {
+          "$ref": "#/$defs/Unit"
+        },
+        "points": {
+          "items": {
+            "$ref": "#/$defs/Position"
+          },
+          "maxItems": 2000,
+          "minItems": 1,
+          "type": "array"
+        },
+        "radius": {
+          "description": "Fraction du grand côté.",
+          "format": "double",
+          "maximum": 0.1,
+          "minimum": 0.0002,
+          "type": "number"
+        },
+        "source": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/Offset"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "description": "Où prendre la matière. `null` : l'endroit proche qui ressemble le plus est cherché."
+        }
+      },
+      "required": [
+        "kind",
+        "points",
+        "radius",
+        "feather",
+        "opacity",
+        "disabled"
+      ],
+      "type": "object"
+    },
+    "RepairKind": {
+      "description": "Comment une réparation prend sa matière.",
+      "oneOf": [
+        {
+          "const": "heal",
+          "description": "Morceau d'à côté, raccordé en couleur.",
+          "type": "string"
+        },
+        {
+          "const": "clone",
+          "description": "Morceau copié tel quel.",
+          "type": "string"
+        }
+      ]
+    },
+    "Repairs": {
+      "items": {
+        "$ref": "#/$defs/Repair"
+      },
+      "maxItems": 300,
+      "minItems": 1,
+      "type": "array"
     },
     "ResampleMode": {
       "enum": [

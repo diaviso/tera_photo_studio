@@ -13,8 +13,9 @@ import { EnlargePanel } from "../panels/enlarge.tsx";
 import { ExportPanel } from "../panels/export.tsx";
 import { GuardCard } from "../panels/guard.tsx";
 import { PeopleFrame, PeoplePanel } from "../panels/people.tsx";
+import { RepairFrame, RepairPanel } from "../panels/repair.tsx";
 import { RetouchBar, RetouchPanel } from "../panels/retouch.tsx";
-import { ZonesFrame, ZonesPanel } from "../panels/zones.tsx";
+import { marked, marking, ZonesFrame, ZonesPanel } from "../panels/zones.tsx";
 import { closePeople, openPeople } from "../people/session.ts";
 import type { Shot } from "../preview.ts";
 import { measure } from "../retouch/histogram.tsx";
@@ -178,7 +179,10 @@ function useShots(assetId: string, result: ArtifactRef | null, shown: Tab, whole
   const s = useSession();
   const origin = useOrigin(assetId, result);
   const [cropping, people] = [shown === "crop", shown === "people"];
-  const { seen, check } = s ?? {};
+  const { seen: recipe, check } = s ?? {};
+  const lit = useStore(marking) && shown === "zones";
+  // La zone choisie change avec la recette : la même recette remontre la même zone.
+  const seen = useMemo(() => recipe && marked(recipe, lit), [recipe, lit]);
   return useMemo((): { before: Shot | null; after: Shot } | null => {
     if (!seen || !check) return null;
     // Les personnes se cherchent sur la photo d'origine, entière.
@@ -235,6 +239,7 @@ function useShots(assetId: string, result: ArtifactRef | null, shown: Tab, whole
 const OVERLAYS: Partial<Record<Tab, (place: Place) => ReactNode>> = {
   crop: (place) => <CropFrame place={place} />,
   zones: (place) => <ZonesFrame place={place} />,
+  repair: (place) => <RepairFrame place={place} />,
   people: (place) => <PeopleFrame place={place} />,
 };
 const pipette = (place: Place) => <WhitePicker place={place} />;
@@ -327,6 +332,7 @@ function Open({ assetId }: { assetId: string }) {
               { value: "retouch", label: t("retouch.tab"), icon: "develop", hue: "sort" },
               { value: "crop", label: t("crop.tab"), icon: "crop", hue: "sort" },
               { value: "zones", label: t("zones.tab"), icon: "gradient", hue: "sort" },
+              { value: "repair", label: t("repair.tab"), icon: "heal", hue: "sort" },
               { value: "people", label: t("people.tab"), icon: "people", hue: "sort" },
               { value: "enlarge", label: t("enlarge.title"), icon: "upscale" },
               { value: "export", label: t("export.title"), icon: "export", hue: "export" },
@@ -338,6 +344,7 @@ function Open({ assetId }: { assetId: string }) {
           {shown === "retouch" && <RetouchPanel />}
           {shown === "crop" && <CropPanel />}
           {shown === "zones" && <ZonesPanel />}
+          {shown === "repair" && <RepairPanel />}
           {shown === "people" && <PeoplePanel />}
           {shown === "enlarge" && (
             <>
@@ -390,7 +397,9 @@ function Open({ assetId }: { assetId: string }) {
           )}
           {shown === "info" && <Info assetId={assetId} />}
         </div>
-        {(shown === "retouch" || shown === "crop" || shown === "zones") && <RetouchBar />}
+        {(shown === "retouch" || shown === "crop" || shown === "zones" || shown === "repair") && (
+          <RetouchBar />
+        )}
       </aside>
     </div>
   );

@@ -38,6 +38,17 @@ export type Degrees = number
  * Profil ICC ou LUT importé.
  */
 export type ColorProfileId = string
+/**
+ * Ce qui remplace une zone. La photo d'origine n'est jamais touchée (doc 19, classe E).
+ */
+export type Fill = ({
+kind: "transparent"
+} | {
+blue: Unit
+green: Unit
+kind: "color"
+red: Unit
+})
 export type MaskShape = ({
 kind: "brush"
 /**
@@ -56,6 +67,16 @@ feather: Unit
 kind: "radial"
 radius_x: number
 radius_y: number
+} | {
+at: Position
+kind: "similar"
+tolerance: Unit
+/**
+ * Seulement ce qui rejoint ce point sans interruption.
+ */
+touching: boolean
+} | {
+kind: "sky"
 })
 /**
  * Position dans l'image redressée, de 0 à 1 sur chaque côté.
@@ -73,6 +94,22 @@ export type Masks = Mask[]
  * Poids d'un canal en noir et blanc.
  */
 export type ChannelWeight = number
+/**
+ * Comment une réparation prend sa matière.
+ */
+export type RepairKind = ("heal" | "clone")
+/**
+ * Écart entre deux endroits de la photo, en fractions de chaque côté.
+ * 
+ * @minItems 2
+ * @maxItems 2
+ */
+export type Offset = number[]
+/**
+ * @minItems 1
+ * @maxItems 300
+ */
+export type Repairs = Repair[]
 /**
  * Rayon de netteté en pixels.
  */
@@ -704,6 +741,7 @@ lut?: (LutUse | null)
 masks?: (Masks | null)
 monochrome?: (Monochrome | null)
 perspective?: (Perspective | null)
+repairs?: (Repairs | null)
 rotation_deg?: (Degrees | null)
 saturation?: (Percent | null)
 shadows?: (Percent | null)
@@ -803,6 +841,10 @@ adjustments: LocalAdjustments
  * Masque gardé mais sans effet.
  */
 disabled: boolean
+/**
+ * Absent : la zone est seulement retouchée.
+ */
+fill?: (Fill | null)
 invert: boolean
 shape: MaskShape
 }
@@ -845,6 +887,35 @@ red: ChannelWeight
 export interface Perspective {
 horizontal?: number
 vertical?: number
+}
+/**
+ * Trait qui remplace une poussière, une rayure ou un détail par un autre endroit de la même
+ * photo. Toujours posé à la main (doc 19, classe E).
+ */
+export interface Repair {
+/**
+ * Gardée mais sans effet.
+ */
+disabled: boolean
+/**
+ * Fraction entre 0 et 1.
+ */
+feather: number
+kind: RepairKind
+opacity: Unit
+/**
+ * @minItems 1
+ * @maxItems 2000
+ */
+points: Position[]
+/**
+ * Fraction du grand côté.
+ */
+radius: number
+/**
+ * Où prendre la matière. `null` : l'endroit proche qui ressemble le plus est cherché.
+ */
+source?: (Offset | null)
 }
 export interface SplitTone {
 balance: Percent
@@ -2606,6 +2677,7 @@ lut?: (LutUse | null)
 masks?: (Masks | null)
 monochrome?: (Monochrome | null)
 perspective?: (Perspective | null)
+repairs?: (Repairs | null)
 rotation_deg?: (Degrees | null)
 saturation?: (Percent | null)
 shadows?: (Percent | null)

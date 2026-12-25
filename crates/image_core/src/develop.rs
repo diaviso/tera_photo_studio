@@ -7,14 +7,16 @@
 use std::sync::Arc;
 
 use rayon::prelude::*;
-use tp_protocol::adjustments::Adjustments;
+use tp_protocol::adjustments::{Adjustments, Fill, MaskShape};
 use tp_protocol::common::PixelSize;
 
 use crate::color::{decode, encode};
 use crate::geometry::{Geometry, Rect};
 use crate::lut::Lut;
 use crate::mask::{Shade, mixed};
+use crate::pick::Guide;
 use crate::raster::{Info, Rows, Space};
+use crate::repair::{Overlay, Patches};
 use crate::resample::Plan;
 use crate::spatial::{Detail, Maps, Tile, cubic, luma, near};
 use crate::tone::{Grade, Look, Rgb, Shot, grade, look, luminance};
@@ -36,6 +38,10 @@ pub struct Facts {
     /// Position des carrés de compression JPEG, si on en voit.
     pub grid: Option<[u32; 2]>,
     pub maps: Option<Maps>,
+    /// Copie réduite, pour les zones trouvées d'après les couleurs.
+    guide: Option<Arc<Guide>>,
+    /// Réparations de la recette, calculées sur la photo entière.
+    patches: Patches,
     looked: [bool; 3],
 }
 
@@ -46,6 +52,13 @@ impl Facts {
         let wide = a.auto_exposure_max_ev.is_some()
             || positive(a.dehaze)
             || a.local_contrast.is_some_and(|v| v.0 != 0.0);
+        let picked = |m: &tp_protocol::adjustments::Mask| {
+            !m.disabled && matches!(m.shape, MaskShape::Similar { .. } | MaskShape::Sky {})
+        };
+        if self.guide.is_none() && a.masks.iter().flat_map(|m| &m.0).any(picked) {
+            let (pixels, w, h) = reduced(source, MAP_EDGE)?;
+            self.guide = Some(Arc::new(Guide::new(&pixels, w, h)));
+        }
         if wide && !self.looked[0] {
             self.looked[0] = true;
             let (pixels, w, h) = reduced(source, MAP_EDGE)?;
@@ -62,6 +75,19 @@ impl Facts {
             self.grid = find_grid(source)?;
         }
         Ok(())
+    }
+}
+
+impl Facts {
+    /// Calcule les réparations de `a`, sans jamais rien reprendre d'une zone protégée.
+    pub fn mend(
+        &mut self,
+        source: &mut dyn Rows,
+        a: &Adjustments,
+        protect: Option<&Arc<Shade>>,
+    ) -> Result<()> {
+        let wanted = a.repairs.as_ref().map_or(&[][..], |r| &r.0);
+        self.patches.follow(source, wanted, protect)
     }
 }
 
@@ -227,8 +253,8 @@ fn find_grid(source: &mut dyn Rows) -> Result<Option<[u32; 2]>> {
     Ok(phase(&steps[0]).zip(phase(&steps[1])).map(|(x, y)| [x, y]))
 }
 
-/// Recette sans ce qui change d'un endroit à l'autre de la photo : netteté, défloutage et
-/// zones. C'est la référence du contrôle (doc 05).
+/// Recette sans ce qui change d'un endroit à l'autre de la photo : netteté, défloutage, zones
+/// et réparations. C'est la référence du contrôle (doc 05).
 pub fn uniform(a: &Adjustments) -> Adjustments {
     Adjustments {
         sharpen_amount: None,
@@ -236,6 +262,7 @@ pub fn uniform(a: &Adjustments) -> Adjustments {
         sharpen_threshold: None,
         deblur: None,
         masks: None,
+        repairs: None,
         ..a.clone()
     }
 }
@@ -274,35 +301,66 @@ struct Grain {
     cell: f32,
 }
 
-type Zones = Vec<(Shade, Grade)>;
+struct Zone {
+    shade: Shade,
+    grade: Grade,
+    fill: Option<Fill>,
+}
 
-fn zones(a: &Adjustments, (width, height): (u32, u32)) -> Zones {
+type Zones = Vec<Zone>;
+
+fn zones(a: &Adjustments, (width, height): (u32, u32), guide: Option<&Guide>) -> Zones {
     let masks = a.masks.iter().flat_map(|m| &m.0).filter(|m| !m.disabled);
     masks
         .map(|m| (m, Grade::local(&m.adjustments)))
-        .filter(|(_, g)| !g.is_neutral())
-        .map(|(m, g)| (Shade::new(m, width, height), g))
+        .filter(|(m, g)| !g.is_neutral() || m.fill.is_some())
+        .map(|(m, grade)| Zone {
+            shade: Shade::new(m, width, height, guide),
+            grade,
+            fill: m.fill,
+        })
         .collect()
+}
+
+/// Opacité laissée par les zones transparentes.
+fn left(zones: &Zones, [x, y]: [f32; 2]) -> f32 {
+    let clear = zones
+        .iter()
+        .filter(|z| matches!(z.fill, Some(Fill::Transparent {})));
+    clear.map(|z| 1.0 - z.shade.at(x, y)).product()
 }
 
 /// Passe `c` par chaque zone, dans l'ordre.
 fn through(zones: &Zones, mut c: Rgb, [x, y]: [f32; 2]) -> Rgb {
-    for (shade, grade) in zones {
-        let part = shade.at(x, y);
+    for zone in zones {
+        let part = zone.shade.at(x, y);
         if part > 0.0 {
-            let to = grade.apply(c);
+            let to = match zone.fill {
+                Some(Fill::Color { red, green, blue }) => {
+                    [red, green, blue].map(|v| decode(v.0 as f32))
+                }
+                _ => zone.grade.apply(c),
+            };
             c = std::array::from_fn(|i| c[i] + (to[i] - c[i]) * part);
         }
     }
     c
 }
 
+fn zones_clear(a: &Adjustments) -> bool {
+    let mut masks = a.masks.iter().flat_map(|m| &m.0);
+    masks.any(|m| !m.disabled && matches!(m.fill, Some(Fill::Transparent {})))
+}
+
 /// Recette prête à calculer, pour la photo entière ou une réduction de moitié répétée.
 pub struct Developer {
     geometry: Geometry,
     detail: Detail,
+    mend: Overlay,
     grade: Grade,
     zones: Zones,
+    /// Une zone rend une partie de la photo transparente.
+    clears: bool,
     /// Zones locales telles que les personnes protégées les reçoivent.
     held: Zones,
     look: Look,
@@ -350,11 +408,24 @@ impl Developer {
             mean: facts.mean,
         };
         let long = s.width.max(s.height) as f32;
+        let wanted = a.repairs.as_ref().map_or(&[][..], |r| &r.0);
+        if !wanted.is_empty() && !facts.patches.is_for(wanted, r.protect.as_ref()) {
+            return Err(Error::Invalid("réparations pas encore calculées"));
+        }
+        let mend = if wanted.is_empty() {
+            Overlay::default()
+        } else {
+            facts.patches.level(depth)
+        };
         Ok(Self {
+            mend,
             detail: Detail::new(a, r.people, facts, depth),
             grade: grade(a, shot),
-            zones: zones(a, native),
-            held: r.people.map_or(Zones::new(), |p| zones(p, native)),
+            clears: zones_clear(a),
+            zones: zones(a, native, facts.guide.as_deref()),
+            held: r
+                .people
+                .map_or(Zones::new(), |p| zones(p, native, facts.guide.as_deref())),
             look: look(a, r.lut.clone()),
             vignette: a.vignette.map_or(0.0, |v| v.0 as f32),
             grain: a.grain.filter(|g| g.amount.0 > 0.0).map(|g| Grain {
@@ -388,11 +459,16 @@ impl Developer {
 
     /// Canaux rendus : le vide autour d'une photo tournée demande une opacité.
     pub fn channels(&self, from: u32) -> u32 {
-        if self.geometry.is_open() { 4 } else { from }
+        if self.geometry.is_open() || self.clears {
+            4
+        } else {
+            from
+        }
     }
 
     fn keeps_pixels(&self) -> bool {
         self.detail.is_neutral()
+            && self.mend.is_empty()
             && self.grade.is_neutral()
             && self.zones.is_empty()
             && self.held.is_empty()
@@ -405,6 +481,7 @@ impl Developer {
     fn stays_in_place(&self) -> bool {
         let (w, h) = self.size;
         self.detail.is_neutral()
+            && self.mend.is_empty()
             && !self.geometry.warps()
             && !self.geometry.turned()
             && self.geometry.oriented(0, 0, w, h) == (0, 0)
@@ -488,7 +565,7 @@ impl Developer {
             source.read_rect(out, &mut result)?;
             return Ok(result);
         }
-        if self.stays_in_place() && outs == channels {
+        if self.stays_in_place() && outs == channels && !self.clears {
             // Lumière et couleur seulement : chaque pixel est calculé où il est lu.
             let (x, y) = (self.taken.x + out.x, self.taken.y + out.y);
             source.read_rect(Rect { x, y, ..out }, &mut result)?;
@@ -561,8 +638,8 @@ impl Developer {
         Ok(result)
     }
 
-    /// Un morceau, à partir de la partie `r` de la photo.
-    fn tile(&self, t: Rect, r: Rect, pixels: &[f32], channels: usize) -> Vec<f32> {
+    /// Partie `r` de la photo, après les réglages qui regardent les pixels voisins.
+    fn detailed(&self, r: Rect, pixels: &[f32], channels: usize) -> Tile {
         let mut tile = Tile {
             x: r.x,
             y: r.y,
@@ -573,13 +650,40 @@ impl Developer {
                 .map(|p| [p[0], p[1], p[2]])
                 .collect(),
         };
+        self.detail
+            .apply(&mut tile, self.level, self.protect.as_deref());
+        tile
+    }
+
+    /// La même partie, réparée. Une personne protégée garde le calcul fait sans réparation,
+    /// même là où la netteté ou le débruitage regardent à côté d'elle.
+    fn mended(&self, r: Rect, pixels: &[f32], channels: usize) -> Tile {
+        if !self.mend.touches(r) {
+            return self.detailed(r, pixels, channels);
+        }
+        let mut over = pixels.to_vec();
+        self.mend.cover(r, channels, &mut over);
+        let mut tile = self.detailed(r, &over, channels);
+        if let Some(protect) = &self.protect {
+            let plain = self.detailed(r, pixels, channels);
+            for (k, (c, before)) in tile.rgb.iter_mut().zip(&plain.rgb).enumerate() {
+                let (x, y) = (k as u32 % r.width + r.x, k as u32 / r.width + r.y);
+                let [x, y] = self.place(x, y);
+                let new = *c;
+                *c = mixed(protect.at(x, y), || new, || *before);
+            }
+        }
+        tile
+    }
+
+    /// Un morceau, à partir de la partie `r` de la photo.
+    fn tile(&self, t: Rect, r: Rect, pixels: &[f32], channels: usize) -> Vec<f32> {
+        let mut tile = self.mended(r, pixels, channels);
         let alpha: Vec<f32> = if channels == 4 {
             pixels.iter().skip(3).step_by(4).copied().collect()
         } else {
             Vec::new()
         };
-        self.detail
-            .apply(&mut tile, self.level, self.protect.as_deref());
         let warps = self.geometry.warps();
         if warps {
             for (i, c) in tile.rgb.iter_mut().enumerate() {
@@ -615,6 +719,9 @@ impl Developer {
                 }
                 out.extend_from_slice(&self.shaded(c, at, i, j));
                 if outs == 4 {
+                    if self.clears {
+                        a *= self.opacity(at);
+                    }
                     out.push(a);
                 }
             }
@@ -660,6 +767,13 @@ impl Developer {
         } else {
             c
         }
+    }
+
+    /// Part de la photo que les zones transparentes laissent. Une personne protégée reste entière.
+    fn opacity(&self, at: [f32; 2]) -> f32 {
+        let held = self.protect.as_ref().map_or(0.0, |p| p.at(at[0], at[1]));
+        let open = left(&self.zones, at);
+        open + (1.0 - open) * held.clamp(0.0, 1.0)
     }
 
     fn color(&self, c: Rgb, at: [f32; 2]) -> Rgb {
@@ -1000,7 +1114,7 @@ mod tests {
         }))
         .unwrap();
         let mut recipe = Recipe::new(&a);
-        recipe.protect = Some(Arc::new(Shade::new(&zone, 300, 200)));
+        recipe.protect = Some(Arc::new(Shade::new(&zone, 300, 200, None)));
         let facts = Arc::new(Facts::default());
         let d = Developer::new(&recipe, (300, 200), &facts, 0).unwrap();
         let out = d
@@ -1046,7 +1160,7 @@ mod tests {
                 "angle": 0, "feather": 0.3},
             "invert": false, "disabled": false, "adjustments": {}
         }));
-        Arc::new(Shade::new(&zone.unwrap(), 300, 200))
+        Arc::new(Shade::new(&zone.unwrap(), 300, 200, None))
     }
 
     /// Sur les personnes, leur recette au bit près ; loin d'elles, celle demandée au bit près.
@@ -1114,6 +1228,60 @@ mod tests {
                 assert!(inside > 3000 && outside > 20_000, "{inside} et {outside}");
                 assert_ne!(alone, around);
             }
+        }
+    }
+
+    /// Un fond transparent ou uni ne prend rien à une personne, même en plein sur elle.
+    #[test]
+    fn a_replaced_background_leaves_people_whole() {
+        let mut s = scene(300, 200, 3);
+        let (shade, plain) = (people(), s.samples.clone());
+        for (fill, wanted) in [
+            (json!({"kind": "transparent"}), None),
+            (
+                json!({"kind": "color", "red": 0.0, "green": 1.0, "blue": 0.0}),
+                Some([0.0, 1.0, 0.0]),
+            ),
+        ] {
+            let mut everywhere = lit(0.0);
+            everywhere[0]["shape"] =
+                json!({"kind": "linear", "from": [0.0, 8.0], "to": [0.0, 9.0]});
+            everywhere[0]["fill"] = fill;
+            let asked = adjustments(json!({"masks": everywhere}));
+            let mut recipe = Recipe::new(&asked);
+            let nothing = Adjustments::default();
+            (recipe.people, recipe.protect) = (Some(&nothing), Some(Arc::clone(&shade)));
+            let d = Developer::new(&recipe, (300, 200), &Arc::new(Facts::default()), 0).unwrap();
+            let n = d.channels(3) as usize;
+            assert_eq!(n, if wanted.is_some() { 3 } else { 4 });
+            let whole = Rect {
+                x: 0,
+                y: 0,
+                width: 300,
+                height: 200,
+            };
+            let made = d.render(&mut s, whole).unwrap();
+            let (mut inside, mut outside) = (0, 0);
+            for (at, c) in made.chunks(n).enumerate() {
+                let (i, j) = (at as u32 % 300, at as u32 / 300);
+                let p = [(i as f32 + 0.5) / 300.0, (j as f32 + 0.5) / 200.0];
+                if d.holds(&shade, i, j) {
+                    inside += 1;
+                    assert_eq!(
+                        c[..3],
+                        plain[at * 3..at * 3 + 3],
+                        "({i}, {j}) sur une personne"
+                    );
+                    assert!(n == 3 || c[3] == 1.0, "({i}, {j}) percée");
+                } else if shade.at(p[0], p[1]) == 0.0 {
+                    outside += 1;
+                    match wanted {
+                        Some(w) => assert!(c.iter().zip(w).all(|(a, b)| (a - b).abs() < 1e-4)),
+                        None => assert_eq!(c[3], 0.0),
+                    }
+                }
+            }
+            assert!(inside > 3000 && outside > 20_000, "{inside} et {outside}");
         }
     }
 

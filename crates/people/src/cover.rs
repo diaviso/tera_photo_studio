@@ -529,7 +529,7 @@ mod tests {
                 "invert": false, "disabled": false, "adjustments": {}
             }))
             .unwrap();
-            let drawn = Shade::new(&mask, size.0, size.1);
+            let drawn = Shade::new(&mask, size.0, size.1, None);
             let zones = Zones {
                 added: &[e],
                 ..Zones::default()

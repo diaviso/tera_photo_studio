@@ -441,7 +441,6 @@ impl Inner {
         let native = (source.info().width, source.info().height);
         let mut facts = Facts::default();
         facts.complete(&mut source, &a.adjustments)?;
-        let facts = Arc::new(facts);
         let recipe = Recipe {
             kelvin: a.rules.shot_kelvin,
             lut: table.clone(),
@@ -449,6 +448,8 @@ impl Inner {
             people: a.people.as_ref(),
             ..Recipe::new(&a.adjustments)
         };
+        facts.mend(&mut source, &a.adjustments, recipe.protect.as_ref())?;
+        let facts = Arc::new(facts);
         let developer = Developer::new(&recipe, native, &facts, 0)?;
         let mut developed = Developed::new(&mut source, &developer)?;
 
@@ -506,7 +507,17 @@ impl Inner {
             None => true,
         };
         let mut tick = |done, _| tick(rows + done);
-        let shift = compare(&mut untouched, &mut developed, &held, &mut tick)?;
+        // Un fond rendu transparent ajoute une opacité que la référence n'a pas.
+        let shift = if developed.info().channels == 4 {
+            compare(
+                &mut Opaque(&mut untouched),
+                &mut developed,
+                &held,
+                &mut tick,
+            )?
+        } else {
+            compare(&mut untouched, &mut developed, &held, &mut tick)?
+        };
         let exact = shift.is_none().then_some("guard.wrong_shape");
         Ok((Judged::new(a, exact, shift.as_ref()), seen))
     }

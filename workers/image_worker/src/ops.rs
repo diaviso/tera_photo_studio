@@ -345,6 +345,7 @@ pub fn resample(
     let (info, mut facts) = (photo.info(), Facts::default());
     facts.complete(&mut photo, &p.development.adjustments)?;
     let recipe = recipe(&p.development, Ready::read(extras, info)?)?;
+    facts.mend(&mut photo, recipe.adjustments, recipe.protect.as_ref())?;
     let developer = Developer::new(&recipe, (info.width, info.height), &Arc::new(facts), 0)?;
     let mut source = Developed::new(&mut photo, &developer)?;
     let plan = Plan::new(source.info(), p.target.width, p.target.height)?;
@@ -392,6 +393,7 @@ fn developer(
     // Le masque ne sert à la recette que si elle est plus douce sur les personnes.
     let mask = extras.mask.filter(|_| d.people.is_some());
     let recipe = recipe(d, Ready::read(Extras { mask, ..extras }, info)?)?;
+    facts.mend(photo, recipe.adjustments, recipe.protect.as_ref())?;
     let developer = Developer::new(&recipe, (info.width, info.height), &Arc::new(facts), 0)?;
     Ok((developer, crown))
 }
@@ -576,7 +578,9 @@ pub fn develop_thumbnail(
     let mut facts = Facts::default();
     facts.complete(&mut photo, &p.development.adjustments)?;
     let ready = Ready::read(extras, native)?;
-    let (facts, recipe) = (Arc::new(facts), recipe(&p.development, ready)?);
+    let recipe = recipe(&p.development, ready)?;
+    facts.mend(&mut photo, recipe.adjustments, recipe.protect.as_ref())?;
+    let facts = Arc::new(facts);
     let native = (native.width, native.height);
     let whole = Developer::new(&recipe, native, &facts, 0)?
         .geometry()
@@ -863,12 +867,17 @@ impl Open {
         let a = &p.development.adjustments;
         let mut facts = (*self.facts).clone();
         facts.complete(&mut self.reader, a)?;
-        self.facts = Arc::new(facts);
         let info = self.reader.info();
         let recipe = Recipe {
             uncropped: p.uncropped,
             ..recipe(&p.development, ready)?
         };
+        facts.mend(
+            &mut self.reader,
+            recipe.adjustments,
+            recipe.protect.as_ref(),
+        )?;
+        self.facts = Arc::new(facts);
         let native = (info.width, info.height);
         let depth = self.pyramid.depth(&region);
         let developer = Developer::new(&recipe, native, &self.facts, depth)?;

@@ -44,6 +44,7 @@ const CLASSES: &[(&str, Option<OperationClass>)] = &[
     ("lut", Some(A)),
     ("vignette", Some(A)),
     ("masks", Some(A)),
+    ("repairs", Some(E)),
     ("sharpen_amount", Some(B)),
     ("sharpen_radius_px", Some(B)),
     ("sharpen_threshold", Some(B)),
@@ -112,6 +113,12 @@ fn zones(
         let held = held.transpose()?;
         let asked = serde_json::to_value(mask.adjustments)?;
         let class = class("masks")?;
+        if mask.fill.is_some() {
+            out.push(ProvenanceOperation {
+                zone: Some(rank as u32 + 1),
+                ..operation(key("masks.fill"), Some(E))
+            });
+        }
         values("masks", &asked, &mut |path, value| {
             let name = path.trim_start_matches("masks.");
             let kept = |h: &Value| h.get(name).and_then(Value::as_f64).unwrap_or(0.0);
@@ -141,6 +148,17 @@ fn operations(
         let amount = value.get("amount").and_then(Value::as_f64);
         match name.as_str() {
             "masks" => zones(whole, people, &mut out)?,
+            // Leur nombre, jamais leur place.
+            "repairs" => {
+                let made = whole.repairs.iter().flat_map(|r| &r.0);
+                let made = made.filter(|r| !r.disabled && r.opacity.0 > 0.0).count();
+                if made > 0 {
+                    out.push(ProvenanceOperation {
+                        value: Some(made as f64),
+                        ..operation(key(name), class)
+                    });
+                }
+            }
             // La graine du grain ne dit rien ; la table se reconnaît à son empreinte.
             "grain" | "lut" => {
                 if amount.is_some_and(|v| v != 0.0) {

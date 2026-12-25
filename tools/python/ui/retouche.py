@@ -341,6 +341,47 @@ def areas(start, work, report):
         assert abs(back - plain[0]) < 3, "la photo protégée doit revenir sans zones"
 
 
+def repairing(start, work, report):
+    """Réparer : fermé tant qu'une personne peut être là ; une tache peinte disparaît, puis revient."""
+    source = work / "sources/reparer-1"
+    if not (source / "tache.png").exists():
+        source.mkdir(parents=True, exist_ok=True)
+        image = Image.new("RGB", (1500, 1000))
+        pen = ImageDraw.Draw(image)
+        for y in range(0, 1000, 4):
+            pen.rectangle((0, y, 1500, y + 3), fill=(96 + y // 20 + (y // 4 % 2) * 10, 128, 150 - y // 25))
+        pen.ellipse((735, 485, 765, 515), fill=(250, 250, 250))
+        image.save(source / "tache.png")
+    before = prints(source)
+    with start(fresh(work, "reparer")) as app:
+        opened(app, source, 1)
+        tab(app, "repair")
+        assert not app.exists('[data-id="repair-canvas"]'), "réparation offerte sur une photo protégée"
+        app.nobody()
+        wait("outil", lambda: app.exists('[data-id="repair-canvas"]'), 10)
+        left, top, right, bottom = shown(app)
+        cx, cy = (left + right) / 2, (top + bottom) / 2
+        spot = (cx - 0.004, cy - 0.006, cx + 0.004, cy + 0.006)
+        near = (cx + 0.04, cy - 0.006, cx + 0.05, cy + 0.006)
+        dirty = light(app, spot)
+        dial(app, "repair-size", "4")
+        x, y, w, h = app.js("const r = document.querySelector('.stage').getBoundingClientRect(); return [r.x, r.y, r.width, r.height]")
+        app.point(("pointerMove", (x + cx * w, y + cy * h)), ("pointerDown",), ("pointerUp",))
+        saved(app)
+        clean, around = light(app, spot), light(app, near)
+        report["tache"] = [round(n, 1) for n in (dirty, clean, around)]
+        app.screenshot(work / "captures/reparer.png")
+        assert dirty > around + 40, "la tache n'est pas à l'écran"
+        assert abs(clean - around) < 8, "la tache se voit encore"
+        app.click('[data-id="repair-1"]')
+        wait("outil", lambda: app.exists('[data-id="repair-opacity"]'), 5)
+        app.screenshot(work / "captures/reparer-choisie.png")
+        app.click('[data-id="repair-clear"]')
+        saved(app)
+        assert abs(light(app, spot) - dirty) < 4, "la réparation retirée laisse une trace"
+    assert prints(source) == before, "original modifié"
+
+
 def picker(start, work, report):
     """Pipette : un mur gris sous une lampe chaude redevient gris, à la souris, puis au clavier."""
     source = work / "sources/pipette-1"
@@ -465,4 +506,4 @@ def latency(start, work, report):
         assert not slow, f"aperçu trop lent : {slow}"
 
 
-RETOUCH = {"retouche": editing, "cadre": framing, "zones": areas, "pipette": picker, "brut": raw, "apercu": latency}
+RETOUCH = {"retouche": editing, "cadre": framing, "zones": areas, "reparer": repairing, "pipette": picker, "brut": raw, "apercu": latency}

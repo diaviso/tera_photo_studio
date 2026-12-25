@@ -68,6 +68,7 @@ const STRICT: &[(&str, f64, f64)] = &[
     ("dehaze", 0.0, 0.0),
     ("grain.amount", 0.0, 0.0),
     ("masks", 0.0, 0.0),
+    ("repairs", 0.0, 0.0),
 ];
 
 /// Ce qui s'ouvre autour des personnes quand un masque vérifié les délimite, avec les
@@ -84,6 +85,7 @@ const PRO: &[(&str, f64, f64)] = &[
     ("deblur", 0.0, 0.20),
     ("local_contrast", 0.0, 0.0),
     ("dehaze", 0.0, 0.0),
+    ("repairs", 0.0, 0.0),
     ("masks.exposure_ev", -0.5, 0.5),
     ("masks.contrast", -15.0, 15.0),
     ("masks.highlights", -30.0, 30.0),
@@ -123,6 +125,7 @@ const DOCUMENTARY: &[(&str, f64, f64)] = &[
     ("dehaze", 0.0, 0.0),
     ("grain.amount", 0.0, 0.0),
     ("masks", 0.0, 0.0),
+    ("repairs", 0.0, 0.0),
 ];
 
 /// Ce que l'on sait de la photo au moment d'appliquer la politique.
@@ -364,7 +367,7 @@ impl Rules {
         };
         let mut rows: BTreeMap<_, _> = rows.iter().map(|r| (r.0, (r.1, r.2))).collect();
         if zone == ProtectedZone::People && self.mode != IdentityMode::Documentary {
-            rows.retain(|path, _| !path.starts_with("masks"));
+            rows.retain(|path, _| !path.starts_with("masks") && *path != "repairs");
             rows.extend(AROUND.iter().map(|r| (r.0, (r.1, r.2))));
         }
         if let Some(k) = self.shot_kelvin.filter(|_| kelvin.is_finite()) {
@@ -530,10 +533,18 @@ impl Rules {
                 numbers("masks", local, &mut within);
             }
         }
+        if zone == ProtectedZone::Whole {
+            // Remplacer change le contenu : jamais là où quelqu'un peut se trouver.
+            let masks = value.get_mut("masks").and_then(Value::as_array_mut);
+            let masks = masks.into_iter().flatten().filter_map(Value::as_object_mut);
+            if masks.filter_map(|m| m.remove("fill")).count() > 0 {
+                note("masks.fill", 1.0, 0.0);
+            }
+        }
         let Value::Object(mut fields) = value else {
             return Err(Fault::invalid("errors.invalid_request"));
         };
-        for name in ["lut", "masks"] {
+        for name in ["lut", "masks", "repairs"] {
             if bounds.closed(name)
                 && let Some(v) = fields.remove(name)
             {
@@ -613,6 +624,7 @@ pub fn softened(whole: &Adjustments, held: Adjustments) -> Adjustments {
         sharpen_threshold: held.sharpen_threshold,
         deblur: held.deblur,
         masks: held.masks,
+        repairs: held.repairs,
         ..whole.clone()
     }
 }

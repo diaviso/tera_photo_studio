@@ -18,6 +18,7 @@ fn grey((width, height): (u32, u32)) -> Vec<u8> {
 }
 
 const UNAVAILABLE: [&str; 2] = ["coverage.faces_unavailable", "coverage.persons_unavailable"];
+const FAILED: [&str; 2] = ["coverage.faces_failed", "coverage.persons_failed"];
 
 #[test]
 fn says_hello_and_checks_itself() {
@@ -89,7 +90,8 @@ fn missing_foreign_and_broken_files_are_told_apart() {
         w.put("photo.tpr", SIZE, &grey(SIZE));
         let out = w.run("photo.tpr", SIZE).unwrap();
         assert_eq!(out.state, CoverageState::Uncertain);
-        assert_eq!(out.reasons, UNAVAILABLE);
+        let failed = state == LoadState::Failed;
+        assert_eq!(out.reasons, if failed { FAILED } else { UNAVAILABLE });
         assert_eq!(out.models, models);
         assert!(w.shut_down());
     };

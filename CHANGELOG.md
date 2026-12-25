@@ -1,5 +1,22 @@
 # Journal des changements
 
+## Version 0.3 — en essai (25 décembre 2026)
+Retoucher sérieusement une photo, RAW compris. Décisions : [ADR-16](ADR/ADR-16-retouche-0.3.md). Limites : [KNOWN_LIMITATIONS.md](KNOWN_LIMITATIONS.md).
+
+- Retoucher : lumière, couleur, courbes, huit couleurs réglables une par une, couleur des ombres et des lumières, noir et blanc, netteté, bruit, voile, vignette, grain. L'original ne change jamais.
+- Juger : avant et après, volet, côte à côte, répartition des tons, zones brûlées ou bouchées montrées sur la photo.
+- Revenir en arrière : Ctrl+Z, Ctrl+Y et un historique qui garde chaque étape, même après la fermeture.
+- Cadrer : proportions, redressement, quarts de tour, miroir, lignes qui penchent. Le cadre ne montre jamais de coin vide.
+- Retoucher une partie de la photo avec un dégradé, un ovale ou un pinceau, si l'on a dit qu'elle ne montre personne.
+- Limites de prudence : l'application ne sait pas encore trouver un visage. Tant que l'on n'a pas dit qu'il n'y a personne, lumière et couleur restent modérées ; netteté, défloutage, contraste local, voile, grain et zones sont fermés.
+- Appliquer une table de couleurs `.cube`, avec une force réglable ; l'écran prévient si elle change nettement la peau.
+- Copier les réglages d'une photo et les coller sur d'autres.
+- Ouvrir les RAW des appareils reconnus, les TIFF 8 et 16 bits et les WebP.
+- Exporter une photo sans l'agrandir, seule ou par sélection ; en TIFF ou en WebP sans perte ; en Adobe RGB ou ProPhoto.
+- Contrôler avant l'export : toute la retouche est recalculée et comparée, puis le fichier est relu.
+- Un catalogue plus ancien s'ouvre directement ; une copie en est faite avant.
+- Pas encore là : les photos HEIC des iPhone.
+
 ## Version 0.2 — en essai (0.2.0-essai.1, 25 décembre 2026)
 Gérer une vraie photothèque. Décisions : [ADR-15](ADR/ADR-15-phototheque-0.2.md). Limites : [KNOWN_LIMITATIONS.md](KNOWN_LIMITATIONS.md).
 

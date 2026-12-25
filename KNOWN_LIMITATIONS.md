@@ -1,6 +1,12 @@
 # Limites connues
 
-Version 0.2, 25 décembre 2026. Ce que l'application ne fait pas, ou fait à moitié. Les fonctions des étapes suivantes sont dans le [plan](docs/16_PLAN_IMPLEMENTATION.md).
+Version 0.3, 25 décembre 2026. Ce que l'application ne fait pas, ou fait à moitié. Les fonctions des étapes suivantes sont dans le [plan](docs/16_PLAN_IMPLEMENTATION.md). « À replanifier » : prévu d'abord pour la 0.3, pas fait.
+
+## Encore à prouver
+| Essai | État |
+|---|---|
+| Parcours complet de la retouche dans la vraie fenêtre | non prouvé pour l'instant : essai à rejouer |
+| Aperçu en moins de 0,15 seconde dans la vraie fenêtre | non prouvé pour l'instant : mesure à refaire. Le calcul seul prend 0,04 à 0,06 seconde pour un réglage courant, et 0,25 seconde avec tous les réglages et la réduction du bruit |
 
 ## Installation
 | Limite | Conséquence | Prévu |
@@ -10,14 +16,36 @@ Version 0.2, 25 décembre 2026. Ce que l'application ne fait pas, ou fait à moi
 | Pas de mise à jour automatique | réinstaller par-dessus ; les photos importées restent | P9 |
 | Essayée sur un seul ordinateur, Windows 11 | comportement inconnu ailleurs | P9 |
 | L'absence de connexion dépend de réglages de WebView2, que Microsoft met à jour seul | une mise à jour pourrait rouvrir un contact avec Microsoft | contrôle à chaque version (ADR-14) |
-| Non essayée : compte Windows standard séparé, installation sans Internet, disque plein, photos sur un dossier réseau | comportement non garanti dans ces cas | avant toute diffusion |
+| Non essayés (BLOCKED) : compte Windows standard séparé, installation sans Internet, disque plein, photos sur un dossier réseau | comportement non garanti dans ces cas | avant toute diffusion |
 
 ## Photos
 | Limite | Conséquence | Prévu |
 |---|---|---|
-| JPEG et PNG seulement | TIFF, WebP, HEIC (iPhone) et RAW sont refusés avec un message | P3 et P7 |
-| JPEG pour l'imprimerie (CMJN) refusé | message « Format pas encore pris en charge » | P3 |
+| Photos HEIC (iPhone) refusées avec un message | rien n'est écrit pour les lire, et cet ordinateur ne peut pas l'essayer (BLOCKED) : Windows N, sans les codecs de Microsoft | à replanifier |
+| RAW d'appareils trop récents pour LibRaw 0.22.2 : Canon EOS R6 Mark III, Fujifilm X-T30 III, Sony ILCE-7M5 | refusés avec un message plutôt qu'ouverts avec de fausses couleurs | quand LibRaw les reconnaîtra |
+| Dix modèles d'appareils RAW essayés ; aucun fichier Canon CR3 ni Fujifilm RAF d'un appareil reconnu | un autre appareil peut mal s'ouvrir | vos propres fichiers RAW |
+| Couleurs des RAW non comparées à une mire, ni au logiciel de la marque | l'image peut paraître plus neutre que le JPEG de l'appareil, dont le style n'est pas repris | P6 |
+| TIFF de plusieurs pages | seule la première est lue, sans avertissement | à replanifier |
+| JPEG et TIFF d'imprimerie (CMJN), TIFF à plans séparés ou à palette, WebP animé | refusés ; le message dit « Format pas encore pris en charge », sans la raison exacte | à replanifier |
+| Légendes et droits enregistrés en IPTC ou XMP | ni lus, ni recopiés dans le fichier exporté | à replanifier |
 | Fichier de 1 Go au plus, résultat de 250 millions de pixels au plus | au-delà, la photo n'est pas traitée et la raison est affichée | P5 |
+
+## Retouche
+| Limite | Conséquence | Prévu |
+|---|---|---|
+| Aucun visage n'est détecté | toute photo est traitée comme si quelqu'un y était : lumière et couleur restent modérées ; netteté, défloutage, contraste local, voile, grain et zones sont fermés | P4 |
+| « Il n'y a personne sur cette photo » n'est pas vérifié | si c'est une erreur, un visage peut être retouché sans limite ; « Remettre la protection » l'annule | P4 |
+| « Visages protégés » veut dire « limites de prudence » | l'éclairage et le teint changent avec le reste de la photo, dans ces limites, et la réduction du bruit peut adoucir la peau | P4 |
+| Netteté, bruit et flou se jugent à 100 % | sur la photo entière, réduite à l'écran, leur effet se voit mal | - |
+| Le défloutage ne rattrape qu'un flou léger et régulier | une photo bougée ou mal mise au point reste floue | - |
+| La netteté se calcule avant l'agrandissement | elle n'est pas adaptée à la taille du fichier final | P5 |
+| Ni moiré, ni déformation d'objectif corrigés | seules les franges colorées le sont | P5 pour le moiré |
+| Pas de pipette pour la balance des blancs | régler la température et la teinte à l'œil | à replanifier |
+| Zones placées à la main seulement | le sujet et le ciel ne sont pas trouvés tout seuls ; la zone n'est pas coloriée sur la photo | P5 |
+| Le cadre peut couper un sujet sans prévenir | regarder les bords avant d'exporter | P4 |
+| Une seule retouche par photo | pas de variantes ; l'historique permet de revenir à une étape | à replanifier |
+| Copier prend tous les réglages, sauf le cadre et les zones | on ne choisit pas lesquels coller ; ceux qui dépassent les limites y sont ramenés sans message | à replanifier |
+| Tables de couleurs `.cube` seulement | pas de profil ICC d'imprimante, pas d'aperçu avant impression ; une table faite pour la vidéo « log » donne de fausses couleurs | à replanifier |
 
 ## Photothèque
 | Limite | Conséquence | Prévu |
@@ -26,19 +54,18 @@ Version 0.2, 25 décembre 2026. Ce que l'application ne fait pas, ou fait à moi
 | Les scènes proches ne sont pas regroupées, sauf les rafales | deux photos du même lieu prises à quelques minutes restent séparées | P6 |
 | La restauration d'une sauvegarde se fait à la main | suivre le [guide](GUIDE_TITULAIRE.md) | P9 |
 | Une sauvegarde ne contient pas les photos | copier aussi ses dossiers de photos sur un autre disque | - |
-| « Annuler » ne vaut que jusqu'à la fermeture | après une réouverture, corriger à la main | - |
+| « Annuler » un rangement ne vaut que jusqu'à la fermeture | après une réouverture, corriger à la main ; les retouches, elles, gardent leur historique | - |
 | Le dossier des images de travail doit être sur un disque NTFS | une clé USB en FAT32 ou exFAT est refusée, avec un message | - |
-| Étoiles et étiquettes restent dans le catalogue | elles ne sont pas écrites dans les fichiers, ni lues par un autre logiciel | P3 |
+| Étoiles, étiquettes et retouches restent dans le catalogue | elles ne sont pas écrites dans les fichiers, ni lues par un autre logiciel | à replanifier |
 
 ## Résultat
 | Limite | Conséquence | Prévu |
 |---|---|---|
 | Agrandissement sans IA | plus grand et net, mais aucun détail nouveau | P5 |
-| Aucun visage n'est détecté | tout est traité sans IA, donc sans risque pour les visages ; l'interface ne dit pas « visages protégés » | P4 |
-| Pas de réglage de lumière ni de couleur | - | P3 |
-| Aperçu en couleurs sRGB | un écran à couleurs étendues n'est pas exploité ; le fichier exporté peut garder ses couleurs d'origine | P3 |
+| WebP écrit sans perte seulement | fichier plus lourd qu'un WebP avec perte, 16 383 pixels de côté au plus | - |
+| Aperçu en couleurs sRGB | un écran à couleurs étendues n'est pas exploité ; le fichier exporté peut garder des couleurs plus larges | à replanifier |
 | Calcul sur le processeur seulement | la carte graphique ne sert pas encore | P5 |
 | Images de travail limitées à 30 % de la place libre, de 2 à 60 Go, sauf autre choix dans les réglages | un ancien résultat peut être recalculé au moment de l'export, à l'identique | - |
 
 ## Licences
-11 bibliothèques sur 266 ne fournissent pas de fichier de licence dans leur paquet. Leur licence est connue et citée dans `licences-tierces.txt`, sans son texte. À compléter avant toute diffusion.
+Au relevé de la version 0.1, 11 bibliothèques sur 266 ne fournissaient pas de fichier de licence dans leur paquet. Leur licence est connue et citée dans `licences-tierces.txt`, sans son texte. Le compte est à refaire avec l'installateur de la 0.3, qui ajoute LibRaw, libjpeg-turbo et zlib, textes compris. À compléter avant toute diffusion.

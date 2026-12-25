@@ -66,6 +66,7 @@ pub fn time_limit(pixels: u64) -> Duration {
 }
 
 impl Task<'_> {
+    /// Opération sans recette : lire, mesurer, écrire.
     pub fn run(
         &mut self,
         inner: &Inner,
@@ -74,8 +75,22 @@ impl Task<'_> {
         output: Option<&str>,
         pixels: u64,
     ) -> Result<WorkerResult> {
+        self.run_in(IdentityMode::Strict, inner, step, inputs, output, pixels)
+    }
+
+    /// Opération qui suit la recette d'une photo, dans son mode.
+    pub fn run_in(
+        &mut self,
+        mode: IdentityMode,
+        inner: &Inner,
+        step: Operation,
+        inputs: Vec<(String, String)>,
+        output: Option<&str>,
+        pixels: u64,
+    ) -> Result<WorkerResult> {
         let request = Request {
             job: self.job,
+            mode,
             step,
             inputs,
             output: output.map(|o| self.path(o)),

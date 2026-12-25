@@ -40,6 +40,8 @@ struct Live {
     worker: Worker,
     send: File,
     receive: Receiver<(WorkerMessage, Vec<u8>)>,
+    /// Version annoncée.
+    runtime: Slug,
     _program: File,
     _raw: Option<File>,
 }
@@ -52,6 +54,8 @@ pub struct Engine {
 
 pub struct Request<'a> {
     pub job: JobId,
+    /// Mode de la photo ; Strict quand il n'y a pas de recette à suivre.
+    pub mode: IdentityMode,
     pub step: Operation,
     /// (chemin dans le dossier de travail, empreinte attendue)
     pub inputs: Vec<(String, String)>,
@@ -167,6 +171,7 @@ impl Launcher {
             worker,
             send: to_worker,
             receive,
+            runtime: Slug(String::new()),
             _program: program,
             _raw: raw,
         };
@@ -181,7 +186,11 @@ impl Launcher {
         })?;
         match live.receive.recv_timeout(START_LIMIT) {
             Ok((WorkerMessage::Success(s), _)) if s.id == id => match s.result {
-                WorkerResult::Hello { build_hash, .. } if build_hash.0 == self.sha256 => {}
+                WorkerResult::Hello {
+                    build_hash,
+                    runtime_id,
+                    ..
+                } if build_hash.0 == self.sha256 => live.runtime = runtime_id,
                 _ => {
                     return Err(Fault::new(
                         ErrorCode::ProtocolMismatch,
@@ -224,6 +233,11 @@ impl Drop for Live {
 }
 
 impl Engine {
+    /// Version du moteur qui vient de travailler.
+    pub fn runtime(&self) -> Option<&Slug> {
+        self.live.as_ref().map(|l| &l.runtime)
+    }
+
     /// Arrête le moteur et rend sa mémoire. Il repartira au prochain besoin.
     pub fn stop(&mut self) {
         self.live = None;
@@ -263,7 +277,7 @@ impl Engine {
                     timeout_ms: limit.clamp(100, 86_400_000),
                 },
                 policy: WorkerPolicy {
-                    mode: IdentityMode::Strict,
+                    mode: request.mode,
                     deny_generative: true,
                 },
             }),

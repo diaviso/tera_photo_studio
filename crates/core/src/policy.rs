@@ -423,6 +423,7 @@ impl Rules {
         let (adjustments, changes, geometry) = self.hold(asked, zone)?;
         let people = if zone == ProtectedZone::People {
             let held = self.hold(&adjustments, ProtectedZone::Whole)?.0;
+            let held = softened(&adjustments, held);
             (held != adjustments).then_some(held)
         } else {
             None
@@ -600,6 +601,19 @@ impl Rules {
     /// Vrai si la recette respecte déjà toutes les bornes.
     pub fn allows(&self, a: &Adjustments) -> Result<bool> {
         Ok(self.check(a)?.changes.is_empty())
+    }
+}
+
+/// `whole`, avec ce que `held` prévoit pour les personnes : netteté, défloutage et zones. Le
+/// reste vaut pour toute la photo et ne peut pas différer.
+pub fn softened(whole: &Adjustments, held: Adjustments) -> Adjustments {
+    Adjustments {
+        sharpen_amount: held.sharpen_amount,
+        sharpen_radius_px: held.sharpen_radius_px,
+        sharpen_threshold: held.sharpen_threshold,
+        deblur: held.deblur,
+        masks: held.masks,
+        ..whole.clone()
     }
 }
 

@@ -19,12 +19,15 @@ use sha2::{Digest, Sha256};
 use tp_image_core::mask::Shade;
 use tp_image_core::raster::hex;
 use tp_image_core::shield::Shield;
+use tp_protocol::adjustments::Adjustments;
 use tp_protocol::common::*;
 use tp_protocol::identity::ProtectedZone;
 
 use crate::db::{Word, word};
 use crate::fault::{Fault, Result};
-use crate::policy::Rules;
+use crate::mode::strength;
+use crate::policy::{Rules, softened};
+use crate::recipe::recipe_of;
 use crate::time::now_ms;
 use crate::{Core, Inner, lock};
 
@@ -41,13 +44,23 @@ pub struct People {
 /// la marge.
 const MAX_MASK: u64 = 2 << 20;
 
+/// Retouche permise d'une photo.
+#[derive(Clone)]
+pub struct Allowed {
+    pub rules: Rules,
+    pub adjustments: Adjustments,
+    /// Ce que les personnes reçoivent à la place, et le masque qui les délimite : jamais l'un
+    /// sans l'autre.
+    pub people: Option<(Adjustments, Arc<Mask>)>,
+}
+
 /// Masque vérifié, prêt à servir : ses zones suffisent, le reste de la photo est libre.
 pub struct Mask {
-    /// Fichier rangé au catalogue.
-    stored: String,
+    /// Empreinte du fichier rangé au catalogue.
+    pub stored: String,
     /// Copie prêtée au moteur, et son empreinte.
     lent: Vec<u8>,
-    pub sha256: String,
+    sha256: String,
     pub shade: Arc<Shade>,
     shield: Shield,
 }
@@ -155,7 +168,60 @@ impl Inner {
         Ok(self.subject(db, asset, None)?.0)
     }
 
-    /// Copie du masque là où le moteur peut la lire ; il vérifie son empreinte.
+    /// Retouche demandée, ramenée à ce qui est permis aujourd'hui.
+    pub fn draft(&self, db: &Connection, asset: AssetId, asked: &Adjustments) -> Result<Allowed> {
+        let (rules, mask) = self.subject(db, asset, None)?;
+        let checked = rules.check(asked)?;
+        Ok(Allowed {
+            rules,
+            adjustments: checked.adjustments,
+            people: checked.people.zip(mask),
+        })
+    }
+
+    /// Retouche d'une étape, telle qu'elle a été enregistrée. Faux : elle dépasse les bornes
+    /// d'aujourd'hui, et ne peut plus que se regarder.
+    pub fn step(
+        &self,
+        db: &Connection,
+        asset: AssetId,
+        revision: RevisionId,
+    ) -> Result<(Allowed, bool)> {
+        let (rules, mask) = self.subject(db, asset, Some(revision))?;
+        let adjustments = recipe_of(db, asset, revision)?;
+        let checked = rules.check(&adjustments)?;
+        let within = checked.changes.is_empty();
+        let people = checked.people.filter(|_| within);
+        let people = people.map(|held| softened(&adjustments, held));
+        let allowed = Allowed {
+            rules,
+            adjustments,
+            people: people.zip(mask),
+        };
+        Ok((allowed, within))
+    }
+
+    /// Retouche d'une étape, si le mode et les bornes d'aujourd'hui la permettent encore.
+    pub fn permitted(
+        &self,
+        db: &Connection,
+        asset: AssetId,
+        revision: RevisionId,
+    ) -> Result<Allowed> {
+        let (allowed, within) = self.step(db, asset, revision)?;
+        let now = self.rules(db, asset)?.mode;
+        let refused = |key| Err(Fault::new(ErrorCode::GuardRejected, key));
+        if strength(allowed.rules.mode) < strength(now) {
+            return refused("errors.weaker_mode");
+        }
+        if !within {
+            return refused("errors.outside_limits");
+        }
+        Ok(allowed)
+    }
+
+    /// Copie du masque là où le moteur peut la lire, et son empreinte. Le contrôle, lui, ne se
+    /// sert que de l'exemplaire vérifié ici.
     pub fn lend_mask(&self, mask: &Mask) -> Result<(String, String)> {
         let name = format!("masks/{}.mask", mask.stored);
         let path = self.folders.work.join(&name);

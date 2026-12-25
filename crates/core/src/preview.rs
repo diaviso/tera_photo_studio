@@ -17,8 +17,8 @@ use crate::db::{Word, word};
 use crate::engine::{Engine, Request};
 use crate::fault::{Fault, Result};
 use crate::import::THUMB_EDGE;
+use crate::people::Allowed;
 use crate::policy::framing;
-use crate::recipe::recipe_of;
 use crate::store::{Task, store_name, time_limit};
 use crate::{Inner, lock};
 
@@ -32,15 +32,15 @@ const CALM: Duration = Duration::from_millis(1500);
 pub struct Wanted {
     id: PreviewId,
     request: PreviewRequest,
-    /// Recette à montrer ; rien pour un résultat déjà fait.
-    adjustments: Option<Adjustments>,
+    /// Retouche à montrer ; rien pour un résultat déjà fait.
+    photo: Option<Allowed>,
 }
 
 pub type Requests = VecDeque<Wanted>;
 
 impl Inner {
     pub fn request_preview(&self, r: PreviewRequest) -> Result<PreviewAccepted> {
-        let (from, adjustments) = match r.artifact_id {
+        let (from, photo) = match r.artifact_id {
             None => {
                 let (size, a) = self.photo_view(&r)?;
                 (size, Some(a))
@@ -64,29 +64,30 @@ impl Inner {
         queue.push_back(Wanted {
             id: accepted.preview_id,
             request: r,
-            adjustments,
+            photo,
         });
         drop(queue);
         self.preview_wake.notify_all();
         Ok(accepted)
     }
 
-    /// Recette demandée et taille de la photo qu'elle donne.
-    fn photo_view(&self, r: &PreviewRequest) -> Result<(PixelSize, Adjustments)> {
+    /// Retouche demandée et taille de la photo qu'elle donne.
+    fn photo_view(&self, r: &PreviewRequest) -> Result<(PixelSize, Allowed)> {
         self.db(|db| {
-            let rules = self.rules(db, r.asset_id)?;
             let mut a = match (&r.revision_id, &r.draft) {
-                (Some(id), _) => recipe_of(db, r.asset_id, *id)?,
+                (Some(id), _) => self.step(db, r.asset_id, *id)?.0,
                 (None, Some(draft)) => {
                     crate::profiles::known(db, draft)?;
-                    rules.check(draft)?.adjustments
+                    self.draft(db, r.asset_id, draft)?
                 }
-                (None, None) => Adjustments::default(),
+                (None, None) => self.draft(db, r.asset_id, &Adjustments::default())?,
             };
             if r.untouched {
-                a = framing(&a);
+                a.adjustments = framing(&a.adjustments);
+                a.people = None;
             }
-            let shown = Geometry::fitted(&a, rules.size.width, rules.size.height);
+            let whole = a.rules.size;
+            let shown = Geometry::fitted(&a.adjustments, whole.width, whole.height);
             let size = if r.uncropped {
                 shown.frame()
             } else {
@@ -168,10 +169,7 @@ impl Inner {
 
     fn draw(&self, engine: &mut Engine, w: &Wanted) -> Result<u32> {
         let r = &w.request;
-        let look = match &w.adjustments {
-            Some(a) => Some(self.prepare(r.asset_id, a.clone())?),
-            None => None,
-        };
+        let look = w.photo.as_ref().map(|a| self.prepare(a)).transpose()?;
         let job = JobId::random();
         let cancelled = || self.stopping();
         let image = {
@@ -189,15 +187,16 @@ impl Inner {
         // Ce dossier n'existe que s'il a fallu refaire l'image.
         let _ = fs::remove_dir_all(self.folders.job(job));
         let image = image?;
-        let mut inputs = vec![(store_name(image.id), image.sha256.clone())];
-        let development = look.map(|l| {
-            inputs.extend(l.table);
-            l.development
-        });
+        let image = (store_name(image.id), image.sha256.clone());
+        let (mode, inputs, development) = match look {
+            Some(l) => (l.mode, l.inputs(image), l.development),
+            None => (IdentityMode::Strict, vec![image], Development::default()),
+        };
         let request = Request {
             job,
+            mode,
             step: Operation::PreviewRender(Box::new(PreviewParams {
-                development: development.unwrap_or_default(),
+                development,
                 uncropped: r.uncropped,
                 viewport: r.viewport.clone(),
                 generation: r.generation,
@@ -226,21 +225,22 @@ impl Inner {
     /// Refait une vignette qui ne montre plus la recette courante.
     fn redraw_one(&self, engine: &mut Engine) {
         self.thumbs_due.store(false, Ordering::SeqCst);
-        let sql = "SELECT a.id, r.recipe_json, r.recipe_hash FROM assets a
+        let sql = "SELECT a.id, r.id, r.recipe_hash FROM assets a
                    JOIN revisions r ON r.id = a.current_revision_id
                    WHERE a.thumb_hash <> r.recipe_hash AND a.removed_at IS NULL
                    ORDER BY a.seq DESC LIMIT 1";
-        type Late = (AssetId, String, String);
+        type Late = (AssetId, RevisionId, String);
         let late: Result<Option<Late>> = self.db(|db| {
             let row = db.query_row(sql, [], |r| {
-                Ok((r.get::<_, Word<_>>(0)?.0, r.get(1)?, r.get(2)?))
+                let (asset, revision) = (r.get::<_, Word<_>>(0)?, r.get::<_, Word<_>>(1)?);
+                Ok((asset.0, revision.0, r.get(2)?))
             });
             Ok(row.optional()?)
         });
-        let Ok(Some((asset, recipe, hash))) = late else {
+        let Ok(Some((asset, revision, hash))) = late else {
             return;
         };
-        let done = self.redraw(engine, asset, &recipe);
+        let done = self.redraw(engine, asset, revision);
         if self.stopping() {
             return;
         }
@@ -261,8 +261,8 @@ impl Inner {
         }
     }
 
-    fn redraw(&self, engine: &mut Engine, asset: AssetId, recipe: &str) -> Result<()> {
-        let look = self.prepare(asset, serde_json::from_str(recipe)?)?;
+    fn redraw(&self, engine: &mut Engine, asset: AssetId, revision: RevisionId) -> Result<()> {
+        let look = self.prepare(&self.db(|db| self.step(db, asset, revision))?.0)?;
         let job = JobId::random();
         let folder = self.folders.job(job);
         fs::create_dir_all(&folder)?;
@@ -274,13 +274,12 @@ impl Inner {
             progress: &mut |_, _, _| {},
         };
         let made = self.base(&mut task, asset).and_then(|base| {
-            let mut inputs = vec![(store_name(base.id), base.sha256.clone())];
-            inputs.extend(look.table);
+            let inputs = look.inputs((store_name(base.id), base.sha256.clone()));
             let step = Operation::DevelopThumbnail(Box::new(DevelopThumbnailParams {
                 development: look.development,
                 long_edge: THUMB_EDGE,
             }));
-            task.run(self, step, inputs, Some("thumb.jpg"), 0)?;
+            task.run_in(look.mode, self, step, inputs, Some("thumb.jpg"), 0)?;
             let thumb = fs::read(folder.join("thumb.jpg"))?;
             if !thumb.starts_with(&[0xff, 0xd8]) || thumb.len() > 2 << 20 {
                 return Err(Fault::ENGINE);

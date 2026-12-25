@@ -182,31 +182,27 @@ def gaps(original: str, versions: dict) -> bool:
 
 
 def durations(original: str, paths: dict) -> None:
-    """Durée médiane d'une exécution, une version ouverte à la fois, en trois tours."""
+    """Durée médiane d'une exécution. Les versions alternent : Windows change souvent la
+    vitesse du processeur, et cela pèse alors autant sur chacune."""
     side = google(original, 1)[1]
     image = ((face(side, 0.5, 0.45, 0.5, 1) - 127.5) / 127.5).astype(np.float32)
-    versions = {"Google": lambda threads: google(original, threads)[0]}
-    for name, path in paths.items():
-        versions[name] = lambda threads, path=path: converted(path, threads)[0]
     times = {}
-    for _ in range(3):
-        for threads in (1, 6):
-            for name, start in versions.items():
-                run, end = start(threads), 0.0
-                for k in range(1000):
+    for threads in (1, 6):
+        runs = {n: converted(p, threads)[0] for n, p in paths.items()}
+        runs["Google"] = google(original, threads)[0]
+        for turn in range(24):
+            for name in sorted(runs, reverse=turn % 2):
+                # Le temps que les fils de la version précédente s'endorment.
+                time.sleep(0.05)
+                for k in range(5):
                     begin = time.perf_counter()
-                    run(image[np.newaxis])
-                    now = time.perf_counter()
-                    # Les cinq premières exécutions échauffent le moteur.
-                    if k == 5:
-                        end = now + 1
-                    if k >= 5:
-                        times.setdefault((name, threads), []).append(now - begin)
-                    if end and now > end:
-                        break
+                    runs[name](image[np.newaxis])
+                    if k and turn:
+                        spent = 1000 * (time.perf_counter() - begin)
+                        times.setdefault((name, threads), []).append(spent)
     print("\n| Version | 1 fil | 6 fils |\n|---|---|---|")
-    for name in versions:
-        one, six = (1000 * statistics.median(times[name, t]) for t in (1, 6))
+    for name in runs:
+        one, six = (statistics.median(times[name, t]) for t in (1, 6))
         print(f"| {name} | {one:.2f} ms | {six:.2f} ms |")
 
 

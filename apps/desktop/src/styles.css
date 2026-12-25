@@ -3966,7 +3966,7 @@ textarea.input {
   text-align: left;
 }
 
-.groups {
+.recipe-groups {
   display: flex;
   flex-direction: column;
   margin: 0 calc(-1 * var(--edge));
@@ -3976,7 +3976,7 @@ textarea.input {
   border-top: 1px solid var(--border);
 }
 
-.groups .group-box:last-child {
+.recipe-groups .group-box:last-child {
   border-bottom: 1px solid var(--border);
 }
 

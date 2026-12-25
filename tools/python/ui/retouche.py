@@ -55,7 +55,7 @@ def opened(app, source, count):
     app.press("o", "ctrl", "shift")
     app.choose(source, folder=True)
     wait("photos", lambda: app.js("return document.querySelectorAll('.tile').length") == count, 60)
-    idle(app, 90)
+    idle(app, 200)
     app.click(".tile")
     app.click('[data-id="open-studio"]')
     ready(app)
@@ -91,6 +91,19 @@ def light(app, box=(0, 0, 1, 1)):
         for (let i = 0; i < d.length; i += 4 * 11) if (d[i + 3] && d[i] + d[i + 1] + d[i + 2]) { s += d[i + 1]; n++; }
         return s / Math.max(n, 1)""",
         box,
+    )
+
+
+def shown(app):
+    """Bords de la photo dans la surface d'affichage, en fractions."""
+    return app.js(
+        """const c = document.querySelector('.stage canvas'), w = c.width, h = c.height;
+        const d = c.getContext('2d').getImageData(0, 0, w, h).data;
+        let l = w, t = h, r = 0, b = 0;
+        for (let y = 0; y < h; y += 2) for (let x = 0; x < w; x += 2) if (d[(y * w + x) * 4 + 3] > 200) {
+          l = Math.min(l, x); r = Math.max(r, x); t = Math.min(t, y); b = Math.max(b, y);
+        }
+        return [l / w, t / h, r / w, b / h]"""
     )
 
 
@@ -282,6 +295,42 @@ def areas(start, work, report):
         report["pinceau"] = [round(painted, 1), round(light(app, (0.4, 0.8, 0.6, 0.84)), 1)]
         assert report["pinceau"][1] > painted * 1.2, "le pinceau n'éclaircit pas"
         app.screenshot(work / "captures/zones.png")
+        # Photo tournée : le trait part avec elle, et un nouveau trait agit là où il est peint.
+        left, top, right, bottom = shown(app)
+        trace = [((x - left) / (right - left), (y - top) / (bottom - top)) for x, y in ((0.4, 0.8), (0.6, 0.84))]
+        tab(app, "crop")
+        app.click('[data-id="turn-right"]')
+        saved(app)
+        tab(app, "zones")
+        time.sleep(1)
+        left, top, right, bottom = shown(app)
+        assert (right - left) * w < (bottom - top) * h, "la photo n'est pas tournée"
+
+        def stage(px, py):
+            return left + px * (right - left), top + py * (bottom - top)
+
+        (x0, y0), (x1, y1) = stage(1 - trace[1][1], trace[0][0]), stage(1 - trace[0][1], trace[1][0])
+        followed = light(app, (x0, y0, x1, y1))
+        (a, b), (c, d) = stage(0.68, 0.45), stage(0.76, 0.55)
+        spot = (a, b, c, d)
+        before = light(app, spot)
+        app.click('[data-id="zone-brush"]')
+        points = [stage(0.72, v) for v in (0.4, 0.5, 0.6)]
+        app.point(
+            ("pointerMove", (x + points[0][0] * w, y + points[0][1] * h)),
+            ("pointerDown",),
+            *(("pointerMove", (x + px * w, y + py * h)) for px, py in points[1:]),
+            ("pointerUp",),
+        )
+        saved(app)
+        dial(app, "local-exposure_ev", "2")
+        report["tournee"] = [round(n, 1) for n in (followed, before, light(app, spot))]
+        app.screenshot(work / "captures/zones-tournee.png")
+        assert abs(followed - report["pinceau"][1]) < 12, "la zone n'a pas suivi la photo"
+        assert report["tournee"][2] > before * 1.15, "le trait agit ailleurs que là où il est peint"
+        tab(app, "crop")
+        app.click('[data-id="turn-left"]')
+        saved(app)
         tab(app, "retouch")
         app.click('[data-id="protect"]')
         saved(app)

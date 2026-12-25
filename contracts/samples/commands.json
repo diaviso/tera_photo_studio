@@ -424,6 +424,17 @@
       "width": 0.8,
       "height": 1
      },
+     "toPhoto": [
+      1,
+      0,
+      0,
+      0,
+      1,
+      0,
+      0,
+      0,
+      1
+     ],
      "cutsPeople": false
     },
     "limits": {
@@ -484,6 +495,17 @@
       "width": 0.8,
       "height": 1
      },
+     "toPhoto": [
+      1,
+      0,
+      0,
+      0,
+      1,
+      0,
+      0,
+      0,
+      1
+     ],
      "cutsPeople": false
     },
     "limits": {
@@ -545,6 +567,17 @@
      "width": 0.8,
      "height": 1
     },
+    "toPhoto": [
+     1,
+     0,
+     0,
+     0,
+     1,
+     0,
+     0,
+     0,
+     1
+    ],
     "cutsPeople": false
    }
   ]
@@ -687,6 +720,17 @@
       "width": 0.8,
       "height": 1
      },
+     "toPhoto": [
+      1,
+      0,
+      0,
+      0,
+      1,
+      0,
+      0,
+      0,
+      1
+     ],
      "cutsPeople": false
     },
     "limits": {
@@ -812,6 +856,17 @@
       "width": 0.8,
       "height": 1
      },
+     "toPhoto": [
+      1,
+      0,
+      0,
+      0,
+      1,
+      0,
+      0,
+      0,
+      1
+     ],
      "cutsPeople": false
     },
     "limits": {
@@ -2477,6 +2532,17 @@
        "width": 0.8,
        "height": 1
       },
+      "toPhoto": [
+       1,
+       0,
+       0,
+       0,
+       1,
+       0,
+       0,
+       0,
+       1
+      ],
       "cutsPeople": false
      },
      "limits": {
@@ -2536,6 +2602,17 @@
        "width": 0.8,
        "height": 1
       },
+      "toPhoto": [
+       1,
+       0,
+       0,
+       0,
+       1,
+       0,
+       0,
+       0,
+       1
+      ],
       "cutsPeople": false
      },
      "limits": {
@@ -2606,6 +2683,17 @@
        "width": 0.8,
        "height": 1
       },
+      "toPhoto": [
+       1,
+       0,
+       0,
+       0,
+       1,
+       0,
+       0,
+       0,
+       1
+      ],
       "cutsPeople": false
      },
      "limits": {

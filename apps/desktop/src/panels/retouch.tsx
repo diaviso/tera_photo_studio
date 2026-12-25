@@ -390,7 +390,7 @@ export function RetouchPanel() {
     <Panel title={t("retouch.title")} id="retouch" icon="develop">
       <Histogram />
       <Protection s={s} />
-      <div className="groups">
+      <div className="recipe-groups">
         <Box id="light" title="retouch.light" names={LIGHT} s={s}>
           <Setting path="exposure_ev" range={{ min: -5, max: 5 }} step={0.05} />
           <Setting path="contrast" />

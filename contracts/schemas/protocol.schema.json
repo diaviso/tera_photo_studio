@@ -2940,6 +2940,7 @@
         "SOURCE_CHANGED",
         "FORMAT_UNSUPPORTED",
         "MODEL_UNAVAILABLE",
+        "ENGINE_UNAVAILABLE",
         "LICENSE_BLOCKED",
         "GPU_OOM",
         "OUT_OF_SPACE",
@@ -8227,6 +8228,16 @@
         "size": {
           "$ref": "#/$defs/PixelSize",
           "description": "Taille de la photo retouchée."
+        },
+        "toPhoto": {
+          "description": "D'un point de `frame` vers le même point de la photo, tous deux en fractions :\ntrois lignes de trois nombres, la dernière donnant le diviseur. Les zones sont\nattachées à la photo, l'écran les dessine sur `frame`.",
+          "items": {
+            "format": "double",
+            "type": "number"
+          },
+          "maxItems": 9,
+          "minItems": 9,
+          "type": "array"
         }
       },
       "required": [
@@ -8236,6 +8247,7 @@
         "size",
         "frame",
         "crop",
+        "toPhoto",
         "cutsPeople"
       ],
       "type": "object"

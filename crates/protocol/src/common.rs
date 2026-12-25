@@ -260,6 +260,7 @@ pub enum ErrorCode {
     SourceChanged,
     FormatUnsupported,
     ModelUnavailable,
+    EngineUnavailable,
     LicenseBlocked,
     GpuOom,
     OutOfSpace,

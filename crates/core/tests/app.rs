@@ -13,7 +13,7 @@ use std::time::{Duration, Instant};
 
 use common::*;
 use serde_json::{Value, json};
-use tp_core::StartError;
+use tp_core::{Config, Shipped, StartError};
 
 #[test]
 fn one_photo_from_import_to_export() {
@@ -180,6 +180,37 @@ fn hostile_files_never_stop_an_import() {
     assert_eq!(names(&room.join("sorties")).len(), 4);
     let nothing = app.import(vec![fixture("hostile/empty.jpg")]);
     assert_eq!(nothing["state"], "failed");
+}
+
+/// Un moteur que Windows refuse de lancer arrête l'import avec sa raison. Les photos n'y sont
+/// pour rien : aucune n'est dite illisible, et le même import repart avec un moteur sain.
+#[test]
+fn a_blocked_engine_does_not_accuse_the_photos() {
+    let room = room("moteur-bloque");
+    let photo = room.join("photos/a.png");
+    picture(&photo, 40, 30, 1);
+    let broken = room.join("moteur.exe");
+    fs::write(&broken, "ceci n'est pas un programme").unwrap();
+    let blocked = Config {
+        worker: Shipped {
+            sha256: sha(&broken),
+            path: broken,
+        },
+        ..config(&room)
+    };
+    let job = {
+        let app = try_open(blocked).unwrap();
+        let job = app.import(vec![photo]);
+        assert_eq!(job["state"], "failed");
+        assert_eq!(job["errorCode"], "ENGINE_UNAVAILABLE", "{job}");
+        assert_eq!(job["report"]["failed"], 0, "{job}");
+        job
+    };
+    let app = open(&room);
+    let request = json!({"jobId": job["jobId"], "expectedVersion": job["version"]});
+    let again = app.ok("queue.retry", request);
+    let done = app.wait(&again["jobId"]);
+    assert_eq!(done["report"]["succeeded"], 1, "{done}");
 }
 
 #[test]

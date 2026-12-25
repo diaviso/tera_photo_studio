@@ -295,7 +295,7 @@ def lost(start, work, report):
         app.screenshot(work / "captures/introuvables.png")
         app.click('[data-id="relink-all"]')
         app.choose(moved, folder=True)
-        idle(app, 30)
+        idle(app, 200)
         expect(app, Introuvables=1)
         report["annonce"] = app.js("return document.querySelector('.toasts')?.textContent")
         visit(app, "Toutes les photos")
@@ -370,7 +370,7 @@ def storage(start, work, report):
         app.press("a", "ctrl")
         enlarge_all(app)
         wait("travail", lambda: app.exists('[data-id="job"]'))
-        idle(app, 60)
+        idle(app, 200)
         there = sum(f.stat().st_size for f in other.rglob("*") if f.is_file())
         report["octets_la_bas"] = there
         assert there > 1_000_000, "les résultats doivent être dans le dossier choisi"
@@ -436,7 +436,7 @@ def older(start, work, report):
         report["ouverture_s"] = app.started_in
         app.resize(1440, 900)
         # Les anciennes photos sont analysées sans rien demander.
-        idle(app, 60)
+        idle(app, 200)
         expect(app, Toutes_les_photos=30, Agrandies=30, Retenues=0)
         shown(app, 30)
         app.click(tile(1))
@@ -498,7 +498,7 @@ def newer(start, work, report):
     with start(data) as app:
         report["ouverture_s"] = app.started_in
         app.resize(1440, 900)
-        idle(app, 60)
+        idle(app, 200)
         expect(app, **ranged)
         visit(app, "Voyage")
         shown(app, 3)

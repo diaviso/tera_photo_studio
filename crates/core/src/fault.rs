@@ -44,6 +44,16 @@ impl Fault {
     pub const ENGINE: Self = Self::new(ErrorCode::Internal, "errors.engine_stopped");
     pub const SPACE: Self = Self::new(ErrorCode::OutOfSpace, "errors.out_of_space");
 
+    /// Le moteur ne démarre pas, quelle que soit la photo.
+    pub const BLOCKED: Self = Self::new(ErrorCode::EngineUnavailable, "errors.engine_blocked");
+    pub const REPLACED: Self = Self::new(ErrorCode::EngineUnavailable, "errors.engine_replaced");
+
+    /// La photo suivante échouerait aussi, ou l'utilisateur a dit d'arrêter : le travail
+    /// s'arrête là, sans accuser les photos.
+    pub fn stops_all(&self) -> bool {
+        [Self::CANCELLED, Self::SPACE, Self::BLOCKED, Self::REPLACED].contains(self)
+    }
+
     /// Une nouvelle tentative, sans rien changer, peut réussir.
     pub fn transient(&self) -> bool {
         matches!(self.code, ErrorCode::Internal | ErrorCode::Timeout)

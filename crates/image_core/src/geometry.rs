@@ -281,6 +281,38 @@ impl Geometry {
         [u + self.from[0] / 2.0, v + self.from[1] / 2.0]
     }
 
+    /// Le même passage que `source`, d'une fraction du cadre tourné à une fraction de la photo :
+    /// `x = (m0·x + m1·y + m2) / d`, `y = (m3·x + m4·y + m5) / d`, `d = m6·x + m7·y + m8`.
+    pub fn matrix(&self) -> [f64; 9] {
+        let [fw, fh] = self.frame;
+        let sum = |a: [f64; 3], p: f64, b: [f64; 3], q: f64| -> [f64; 3] {
+            std::array::from_fn(|i| a[i] * p + b[i] * q)
+        };
+        let (x, y) = ([fw, 0.0, -fw / 2.0], [0.0, fh, -fh / 2.0]);
+        let one = [0.0, 0.0, 1.0];
+        let (mut u, mut v, mut d) = (x, y, one);
+        if self.warps() {
+            let (s, c) = self.angle.to_radians().sin_cos();
+            (u, v) = (sum(x, c, y, s), sum(y, c, x, -s));
+            let long = fw.max(fh) / 2.0;
+            let [ph, pv] = self.perspective;
+            d = sum(sum(u, ph / long, v, pv / long), 1.0, one, 1.0);
+        }
+        let minus = |a: [f64; 3]| a.map(|n| -n);
+        let u = if self.flip { minus(u) } else { u };
+        let (u, v) = match self.quarter {
+            1 => (v, minus(u)),
+            2 => (minus(u), minus(v)),
+            3 => (minus(v), u),
+            _ => (u, v),
+        };
+        let (a, b) = (
+            sum(u, 1.0 / self.from[0], d, 0.5),
+            sum(v, 1.0 / self.from[1], d, 0.5),
+        );
+        [a[0], a[1], a[2], b[0], b[1], b[2], d[0], d[1], d[2]]
+    }
+
     fn corners(r: Rect) -> [[f64; 2]; 4] {
         let (x0, y0) = (0.0, 0.0);
         let (x1, y1) = (f64::from(r.width), f64::from(r.height));
@@ -366,6 +398,30 @@ mod tests {
         let g = of(json!({"rotation_deg": 180, "flip_horizontal": true})).unwrap();
         assert_eq!(g.source(0.0, 0.0), [0.0, 400.0]);
         assert!(!g.warps());
+    }
+
+    #[test]
+    fn the_screen_and_the_engine_agree_on_every_place() {
+        for a in [
+            json!({}),
+            json!({"rotation_deg": 90}),
+            json!({"rotation_deg": -90, "flip_horizontal": true}),
+            json!({"rotation_deg": 180}),
+            json!({"rotation_deg": 97, "crop": {"x": 0.2, "y": 0.3, "width": 0.4, "height": 0.3}}),
+            json!({"rotation_deg": -12, "flip_horizontal": true,
+                "perspective": {"vertical": 40, "horizontal": -25}}),
+        ] {
+            let g = Geometry::fitted(&serde_json::from_value(a.clone()).unwrap(), 600, 400);
+            let (m, frame, crop) = (g.matrix(), g.frame(), g.crop());
+            for (x, y) in [(0.2, 0.3), (0.5, 0.5), (0.7, 0.45)] {
+                let row = |i: usize| m[i] * x + m[i + 1] * y + m[i + 2];
+                let found = [row(0) / row(6) * 600.0, row(3) / row(6) * 400.0];
+                let (w, h) = (f64::from(frame.width), f64::from(frame.height));
+                let exact = g.source((x - crop[0]) * w, (y - crop[1]) * h);
+                let gap = (found[0] - exact[0]).hypot(found[1] - exact[1]);
+                assert!(gap < 1e-6, "{a} : {found:?} au lieu de {exact:?}");
+            }
+        }
     }
 
     #[test]

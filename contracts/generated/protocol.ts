@@ -93,7 +93,7 @@ export type Kelvin = number
  * Où le modèle peut agir.
  */
 export type AllowedZone = ("analysis_only" | "outside_protected_only" | "restoration_with_consent")
-export type ErrorCode = ("INVALID_INPUT" | "NOT_FOUND" | "PERMISSION_DENIED" | "SOURCE_CHANGED" | "FORMAT_UNSUPPORTED" | "MODEL_UNAVAILABLE" | "LICENSE_BLOCKED" | "GPU_OOM" | "OUT_OF_SPACE" | "GUARD_REJECTED" | "REVIEW_REQUIRED" | "CONSENT_REQUIRED" | "BUDGET_EXCEEDED" | "NETWORK" | "RATE_LIMIT" | "REMOTE_UNKNOWN" | "CANCELLED" | "TIMEOUT" | "PROTOCOL_MISMATCH" | "INTERNAL")
+export type ErrorCode = ("INVALID_INPUT" | "NOT_FOUND" | "PERMISSION_DENIED" | "SOURCE_CHANGED" | "FORMAT_UNSUPPORTED" | "MODEL_UNAVAILABLE" | "ENGINE_UNAVAILABLE" | "LICENSE_BLOCKED" | "GPU_OOM" | "OUT_OF_SPACE" | "GUARD_REJECTED" | "REVIEW_REQUIRED" | "CONSENT_REQUIRED" | "BUDGET_EXCEEDED" | "NETWORK" | "RATE_LIMIT" | "REMOTE_UNKNOWN" | "CANCELLED" | "TIMEOUT" | "PROTOCOL_MISMATCH" | "INTERNAL")
 /**
  * Clé d'un texte traduit par l'interface.
  */
@@ -2163,6 +2163,15 @@ cutsPeople: boolean
 decision: PolicyDecision
 frame: PixelSize2
 size: PixelSize3
+/**
+ * D'un point de `frame` vers le même point de la photo, tous deux en fractions :
+ * trois lignes de trois nombres, la dernière donnant le diviseur. Les zones sont
+ * attachées à la photo, l'écran les dessine sur `frame`.
+ * 
+ * @minItems 9
+ * @maxItems 9
+ */
+toPhoto: number[]
 }
 /**
  * Recadrage en fractions de l'image redressée.

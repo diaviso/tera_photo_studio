@@ -58,15 +58,22 @@ fn has_more_pages(d: &mut Decoder<Cursor<&[u8]>>) -> bool {
 pub fn header(bytes: &[u8]) -> Result<Header> {
     let mut d = decoder(bytes)?;
     let (width, height) = d.dimensions().map_err(failed)?;
-    let color = d.colortype().map_err(failed)?;
+    let rare = || unsupported("couleurs de TIFF rares").because("import.unusual_colours");
+    let color = d.colortype().map_err(|e| match e {
+        TiffError::UnsupportedError(_) => rare(),
+        e => failed(e),
+    })?;
     let mut number = |tag| d.find_tag_unsigned::<u16>(tag).map_err(failed);
     // La bibliothèque ne rendrait que le premier plan, sans prévenir (ADR-03).
     if number(Tag::PlanarConfiguration)?.unwrap_or(1) != 1 {
         return Err(unsupported("TIFF à plans séparés").because("import.separate_planes"));
     }
     let rgb = number(Tag::PhotometricInterpretation)? == Some(2);
-    let integer = number(Tag::SampleFormat)?.is_none_or(|f| f == 1);
     let orientation = number(Tag::Orientation)?.unwrap_or(1);
+    // Une seule valeur, ou une par couleur comme l'écrit libtiff.
+    let formats = d.find_tag_unsigned_vec::<u16>(Tag::SampleFormat);
+    let formats = formats.map_err(failed)?.unwrap_or_default();
+    let integer = formats.iter().all(|f| *f == 1);
     let (channels, bits) = match color {
         ColorType::Gray(b) => (1, b),
         ColorType::GrayA(b) => (2, b),
@@ -80,7 +87,7 @@ pub fn header(bytes: &[u8]) -> Result<Header> {
         ColorType::CMYK(_) | ColorType::CMYKA(_) => {
             return Err(unsupported("TIFF d'imprimerie").because("import.print_colours"));
         }
-        _ => return Err(unsupported("couleurs de TIFF rares").because("import.unusual_colours")),
+        _ => return Err(rare()),
     };
     if !integer || !(bits == 8 || bits == 16) {
         return Err(unsupported("TIFF ni en 8 ni en 16 bits").because("import.unusual_depth"));

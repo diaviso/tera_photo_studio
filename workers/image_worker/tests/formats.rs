@@ -16,7 +16,7 @@ fn every_tiff_variant_gives_the_same_pixels() {
     let mut w = Worker::new("tiff");
     let (info, plain) = w.open("tiff/plain.tif");
     assert_eq!((info.width, info.height, info.channels), (240, 160, 3));
-    for name in ["lzw-predictor", "tiled", "bigtiff", "bigendian"] {
+    for name in ["lzw-predictor", "tiled", "bigtiff", "bigendian", "libtiff"] {
         let (_, other) = w.open(&format!("tiff/{name}.tif"));
         assert_eq!(worst(&other, &plain), 0.0, "{name}");
     }

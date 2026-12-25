@@ -15,6 +15,7 @@ import tempfile
 import zlib
 from pathlib import Path
 
+import cv2
 import numpy as np
 import tifffile
 from PIL import Image
@@ -401,6 +402,9 @@ def tiff_variants(out):
     ]:
         out.add(f"tiff/{name}.tif", tif(a, **opts), about, ["T03"], reference=ref, **kw)
     out.add("tiff/bigendian.tif", tif(a.astype(">u2"), byteorder=">"), "Octets inversés", ["T03"], reference=ref, **kw)
+    # libtiff, donc la plupart des logiciels, répète certaines valeurs pour chaque couleur.
+    libtiff = cv2.imencode(".tif", a[..., ::-1])[1].tobytes()
+    out.add("tiff/libtiff.tif", libtiff, "Écrit par libtiff : une valeur par couleur", ["T03"], reference=ref, **kw)
     planar = tif(a.transpose(2, 0, 1), planarconfig="separate")
     out.add(
         "tiff/planar.tif",

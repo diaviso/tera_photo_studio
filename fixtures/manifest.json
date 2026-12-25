@@ -866,6 +866,22 @@
    ]
   },
   {
+   "path": "tiff/libtiff.tif",
+   "sha256": "3717bc628a5c01e76820cb354a11993fb0772368e3e3154f201d6f5624c757a2",
+   "bytes": 314758,
+   "about": "Écrit par libtiff : une valeur par couleur",
+   "tests": [
+    "T03"
+   ],
+   "expect": "open",
+   "reference": "tiff/plain.tif",
+   "size": [
+    240,
+    160
+   ],
+   "depth": 16
+  },
+  {
    "path": "tiff/lzw-predictor.tif",
    "sha256": "f7df9e0930dc7071f216c9eaf0dea5ee5c36531613db93f79eafae4b95a87726",
    "bytes": 315761,

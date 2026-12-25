@@ -333,22 +333,128 @@ fn port(ports: Ports, name: &str) -> Option<PortType> {
     ports.iter().find(|(n, _)| *n == name).map(|(_, t)| *t)
 }
 
-/// Vérifie le graphe et rend un ordre d'exécution stable.
+/// Défaut d'un graphe. Les six derniers viennent de ce que l'application sait calculer.
+#[derive(Clone, Copy, Debug, PartialEq, Eq, Serialize, Deserialize, JsonSchema)]
+#[serde(rename_all = "snake_case")]
+pub enum GraphFault {
+    Repeated,
+    OneInput,
+    NoExport,
+    UnknownOutput,
+    UnknownInput,
+    RepeatedLink,
+    Types,
+    Taken,
+    Missing,
+    Tainted,
+    Cycle,
+    NoControl,
+    /// Un seul contrôle par enchaînement : tous les fichiers viennent du même maître.
+    Several,
+    Order,
+    Mismatch,
+    Reference,
+    Profile,
+    Unused,
+}
+
+impl GraphFault {
+    fn text(self) -> &'static str {
+        match self {
+            Self::Repeated => "identifiant répété",
+            Self::OneInput => "il faut exactement un nœud INPUT",
+            Self::NoExport => "il faut au moins un nœud EXPORT",
+            Self::UnknownOutput => "sortie inconnue",
+            Self::UnknownInput => "entrée inconnue",
+            Self::RepeatedLink => "lien répété",
+            Self::Types => "les deux ports n'ont pas le même type",
+            Self::Taken => "cette entrée est déjà reliée",
+            Self::Missing => "entrée non reliée",
+            Self::Tainted => {
+                "la référence de protection vient d'une image retouchée ou produite par IA"
+            }
+            Self::Cycle => "le graphe contient un cycle",
+            Self::NoControl => "il faut un nœud QC",
+            Self::Several => "un seul nœud QC par enchaînement",
+            Self::Order => "cette étape n'est pas à sa place",
+            Self::Mismatch => "les deux tailles comparées ne sont pas les mêmes",
+            Self::Reference => "le contrôle se compare à une autre image",
+            Self::Profile => "profil d'export inconnu",
+            Self::Unused => "cette étape ne mène nulle part",
+        }
+    }
+}
+
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub enum Place {
+    Node(usize),
+    Edge(usize),
+    Graph,
+}
+
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub struct GraphProblem {
+    pub fault: GraphFault,
+    pub place: Place,
+    /// Entrée en cause, ou bout du lien.
+    pub port: Option<&'static str>,
+}
+
+/// Même contrôle, réglages compris, dit comme un problème de contrat.
 pub fn check_graph(w: &Workflow) -> Result<Vec<&NodeId>, Vec<Problem>> {
+    let params = w.nodes.iter().enumerate();
+    let mut out: Vec<Problem> = params.flat_map(|(i, n)| param_problems(n, i)).collect();
+    let order = graph(w).map_err(|found| {
+        out.extend(found.iter().map(|p| {
+            let at = match (p.place, p.fault) {
+                (Place::Node(i), GraphFault::Repeated) => format!("/nodes/{i}/id"),
+                (Place::Node(i), _) => format!("/nodes/{i}"),
+                (Place::Edge(i), _) => match p.port {
+                    Some(end) => format!("/edges/{i}/{end}"),
+                    None => format!("/edges/{i}"),
+                },
+                (Place::Graph, GraphFault::Cycle) => "/edges".to_owned(),
+                (Place::Graph, _) => "/nodes".to_owned(),
+            };
+            Problem::new(at, p.fault.text())
+        }));
+    });
+    match order {
+        Ok(order) if out.is_empty() => Ok(order),
+        _ => Err(out),
+    }
+}
+
+/// Vérifie les branchements et rend un ordre d'exécution stable.
+pub fn graph(w: &Workflow) -> Result<Vec<&NodeId>, Vec<GraphProblem>> {
     let mut out = Vec::new();
+    let node = |i, fault, port| GraphProblem {
+        fault,
+        place: Place::Node(i),
+        port,
+    };
+    let edge = |i, fault, port| GraphProblem {
+        fault,
+        place: Place::Edge(i),
+        port,
+    };
+    let whole = |fault| GraphProblem {
+        fault,
+        place: Place::Graph,
+        port: None,
+    };
     let mut nodes: HashMap<&str, &Node> = HashMap::new();
     for (i, n) in w.nodes.iter().enumerate() {
         if nodes.insert(&n.id().0, n).is_some() {
-            out.push(Problem::new(format!("/nodes/{i}/id"), "identifiant répété"));
+            out.push(node(i, GraphFault::Repeated, None));
         }
-        out.extend(param_problems(n, i));
     }
     let count = |k| w.nodes.iter().filter(|n| n.kind() == k).count();
     if count(NodeKind::Input) != 1 {
-        out.push(Problem::new("/nodes", "il faut exactement un nœud INPUT"));
+        out.push(whole(GraphFault::OneInput));
     }
     if count(NodeKind::Export) == 0 {
-        out.push(Problem::new("/nodes", "il faut au moins un nœud EXPORT"));
+        out.push(whole(GraphFault::NoExport));
     }
 
     let mut fed: HashMap<(&str, &str), usize> = HashMap::new();
@@ -366,27 +472,25 @@ pub fn check_graph(w: &Workflow) -> Result<Vec<&NodeId>, Vec<Problem>> {
             _ => port(k.inputs(), to_port),
         });
         if given.is_none() {
-            out.push(Problem::new(format!("/edges/{i}/from"), "sortie inconnue"));
+            out.push(edge(i, GraphFault::UnknownOutput, Some("from")));
         }
         if wanted.is_none() {
-            out.push(Problem::new(format!("/edges/{i}/to"), "entrée inconnue"));
+            out.push(edge(i, GraphFault::UnknownInput, Some("to")));
         }
         if !seen.insert((&e.from.0, &e.to.0)) {
-            out.push(Problem::new(format!("/edges/{i}"), "lien répété"));
+            out.push(edge(i, GraphFault::RepeatedLink, None));
         }
         let (Some(given), Some(wanted)) = (given, wanted) else {
             continue;
         };
         if given != wanted {
-            let m = "les deux ports n'ont pas le même type";
-            out.push(Problem::new(format!("/edges/{i}"), m));
+            out.push(edge(i, GraphFault::Types, None));
         }
         let feeds = fed.entry((to, to_port)).or_default();
         *feeds += 1;
         // `approved` peut venir de QC ou de REVIEW : un seul des deux se produit.
         if *feeds > 1 && wanted != PortType::ApprovedArtifact {
-            let m = "cette entrée est déjà reliée";
-            out.push(Problem::new(format!("/edges/{i}/to"), m));
+            out.push(edge(i, GraphFault::Taken, Some("to")));
         }
         if to_port == "reference" {
             references.push((i, from));
@@ -397,8 +501,7 @@ pub fn check_graph(w: &Workflow) -> Result<Vec<&NodeId>, Vec<Problem>> {
     for (i, n) in w.nodes.iter().enumerate() {
         for (name, _) in n.kind().inputs() {
             if !fed.contains_key(&(n.id().0.as_str(), *name)) {
-                let m = format!("entrée `{name}` non reliée");
-                out.push(Problem::new(format!("/nodes/{i}"), m));
+                out.push(node(i, GraphFault::Missing, Some(*name)));
             }
         }
     }
@@ -412,8 +515,7 @@ pub fn check_graph(w: &Workflow) -> Result<Vec<&NodeId>, Vec<Problem>> {
                 continue;
             }
             if nodes.get(id).is_some_and(|n| n.kind().taints_reference()) {
-                let m = "la référence de protection vient d'une image retouchée ou produite par IA";
-                out.push(Problem::new(format!("/edges/{i}"), m));
+                out.push(edge(i, GraphFault::Tainted, None));
                 break;
             }
             todo.extend(before.get(id).into_iter().flatten());
@@ -443,7 +545,7 @@ pub fn check_graph(w: &Workflow) -> Result<Vec<&NodeId>, Vec<Problem>> {
         }
     }
     if done.len() != nodes.len() {
-        out.push(Problem::new("/edges", "le graphe contient un cycle"));
+        out.push(whole(GraphFault::Cycle));
     }
     if out.is_empty() { Ok(order) } else { Err(out) }
 }

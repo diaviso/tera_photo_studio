@@ -241,6 +241,10 @@ export type ConsentId = string
  * Travail de la file.
  */
 export type JobId = string
+/**
+ * Description facultative, sur une ligne. Peut être vide.
+ */
+export type BlurbText = string
 export type MetricName = ("long_edge_px" | "noise_level" | "sharpness" | "compression_level" | "clipped_highlights" | "clipped_shadows" | "mean_luma" | "iso")
 export type CompareOp = ("lt" | "le" | "gt" | "ge")
 /**
@@ -250,9 +254,14 @@ export type RequestId = string
 export type GpuVendor = ("nvidia" | "intel" | "amd" | "other")
 export type CatalogScope = ("assets" | "projects")
 /**
+ * `measured` : compté dans l'image. `estimated` : déduit, à vérifier de ses yeux.
+ */
+export type Certainty = ("measured" | "estimated")
+/**
  * Rangement que l'on peut annuler.
  */
 export type ChangeId = string
+export type CohortId = string
 export type CollectionKind = ("manual" | "smart")
 /**
  * Fichier déjà présent à destination. Un original n'est jamais remplacé.
@@ -363,6 +372,11 @@ export type GuardId = string
  */
 export type NameTemplate = string
 export type GrantKind = ("file" | "folder")
+/**
+ * Défaut d'un graphe. Les six derniers viennent de ce que l'application sait calculer.
+ */
+export type GraphFault = (("repeated" | "one_input" | "no_export" | "unknown_output" | "unknown_input" | "repeated_link" | "types" | "taken" | "missing" | "tainted" | "cycle" | "no_control" | "order" | "mismatch" | "reference" | "profile" | "unused") | "several")
+export type NodeId = string
 /**
  * `use_conservative` : appliqué, mais plus doucement que demandé.
  */
@@ -477,7 +491,6 @@ id: NodeId
 params: BranchParams
 type: "BRANCH"
 })
-export type NodeId = string
 export type ResampleMode = "fidelity"
 export type Operation = ({
 operation: "image.probe"
@@ -512,7 +525,7 @@ export type ResampleKernel = ("lanczos3_clamped" | "area")
  * Opérations du moteur photo.
  */
 export type OperationName = ("image.probe" | "image.decode" | "image.thumbnail" | "image.reduce" | "develop.thumbnail" | "classic.resample" | "preview.render" | "image.sample" | "image.encode")
-export type PickerPurpose = ("import_files" | "import_folder" | "export_folder" | "search_folder" | "work_folder" | "backup_folder" | "colour_tables" | "styles")
+export type PickerPurpose = ("import_files" | "import_folder" | "export_folder" | "search_folder" | "work_folder" | "backup_folder" | "colour_tables" | "styles" | "workflows")
 export type PixelFormat = "rgba8-srgb"
 export type PresetOrigin = ("builtin" | "user")
 /**
@@ -536,12 +549,22 @@ kind: "photo"
  * @maxItems 6
  */
 parts: RecipePart[]
+} | {
+kind: "suggestions"
+} | {
+assetId: AssetId
+kind: "match"
 })
+/**
+ * Ce que l'assistant a vu.
+ */
+export type SuggestionKind = ("dark" | "pale" | "burnt" | "blocked" | "flat" | "tinted" | "noisy" | "soft" | "blurry" | "small")
 /**
  * Chemin relatif au dossier de travail d'un worker, séparé par `/`.
  */
 export type RelativePath = string
 export type SettingsSection = ("display" | "library" | "resources" | "export" | "backup")
+export type StepState = ("runs" | "skipped" | "unavailable" | "may_wait")
 /**
  * Du cœur vers le worker.
  */
@@ -1314,6 +1337,91 @@ changeId?: (ChangeId | null)
  */
 changed: number
 }
+export interface Cohort {
+cohortId: CohortId
+/**
+ * Arrangée à la main : le calcul n'y touche plus.
+ */
+manual: boolean
+/**
+ * @minItems 2
+ * @maxItems 200
+ */
+members: CohortMember[]
+referenceId: AssetId
+/**
+ * Change dès que la composition ou la référence change.
+ */
+version: number
+}
+export interface CohortMember {
+/**
+ * `null` si l'une des deux photos n'a pas été mesurée.
+ */
+gap?: (CohortGap | null)
+photo: AssetSummary
+}
+/**
+ * Écart d'une photo avec la référence, d'après leurs mesures.
+ */
+export interface CohortGap {
+/**
+ * En indices de lumination ; négatif : plus sombre.
+ */
+exposure: number
+/**
+ * De -100, plus froide, à 100, plus chaude.
+ */
+warmth: number
+}
+export interface CohortListRequest {
+limit: number
+offset: number
+projectId?: (ProjectId | null)
+}
+export interface CohortListResponse {
+/**
+ * @maxItems 5
+ */
+items: Cohort[]
+/**
+ * Nombre de scènes.
+ */
+total: number
+/**
+ * Photos sans date de prise de vue : elles ne se regroupent pas toutes seules.
+ */
+undated: number
+}
+export interface CohortMergeRequest {
+cohortId: CohortId
+expectedVersion: number
+/**
+ * Scène qui rejoint la première.
+ */
+otherId: string
+otherVersion: number
+projectId?: (ProjectId | null)
+}
+export interface CohortReferenceRequest {
+assetId: AssetId
+cohortId: CohortId
+expectedVersion: number
+projectId?: (ProjectId | null)
+}
+/**
+ * Met ces photos dans une scène à part.
+ */
+export interface CohortSplitRequest {
+/**
+ * @minItems 1
+ * @maxItems 200
+ */
+assetIds: AssetId[]
+cohortId: CohortId
+expectedVersion: number
+projectId?: (ProjectId | null)
+}
 export interface Collection {
 collectionId: CollectionId
 kind: CollectionKind
@@ -1805,6 +1913,15 @@ expiresAt: Timestamp
 grantId: GrantId
 kind: GrantKind
 }
+export interface GraphIssue {
+edge?: (number | null)
+fault: GraphFault
+node?: (NodeId | null)
+/**
+ * Entrée concernée.
+ */
+port?: (Slug | null)
+}
 export interface GuardGetRequest {
 artifactId: ArtifactId
 }
@@ -2113,6 +2230,13 @@ tileSize: TileSize
 export interface LibraryUndoRequest {
 changeId: ChangeId
 }
+/**
+ * Couleur d'une lumière, en part de son vert (sRGB linéaire).
+ */
+export interface LightColour {
+blue: number
+red: number
+}
 export interface MaskEditParams {
 adjustments: Adjustments
 }
@@ -2358,6 +2482,19 @@ colours: string
  * Empreinte visuelle : deux photos semblables ont presque les mêmes bits.
  */
 fingerprint: string
+high: Unit
+/**
+ * Couleur de la lumière ; `null` si deux façons de l'estimer se contredisent.
+ */
+light?: (LightColour | null)
+/**
+ * Fraction entre 0 et 1.
+ */
+low: number
+/**
+ * Bruit des zones unies, à la taille de l'écran ; `null` s'il n'y en a pas.
+ */
+noise?: (Unit | null)
 /**
  * Netteté de la zone la plus nette, de 0 à 1 ; `null` si l'image n'a aucun détail.
  */
@@ -2391,7 +2528,7 @@ export interface Preset {
 author: DisplayText
 compatibleAppVersion: number
 createdAt: Timestamp
-description: DisplayText
+description: BlurbText
 id: Slug
 /**
  * @maxItems 64
@@ -2527,7 +2664,7 @@ items: PresetItem[]
  */
 export interface PresetSaveRequest {
 adjustments: Adjustments
-description: DisplayText
+description: BlurbText
 name: ShortName
 /**
  * Style personnel à remplacer. `null` : en créer un.
@@ -2926,6 +3063,123 @@ limited: number
  */
 refused: number
 }
+export interface RecipeSuggestRequest {
+adjustments: Adjustments3
+assetId: AssetId
+}
+/**
+ * Réglages non destructifs. Un champ absent est neutre.
+ */
+export interface Adjustments3 {
+auto_exposure_max_ev?: (AutoExposureEv | null)
+blacks?: (Percent | null)
+chromatic_aberration?: (boolean | null)
+contrast?: (Percent | null)
+crop?: (CropRect | null)
+curve_blue?: (Curve | null)
+curve_green?: (Curve | null)
+curve_luma?: (Curve | null)
+curve_red?: (Curve | null)
+deblock?: (Unit | null)
+deblur?: (Unit | null)
+dehaze?: (Unit | null)
+denoise_chroma?: (Unit | null)
+denoise_luma?: (Unit | null)
+exposure_ev?: (ExposureEv | null)
+flip_horizontal?: (boolean | null)
+grain?: (Grain | null)
+highlights?: (Percent | null)
+hot_pixels?: (boolean | null)
+hsl?: (Hsl | null)
+local_contrast?: (Percent | null)
+lut?: (LutUse | null)
+masks?: (Masks | null)
+monochrome?: (Monochrome | null)
+perspective?: (Perspective | null)
+rotation_deg?: (Degrees | null)
+saturation?: (Percent | null)
+shadows?: (Percent | null)
+sharpen_amount?: (Unit | null)
+sharpen_radius_px?: (RadiusPx | null)
+sharpen_threshold?: (Unit | null)
+split_tone?: (SplitTone | null)
+/**
+ * RAW seulement.
+ */
+temperature_kelvin?: (Kelvin | null)
+/**
+ * Images déjà développées : décalage relatif, neutre à 0.
+ */
+temperature_shift?: (Percent | null)
+tint?: (Percent | null)
+vibrance?: (Percent | null)
+vignette?: (Unit | null)
+whites?: (Percent | null)
+}
+export interface RecipeSuggestResponse {
+/**
+ * @maxItems 16
+ */
+items: Suggestion[]
+/**
+ * Faux tant que la photo n'a pas été mesurée.
+ */
+measured: boolean
+}
+export interface Suggestion {
+adjustments: Adjustments4
+certainty: Certainty
+kind: SuggestionKind
+}
+/**
+ * Réglages non destructifs. Un champ absent est neutre.
+ */
+export interface Adjustments4 {
+auto_exposure_max_ev?: (AutoExposureEv | null)
+blacks?: (Percent | null)
+chromatic_aberration?: (boolean | null)
+contrast?: (Percent | null)
+crop?: (CropRect | null)
+curve_blue?: (Curve | null)
+curve_green?: (Curve | null)
+curve_luma?: (Curve | null)
+curve_red?: (Curve | null)
+deblock?: (Unit | null)
+deblur?: (Unit | null)
+dehaze?: (Unit | null)
+denoise_chroma?: (Unit | null)
+denoise_luma?: (Unit | null)
+exposure_ev?: (ExposureEv | null)
+flip_horizontal?: (boolean | null)
+grain?: (Grain | null)
+highlights?: (Percent | null)
+hot_pixels?: (boolean | null)
+hsl?: (Hsl | null)
+local_contrast?: (Percent | null)
+lut?: (LutUse | null)
+masks?: (Masks | null)
+monochrome?: (Monochrome | null)
+perspective?: (Perspective | null)
+rotation_deg?: (Degrees | null)
+saturation?: (Percent | null)
+shadows?: (Percent | null)
+sharpen_amount?: (Unit | null)
+sharpen_radius_px?: (RadiusPx | null)
+sharpen_threshold?: (Unit | null)
+split_tone?: (SplitTone | null)
+/**
+ * RAW seulement.
+ */
+temperature_kelvin?: (Kelvin | null)
+/**
+ * Images déjà développées : décalage relatif, neutre à 0.
+ */
+temperature_shift?: (Percent | null)
+tint?: (Percent | null)
+vibrance?: (Percent | null)
+vignette?: (Unit | null)
+whites?: (Percent | null)
+}
 export interface RecipeValidateRequest {
 adjustments: Adjustments
 assetId: AssetId
@@ -3024,6 +3278,47 @@ library?: (LibrarySettings | null)
 resources?: (ResourceSettings | null)
 welcomed?: (boolean | null)
 }
+export interface SimulatedPhoto {
+assetId: AssetId
+check: RecipeCheck1
+/**
+ * Renseigné si la photo ne peut pas passer.
+ */
+refused?: (MessageKey | null)
+size?: (PixelSize | null)
+/**
+ * @maxItems 100
+ */
+steps: SimulatedStep[]
+}
+/**
+ * Recette telle qu'elle peut être appliquée. Rien n'est réduit en silence.
+ */
+export interface RecipeCheck1 {
+adjustments: Adjustments
+/**
+ * @maxItems 64
+ */
+changes: RecipeChange[]
+crop: CropRect1
+/**
+ * Un bord du cadre traverse une zone où quelqu'un a été vu.
+ */
+cutsPeople: boolean
+decision: PolicyDecision
+frame: PixelSize2
+size: PixelSize3
+}
+export interface SimulatedStep {
+/**
+ * Mesure lue par une condition ; `null` : inconnue.
+ */
+metric?: (MetricName | null)
+node: NodeId
+reason?: (MessageKey | null)
+state: StepState
+value?: (number | null)
+}
 export interface StorageInfo {
 backupBytes: number
 /**
@@ -3113,6 +3408,121 @@ schemaVersion: 1
 version: number
 workflowId: Slug
 }
+export interface WorkflowDeleteRequest {
+workflowId: Slug
+}
+export interface WorkflowEntry {
+/**
+ * Commande rapide, sans sa barre.
+ */
+command?: (Slug | null)
+description: BlurbText
+name: DisplayText
+/**
+ * Livré avec l'application : il se copie, il ne se change pas.
+ */
+shipped: boolean
+workflow: Workflow
+}
+export interface WorkflowExportRequest {
+folderGrantId: GrantId
+workflowId: Slug
+}
+export interface WorkflowExportResponse {
+fileName: DisplayText
+}
+export interface WorkflowImportRequest {
+/**
+ * @minItems 1
+ * @maxItems 100
+ */
+grantIds: GrantId[]
+}
+export interface WorkflowImportResponse {
+/**
+ * @maxItems 100
+ */
+added: Slug[]
+/**
+ * @maxItems 100
+ */
+refused: JobReportItem[]
+}
+export interface WorkflowListResponse {
+/**
+ * @maxItems 300
+ */
+items: WorkflowEntry[]
+}
+export interface WorkflowSaveRequest {
+description: BlurbText
+name: ShortName
+workflow: Workflow1
+}
+/**
+ * Un identifiant déjà connu crée une version de plus. Les anciennes restent.
+ */
+export interface Workflow1 {
+/**
+ * @maxItems 400
+ */
+edges: Edge[]
+/**
+ * @minItems 1
+ * @maxItems 100
+ */
+nodes: Node[]
+schemaVersion: 1
+version: number
+workflowId: Slug
+}
+export interface WorkflowSaveResponse {
+version: number
+workflowId: Slug
+}
+/**
+ * Dit ce que ferait l'enchaînement sur ces photos. Rien n'est lancé ni envoyé.
+ */
+export interface WorkflowSimulateRequest {
+/**
+ * @minItems 1
+ * @maxItems 50
+ */
+assetIds: AssetId[]
+workflow: Workflow
+}
+export interface WorkflowSimulateResponse {
+/**
+ * Place de travail nécessaire au plus fort.
+ */
+diskBytes: number
+/**
+ * D'après les agrandissements déjà mesurés sur cet ordinateur.
+ */
+durationMs?: (number | null)
+/**
+ * @maxItems 50
+ */
+photos: SimulatedPhoto[]
+}
+/**
+ * Contrôle un brouillon. Un graphe fautif est ici une réponse, pas une erreur.
+ */
+export interface WorkflowValidateRequest {
+workflow: Workflow
+}
+export interface WorkflowValidateResponse {
+/**
+ * @maxItems 100
+ */
+issues: GraphIssue[]
+/**
+ * Ordre d'exécution ; vide si le graphe est refusé.
+ * 
+ * @maxItems 100
+ */
+order: NodeId[]
+}
 
 export const PROTOCOL_VERSION = 1;
 
@@ -3153,17 +3563,29 @@ export interface Commands {
   "coverage.confirm": { request: CoverageConfirmRequest; response: CoverageConfirmResponse };
   "duplicates.list": { request: DuplicatesListRequest; response: DuplicatesListResponse };
   "duplicates.dismiss": { request: AssetIdsRequest; response: ChangeReceipt };
+  "cohort.list": { request: CohortListRequest; response: CohortListResponse };
+  "cohort.split": { request: CohortSplitRequest; response: ChangeReceipt };
+  "cohort.merge": { request: CohortMergeRequest; response: ChangeReceipt };
+  "cohort.setReference": { request: CohortReferenceRequest; response: ChangeReceipt };
   "recipe.get": { request: RecipeGetRequest; response: RecipeState };
   "recipe.validate": { request: RecipeValidateRequest; response: RecipeCheck };
   "recipe.pickWhite": { request: RecipePickWhiteRequest; response: RecipePickWhiteResponse };
   "recipe.commit": { request: RecipeCommitRequest; response: RecipeState };
   "recipe.history": { request: RecipeHistoryRequest; response: RecipeHistoryResponse };
   "recipe.restore": { request: RecipeRestoreRequest; response: RecipeState };
+  "recipe.suggest": { request: RecipeSuggestRequest; response: RecipeSuggestResponse };
   "recipe.spread": { request: RecipeSpreadRequest; response: RecipeSpreadResponse };
   "identity.setMode": { request: IdentitySetModeRequest; response: IdentitySetModeResponse };
   "preview.request": { request: PreviewRequest; response: PreviewAccepted };
   "preview.cancel": { request: PreviewCancelRequest; response: Empty };
   "compare.resolve": { request: CompareResolveRequest; response: CompareResolveResponse };
+  "workflow.validate": { request: WorkflowValidateRequest; response: WorkflowValidateResponse };
+  "workflow.simulate": { request: WorkflowSimulateRequest; response: WorkflowSimulateResponse };
+  "workflow.save": { request: WorkflowSaveRequest; response: WorkflowSaveResponse };
+  "workflow.list": { request: Empty; response: WorkflowListResponse };
+  "workflow.delete": { request: WorkflowDeleteRequest; response: Empty };
+  "workflow.import": { request: WorkflowImportRequest; response: WorkflowImportResponse };
+  "workflow.export": { request: WorkflowExportRequest; response: WorkflowExportResponse };
   "preset.list": { request: Empty; response: PresetListResponse };
   "preset.import": { request: PresetImportRequest; response: PresetImportResponse };
   "preset.export": { request: PresetExportRequest; response: PresetExportResponse };

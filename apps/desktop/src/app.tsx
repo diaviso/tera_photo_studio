@@ -8,6 +8,7 @@ import { group, isOver, status } from "./model.ts";
 import { go, palette, type Screen, screen } from "./nav.ts";
 import { closeToast, type Tone, toasts } from "./notices.ts";
 import { Palette } from "./palette.tsx";
+import { Flows } from "./screens/flows.tsx";
 import { Help } from "./screens/help.tsx";
 import { Jobs } from "./screens/jobs.tsx";
 import { Library } from "./screens/library.tsx";
@@ -18,7 +19,7 @@ import { useSettings } from "./settings.ts";
 import { useStore } from "./store.ts";
 import { Button, Done, IconButton, PhotoName, Ring } from "./ui.tsx";
 
-const SCREENS: Screen[] = ["library", "studio", "jobs", "settings", "help"];
+const SCREENS: Screen[] = ["library", "studio", "flows", "jobs", "settings", "help"];
 
 /** Toujours visible : ce que l'application fait en ce moment, ou que tout est rangé. */
 function Activity() {
@@ -187,6 +188,7 @@ export function App() {
       <main key={current} className="screen" data-screen={current}>
         {current === "library" && <Library />}
         {current === "studio" && <Studio />}
+        {current === "flows" && <Flows />}
         {current === "jobs" && <Jobs />}
         {current === "settings" && <Settings />}
         {current === "help" && <Help />}

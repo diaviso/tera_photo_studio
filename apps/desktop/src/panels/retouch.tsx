@@ -23,6 +23,7 @@ import {
 import { PickWhite } from "../retouch/white.tsx";
 import { useStore, value } from "../store.ts";
 import { Button, IconButton, Panel, Toggle } from "../ui.tsx";
+import { Assistant } from "./assistant.tsx";
 import { CURVES, Curves } from "./curve.tsx";
 import { History } from "./history.tsx";
 import { Styles } from "./styles.tsx";
@@ -391,7 +392,8 @@ export function RetouchPanel() {
     <Panel title={t("retouch.title")} id="retouch" icon="develop">
       <Histogram />
       <Protection s={s} />
-      <div className="groups">
+      <div className="recipe-groups">
+        <Assistant s={s} />
         <Styles s={s} />
         <Box id="light" title="retouch.light" names={LIGHT} s={s}>
           <Setting path="exposure_ev" range={{ min: -5, max: 5 }} step={0.05} />

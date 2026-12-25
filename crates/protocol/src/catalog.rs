@@ -48,6 +48,7 @@ pub const COMMANDS: &[(&str, u8)] = &[
     ("recipe.commit", 1),
     ("recipe.history", 3),
     ("recipe.restore", 3),
+    ("recipe.suggest", 6),
     ("recipe.spread", 6),
     ("identity.setMode", 4),
     ("preview.request", 1),
@@ -128,5 +129,5 @@ pub const COMMANDS: &[(&str, u8)] = &[
     ("updater.install", 9),
 ];
 
-/// Phase la plus avancée dont les contrats sont écrits.
-pub const DEFINED_UP_TO: u8 = 4;
+/// Phases dont les contrats sont écrits.
+pub const DEFINED: [u8; 5] = [1, 2, 3, 4, 6];

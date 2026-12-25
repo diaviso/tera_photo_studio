@@ -5,6 +5,7 @@ import type {
   AssetQuery,
   AssetSummary,
   ChangeReceipt,
+  Cohort,
   Collection,
   DuplicateKind,
   LibraryOverview,
@@ -36,7 +37,8 @@ export const EVERYTHING: Query = {
 
 export const query = kept<Query>("query", EVERYTHING);
 /** Groupes de photos semblables, à la place de la grille. */
-export const groups = kept<DuplicateKind | null>("groups", null);
+export type GroupKind = DuplicateKind | "scenes";
+export const groups = kept<GroupKind | null>("groups", null);
 
 export interface Listing {
   /** Demande à laquelle ces photos répondent. */
@@ -163,7 +165,7 @@ export function visit(place: Partial<Query>): void {
   show({ ...EVERYTHING, projectId: query.get().projectId, ...place });
 }
 
-export function visitGroups(kind: DuplicateKind): void {
+export function visitGroups(kind: GroupKind): void {
   selection.set(new Set());
   groups.set(kind);
 }
@@ -402,6 +404,35 @@ export async function restore(ids: string[]): Promise<void> {
 export async function purge(ids: string[]): Promise<void> {
   const say = (n: number) => current().count("did.purged", n);
   if (await arrange(() => call("asset.purge", { assetIds: ids }), say)) unselect(ids);
+}
+
+/** Scène telle que l'écran la montre : le cœur refuse si elle a changé depuis. */
+const shownScene = (s: Cohort) => ({
+  projectId: query.get().projectId,
+  cohortId: s.cohortId,
+  expectedVersion: s.version,
+});
+
+export async function splitScene(s: Cohort, assetIds: string[]): Promise<void> {
+  await arrange(
+    () => call("cohort.split", { ...shownScene(s), assetIds }),
+    () => current()("did.scene_split"),
+  );
+}
+
+export async function mergeScenes(s: Cohort, other: Cohort): Promise<void> {
+  const more = { otherId: other.cohortId, otherVersion: other.version };
+  await arrange(
+    () => call("cohort.merge", { ...shownScene(s), ...more }),
+    () => current()("did.scene_merged"),
+  );
+}
+
+export async function referTo(s: Cohort, assetId: string): Promise<void> {
+  await arrange(
+    () => call("cohort.setReference", { ...shownScene(s), assetId }),
+    () => current()("did.scene_reference"),
+  );
 }
 
 export async function dismiss(ids: string[]): Promise<void> {

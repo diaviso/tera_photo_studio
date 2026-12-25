@@ -162,6 +162,14 @@ impl Host for Window {
                     one(dialog.blocking_pick_file())
                 }
             }
+            (PickerPurpose::Workflows, many) => {
+                let dialog = dialog.add_filter("TeraPhoto (.teraflow)", &["teraflow"]);
+                if many {
+                    dialog.blocking_pick_files()
+                } else {
+                    one(dialog.blocking_pick_file())
+                }
+            }
             (PickerPurpose::Styles, many) => {
                 let dialog = dialog.add_filter("TeraPhoto (.terapreset)", &["terapreset"]);
                 if many {

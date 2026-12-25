@@ -1,5 +1,9 @@
 //! Noms de fichiers valables sous Windows.
 
+use std::io::{self, ErrorKind};
+use std::path::Path;
+
+use tp_platform::files::publish;
 use tp_protocol::common::{DisplayText, PixelSize, is_reserved_windows_name};
 
 /// Longueur du nom sans extension : laisse la place d'un numéro et du nom provisoire.
@@ -55,6 +59,23 @@ pub fn numbered(stem: &str, extension: &str, n: u32) -> String {
         0 | 1 => format!("{stem}.{extension}"),
         _ => format!("{stem} ({n}).{extension}"),
     }
+}
+
+/// Donne à un fichier provisoire le premier nom libre. Rien n'est remplacé.
+pub fn publish_free(
+    draft: &Path,
+    folder: &Path,
+    stem: &str,
+    extension: &str,
+) -> io::Result<String> {
+    for n in 1..1000 {
+        let name = numbered(stem, extension, n);
+        match publish(draft, &folder.join(&name)) {
+            Err(e) if e.kind() == ErrorKind::AlreadyExists => {}
+            done => return done.map(|()| name),
+        }
+    }
+    Err(ErrorKind::AlreadyExists.into())
 }
 
 #[cfg(test)]

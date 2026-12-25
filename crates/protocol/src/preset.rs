@@ -19,7 +19,7 @@ pub struct Preset {
     pub version: u32,
     pub name: DisplayText,
     pub author: DisplayText,
-    pub description: DisplayText,
+    pub description: BlurbText,
     pub license: DisplayText,
     pub intent: Slug,
     #[schemars(range(min = 1))]
@@ -64,7 +64,7 @@ dto! {
         /// Style personnel à remplacer. `null` : en créer un.
         preset_id: Option<Slug>,
         name: ShortName,
-        description: DisplayText,
+        description: BlurbText,
         adjustments: Box<Adjustments>,
     }
     PresetFavoriteRequest { preset_id: Slug, favorite: bool }
@@ -118,6 +118,12 @@ pub enum SpreadSource {
         asset_id: AssetId,
         #[schemars(length(min = 1, max = 6))]
         parts: Vec<RecipePart>,
+    },
+    /// Chaque photo reçoit ce que l'assistant propose pour elle.
+    Suggestions {},
+    /// Chaque photo se rapproche de celle-ci : même retouche, corrigée de l'écart mesuré.
+    Match {
+        asset_id: AssetId,
     },
 }
 

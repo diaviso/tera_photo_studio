@@ -1,0 +1,11 @@
+# Automatically generated - DO NOT EDIT!
+
+[[permission]]
+identifier = "allow-cohort-list"
+description = "Enables the cohort_list command without any pre-configured scope."
+commands.allow = ["cohort_list"]
+
+[[permission]]
+identifier = "deny-cohort-list"
+description = "Denies the cohort_list command without any pre-configured scope."
+commands.deny = ["cohort_list"]

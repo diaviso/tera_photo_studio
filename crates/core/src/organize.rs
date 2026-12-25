@@ -381,6 +381,7 @@ impl Inner {
                 format!("DELETE FROM collection_assets WHERE asset_id IN {IDS}"),
                 format!("DELETE FROM project_assets WHERE asset_id IN {IDS}"),
                 format!("DELETE FROM diagnostics WHERE asset_id IN {IDS}"),
+                format!("DELETE FROM cohort_members WHERE asset_id IN {IDS}"),
                 format!("DELETE FROM coverage WHERE asset_id IN {IDS}"),
                 format!("DELETE FROM people WHERE asset_id IN {IDS}"),
                 format!("DELETE FROM asset_locations WHERE asset_id IN {IDS}"),

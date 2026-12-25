@@ -1,0 +1,11 @@
+# Automatically generated - DO NOT EDIT!
+
+[[permission]]
+identifier = "allow-cohort-merge"
+description = "Enables the cohort_merge command without any pre-configured scope."
+commands.allow = ["cohort_merge"]
+
+[[permission]]
+identifier = "deny-cohort-merge"
+description = "Denies the cohort_merge command without any pre-configured scope."
+commands.deny = ["cohort_merge"]

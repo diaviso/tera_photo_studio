@@ -63,6 +63,7 @@ ids! {
     RequestId,
     /// Album.
     CollectionId,
+    CohortId,
     /// Étiquette.
     TagId,
     /// Dossier contenant des originaux.
@@ -95,6 +96,8 @@ texts! {
     HttpsUrl(12..=2048, r"^https://[A-Za-z0-9.-]+\.[A-Za-z]{2,}(?:[/?#][!-~]*)?$"),
     /// Texte affiché, sans caractère de contrôle.
     DisplayText(1..=500, r"^[^\u0000-\u001f\u007f]*$"),
+    /// Description facultative, sur une ligne. Peut être vide.
+    BlurbText(0..=500, r"^[^\u0000-\u001f\u007f]*$"),
     /// Nom donné par l'utilisateur : ni vide, ni bordé d'espaces.
     ShortName(1..=120, r"^[^\s\u0000-\u001f\u007f](?:[^\u0000-\u001f\u007f]*[^\s\u0000-\u001f\u007f])?$"),
     /// Texte libre, sur plusieurs lignes. Peut être vide.

@@ -7,6 +7,7 @@ import { Details } from "../library/details.tsx";
 import { Arrangement, FilterButton, Filters, Search } from "../library/filters.tsx";
 import { Photos } from "../library/grid.tsx";
 import { Groups } from "../library/groups.tsx";
+import { Scenes } from "../library/scenes.tsx";
 import { Survey, survey } from "../library/survey.tsx";
 import {
   groups,
@@ -22,7 +23,7 @@ import {
   visit,
 } from "../library.ts";
 import { isOver, status } from "../model.ts";
-import { kept } from "../nav.ts";
+import { kept, sceneCount } from "../nav.ts";
 import { nobodyOn } from "../retouch/session.ts";
 import { useStore } from "../store.ts";
 import { Bar, Button, Empty, type Hue, IconButton } from "../ui.tsx";
@@ -164,6 +165,7 @@ export function Library() {
   const q = useStore(query);
   const kind = useStore(groups);
   const seen = useStore(overview);
+  const scenes = useStore(sceneCount);
   const project = useStore(projects).find((p) => p.projectId === q.projectId);
   const comparing = useStore(survey).length > 0;
   const open = useStore(browsing);
@@ -196,7 +198,11 @@ export function Library() {
             <span className="muted ellipsis">
               {project && `${project.name} · `}
               {kind ? (
-                t.count("groups.count", seen?.counts[kind] ?? 0)
+                kind === "scenes" ? (
+                  t.count("scene.count", scenes)
+                ) : (
+                  t.count("groups.count", seen?.counts[kind] ?? 0)
+                )
               ) : (
                 <span data-id="photo-count">{t.count("library.count", total)}</span>
               )}
@@ -250,7 +256,9 @@ export function Library() {
             </Button>
           </div>
         )}
-        {kind ? (
+        {kind === "scenes" ? (
+          <Scenes />
+        ) : kind ? (
           <Groups key={kind} kind={kind} />
         ) : loaded && total === 0 && !importing ? (
           <Nothing q={q} />

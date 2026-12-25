@@ -9,7 +9,6 @@ use std::sync::OnceLock;
 
 use rusqlite::{Connection, OptionalExtension};
 use serde_json::{Map, Value};
-use tp_platform::files::publish;
 use tp_protocol::adjustments::Adjustments;
 use tp_protocol::common::*;
 use tp_protocol::decode;
@@ -18,6 +17,7 @@ use tp_protocol::preset::*;
 use tp_protocol::recipe::RecipeStepKind;
 
 use crate::Inner;
+use crate::cohorts::{Model, look_of, matched};
 use crate::db::word;
 use crate::fault::{Fault, Result};
 use crate::jobs::{empty_report, reject};
@@ -154,8 +154,13 @@ fn blend(base: &Adjustments, preset: &Preset, t: f64) -> Result<(Adjustments, Ve
     Ok((adjustments(out)?, skipped))
 }
 
+/// Un style entier, posé sur une retouche.
+pub fn worn(base: &Adjustments, preset: &Preset) -> Result<Adjustments> {
+    Ok(blend(base, preset, 1.0)?.0)
+}
+
 /// Remplace ces parties de la retouche par celles d'une autre photo, valeurs neutres comprises.
-fn copy(
+pub fn copy(
     from: &Adjustments,
     to: &Adjustments,
     parts: &[RecipePart],
@@ -419,16 +424,7 @@ impl Inner {
             .write_all(serde_json::to_string_pretty(&preset)?.as_bytes())
             .and_then(|()| file.sync_all());
         drop(file);
-        let named = written.and_then(|()| {
-            for n in 1..1000 {
-                let name = names::numbered(&stem, EXTENSION, n);
-                match publish(&draft, &folder.join(&name)) {
-                    Err(e) if e.kind() == ErrorKind::AlreadyExists => {}
-                    done => return done.map(|()| name),
-                }
-            }
-            Err(ErrorKind::AlreadyExists.into())
-        });
+        let named = written.and_then(|()| names::publish_free(&draft, &folder, &stem, EXTENSION));
         if named.is_err() {
             let _ = fs::remove_file(&draft);
         }
@@ -444,6 +440,8 @@ impl Inner {
         enum From {
             Preset(Box<Preset>, f64),
             Photo(AssetId, Box<Adjustments>, bool, Vec<RecipePart>),
+            Suggestions,
+            Match(AssetId, Box<Model>),
         }
         let (mut limited, mut refused) = (0, 0);
         let receipt = self.arrange(|db, undo| {
@@ -457,6 +455,16 @@ impl Inner {
                     let raw = self.rules(db, *asset_id)?.shot_kelvin.is_some();
                     From::Photo(*asset_id, Box::new(recipe), raw, parts.clone())
                 }
+                SpreadSource::Suggestions {} => From::Suggestions,
+                SpreadSource::Match { asset_id } => {
+                    let look = look_of(db, *asset_id)?;
+                    let model = Model {
+                        recipe: recipe_of(db, *asset_id, current_revision(db, *asset_id)?)?,
+                        shot_kelvin: self.rules(db, *asset_id)?.shot_kelvin,
+                        look: look.ok_or(Fault::invalid("errors.not_measured"))?,
+                    };
+                    From::Match(*asset_id, Box::new(model))
+                }
             };
             for asset in &r.asset_ids {
                 let current = current_revision(db, *asset)?;
@@ -464,7 +472,12 @@ impl Inner {
                 let rules = self.rules(db, *asset)?;
                 let wanted = match &from {
                     From::Preset(preset, t) => blend(&before, preset, *t)?.0,
-                    From::Photo(source, ..) if source == asset => continue,
+                    From::Suggestions => self.improved(db, *asset, &before)?,
+                    From::Photo(source, ..) | From::Match(source, _) if source == asset => continue,
+                    From::Match(_, model) => match look_of(db, *asset)? {
+                        Some(look) => matched(model, &before, &look, rules.shot_kelvin)?,
+                        None => continue,
+                    },
                     From::Photo(_, recipe, raw, parts) => {
                         copy(recipe, &before, parts, *raw == rules.shot_kelvin.is_some())?
                     }

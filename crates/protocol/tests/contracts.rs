@@ -433,7 +433,7 @@ fn documents_and_contracts_agree_on_commands() {
 
     let due = catalog::COMMANDS
         .iter()
-        .filter(|(_, p)| *p <= catalog::DEFINED_UP_TO);
+        .filter(|(_, p)| catalog::DEFINED.contains(p));
     let due: BTreeSet<&str> = due.map(|(n, _)| *n).collect();
     assert_eq!(
         due,

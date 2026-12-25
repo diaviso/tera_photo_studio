@@ -5,7 +5,7 @@ python -I tools/python/ui/parcours.py <programme.exe> <msedgedriver.exe> <dossie
 Essais : `une`, `lot:100`, `lot:500`, `coupure`, `annuler`, `fermer`, `deux`, `affichage`,
 `scenes` (moments importants, deux thèmes), `captures:fr` et `captures:en` (tailles d'écran), et ceux de la
 photothèque : `tri`, `doublons`, `introuvables`, `reglages`, `stockage`, `sauvegardes`, `ecrans`, `ancien`, `grand` ;
-et ceux de la retouche : `retouche`, `cadre`, `zones`, `pipette`, `brut`, `apercu`, `styles`.
+et ceux de la retouche : `retouche`, `cadre`, `zones`, `pipette`, `brut`, `apercu`, `styles`, `accorder`, `assistant`, `enchainements`.
 Images de synthèse seulement. Le bilan de chaque essai est ajouté à `bilan.json`.
 """
 
@@ -19,6 +19,7 @@ from pathlib import Path
 from PIL import Image
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
+from flows import FLOWS
 from gestes import enlarge_all, fresh, idle, import_folder, overflow, prints, ready
 from personnes import PEOPLE
 from phototheque import KNOWN
@@ -439,7 +440,7 @@ def main():
     work = Path(work).resolve()
     (work / "captures").mkdir(parents=True, exist_ok=True)
     known = {"une": one, "coupure": cut, "annuler": cancel, "fermer": closing, "arret": shutdown, "deux": twice}
-    known |= {"affichage": display, "scenes": scenes} | KNOWN | RETOUCH | PEOPLE | STYLES
+    known |= {"affichage": display, "scenes": scenes} | KNOWN | RETOUCH | PEOPLE | STYLES | FLOWS
     made = {"lot": lambda n: batch(int(n)), "captures": lambda n: captures(n or "fr")}
     results = work / "bilan.json"
     failed = False

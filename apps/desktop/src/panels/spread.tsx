@@ -1,6 +1,6 @@
 /** Donner un style, ou la retouche d'une photo, à toute la sélection. */
 
-import type { RecipePart } from "@teraphoto/contracts";
+import type { RecipePart, SpreadSource } from "@teraphoto/contracts";
 import { useEffect, useState } from "react";
 import { call } from "../api.ts";
 import { type Key, useText } from "../i18n.ts";
@@ -11,7 +11,7 @@ import { readStyles, styles } from "../style/session.ts";
 import { Button, Panel, PhotoName, Segments, Thumb, Toggle, useReply } from "../ui.tsx";
 import { Dose, StyleGrid } from "./styles.tsx";
 
-type From = "style" | "photo";
+type From = "assistant" | "style" | "photo";
 const NAMED: [RecipePart, Key][] = [
   ["light", "retouch.light"],
   ["color", "retouch.colour"],
@@ -99,16 +99,20 @@ export function SpreadPanel({ ids }: { ids: string[] }) {
   const [first = ""] = ids;
   const model = asked && ids.includes(asked) ? asked : first;
   const style = all?.find((i) => i.preset.id === chosen);
-  const ready = source === "style" ? style && intensity > 0 : some.size > 0;
-  const targets = source === "style" ? ids : ids.filter((id) => id !== model);
+  const chooseFrom = (): SpreadSource | null => {
+    if (source === "assistant") return { kind: "suggestions" };
+    if (source === "photo")
+      return some.size > 0
+        ? { kind: "photo", assetId: model, parts: PARTS.filter((p) => some.has(p)) }
+        : null;
+    return style && intensity > 0 ? { kind: "preset", presetId: style.preset.id, intensity } : null;
+  };
+  const wanted = chooseFrom();
+  const targets = source === "photo" ? ids.filter((id) => id !== model) : ids;
   const run = async () => {
+    if (!wanted) return;
     setBusy(true);
-    await spread(
-      targets,
-      source === "style" && style
-        ? { kind: "preset", presetId: style.preset.id, intensity }
-        : { kind: "photo", assetId: model, parts: PARTS.filter((p) => some.has(p)) },
-    );
+    await spread(targets, wanted);
     setBusy(false);
   };
   return (
@@ -119,22 +123,21 @@ export function SpreadPanel({ ids }: { ids: string[] }) {
         value={source}
         onChange={from.set}
         options={[
+          { value: "assistant", label: t("assistant.title") },
           { value: "style", label: t("spread.from_style") },
           { value: "photo", label: t("spread.from_photo") },
         ]}
       />
-      {source === "style" ? (
-        <FromStyle assetId={first} />
-      ) : (
-        <FromPhoto ids={ids} model={model} onModel={setAsked} />
-      )}
+      {source === "assistant" && <p>{t("assistant.series")}</p>}
+      {source === "photo" && <FromPhoto ids={ids} model={model} onModel={setAsked} />}
+      {source === "style" && <FromStyle assetId={first} />}
       <Button
         kind="primary"
         hue="sort"
         icon="check"
         id="spread-run"
         busy={busy}
-        disabled={!ready}
+        disabled={!wanted}
         onClick={() => void run()}
       >
         {t.count("spread.run", targets.length)}

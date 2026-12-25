@@ -27,7 +27,7 @@ use crate::time::{now_ms, photo_ms};
 
 /// Sous cette netteté, le flou se voit sans zoomer. Étalonné sur 26 photos : nettes
 /// au-dessus de 0,43 ; floues de 2 pixels sur 1536, au plus 0,26.
-const BLURRY: f64 = 0.27;
+pub const BLURRY: f64 = 0.27;
 const DARK: f64 = 0.13;
 /// Part de l'image sans aucun détail dans les blancs.
 const BURNT: f64 = 0.25;
@@ -81,8 +81,9 @@ pub fn record(db: &Connection, asset: AssetId, m: Option<&PhotoMetrics>) -> Resu
     let blurry = m.and_then(|m| m.sharpness).is_some_and(|s| s.0 < BLURRY);
     db.execute(
         "INSERT OR REPLACE INTO diagnostics(asset_id, version, sharpness, brightness, black, white,
-           fingerprint, colours, blurry, dark, bright, created_at)
-         VALUES (?1, ?2, ?3, ?4, ?5, ?6, ?7, ?8, ?9, ?10, ?11, ?12)",
+           fingerprint, colours, blurry, dark, bright, created_at,
+           low, high, noise, light_red, light_blue)
+         VALUES (?1, ?2, ?3, ?4, ?5, ?6, ?7, ?8, ?9, ?10, ?11, ?12, ?13, ?14, ?15, ?16, ?17)",
         rusqlite::params![
             word(&asset),
             m.map_or(MEASURE_VERSION, |m| m.version),
@@ -96,6 +97,11 @@ pub fn record(db: &Connection, asset: AssetId, m: Option<&PhotoMetrics>) -> Resu
             m.is_some_and(|m| m.brightness.0 < DARK),
             m.is_some_and(|m| m.white.0 >= BURNT),
             now_ms(),
+            m.map(|m| m.low.0),
+            m.map(|m| m.high.0),
+            m.and_then(|m| m.noise).map(|n| n.0),
+            m.and_then(|m| m.light).map(|l| l.red),
+            m.and_then(|m| m.light).map(|l| l.blue),
         ],
     )?;
     Ok(())

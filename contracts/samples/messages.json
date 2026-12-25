@@ -680,11 +680,18 @@
      "height": 384
     },
     "measured": {
-     "version": 1,
+     "version": 2,
      "sharpness": 0.42,
      "brightness": 0.5,
      "black": 0,
      "white": 0.03,
+     "low": 0.04,
+     "high": 0.93,
+     "noise": 0.008,
+     "light": {
+      "red": 1.12,
+      "blue": 0.84
+     },
      "fingerprint": "0123456789abcdef",
      "colours": "0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef"
     },

@@ -16,9 +16,12 @@ export function kept<T>(name: string, initial: T): Value<T> {
   return store;
 }
 
-export type Screen = "library" | "studio" | "jobs" | "settings" | "help";
+export type Screen = "library" | "studio" | "flows" | "jobs" | "settings" | "help";
 export const screen = kept<Screen>("screen", "library");
 export type Tab = "retouch" | "crop" | "zones" | "people" | "enlarge" | "export" | "info";
+/** Nombre de scènes trouvées, tant que leur page est ouverte. */
+export const sceneCount = value(0);
+
 export const tab = value<Tab>("retouch");
 /** Photo ouverte dans le Studio. */
 export const opened = kept<string | null>("opened", null);

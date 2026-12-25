@@ -1,0 +1,11 @@
+# Automatically generated - DO NOT EDIT!
+
+[[permission]]
+identifier = "allow-cohort-set-reference"
+description = "Enables the cohort_set_reference command without any pre-configured scope."
+commands.allow = ["cohort_set_reference"]
+
+[[permission]]
+identifier = "deny-cohort-set-reference"
+description = "Denies the cohort_set_reference command without any pre-configured scope."
+commands.deny = ["cohort_set_reference"]

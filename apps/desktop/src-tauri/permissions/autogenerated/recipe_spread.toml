@@ -1,0 +1,11 @@
+# Automatically generated - DO NOT EDIT!
+
+[[permission]]
+identifier = "allow-recipe-spread"
+description = "Enables the recipe_spread command without any pre-configured scope."
+commands.allow = ["recipe_spread"]
+
+[[permission]]
+identifier = "deny-recipe-spread"
+description = "Denies the recipe_spread command without any pre-configured scope."
+commands.deny = ["recipe_spread"]

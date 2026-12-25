@@ -9,20 +9,23 @@ use schemars::{JsonSchema, SchemaGenerator};
 use serde::{Deserialize, Serialize};
 
 use crate::adjustments::Adjustments;
+use crate::cohort::*;
 use crate::common::*;
 use crate::decode::{Contract, ContractError, Problem, decode};
+use crate::flow::*;
 use crate::identity::*;
 use crate::library::*;
 use crate::preset::*;
 use crate::provenance::*;
 use crate::recipe::*;
 use crate::settings::*;
+use crate::suggest::*;
 use crate::workflow::WorkflowRef;
 
 words! {
     PickerPurpose {
         ImportFiles, ImportFolder, ExportFolder, SearchFolder, WorkFolder, BackupFolder, ColourTables,
-        Styles,
+        Styles, Workflows,
     }
     GrantKind { File, Folder }
     AssetStatus { Available, Missing, Changed }
@@ -552,6 +555,18 @@ commands! {
     "profile.list": Empty => ProfileListResponse;
     "profile.import": ProfileImportRequest => ProfileImportResponse;
     "profile.remove": ProfileRemoveRequest => ProfileListResponse;
+    "workflow.list": Empty => WorkflowListResponse;
+    "workflow.validate": WorkflowValidateRequest => WorkflowValidateResponse;
+    "workflow.simulate": WorkflowSimulateRequest => WorkflowSimulateResponse;
+    "workflow.save": WorkflowSaveRequest => WorkflowSaveResponse;
+    "workflow.delete": WorkflowDeleteRequest => Empty;
+    "workflow.import": WorkflowImportRequest => WorkflowImportResponse;
+    "workflow.export": WorkflowExportRequest => WorkflowExportResponse;
+    "cohort.list": CohortListRequest => CohortListResponse;
+    "cohort.split": CohortSplitRequest => ChangeReceipt;
+    "cohort.merge": CohortMergeRequest => ChangeReceipt;
+    "cohort.setReference": CohortReferenceRequest => ChangeReceipt;
+    "recipe.suggest": RecipeSuggestRequest => RecipeSuggestResponse;
     "recipe.spread": RecipeSpreadRequest => RecipeSpreadResponse;
     "preset.list": Empty => PresetListResponse;
     "preset.apply": PresetApplyRequest => PresetApplyResponse;

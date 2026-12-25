@@ -1577,6 +1577,13 @@
         16
       ]
     },
+    "BlurbText": {
+      "description": "Description facultative, sur une ligne. Peut être vide.",
+      "maxLength": 500,
+      "minLength": 0,
+      "pattern": "^[^\\u0000-\\u001f\\u007f]*$",
+      "type": "string"
+    },
     "BranchParams": {
       "additionalProperties": false,
       "description": "Comparaison d'une mesure à un nombre. Une mesure inconnue active `unknown`.",
@@ -1732,6 +1739,14 @@
       ],
       "type": "string"
     },
+    "Certainty": {
+      "description": "`measured` : compté dans l'image. `estimated` : déduit, à vérifier de ses yeux.",
+      "enum": [
+        "measured",
+        "estimated"
+      ],
+      "type": "string"
+    },
     "ChangeId": {
       "description": "Rangement que l'on peut annuler.",
       "pattern": "^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$",
@@ -1770,6 +1785,266 @@
       "maximum": 2.0,
       "minimum": -2.0,
       "type": "number"
+    },
+    "Cohort": {
+      "additionalProperties": false,
+      "properties": {
+        "cohortId": {
+          "$ref": "#/$defs/CohortId"
+        },
+        "manual": {
+          "description": "Arrangée à la main : le calcul n'y touche plus.",
+          "type": "boolean"
+        },
+        "members": {
+          "items": {
+            "$ref": "#/$defs/CohortMember"
+          },
+          "maxItems": 200,
+          "minItems": 2,
+          "type": "array"
+        },
+        "referenceId": {
+          "$ref": "#/$defs/AssetId"
+        },
+        "version": {
+          "description": "Change dès que la composition ou la référence change.",
+          "format": "uint32",
+          "minimum": 0,
+          "type": "integer"
+        }
+      },
+      "required": [
+        "cohortId",
+        "version",
+        "referenceId",
+        "manual",
+        "members"
+      ],
+      "type": "object"
+    },
+    "CohortGap": {
+      "additionalProperties": false,
+      "description": "Écart d'une photo avec la référence, d'après leurs mesures.",
+      "properties": {
+        "exposure": {
+          "description": "En indices de lumination ; négatif : plus sombre.",
+          "format": "double",
+          "maximum": 20.0,
+          "minimum": -20.0,
+          "type": "number"
+        },
+        "warmth": {
+          "description": "De -100, plus froide, à 100, plus chaude.",
+          "format": "double",
+          "maximum": 100.0,
+          "minimum": -100.0,
+          "type": "number"
+        }
+      },
+      "required": [
+        "exposure",
+        "warmth"
+      ],
+      "type": "object"
+    },
+    "CohortId": {
+      "pattern": "^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$",
+      "type": "string"
+    },
+    "CohortListRequest": {
+      "additionalProperties": false,
+      "properties": {
+        "limit": {
+          "format": "uint32",
+          "maximum": 5,
+          "minimum": 1,
+          "type": "integer"
+        },
+        "offset": {
+          "format": "uint32",
+          "maximum": 10000000,
+          "minimum": 0,
+          "type": "integer"
+        },
+        "projectId": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/ProjectId"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        }
+      },
+      "required": [
+        "offset",
+        "limit"
+      ],
+      "type": "object"
+    },
+    "CohortListResponse": {
+      "additionalProperties": false,
+      "properties": {
+        "items": {
+          "items": {
+            "$ref": "#/$defs/Cohort"
+          },
+          "maxItems": 5,
+          "type": "array"
+        },
+        "total": {
+          "description": "Nombre de scènes.",
+          "format": "uint32",
+          "minimum": 0,
+          "type": "integer"
+        },
+        "undated": {
+          "description": "Photos sans date de prise de vue : elles ne se regroupent pas toutes seules.",
+          "format": "uint32",
+          "minimum": 0,
+          "type": "integer"
+        }
+      },
+      "required": [
+        "items",
+        "total",
+        "undated"
+      ],
+      "type": "object"
+    },
+    "CohortMember": {
+      "additionalProperties": false,
+      "properties": {
+        "gap": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/CohortGap"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "description": "`null` si l'une des deux photos n'a pas été mesurée."
+        },
+        "photo": {
+          "$ref": "#/$defs/AssetSummary"
+        }
+      },
+      "required": [
+        "photo"
+      ],
+      "type": "object"
+    },
+    "CohortMergeRequest": {
+      "additionalProperties": false,
+      "properties": {
+        "cohortId": {
+          "$ref": "#/$defs/CohortId"
+        },
+        "expectedVersion": {
+          "format": "uint32",
+          "minimum": 0,
+          "type": "integer"
+        },
+        "otherId": {
+          "$ref": "#/$defs/CohortId",
+          "description": "Scène qui rejoint la première."
+        },
+        "otherVersion": {
+          "format": "uint32",
+          "minimum": 0,
+          "type": "integer"
+        },
+        "projectId": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/ProjectId"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        }
+      },
+      "required": [
+        "cohortId",
+        "expectedVersion",
+        "otherId",
+        "otherVersion"
+      ],
+      "type": "object"
+    },
+    "CohortReferenceRequest": {
+      "additionalProperties": false,
+      "properties": {
+        "assetId": {
+          "$ref": "#/$defs/AssetId"
+        },
+        "cohortId": {
+          "$ref": "#/$defs/CohortId"
+        },
+        "expectedVersion": {
+          "format": "uint32",
+          "minimum": 0,
+          "type": "integer"
+        },
+        "projectId": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/ProjectId"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        }
+      },
+      "required": [
+        "cohortId",
+        "expectedVersion",
+        "assetId"
+      ],
+      "type": "object"
+    },
+    "CohortSplitRequest": {
+      "additionalProperties": false,
+      "description": "Met ces photos dans une scène à part.",
+      "properties": {
+        "assetIds": {
+          "items": {
+            "$ref": "#/$defs/AssetId"
+          },
+          "maxItems": 200,
+          "minItems": 1,
+          "type": "array"
+        },
+        "cohortId": {
+          "$ref": "#/$defs/CohortId"
+        },
+        "expectedVersion": {
+          "format": "uint32",
+          "minimum": 0,
+          "type": "integer"
+        },
+        "projectId": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/ProjectId"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        }
+      },
+      "required": [
+        "cohortId",
+        "expectedVersion",
+        "assetIds"
+      ],
+      "type": "object"
     },
     "Collection": {
       "additionalProperties": false,
@@ -3575,6 +3850,80 @@
       ],
       "type": "string"
     },
+    "GraphFault": {
+      "description": "Défaut d'un graphe. Les six derniers viennent de ce que l'application sait calculer.",
+      "oneOf": [
+        {
+          "enum": [
+            "repeated",
+            "one_input",
+            "no_export",
+            "unknown_output",
+            "unknown_input",
+            "repeated_link",
+            "types",
+            "taken",
+            "missing",
+            "tainted",
+            "cycle",
+            "no_control",
+            "order",
+            "mismatch",
+            "reference",
+            "profile",
+            "unused"
+          ],
+          "type": "string"
+        },
+        {
+          "const": "several",
+          "description": "Un seul contrôle par enchaînement : tous les fichiers viennent du même maître.",
+          "type": "string"
+        }
+      ]
+    },
+    "GraphIssue": {
+      "additionalProperties": false,
+      "properties": {
+        "edge": {
+          "format": "uint32",
+          "maximum": 399,
+          "minimum": 0,
+          "type": [
+            "integer",
+            "null"
+          ]
+        },
+        "fault": {
+          "$ref": "#/$defs/GraphFault"
+        },
+        "node": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/NodeId"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "port": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/Slug"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "description": "Entrée concernée."
+        }
+      },
+      "required": [
+        "fault"
+      ],
+      "type": "object"
+    },
     "GuardGetRequest": {
       "additionalProperties": false,
       "properties": {
@@ -4537,6 +4886,29 @@
           "type": "string"
         }
       ]
+    },
+    "LightColour": {
+      "additionalProperties": false,
+      "description": "Couleur d'une lumière, en part de son vert (sRGB linéaire).",
+      "properties": {
+        "blue": {
+          "format": "double",
+          "maximum": 100.0,
+          "minimum": 0.01,
+          "type": "number"
+        },
+        "red": {
+          "format": "double",
+          "maximum": 100.0,
+          "minimum": 0.01,
+          "type": "number"
+        }
+      },
+      "required": [
+        "red",
+        "blue"
+      ],
+      "type": "object"
     },
     "LocalAdjustments": {
       "additionalProperties": false,
@@ -5885,6 +6257,35 @@
           "pattern": "^[0-9a-f]{16}$",
           "type": "string"
         },
+        "high": {
+          "$ref": "#/$defs/Unit"
+        },
+        "light": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/LightColour"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "description": "Couleur de la lumière ; `null` si deux façons de l'estimer se contredisent."
+        },
+        "low": {
+          "$ref": "#/$defs/Unit",
+          "description": "Lumière perçue sous laquelle se trouve 1 % de l'image, puis 99 %."
+        },
+        "noise": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/Unit"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "description": "Bruit des zones unies, à la taille de l'écran ; `null` s'il n'y en a pas."
+        },
         "sharpness": {
           "anyOf": [
             {
@@ -5912,6 +6313,8 @@
         "brightness",
         "black",
         "white",
+        "low",
+        "high",
         "fingerprint",
         "colours"
       ],
@@ -5968,7 +6371,8 @@
         "work_folder",
         "backup_folder",
         "colour_tables",
-        "styles"
+        "styles",
+        "workflows"
       ],
       "type": "string"
     },
@@ -6126,7 +6530,7 @@
           "$ref": "#/$defs/Timestamp"
         },
         "description": {
-          "$ref": "#/$defs/DisplayText"
+          "$ref": "#/$defs/BlurbText"
         },
         "id": {
           "$ref": "#/$defs/Slug"
@@ -6387,7 +6791,7 @@
           "$ref": "#/$defs/Adjustments"
         },
         "description": {
-          "$ref": "#/$defs/DisplayText"
+          "$ref": "#/$defs/BlurbText"
         },
         "name": {
           "$ref": "#/$defs/ShortName"
@@ -7945,6 +8349,44 @@
       ],
       "type": "string"
     },
+    "RecipeSuggestRequest": {
+      "additionalProperties": false,
+      "properties": {
+        "adjustments": {
+          "$ref": "#/$defs/Adjustments",
+          "description": "Réglages en cours : ce qui est déjà choisi n'est pas proposé."
+        },
+        "assetId": {
+          "$ref": "#/$defs/AssetId"
+        }
+      },
+      "required": [
+        "assetId",
+        "adjustments"
+      ],
+      "type": "object"
+    },
+    "RecipeSuggestResponse": {
+      "additionalProperties": false,
+      "properties": {
+        "items": {
+          "items": {
+            "$ref": "#/$defs/Suggestion"
+          },
+          "maxItems": 16,
+          "type": "array"
+        },
+        "measured": {
+          "description": "Faux tant que la photo n'a pas été mesurée.",
+          "type": "boolean"
+        }
+      },
+      "required": [
+        "measured",
+        "items"
+      ],
+      "type": "object"
+    },
     "RecipeValidateRequest": {
       "additionalProperties": false,
       "properties": {
@@ -8519,6 +8961,96 @@
       "pattern": "^[^\\s\\u0000-\\u001f\\u007f](?:[^\\u0000-\\u001f\\u007f]*[^\\s\\u0000-\\u001f\\u007f])?$",
       "type": "string"
     },
+    "SimulatedPhoto": {
+      "additionalProperties": false,
+      "properties": {
+        "assetId": {
+          "$ref": "#/$defs/AssetId"
+        },
+        "check": {
+          "$ref": "#/$defs/RecipeCheck",
+          "description": "Retouche obtenue, une fois passée par la protection."
+        },
+        "refused": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/MessageKey"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "description": "Renseigné si la photo ne peut pas passer."
+        },
+        "size": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/PixelSize"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "steps": {
+          "items": {
+            "$ref": "#/$defs/SimulatedStep"
+          },
+          "maxItems": 100,
+          "type": "array"
+        }
+      },
+      "required": [
+        "assetId",
+        "steps",
+        "check"
+      ],
+      "type": "object"
+    },
+    "SimulatedStep": {
+      "additionalProperties": false,
+      "properties": {
+        "metric": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/MetricName"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "description": "Mesure lue par une condition ; `null` : inconnue."
+        },
+        "node": {
+          "$ref": "#/$defs/NodeId"
+        },
+        "reason": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/MessageKey"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "state": {
+          "$ref": "#/$defs/StepState"
+        },
+        "value": {
+          "format": "double",
+          "type": [
+            "number",
+            "null"
+          ]
+        }
+      },
+      "required": [
+        "node",
+        "state"
+      ],
+      "type": "object"
+    },
     "Slug": {
       "description": "Nom technique court : preset, workflow, profil, politique.",
       "maxLength": 64,
@@ -8594,6 +9126,62 @@
             "parts"
           ],
           "type": "object"
+        },
+        {
+          "additionalProperties": false,
+          "description": "Chaque photo reçoit ce que l'assistant propose pour elle.",
+          "properties": {
+            "kind": {
+              "const": "suggestions",
+              "type": "string"
+            }
+          },
+          "required": [
+            "kind"
+          ],
+          "type": "object"
+        },
+        {
+          "additionalProperties": false,
+          "description": "Chaque photo se rapproche de celle-ci : même retouche, corrigée de l'écart mesuré.",
+          "properties": {
+            "assetId": {
+              "$ref": "#/$defs/AssetId"
+            },
+            "kind": {
+              "const": "match",
+              "type": "string"
+            }
+          },
+          "required": [
+            "kind",
+            "assetId"
+          ],
+          "type": "object"
+        }
+      ]
+    },
+    "StepState": {
+      "oneOf": [
+        {
+          "const": "runs",
+          "description": "L'étape agira.",
+          "type": "string"
+        },
+        {
+          "const": "skipped",
+          "description": "Une condition ne l'active pas sur cette photo.",
+          "type": "string"
+        },
+        {
+          "const": "unavailable",
+          "description": "Elle demande un modèle absent, ou la photo n'y a pas droit.",
+          "type": "string"
+        },
+        {
+          "const": "may_wait",
+          "description": "Elle attend l'avis de l'utilisateur, si le contrôle a un doute.",
+          "type": "string"
         }
       ]
     },
@@ -8732,6 +9320,43 @@
         "erase"
       ],
       "type": "object"
+    },
+    "Suggestion": {
+      "additionalProperties": false,
+      "properties": {
+        "adjustments": {
+          "$ref": "#/$defs/Adjustments",
+          "description": "Réglages proposés. Vides : un simple avertissement."
+        },
+        "certainty": {
+          "$ref": "#/$defs/Certainty"
+        },
+        "kind": {
+          "$ref": "#/$defs/SuggestionKind"
+        }
+      },
+      "required": [
+        "kind",
+        "certainty",
+        "adjustments"
+      ],
+      "type": "object"
+    },
+    "SuggestionKind": {
+      "description": "Ce que l'assistant a vu.",
+      "enum": [
+        "dark",
+        "pale",
+        "burnt",
+        "blocked",
+        "flat",
+        "tinted",
+        "noisy",
+        "soft",
+        "blurry",
+        "small"
+      ],
+      "type": "string"
     },
     "TagCount": {
       "additionalProperties": false,
@@ -9537,6 +10162,139 @@
       ],
       "type": "object"
     },
+    "WorkflowDeleteRequest": {
+      "additionalProperties": false,
+      "properties": {
+        "workflowId": {
+          "$ref": "#/$defs/Slug"
+        }
+      },
+      "required": [
+        "workflowId"
+      ],
+      "type": "object"
+    },
+    "WorkflowEntry": {
+      "additionalProperties": false,
+      "properties": {
+        "command": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/Slug"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "description": "Commande rapide, sans sa barre."
+        },
+        "description": {
+          "$ref": "#/$defs/BlurbText"
+        },
+        "name": {
+          "$ref": "#/$defs/DisplayText"
+        },
+        "shipped": {
+          "description": "Livré avec l'application : il se copie, il ne se change pas.",
+          "type": "boolean"
+        },
+        "workflow": {
+          "$ref": "#/$defs/Workflow"
+        }
+      },
+      "required": [
+        "workflow",
+        "name",
+        "description",
+        "shipped"
+      ],
+      "type": "object"
+    },
+    "WorkflowExportRequest": {
+      "additionalProperties": false,
+      "properties": {
+        "folderGrantId": {
+          "$ref": "#/$defs/GrantId"
+        },
+        "workflowId": {
+          "$ref": "#/$defs/Slug"
+        }
+      },
+      "required": [
+        "workflowId",
+        "folderGrantId"
+      ],
+      "type": "object"
+    },
+    "WorkflowExportResponse": {
+      "additionalProperties": false,
+      "properties": {
+        "fileName": {
+          "$ref": "#/$defs/DisplayText"
+        }
+      },
+      "required": [
+        "fileName"
+      ],
+      "type": "object"
+    },
+    "WorkflowImportRequest": {
+      "additionalProperties": false,
+      "properties": {
+        "grantIds": {
+          "items": {
+            "$ref": "#/$defs/GrantId"
+          },
+          "maxItems": 100,
+          "minItems": 1,
+          "type": "array"
+        }
+      },
+      "required": [
+        "grantIds"
+      ],
+      "type": "object"
+    },
+    "WorkflowImportResponse": {
+      "additionalProperties": false,
+      "properties": {
+        "added": {
+          "items": {
+            "$ref": "#/$defs/Slug"
+          },
+          "maxItems": 100,
+          "type": "array"
+        },
+        "refused": {
+          "items": {
+            "$ref": "#/$defs/JobReportItem"
+          },
+          "maxItems": 100,
+          "type": "array"
+        }
+      },
+      "required": [
+        "added",
+        "refused"
+      ],
+      "type": "object"
+    },
+    "WorkflowListResponse": {
+      "additionalProperties": false,
+      "properties": {
+        "items": {
+          "items": {
+            "$ref": "#/$defs/WorkflowEntry"
+          },
+          "maxItems": 300,
+          "type": "array"
+        }
+      },
+      "required": [
+        "items"
+      ],
+      "type": "object"
+    },
     "WorkflowRef": {
       "additionalProperties": false,
       "properties": {
@@ -9552,6 +10310,139 @@
       "required": [
         "workflowId",
         "version"
+      ],
+      "type": "object"
+    },
+    "WorkflowSaveRequest": {
+      "additionalProperties": false,
+      "properties": {
+        "description": {
+          "$ref": "#/$defs/BlurbText"
+        },
+        "name": {
+          "$ref": "#/$defs/ShortName"
+        },
+        "workflow": {
+          "$ref": "#/$defs/Workflow",
+          "description": "Un identifiant déjà connu crée une version de plus. Les anciennes restent."
+        }
+      },
+      "required": [
+        "name",
+        "description",
+        "workflow"
+      ],
+      "type": "object"
+    },
+    "WorkflowSaveResponse": {
+      "additionalProperties": false,
+      "properties": {
+        "version": {
+          "format": "uint32",
+          "minimum": 0,
+          "type": "integer"
+        },
+        "workflowId": {
+          "$ref": "#/$defs/Slug"
+        }
+      },
+      "required": [
+        "workflowId",
+        "version"
+      ],
+      "type": "object"
+    },
+    "WorkflowSimulateRequest": {
+      "additionalProperties": false,
+      "description": "Dit ce que ferait l'enchaînement sur ces photos. Rien n'est lancé ni envoyé.",
+      "properties": {
+        "assetIds": {
+          "items": {
+            "$ref": "#/$defs/AssetId"
+          },
+          "maxItems": 50,
+          "minItems": 1,
+          "type": "array"
+        },
+        "workflow": {
+          "$ref": "#/$defs/Workflow"
+        }
+      },
+      "required": [
+        "workflow",
+        "assetIds"
+      ],
+      "type": "object"
+    },
+    "WorkflowSimulateResponse": {
+      "additionalProperties": false,
+      "properties": {
+        "diskBytes": {
+          "description": "Place de travail nécessaire au plus fort.",
+          "format": "uint64",
+          "maximum": 9007199254740991,
+          "minimum": 0,
+          "type": "integer"
+        },
+        "durationMs": {
+          "description": "D'après les agrandissements déjà mesurés sur cet ordinateur.",
+          "format": "uint64",
+          "maximum": 9007199254740991,
+          "minimum": 0,
+          "type": [
+            "integer",
+            "null"
+          ]
+        },
+        "photos": {
+          "items": {
+            "$ref": "#/$defs/SimulatedPhoto"
+          },
+          "maxItems": 50,
+          "type": "array"
+        }
+      },
+      "required": [
+        "photos",
+        "diskBytes"
+      ],
+      "type": "object"
+    },
+    "WorkflowValidateRequest": {
+      "additionalProperties": false,
+      "description": "Contrôle un brouillon. Un graphe fautif est ici une réponse, pas une erreur.",
+      "properties": {
+        "workflow": {
+          "$ref": "#/$defs/Workflow"
+        }
+      },
+      "required": [
+        "workflow"
+      ],
+      "type": "object"
+    },
+    "WorkflowValidateResponse": {
+      "additionalProperties": false,
+      "properties": {
+        "issues": {
+          "items": {
+            "$ref": "#/$defs/GraphIssue"
+          },
+          "maxItems": 100,
+          "type": "array"
+        },
+        "order": {
+          "description": "Ordre d'exécution ; vide si le graphe est refusé.",
+          "items": {
+            "$ref": "#/$defs/NodeId"
+          },
+          "maxItems": 100,
+          "type": "array"
+        }
+      },
+      "required": [
+        "issues",
+        "order"
       ],
       "type": "object"
     },

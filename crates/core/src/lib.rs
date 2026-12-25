@@ -6,6 +6,7 @@
 
 mod analyze;
 mod backup;
+mod cohorts;
 mod commands;
 mod coverage;
 mod db;
@@ -14,6 +15,7 @@ mod engine;
 mod export;
 mod fault;
 mod finder;
+mod flows;
 mod guard;
 mod import;
 mod jobs;
@@ -33,6 +35,7 @@ mod recipe;
 mod settings;
 mod size;
 mod store;
+mod suggest;
 mod time;
 mod upscale;
 mod white;

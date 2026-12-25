@@ -26,3 +26,4 @@ Une ADR consigne une décision, sa raison et la manière de revenir en arrière.
 | [15](ADR-15-phototheque-0.2.md) | Version 0.2 : photothèque, tri, réglages, sauvegardes | DÉCIDÉE · prouvée |
 | [16](ADR-16-retouche-0.3.md) | Version 0.3 : retouche, recadrage, RAW, nouveaux formats | DÉCIDÉE · prouvée en partie |
 | [17](ADR-17-modes-0.4.md) | Version 0.4 : modes Pro et Documentaire | DÉCIDÉE |
+| [20](ADR-20-automatisation-0.6.md) | Version 0.6 : assistant, styles, scènes, enchaînements | DÉCIDÉE |

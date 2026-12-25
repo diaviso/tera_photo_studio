@@ -3,6 +3,7 @@
 const PATHS = {
   library: "M4 5h7v6H4zM13 5h7v9h-7zM4 13h7v6H4zM13 16h7v3h-7z",
   studio: "M4 14h6v6H4zM10 10V4h10v10h-6M10 10h4v4",
+  flows: "M9 4h6v4H9zM4 16h6v4H4zM14 16h6v4h-6zM12 8v4M7 16v-4h10v4",
   jobs: "M4 6h16M4 12h10M4 18h6M17 14v6M14 17h6",
   settings: "M4 7h9M17 7h3M15 5v4M4 17h3M11 17h9M9 15v4",
   import: "M12 4v11M7.5 10.5L12 15l4.5-4.5M4 16v3a1 1 0 0 0 1 1h14a1 1 0 0 0 1-1v-3",

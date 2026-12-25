@@ -283,7 +283,17 @@ pub struct ProbeInfo {
 }
 
 /// Méthode de mesure en cours : à augmenter dès qu'une mesure change de sens.
-pub const MEASURE_VERSION: u32 = 1;
+pub const MEASURE_VERSION: u32 = 2;
+
+/// Couleur d'une lumière, en part de son vert (sRGB linéaire).
+#[derive(Clone, Copy, Debug, PartialEq, Serialize, Deserialize, JsonSchema)]
+#[serde(deny_unknown_fields)]
+pub struct LightColour {
+    #[schemars(range(min = 0.01, max = 100.0))]
+    pub red: f64,
+    #[schemars(range(min = 0.01, max = 100.0))]
+    pub blue: f64,
+}
 
 /// Mesures d'une photo entière, faites par calcul. Aucune personne n'est cherchée.
 #[derive(Clone, Debug, PartialEq, Serialize, Deserialize, JsonSchema)]
@@ -300,6 +310,13 @@ pub struct PhotoMetrics {
     pub black: Unit,
     /// Part de l'image entièrement blanche.
     pub white: Unit,
+    /// Lumière perçue sous laquelle se trouve 1 % de l'image, puis 99 %.
+    pub low: Unit,
+    pub high: Unit,
+    /// Bruit des zones unies, à la taille de l'écran ; `null` s'il n'y en a pas.
+    pub noise: Option<Unit>,
+    /// Couleur de la lumière ; `null` si deux façons de l'estimer se contredisent.
+    pub light: Option<LightColour>,
     /// Empreinte visuelle : deux photos semblables ont presque les mêmes bits.
     #[schemars(regex(pattern = "^[0-9a-f]{16}$"))]
     pub fingerprint: String,

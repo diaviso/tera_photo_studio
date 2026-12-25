@@ -201,26 +201,26 @@
     {
       "name": "cohort.list",
       "phase": "P6",
-      "request": null,
-      "response": null
+      "request": "CohortListRequest",
+      "response": "CohortListResponse"
     },
     {
       "name": "cohort.split",
       "phase": "P6",
-      "request": null,
-      "response": null
+      "request": "CohortSplitRequest",
+      "response": "ChangeReceipt"
     },
     {
       "name": "cohort.merge",
       "phase": "P6",
-      "request": null,
-      "response": null
+      "request": "CohortMergeRequest",
+      "response": "ChangeReceipt"
     },
     {
       "name": "cohort.setReference",
       "phase": "P6",
-      "request": null,
-      "response": null
+      "request": "CohortReferenceRequest",
+      "response": "ChangeReceipt"
     },
     {
       "name": "recipe.get",
@@ -259,6 +259,12 @@
       "response": "RecipeState"
     },
     {
+      "name": "recipe.suggest",
+      "phase": "P6",
+      "request": "RecipeSuggestRequest",
+      "response": "RecipeSuggestResponse"
+    },
+    {
       "name": "recipe.spread",
       "phase": "P6",
       "request": "RecipeSpreadRequest",
@@ -291,44 +297,44 @@
     {
       "name": "workflow.validate",
       "phase": "P6",
-      "request": null,
-      "response": null
+      "request": "WorkflowValidateRequest",
+      "response": "WorkflowValidateResponse"
     },
     {
       "name": "workflow.simulate",
       "phase": "P6",
-      "request": null,
-      "response": null
+      "request": "WorkflowSimulateRequest",
+      "response": "WorkflowSimulateResponse"
     },
     {
       "name": "workflow.save",
       "phase": "P6",
-      "request": null,
-      "response": null
+      "request": "WorkflowSaveRequest",
+      "response": "WorkflowSaveResponse"
     },
     {
       "name": "workflow.list",
       "phase": "P6",
-      "request": null,
-      "response": null
+      "request": "Empty",
+      "response": "WorkflowListResponse"
     },
     {
       "name": "workflow.delete",
       "phase": "P6",
-      "request": null,
-      "response": null
+      "request": "WorkflowDeleteRequest",
+      "response": "Empty"
     },
     {
       "name": "workflow.import",
       "phase": "P6",
-      "request": null,
-      "response": null
+      "request": "WorkflowImportRequest",
+      "response": "WorkflowImportResponse"
     },
     {
       "name": "workflow.export",
       "phase": "P6",
-      "request": null,
-      "response": null
+      "request": "WorkflowExportRequest",
+      "response": "WorkflowExportResponse"
     },
     {
       "name": "preset.list",

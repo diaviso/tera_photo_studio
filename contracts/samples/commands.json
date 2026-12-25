@@ -833,6 +833,724 @@
    }
   ]
  },
+ "workflow.list": {
+  "request": [
+   {}
+  ],
+  "response": [
+   {
+    "items": [
+     {
+      "workflow": {
+       "schemaVersion": 1,
+       "workflowId": "classic-upscale",
+       "version": 1,
+       "nodes": [
+        {
+         "id": "a",
+         "type": "INPUT",
+         "params": {}
+        },
+        {
+         "id": "b",
+         "type": "DECODE",
+         "params": {}
+        },
+        {
+         "id": "c",
+         "type": "ANALYZE",
+         "params": {}
+        },
+        {
+         "id": "d",
+         "type": "PROTECT",
+         "params": {
+          "policy": "inherit"
+         }
+        },
+        {
+         "id": "f",
+         "type": "RESAMPLE",
+         "params": {
+          "dimension": {
+           "mode": "long_edge",
+           "pixels": 3840
+          },
+          "mode": "fidelity",
+          "upscaleOnly": true
+         }
+        },
+        {
+         "id": "i",
+         "type": "QC",
+         "params": {}
+        },
+        {
+         "id": "j",
+         "type": "EXPORT",
+         "params": {
+          "profile": "web-jpeg"
+         }
+        }
+       ],
+       "edges": [
+        {
+         "from": "a.asset",
+         "to": "b.asset"
+        },
+        {
+         "from": "b.image",
+         "to": "c.image"
+        },
+        {
+         "from": "b.image",
+         "to": "d.image"
+        },
+        {
+         "from": "c.metrics",
+         "to": "d.metrics"
+        },
+        {
+         "from": "b.image",
+         "to": "f.image"
+        },
+        {
+         "from": "f.image",
+         "to": "i.image"
+        },
+        {
+         "from": "f.image",
+         "to": "i.reference"
+        },
+        {
+         "from": "d.context",
+         "to": "i.context"
+        },
+        {
+         "from": "i.approved",
+         "to": "j.approved"
+        }
+       ]
+      },
+      "name": "Mon enchaînement",
+      "description": "-",
+      "shipped": false,
+      "command": null
+     }
+    ]
+   }
+  ]
+ },
+ "workflow.validate": {
+  "request": [
+   {
+    "workflow": {
+     "schemaVersion": 1,
+     "workflowId": "classic-upscale",
+     "version": 1,
+     "nodes": [
+      {
+       "id": "a",
+       "type": "INPUT",
+       "params": {}
+      },
+      {
+       "id": "b",
+       "type": "DECODE",
+       "params": {}
+      },
+      {
+       "id": "c",
+       "type": "ANALYZE",
+       "params": {}
+      },
+      {
+       "id": "d",
+       "type": "PROTECT",
+       "params": {
+        "policy": "inherit"
+       }
+      },
+      {
+       "id": "f",
+       "type": "RESAMPLE",
+       "params": {
+        "dimension": {
+         "mode": "long_edge",
+         "pixels": 3840
+        },
+        "mode": "fidelity",
+        "upscaleOnly": true
+       }
+      },
+      {
+       "id": "i",
+       "type": "QC",
+       "params": {}
+      },
+      {
+       "id": "j",
+       "type": "EXPORT",
+       "params": {
+        "profile": "web-jpeg"
+       }
+      }
+     ],
+     "edges": [
+      {
+       "from": "a.asset",
+       "to": "b.asset"
+      },
+      {
+       "from": "b.image",
+       "to": "c.image"
+      },
+      {
+       "from": "b.image",
+       "to": "d.image"
+      },
+      {
+       "from": "c.metrics",
+       "to": "d.metrics"
+      },
+      {
+       "from": "b.image",
+       "to": "f.image"
+      },
+      {
+       "from": "f.image",
+       "to": "i.image"
+      },
+      {
+       "from": "f.image",
+       "to": "i.reference"
+      },
+      {
+       "from": "d.context",
+       "to": "i.context"
+      },
+      {
+       "from": "i.approved",
+       "to": "j.approved"
+      }
+     ]
+    }
+   }
+  ],
+  "response": [
+   {
+    "issues": [],
+    "order": [
+     "a",
+     "b",
+     "c",
+     "d",
+     "f",
+     "i",
+     "j"
+    ]
+   },
+   {
+    "issues": [
+     {
+      "fault": "missing",
+      "node": "look",
+      "edge": null,
+      "port": "context"
+     },
+     {
+      "fault": "types",
+      "node": null,
+      "edge": 3,
+      "port": null
+     }
+    ],
+    "order": []
+   }
+  ]
+ },
+ "workflow.simulate": {
+  "request": [
+   {
+    "workflow": {
+     "schemaVersion": 1,
+     "workflowId": "classic-upscale",
+     "version": 1,
+     "nodes": [
+      {
+       "id": "a",
+       "type": "INPUT",
+       "params": {}
+      },
+      {
+       "id": "b",
+       "type": "DECODE",
+       "params": {}
+      },
+      {
+       "id": "c",
+       "type": "ANALYZE",
+       "params": {}
+      },
+      {
+       "id": "d",
+       "type": "PROTECT",
+       "params": {
+        "policy": "inherit"
+       }
+      },
+      {
+       "id": "f",
+       "type": "RESAMPLE",
+       "params": {
+        "dimension": {
+         "mode": "long_edge",
+         "pixels": 3840
+        },
+        "mode": "fidelity",
+        "upscaleOnly": true
+       }
+      },
+      {
+       "id": "i",
+       "type": "QC",
+       "params": {}
+      },
+      {
+       "id": "j",
+       "type": "EXPORT",
+       "params": {
+        "profile": "web-jpeg"
+       }
+      }
+     ],
+     "edges": [
+      {
+       "from": "a.asset",
+       "to": "b.asset"
+      },
+      {
+       "from": "b.image",
+       "to": "c.image"
+      },
+      {
+       "from": "b.image",
+       "to": "d.image"
+      },
+      {
+       "from": "c.metrics",
+       "to": "d.metrics"
+      },
+      {
+       "from": "b.image",
+       "to": "f.image"
+      },
+      {
+       "from": "f.image",
+       "to": "i.image"
+      },
+      {
+       "from": "f.image",
+       "to": "i.reference"
+      },
+      {
+       "from": "d.context",
+       "to": "i.context"
+      },
+      {
+       "from": "i.approved",
+       "to": "j.approved"
+      }
+     ]
+    },
+    "assetIds": [
+     "00000000-0000-4000-8000-000000000001"
+    ]
+   }
+  ],
+  "response": [
+   {
+    "photos": [
+     {
+      "assetId": "00000000-0000-4000-8000-000000000001",
+      "steps": [
+       {
+        "node": "a",
+        "state": "runs",
+        "reason": null,
+        "metric": null,
+        "value": null
+       },
+       {
+        "node": "b",
+        "state": "skipped",
+        "reason": "flow.not_needed",
+        "metric": "noise_level",
+        "value": 0.004
+       }
+      ],
+      "check": {
+       "decision": {
+        "action": "use_conservative",
+        "reasonKeys": [
+         "guard.brought_back"
+        ]
+       },
+       "adjustments": {
+        "exposure_ev": 2
+       },
+       "changes": [
+        {
+         "key": "recipe.exposure_ev",
+         "asked": 3.5,
+         "kept": 2
+        }
+       ],
+       "size": {
+        "width": 3200,
+        "height": 3000
+       },
+       "frame": {
+        "width": 4000,
+        "height": 3000
+       },
+       "crop": {
+        "x": 0.1,
+        "y": 0,
+        "width": 0.8,
+        "height": 1
+       },
+       "cutsPeople": false
+      },
+      "size": {
+       "width": 3840,
+       "height": 2560
+      },
+      "refused": null
+     }
+    ],
+    "diskBytes": 1000000,
+    "durationMs": null
+   }
+  ]
+ },
+ "workflow.save": {
+  "request": [
+   {
+    "name": "Mon enchaînement",
+    "description": "-",
+    "workflow": {
+     "schemaVersion": 1,
+     "workflowId": "classic-upscale",
+     "version": 1,
+     "nodes": [
+      {
+       "id": "a",
+       "type": "INPUT",
+       "params": {}
+      },
+      {
+       "id": "b",
+       "type": "DECODE",
+       "params": {}
+      },
+      {
+       "id": "c",
+       "type": "ANALYZE",
+       "params": {}
+      },
+      {
+       "id": "d",
+       "type": "PROTECT",
+       "params": {
+        "policy": "inherit"
+       }
+      },
+      {
+       "id": "f",
+       "type": "RESAMPLE",
+       "params": {
+        "dimension": {
+         "mode": "long_edge",
+         "pixels": 3840
+        },
+        "mode": "fidelity",
+        "upscaleOnly": true
+       }
+      },
+      {
+       "id": "i",
+       "type": "QC",
+       "params": {}
+      },
+      {
+       "id": "j",
+       "type": "EXPORT",
+       "params": {
+        "profile": "web-jpeg"
+       }
+      }
+     ],
+     "edges": [
+      {
+       "from": "a.asset",
+       "to": "b.asset"
+      },
+      {
+       "from": "b.image",
+       "to": "c.image"
+      },
+      {
+       "from": "b.image",
+       "to": "d.image"
+      },
+      {
+       "from": "c.metrics",
+       "to": "d.metrics"
+      },
+      {
+       "from": "b.image",
+       "to": "f.image"
+      },
+      {
+       "from": "f.image",
+       "to": "i.image"
+      },
+      {
+       "from": "f.image",
+       "to": "i.reference"
+      },
+      {
+       "from": "d.context",
+       "to": "i.context"
+      },
+      {
+       "from": "i.approved",
+       "to": "j.approved"
+      }
+     ]
+    }
+   }
+  ],
+  "response": [
+   {
+    "workflowId": "mine-1",
+    "version": 2
+   }
+  ]
+ },
+ "workflow.delete": {
+  "request": [
+   {
+    "workflowId": "mine-1"
+   }
+  ],
+  "response": [
+   {}
+  ]
+ },
+ "workflow.import": {
+  "request": [
+   {
+    "grantIds": [
+     "00000000-0000-4000-8000-000000000003"
+    ]
+   }
+  ],
+  "response": [
+   {
+    "added": [
+     "mine-1"
+    ],
+    "refused": [
+     {
+      "name": "abîmé.terapreset",
+      "reasonKey": "files.not_a_preset"
+     }
+    ]
+   }
+  ]
+ },
+ "workflow.export": {
+  "request": [
+   {
+    "workflowId": "mine-1",
+    "folderGrantId": "00000000-0000-4000-8000-000000000003"
+   }
+  ],
+  "response": [
+   {
+    "fileName": "Mon enchaînement.teraflow"
+   }
+  ]
+ },
+ "cohort.list": {
+  "request": [
+   {
+    "projectId": null,
+    "offset": 0,
+    "limit": 5
+   }
+  ],
+  "response": [
+   {
+    "items": [
+     {
+      "cohortId": "00000000-0000-4000-8000-000000000007",
+      "version": 12,
+      "referenceId": "00000000-0000-4000-8000-000000000001",
+      "manual": false,
+      "members": [
+       {
+        "photo": {
+         "assetId": "00000000-0000-4000-8000-000000000001",
+         "fileName": "Été 2026.jpg",
+         "mediaType": "image/jpeg",
+         "size": {
+          "width": 4000,
+          "height": 3000
+         },
+         "fileBytes": 5242880,
+         "importedAt": "2026-12-24T10:15:00Z",
+         "status": "available",
+         "coverage": "UNCERTAIN",
+         "edited": true,
+         "thumbVersion": 3,
+         "enlargedTo": {
+          "width": 8000,
+          "height": 6000
+         },
+         "rating": 4,
+         "flag": "picked",
+         "takenAt": "2026-07-14T18:32:05",
+         "camera": "Appareil fictif X1",
+         "signals": [
+          "blurry"
+         ]
+        },
+        "gap": {
+         "exposure": 0,
+         "warmth": 0
+        }
+       },
+       {
+        "photo": {
+         "assetId": "00000000-0000-4000-8000-000000000002",
+         "fileName": "Été 2026.jpg",
+         "mediaType": "image/jpeg",
+         "size": {
+          "width": 4000,
+          "height": 3000
+         },
+         "fileBytes": 5242880,
+         "importedAt": "2026-12-24T10:15:00Z",
+         "status": "available",
+         "coverage": "UNCERTAIN",
+         "edited": true,
+         "thumbVersion": 3,
+         "enlargedTo": {
+          "width": 8000,
+          "height": 6000
+         },
+         "rating": 4,
+         "flag": "picked",
+         "takenAt": "2026-07-14T18:32:05",
+         "camera": "Appareil fictif X1",
+         "signals": [
+          "blurry"
+         ]
+        },
+        "gap": {
+         "exposure": -0.6,
+         "warmth": 12
+        }
+       }
+      ]
+     }
+    ],
+    "total": 1,
+    "undated": 0
+   }
+  ]
+ },
+ "cohort.split": {
+  "request": [
+   {
+    "projectId": null,
+    "cohortId": "00000000-0000-4000-8000-000000000007",
+    "expectedVersion": 12,
+    "assetIds": [
+     "00000000-0000-4000-8000-000000000002"
+    ]
+   }
+  ],
+  "response": [
+   {
+    "changeId": "00000000-0000-4000-8000-000000000020",
+    "changed": 12
+   }
+  ]
+ },
+ "cohort.merge": {
+  "request": [
+   {
+    "projectId": null,
+    "cohortId": "00000000-0000-4000-8000-000000000007",
+    "expectedVersion": 12,
+    "otherId": "00000000-0000-4000-8000-000000000008",
+    "otherVersion": 13
+   }
+  ],
+  "response": [
+   {
+    "changeId": "00000000-0000-4000-8000-000000000020",
+    "changed": 12
+   }
+  ]
+ },
+ "cohort.setReference": {
+  "request": [
+   {
+    "projectId": null,
+    "cohortId": "00000000-0000-4000-8000-000000000007",
+    "expectedVersion": 12,
+    "assetId": "00000000-0000-4000-8000-000000000002"
+   }
+  ],
+  "response": [
+   {
+    "changeId": "00000000-0000-4000-8000-000000000020",
+    "changed": 12
+   }
+  ]
+ },
+ "recipe.suggest": {
+  "request": [
+   {
+    "assetId": "00000000-0000-4000-8000-000000000001",
+    "adjustments": {}
+   }
+  ],
+  "response": [
+   {
+    "measured": true,
+    "items": [
+     {
+      "kind": "dark",
+      "certainty": "measured",
+      "adjustments": {
+       "exposure_ev": 0.45
+      }
+     },
+     {
+      "kind": "blurry",
+      "certainty": "estimated",
+      "adjustments": {}
+     }
+    ]
+   }
+  ]
+ },
  "recipe.spread": {
   "request": [
    {
@@ -853,6 +1571,23 @@
       "light",
       "color"
      ]
+    },
+    "assetIds": [
+     "00000000-0000-4000-8000-000000000002"
+    ]
+   },
+   {
+    "source": {
+     "kind": "suggestions"
+    },
+    "assetIds": [
+     "00000000-0000-4000-8000-000000000003"
+    ]
+   },
+   {
+    "source": {
+     "kind": "match",
+     "assetId": "00000000-0000-4000-8000-000000000001"
     },
     "assetIds": [
      "00000000-0000-4000-8000-000000000002"

@@ -1,17 +1,24 @@
 /** Ctrl+K : trouver une action, une vue, un album, en tapant quelques lettres. */
 
-import { useMemo, useState } from "react";
+import { useEffect, useMemo, useState } from "react";
 import { commands, search } from "./commands.ts";
+import { flows, readFlows } from "./flows/session.ts";
 import { useText } from "./i18n.ts";
 import { Icon } from "./icons.tsx";
 import { palette } from "./nav.ts";
+import { useStore } from "./store.ts";
 import { Dialog } from "./ui.tsx";
 
 export function Palette() {
   const t = useText();
   const [text, setText] = useState("");
   const [at, setAt] = useState(0);
-  const all = useMemo(() => commands(t), [t]);
+  const known = useStore(flows);
+  // Les enchaînements font partie des commandes : elles sont relues quand ils arrivent.
+  const all = useMemo(() => commands(t, known ?? []), [t, known]);
+  useEffect(() => {
+    if (!flows.get()) readFlows().catch(() => undefined);
+  }, []);
   const found = search(all, text).slice(0, 60);
   const close = () => palette.set(false);
   const run = (index: number) => {

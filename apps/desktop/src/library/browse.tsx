@@ -389,6 +389,13 @@ export function Browse() {
         </ul>
         <Group id="groups" title={t("browse.groups")}>
           <ul>
+            <Place
+              icon="album"
+              label={t("group.scenes")}
+              current={kind === "scenes"}
+              onOpen={() => visitGroups("scenes")}
+              id="group-scenes"
+            />
             {GROUPS.map((g) => (
               <Place
                 key={g.kind}

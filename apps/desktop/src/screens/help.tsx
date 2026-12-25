@@ -8,25 +8,32 @@ import { go, goSettings, type Section } from "../nav.ts";
 import { welcomed } from "../settings.ts";
 import { Button } from "../ui.tsx";
 
-const TOPICS: { id: string; icon: IconName; hue?: string; to?: Section | "library" | "studio" }[] =
-  [
-    { id: "start", icon: "library", to: "library" },
-    { id: "import", icon: "import", hue: "import", to: "library" },
-    { id: "sort", icon: "star", hue: "sort", to: "library" },
-    { id: "albums", icon: "album", hue: "sort", to: "library" },
-    { id: "find", icon: "search", hue: "sort", to: "library" },
-    { id: "groups", icon: "similar", hue: "sort", to: "library" },
-    { id: "moved", icon: "relink", hue: "sort", to: "library" },
-    { id: "retouch", icon: "develop", hue: "sort", to: "studio" },
-    { id: "styles", icon: "smart", hue: "sort", to: "studio" },
-    { id: "crop", icon: "crop", hue: "sort", to: "studio" },
-    { id: "people", icon: "people", hue: "sort", to: "studio" },
-    { id: "enlarge", icon: "upscale", hue: "upscale", to: "studio" },
-    { id: "export", icon: "export", hue: "export", to: "studio" },
-    { id: "faces", icon: "shield", to: "privacy" },
-    { id: "backup", icon: "backup", to: "backup" },
-    { id: "space", icon: "storage", to: "storage" },
-  ];
+const TOPICS: {
+  id: string;
+  icon: IconName;
+  hue?: string;
+  to?: Section | "library" | "studio" | "flows";
+}[] = [
+  { id: "start", icon: "library", to: "library" },
+  { id: "import", icon: "import", hue: "import", to: "library" },
+  { id: "sort", icon: "star", hue: "sort", to: "library" },
+  { id: "albums", icon: "album", hue: "sort", to: "library" },
+  { id: "find", icon: "search", hue: "sort", to: "library" },
+  { id: "groups", icon: "similar", hue: "sort", to: "library" },
+  { id: "scenes", icon: "album", hue: "sort", to: "library" },
+  { id: "flows", icon: "flows", hue: "sort", to: "flows" },
+  { id: "moved", icon: "relink", hue: "sort", to: "library" },
+  { id: "retouch", icon: "develop", hue: "sort", to: "studio" },
+  { id: "assistant", icon: "analyze", hue: "sort", to: "studio" },
+  { id: "styles", icon: "smart", hue: "sort", to: "studio" },
+  { id: "crop", icon: "crop", hue: "sort", to: "studio" },
+  { id: "people", icon: "people", hue: "sort", to: "studio" },
+  { id: "enlarge", icon: "upscale", hue: "upscale", to: "studio" },
+  { id: "export", icon: "export", hue: "export", to: "studio" },
+  { id: "faces", icon: "shield", to: "privacy" },
+  { id: "backup", icon: "backup", to: "backup" },
+  { id: "space", icon: "storage", to: "storage" },
+];
 
 export function Shortcuts() {
   const t = useText();
@@ -160,7 +167,11 @@ export function Help() {
                 <div className="row">
                   <Button
                     icon="open"
-                    onClick={() => (to === "library" || to === "studio" ? go(to) : goSettings(to))}
+                    onClick={() =>
+                      to === "library" || to === "studio" || to === "flows"
+                        ? go(to)
+                        : goSettings(to)
+                    }
                   >
                     {t("help.go")}
                   </Button>

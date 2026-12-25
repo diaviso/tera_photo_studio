@@ -7,7 +7,7 @@ import { type Picture, request } from "../preview.ts";
 
 const EDGE = 208;
 /** Volet à part : ces images ne remplacent jamais celles de la visionneuse. */
-const PANE = 40;
+const PANE = 7;
 /** Le temps que la main s'arrête. */
 const CALM = 350;
 

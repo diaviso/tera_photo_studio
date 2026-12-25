@@ -9,7 +9,7 @@ use std::fmt::Write;
 use tp_image_core::color::encode;
 use tp_image_core::raster::Memory;
 use tp_protocol::common::Unit;
-use tp_protocol::worker::{MEASURE_VERSION, PhotoMetrics};
+use tp_protocol::worker::{LightColour, MEASURE_VERSION, PhotoMetrics};
 
 /// Grand côté de l'image mesurée.
 pub const EDGE: u32 = 1536;
@@ -19,6 +19,11 @@ const WINDOW: usize = 17;
 const CONTRAST: f32 = 0.12;
 /// Bords nécessaires pour juger une direction.
 const ENOUGH: usize = 40;
+
+/// Côté des carrés où l'on mesure le bruit.
+const FLAT: usize = 12;
+/// Écart accepté entre deux estimations de la lumière, en radians (environ 3 degrés).
+const AGREE: f64 = 0.052;
 
 /// Image en lumière perçue, de 0 à 1.
 struct Grey {
@@ -62,15 +67,71 @@ pub fn photo(image: &Memory) -> PhotoMetrics {
             let _ = write!(text, "{:02x}", (v.clamp(0.0, 1.0) * 255.0).round() as u8);
             text
         });
+    let (low, high) = grey.range();
     PhotoMetrics {
         version: MEASURE_VERSION,
         sharpness: grey.sharpness().map(unit),
         brightness: unit(mean),
         black: part(black, all),
         white: part(burnt.count(), all),
+        low: unit(low),
+        high: unit(high),
+        noise: grey.noise().map(unit),
+        light: light_colour(&grey, high, || pixels().map(|p| [p[0], p[1], p[2]])),
         fingerprint: format!("{:016x}", grey.fingerprint()),
         colours,
     }
+}
+
+/// Couleur de la lumière, seulement si deux méthodes s'accordent : les surfaces les plus
+/// claires, et la moyenne qui favorise les pixels clairs (« shades of gray », p = 6).
+/// Une forêt ou un coucher de soleil les met en désaccord : on ne se prononce pas.
+fn light_colour<I: Iterator<Item = [f32; 3]>>(
+    grey: &Grey,
+    high: f32,
+    pixels: impl Fn() -> I,
+) -> Option<LightColour> {
+    let usable = |p: &[f32; 3], v: f32| v > 0.08 && p.iter().all(|c| (0.0..0.96).contains(c));
+    let (mut bright, mut mean, mut count) = ([0f64; 3], [0f64; 3], [0usize; 2]);
+    for (p, v) in pixels().zip(&grey.values) {
+        if !usable(&p, *v) {
+            continue;
+        }
+        count[0] += 1;
+        for c in 0..3 {
+            mean[c] += f64::from(p[c]).powi(6);
+        }
+        if *v >= high * 0.85 {
+            count[1] += 1;
+            for c in 0..3 {
+                bright[c] += f64::from(p[c]);
+            }
+        }
+    }
+    let all = grey.values.len();
+    // Trop peu de surface : un seul objet coloré déciderait pour toute la photo.
+    if count[0] < all / 4 || count[1] < all / 200 {
+        return None;
+    }
+    let normal = |v: [f64; 3]| {
+        let n = v.iter().map(|x| x * x).sum::<f64>().sqrt().max(1e-12);
+        v.map(|x| x / n)
+    };
+    let (a, b) = (
+        normal(bright),
+        normal(mean.map(|v| (v / count[0] as f64).powf(1.0 / 6.0))),
+    );
+    let near = a.iter().zip(&b).map(|(x, y)| x * y).sum::<f64>();
+    if near.clamp(-1.0, 1.0).acos() > AGREE {
+        return None;
+    }
+    let both = [a[0] + b[0], a[1] + b[1], a[2] + b[2]];
+    let round = |v: f64| (v * 1000.0).round() / 1000.0;
+    let ratio = |v: f64| round(v / both[1].max(1e-12)).clamp(0.01, 100.0);
+    Some(LightColour {
+        red: ratio(both[0]),
+        blue: ratio(both[2]),
+    })
 }
 
 /// Zone rectangulaire, jamais vide.
@@ -150,6 +211,59 @@ impl Grey {
             }
         }
         out
+    }
+
+    /// Lumière sous laquelle se trouve 1 % de l'image, puis 99 %.
+    fn range(&self) -> (f32, f32) {
+        let mut counts = [0usize; 1024];
+        for v in &self.values {
+            counts[(v * 1023.0) as usize] += 1;
+        }
+        let all = self.values.len();
+        let at = |wanted: usize| {
+            let mut seen = 0;
+            let found = counts.iter().position(|n| {
+                seen += n;
+                seen > wanted
+            });
+            found.unwrap_or(1023) as f32 / 1023.0
+        };
+        (
+            at(all / 100),
+            at((all * 99 / 100).min(all.saturating_sub(1))),
+        )
+    }
+
+    /// Écart type du bruit (Immerkær 1996), dans les carrés les plus unis : un détail de
+    /// l'image n'est pas du bruit.
+    fn noise(&self) -> Option<f32> {
+        let mut found = Vec::new();
+        for top in (0..self.height.saturating_sub(FLAT + 1)).step_by(FLAT) {
+            for left in (0..self.width.saturating_sub(FLAT + 1)).step_by(FLAT) {
+                let (mut sum, mut mean) = (0.0, 0.0);
+                for y in top + 1..=top + FLAT {
+                    for x in left + 1..=left + FLAT {
+                        let v = |dy: usize, dx: usize| {
+                            self.values[(y + dy - 1) * self.width + x + dx - 1]
+                        };
+                        let corners = v(0, 0) + v(0, 2) + v(2, 0) + v(2, 2);
+                        let sides = v(0, 1) + v(1, 0) + v(1, 2) + v(2, 1);
+                        sum += (corners - 2.0 * sides + 4.0 * v(1, 1)).abs();
+                        mean += v(1, 1);
+                    }
+                }
+                let n = (FLAT * FLAT) as f32;
+                // Dans un noir ou un blanc bouché, le bruit ne se voit plus.
+                if (0.08..0.92).contains(&(mean / n)) {
+                    found.push(sum / n / 6.0 * (PI / 2.0).sqrt());
+                }
+            }
+        }
+        if found.len() < ENOUGH {
+            return None;
+        }
+        let at = found.len() / 10;
+        Some(*found.select_nth_unstable_by(at, f32::total_cmp).1)
     }
 
     /// Empreinte visuelle : signe des 64 plus lentes variations de lumière. La taille,
@@ -246,6 +360,68 @@ mod tests {
         let info = Info::new(64, 64, 3, Space::LinearSrgb).unwrap();
         let samples = vec![0.5; 64 * 64 * 3];
         assert!(photo(&Memory { info, samples }).sharpness.is_none());
+    }
+
+    /// Bruit reproductible, d'écart type connu en lumière perçue.
+    fn with_noise(mut image: Memory, sigma: f32) -> Memory {
+        let mut seed = 7u32;
+        let mut next = || {
+            let mut sum = 0.0;
+            for _ in 0..12 {
+                seed = seed.wrapping_mul(1_664_525).wrapping_add(1_013_904_223);
+                sum += seed as f32 / u32::MAX as f32;
+            }
+            sum - 6.0
+        };
+        for p in image.samples.as_chunks_mut::<3>().0.iter_mut() {
+            let v = (encode(p[1]) + next() * sigma).clamp(0.0, 1.0);
+            p.fill(decode(v));
+        }
+        image
+    }
+
+    #[test]
+    fn noise_is_measured_apart_from_details() {
+        for sigma in [0.0, 0.01, 0.03] {
+            let made = with_noise(squares((0.0, 0.0), 1.0), sigma);
+            let seen = photo(&made).noise.unwrap().0 as f32;
+            // Le dixième le plus uni lit un peu moins que la moyenne.
+            assert!(
+                (sigma * 0.75..=sigma * 1.1 + 0.001).contains(&seen),
+                "{sigma} : {seen}"
+            );
+        }
+    }
+
+    #[test]
+    fn a_coloured_light_is_seen_only_when_sure() {
+        let lit = |light: [f32; 3]| {
+            let mut m = squares((0.0, 0.0), 0.8);
+            for p in m.samples.as_chunks_mut::<3>().0.iter_mut() {
+                for c in 0..3 {
+                    p[c] *= light[c];
+                }
+            }
+            photo(&m).light
+        };
+        let warm = lit([1.0, 0.8, 0.5]).unwrap();
+        assert!(
+            (warm.red - 1.25).abs() < 0.03 && (warm.blue - 0.625).abs() < 0.03,
+            "{warm:?}"
+        );
+        let plain = lit([1.0; 3]).unwrap();
+        assert!((plain.red - 1.0).abs() < 0.01 && (plain.blue - 1.0).abs() < 0.01);
+        // Moitié verte foncée, moitié bleu clair : rien ne dit la couleur de la lumière.
+        let mut mixed = squares((0.0, 0.0), 1.0);
+        for (i, p) in mixed.samples.as_chunks_mut::<3>().0.iter_mut().enumerate() {
+            let sky = i / 600 < 40;
+            p.copy_from_slice(if sky {
+                &[0.3, 0.5, 0.9]
+            } else {
+                &[0.25, 0.45, 0.1]
+            });
+        }
+        assert!(photo(&mixed).light.is_none());
     }
 
     #[test]

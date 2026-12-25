@@ -692,8 +692,8 @@
   }
  },
  {
-  "contract": "workflow.save",
-  "why": "commande prévue en P6, pas encore livrée",
+  "contract": "queue.pause",
+  "why": "commande prévue en P7, pas encore livrée",
   "at": "",
   "layer": "rule",
   "value": {}

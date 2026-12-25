@@ -384,6 +384,13 @@
       "minimum": 0.0,
       "type": "number"
     },
+    "BlurbText": {
+      "description": "Description facultative, sur une ligne. Peut être vide.",
+      "maxLength": 500,
+      "minLength": 0,
+      "pattern": "^[^\\u0000-\\u001f\\u007f]*$",
+      "type": "string"
+    },
     "ChannelWeight": {
       "description": "Poids d'un canal en noir et blanc.",
       "format": "double",
@@ -966,7 +973,7 @@
       "$ref": "#/$defs/Timestamp"
     },
     "description": {
-      "$ref": "#/$defs/DisplayText"
+      "$ref": "#/$defs/BlurbText"
     },
     "id": {
       "$ref": "#/$defs/Slug"

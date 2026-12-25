@@ -1,12 +1,14 @@
 /** Actions de l'application : une seule liste pour la palette, le clavier et l'aide. */
 
-import type { DuplicateKind, LibraryView } from "@teraphoto/contracts";
+import type { LibraryView, WorkflowEntry } from "@teraphoto/contracts";
 import { analyze, importFrom } from "./data.ts";
+import { commandName, flowName, idOf, openFlow } from "./flows/session.ts";
 import type { Key, Translate } from "./i18n.ts";
 import type { IconName } from "./icons.tsx";
 import { filtersOpen, searchAsked } from "./library/filters.tsx";
 import {
   EVERYTHING,
+  type GroupKind,
   groups,
   overview,
   projects,
@@ -62,7 +64,7 @@ const VIEWS: [LibraryView, IconName][] = [
   ["missing", "warning"],
   ["removed", "trash"],
 ];
-const GROUPS: DuplicateKind[] = ["similar", "series", "copies"];
+const GROUPS: GroupKind[] = ["scenes", "similar", "series", "copies"];
 const TILES: [TileSize, IconName][] = [
   ["small", "tilesSmall"],
   ["medium", "tilesMedium"],
@@ -79,7 +81,7 @@ export const SECTIONS: [Section, IconName][] = [
   ["about", "info"],
 ];
 
-export function commands(t: Translate): Command[] {
+export function commands(t: Translate, known: WorkflowEntry[] = []): Command[] {
   const { display, library } = settings.get();
   const there = (run: () => void) => () => {
     go("library");
@@ -110,6 +112,15 @@ export function commands(t: Translate): Command[] {
     },
     { id: "studio", label: t("nav.studio"), icon: "studio", keys: "E", run: toStudio },
     { id: "export", label: t("export.title"), icon: "export", keys: "Ctrl E", run: toExport },
+    { id: "flows", label: t("nav.flows"), icon: "flows", run: () => go("flows") },
+    // Une commande rapide ouvre l'enchaînement contrôlé : elle ne le lance pas à l'aveugle.
+    ...known.map((e) => ({
+      id: `flow-${idOf(e)}`,
+      label: e.command ? `/${commandName(e.command)}` : e.name,
+      icon: "flows" as const,
+      also: e.shipped ? flowName(t, e) : t("nav.flows"),
+      run: () => openFlow(idOf(e)),
+    })),
     { id: "jobs", label: t("nav.jobs"), icon: "jobs", run: () => go("jobs") },
     { id: "help", label: t("nav.help"), icon: "help", keys: "F1", run: () => go("help") },
     ...(undoable.get()
@@ -133,7 +144,7 @@ export function commands(t: Translate): Command[] {
     ...GROUPS.map((kind) => ({
       id: `group-${kind}`,
       label: t(`group.${kind}` as Key),
-      icon: kind,
+      icon: kind === "scenes" ? ("album" as const) : kind,
       also: t("browse.groups"),
       run: there(() => visitGroups(kind)),
     })),

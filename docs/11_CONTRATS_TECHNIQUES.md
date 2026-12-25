@@ -41,13 +41,15 @@ Toutes vérifient permissions, existence, limites ; pagination `cursor,limit<=20
 | coverage.search | assetIds, vide pour toutes celles qui restent | travail : recherche des personnes |
 | coverage.confirm | assetIds, réponse `zones`, `nobody` ou `forget`, têtes ajoutées | états, photos acceptées, photos laissées, retouches ramenées aux bornes ; boîte native si l'application a vu quelqu'un ; en groupe, ces photos-là sont laissées |
 | duplicates.list/dismiss | projet, nature, rang ; ids | groupes proposés ; « ce ne sont pas des doublons » |
-| cohort.list/split/merge/setReference | projectId, ids, expectedVersion | cohortes |
+| cohort.list/split/merge/setReference | projet, scène et version attendue, photos | scènes, leur référence, écart de lumière et de couleur de chaque photo ; reçu annulable |
 | recipe.get/validate/commit/history/restore | photo, réglages, révision attendue | recette, bornes permises, ce qui a été ramené à une borne, cadre et taille obtenus ; les zones retouchées font partie des réglages |
 | recipe.pickWhite | photo, réglages en cours, endroit désigné | température et teinte qui rendent cet endroit gris, ou refus s'il est brûlé, trop sombre ou vide |
 | identity.setMode | assetId, mode, expectedRevisionId | recette courante, réglages ramenés aux bornes, `applied` faux si l'utilisateur a refusé ; boîte native si le mode est moins protecteur, étape « variante » en quittant Documentaire |
 | preview.request/cancel | photo, révision ou brouillon ou résultat, partie visible, volet | numéro d'aperçu |
 | compare.resolve | photo, résultats | résultats et passage de la photo cadrée à chacun |
-| workflow.validate/simulate/save/list/delete/import/export | graph/target/version | errors/plan/version |
+| workflow.list/validate/simulate | graphe ; photos | enchaînements livrés et personnels ; défauts situés par étape ou par lien, ordre ; par photo : état de chaque étape et sa raison, retouche, taille, place et durée. Rien n'est lancé |
+| workflow.save/delete/import/export | nom, graphe ; fichiers `.teraflow` ou dossier accordés | version de plus, les anciennes restent ; un fichier importé ne remplace jamais un enchaînement |
+| recipe.suggest | photo, réglages en cours | photo mesurée ou non, suggestions : ce qui a été vu, compté ou estimé, réglages proposés |
 | recipe.spread | style et dosage, ou photo modèle et parties à reprendre ; photos | reçu annulable, photos changées, ramenées à une borne, laissées telles quelles |
 | preset.list/save/favorite/delete | style personnel, nom, réglages | liste des styles, livrés et personnels |
 | preset.apply | photo, réglages d'avant le style, style, dosage | réglages obtenus et bornes, sans rien enregistrer ; réglages du style sans objet |

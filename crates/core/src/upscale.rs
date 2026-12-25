@@ -148,7 +148,7 @@ impl Inner {
     }
 
     /// Durée tirée des vingt derniers agrandissements réellement mesurés.
-    fn expected_duration(&self, pixels: u64) -> Result<Option<u64>> {
+    pub fn expected_duration(&self, pixels: u64) -> Result<Option<u64>> {
         let sql = "SELECT sum(ms), sum(px) FROM (
             SELECT j.elapsed_ms AS ms, a.width * a.height AS px FROM jobs j
             JOIN artifacts a ON a.id = j.artifact_id

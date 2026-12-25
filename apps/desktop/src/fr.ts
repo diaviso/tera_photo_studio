@@ -968,7 +968,7 @@ export const fr = {
   "guard.refused": "Vous avez refusé ce résultat.",
   "guard.learnt_around": "Un modèle d'IA a ajouté des détails estimés, mais pas sur les personnes.",
   "guard.learnt_everywhere": "Un modèle d'IA a ajouté des détails estimés sur toute la photo.",
-  "guard.seam": "Netteté autour des personnes, par rapport à elles",
+  "guard.seam": "Netteté autour des personnes, par rapport à la méthode classique",
   "guard.learnt_drift": "Écart moyen entre l'image du modèle et la photo",
   "guard.people_touched": "Le modèle d'IA aurait modifié une personne protégée.",
   "guard.not_as_told": "Le mélange des détails estimés n'est pas celui annoncé.",

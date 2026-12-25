@@ -53,7 +53,7 @@ macro_rules! commands {
             call(app, $name, request).await
         })+
         fn handler() -> impl Fn(ipc::Invoke) -> bool + Send + Sync + 'static {
-            tauri::generate_handler![connect, appearance, $($function),+]
+            tauri::generate_handler![connect, appearance, reopen, $($function),+]
         }
         #[cfg(test)]
         const NAMES: &[&str] = &[$($name),+];
@@ -83,6 +83,39 @@ commands! {
     export_cancel = "export.cancel",
     export_list = "export.list",
     export_reveal = "export.reveal",
+    asset_select = "asset.select",
+    asset_describe = "asset.describe",
+    asset_annotate = "asset.annotate",
+    asset_tags = "asset.tags",
+    asset_collections = "asset.collections",
+    asset_projects = "asset.projects",
+    asset_remove = "asset.remove",
+    asset_restore = "asset.restore",
+    asset_purge = "asset.purge",
+    duplicates_dismiss = "duplicates.dismiss",
+    asset_relink = "asset.relink",
+    asset_analyze = "asset.analyze",
+    asset_reveal = "asset.reveal",
+    library_overview = "library.overview",
+    library_undo = "library.undo",
+    project_create = "project.create",
+    project_list = "project.list",
+    project_update = "project.update",
+    project_archive = "project.archive",
+    collection_create = "collection.create",
+    collection_update = "collection.update",
+    collection_remove = "collection.remove",
+    duplicates_list = "duplicates.list",
+    settings_get = "settings.get",
+    settings_update = "settings.update",
+    settings_reset = "settings.reset",
+    storage_get = "storage.get",
+    storage_clear = "storage.clear",
+    storage_move = "storage.move",
+    backup_create = "backup.create",
+    backup_list = "backup.list",
+    backup_verify = "backup.verify",
+    backup_reveal = "backup.reveal",
 }
 
 /// La page est prête à recevoir la mémoire partagée des aperçus.
@@ -160,6 +193,12 @@ fn explain(error: StartError) -> &'static str {
             "This catalogue comes from a newer version of TeraPhoto Studio. Install the latest \
              version.",
         ),
+        StartError::Upgrade => pick(
+            "La mise à niveau du catalogue n'a pas pu se terminer. L'ancien catalogue est intact. \
+             Libérez de la place sur le disque, puis rouvrez l'application.",
+            "The catalogue could not be upgraded. The previous one is untouched. Free some disk \
+             space, then open the application again.",
+        ),
         StartError::Folder => pick(
             "Le dossier de données est inaccessible. Vérifiez la place libre et vos droits.",
             "The data folder cannot be used. Check free space and permissions.",
@@ -171,6 +210,20 @@ fn explain(error: StartError) -> &'static str {
              application does not start without it.",
         ),
     }
+}
+
+/// Ce que l'on dit à l'utilisateur quand l'application ne peut pas s'ouvrir.
+fn reason(error: &(dyn std::error::Error + 'static)) -> &'static str {
+    let general = || {
+        pick(
+            "L'application n'a pas pu démarrer.",
+            "The application could not start.",
+        )
+    };
+    error
+        .downcast_ref::<StartError>()
+        .copied()
+        .map_or_else(general, explain)
 }
 
 /// WebView2 demande de lui-même sa configuration à Microsoft, avec un numéro d'installation.
@@ -187,26 +240,60 @@ fn data_override() -> Option<PathBuf> {
     std::env::args().find_map(|a| a.strip_prefix("--data-dir=").map(PathBuf::from))
 }
 
-fn setup(app: &mut tauri::App) -> Result<(), Box<dyn std::error::Error>> {
-    let chosen = data_override();
-    let data = match &chosen {
+fn data_folder(app: &AppHandle) -> Result<PathBuf, Box<dyn std::error::Error>> {
+    Ok(match data_override() {
         Some(folder) => std::path::absolute(folder)?,
         None => app.path().app_local_data_dir()?,
-    };
+    })
+}
+
+fn open_core(app: &AppHandle) -> Result<(), Box<dyn std::error::Error>> {
     let config = Config {
-        data: data.clone(),
+        data: data_folder(app)?,
         worker: std::env::current_exe()?.with_file_name(ENGINE),
         worker_sha256: env!("TP_ENGINE_SHA256").into(),
         version: app.package_info().version.to_string(),
         store_limit: None,
     };
-    let shared = Arc::new(Shared::default());
-    app.manage(Arc::clone(&shared));
-    let host = host::Window::new(app.handle().clone(), shared);
+    let shared = Arc::clone(&app.state::<Arc<Shared>>());
+    let host = host::Window::new(app.clone(), shared);
     let core = Arc::new(Core::start(config, Box::new(host))?);
     if let Ok(mut slot) = app.state::<App>().0.lock() {
         *slot = Some(core);
     }
+    Ok(())
+}
+
+/// Arrête le cœur : les travaux en cours reprendront à la prochaine ouverture.
+fn close_core(app: &AppHandle) {
+    let core = app.state::<App>().0.lock().ok().and_then(|mut c| c.take());
+    let Some(core) = core else { return };
+    core.stop();
+    // Une réponse en cours garde le catalogue ouvert ; elle est courte.
+    for _ in 0..100 {
+        if Arc::strong_count(&core) == 1 {
+            break;
+        }
+        std::thread::sleep(std::time::Duration::from_millis(50));
+    }
+}
+
+/// Rouvre le cœur dans la même fenêtre, après un changement du dossier de travail.
+#[tauri::command]
+async fn reopen(app: AppHandle) -> Result<(), ()> {
+    let run = move || {
+        close_core(&app);
+        if let Err(e) = open_core(&app) {
+            let _ = system::error_box(TITLE, reason(e.as_ref()));
+            app.exit(1);
+        }
+    };
+    async_runtime::spawn_blocking(run).await.map_err(|_| ())
+}
+
+fn setup(app: &mut tauri::App) -> Result<(), Box<dyn std::error::Error>> {
+    app.manage(Arc::new(Shared::default()));
+    open_core(app.handle())?;
     let window = app
         .config()
         .app
@@ -221,8 +308,8 @@ fn setup(app: &mut tauri::App) -> Result<(), Box<dyn std::error::Error>> {
         .additional_browser_args(BROWSER_ARGS)
         .background_color(Color(11, 14, 19, 255))
         .prevent_overflow();
-    if chosen.is_some() {
-        builder = builder.data_directory(data.join("webview"));
+    if data_override().is_some() {
+        builder = builder.data_directory(data_folder(app.handle())?.join("webview"));
     }
     builder.build()?;
     if !system::keep_event_window() {
@@ -303,11 +390,7 @@ fn main() -> ExitCode {
                 if known == Some(StartError::AlreadyOpen) && system::focus_window(TITLE) {
                     std::process::exit(0);
                 }
-                let general = pick(
-                    "L'application n'a pas pu démarrer.",
-                    "The application could not start.",
-                );
-                let _ = system::error_box(TITLE, known.map_or(general, explain));
+                let _ = system::error_box(TITLE, reason(e.as_ref()));
                 std::process::exit(1);
             }
             Ok(())
@@ -326,10 +409,7 @@ fn main() -> ExitCode {
     };
     app.run(|app, event| {
         if let RunEvent::Exit = event {
-            let core = app.state::<App>().0.lock().ok().and_then(|mut c| c.take());
-            if let Some(core) = core {
-                core.stop();
-            }
+            close_core(app);
         }
     });
     ExitCode::SUCCESS
@@ -358,7 +438,7 @@ mod tests {
             let wanted = format!("allow-{}", name.replace('.', "-"));
             assert!(permissions.iter().any(|p| *p == *wanted), "{wanted}");
         }
-        // Rien d'autre que ces commandes, la connexion, le thème et l'écoute des événements.
-        assert_eq!(permissions.len(), NAMES.len() + 4);
+        // Rien d'autre que ces commandes, la connexion, le thème, la réouverture et l'écoute.
+        assert_eq!(permissions.len(), NAMES.len() + 5);
     }
 }

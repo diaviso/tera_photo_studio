@@ -140,6 +140,46 @@ impl Exif {
         !self.gps.is_empty()
     }
 
+    /// « Canon EOS R6 » : la marque n'est pas répétée si le modèle la contient déjà.
+    pub fn camera(&self) -> Option<String> {
+        let (make, model) = (words(&self.main, 0x010f), words(&self.main, 0x0110));
+        match (make, model) {
+            (Some(make), Some(model)) => {
+                let brand = make.split(' ').next().unwrap_or(&make).to_lowercase();
+                let known = model.to_lowercase().starts_with(&brand);
+                Some(if known {
+                    model
+                } else {
+                    format!("{make} {model}")
+                })
+            }
+            (make, model) => model.or(make),
+        }
+    }
+
+    /// Heure de l'appareil au moment du déclenchement, sans fuseau.
+    pub fn taken_at(&self) -> Option<String> {
+        let date = words(&self.detail, 0x9003).or_else(|| words(&self.detail, 0x9004))?;
+        let number = |r: std::ops::Range<usize>| {
+            let digits = date.get(r)?;
+            let all = digits.bytes().all(|b| b.is_ascii_digit());
+            if all {
+                digits.parse::<u32>().ok()
+            } else {
+                None
+            }
+        };
+        let (year, month, day) = (number(0..4)?, number(5..7)?, number(8..10)?);
+        let (h, m, s) = (number(11..13)?, number(14..16)?, number(17..19)?);
+        let valid = (1826..=9999).contains(&year)
+            && (1..=12).contains(&month)
+            && (1..=31).contains(&day)
+            && h < 24
+            && m < 60
+            && s < 60;
+        valid.then(|| format!("{year:04}-{month:02}-{day:02}T{h:02}:{m:02}:{s:02}"))
+    }
+
     /// Bloc neuf, sans l'en-tête `Exif`. `None` s'il n'y a rien à garder.
     pub fn rewrite(&self, policy: MetadataPolicy) -> Option<Vec<u8>> {
         if policy == MetadataPolicy::None {
@@ -184,6 +224,20 @@ impl Exif {
         }
         Some(out)
     }
+}
+
+/// Texte affichable d'un champ, ou `None` s'il est vide.
+fn words(entries: &[Entry], tag: u16) -> Option<String> {
+    let e = entries.iter().find(|e| e.tag == tag && e.kind == 2)?;
+    let text = String::from_utf8_lossy(&e.data);
+    let text: String = text
+        .split('\0')
+        .next()?
+        .chars()
+        .filter(|c| !c.is_control())
+        .collect();
+    let text: String = text.trim().chars().take(100).collect();
+    (!text.is_empty()).then_some(text)
 }
 
 fn number(entries: &[Entry], tag: u16) -> Option<u32> {
@@ -280,10 +334,36 @@ mod tests {
     }
 
     #[test]
+    fn camera_and_date() {
+        let text = |tag, v: &str| Entry {
+            tag,
+            kind: 2,
+            data: v.as_bytes().to_vec(),
+        };
+        let shot = |make: &str, model: &str, date: &str| {
+            let e = Exif {
+                main: vec![text(0x010f, make), text(0x0110, model)],
+                detail: vec![text(0x9003, date)],
+                gps: Vec::new(),
+            };
+            (e.camera(), e.taken_at())
+        };
+        let (camera, date) = shot("Canon\0", "Canon EOS R6\0", "2026:07:14 18:32:05\0");
+        assert_eq!(camera.as_deref(), Some("Canon EOS R6"));
+        assert_eq!(date.as_deref(), Some("2026-07-14T18:32:05"));
+        let (camera, date) = shot("NIKON CORPORATION", "NIKON Z 6", "0000:00:00 00:00:00");
+        assert_eq!((camera.as_deref(), date), (Some("NIKON Z 6"), None));
+        let (camera, date) = shot("Zed", "A\u{7}1  ", "2026:07:14");
+        assert_eq!((camera.as_deref(), date), (Some("Zed A1"), None));
+        assert_eq!(shot("", " ", "é026:07:14 18:32:05"), (None, None));
+    }
+
+    #[test]
     fn any_damage_is_survived() {
         let good = sample();
         for cut in 0..good.len() {
-            Exif::parse(&good[..cut]);
+            let read = Exif::parse(&good[..cut]);
+            let _ = (read.camera(), read.taken_at());
         }
         for at in 0..good.len() {
             for v in [0, 1, 0x7f, 0xff] {

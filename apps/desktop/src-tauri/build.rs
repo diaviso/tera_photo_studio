@@ -24,7 +24,7 @@ fn main() -> Result<(), Box<dyn Error>> {
     println!("cargo:rerun-if-changed={}", list.display());
     let samples: serde_json::Value = serde_json::from_str(&fs::read_to_string(list)?)?;
     let names = samples.as_object().ok_or("liste des commandes illisible")?;
-    let mut commands = vec!["connect", "appearance"];
+    let mut commands = vec!["connect", "appearance", "reopen"];
     let names: Vec<String> = names.keys().map(|n| n.replace('.', "_")).collect();
     commands.extend(names.iter().map(String::as_str));
     let commands: &'static [&'static str] = commands

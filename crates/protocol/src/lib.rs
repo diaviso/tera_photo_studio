@@ -7,15 +7,20 @@
 //! Règle d'usage : une donnée venue de l'extérieur entre par [`decode`],
 //! jamais par `serde_json` directement.
 
+#[macro_use]
+mod macros;
+
 pub mod adjustments;
 pub mod catalog;
 pub mod commands;
 pub mod common;
 mod decode;
 pub mod events;
+pub mod library;
 pub mod model;
 pub mod preset;
 pub mod schemas;
+pub mod settings;
 pub mod worker;
 pub mod workflow;
 

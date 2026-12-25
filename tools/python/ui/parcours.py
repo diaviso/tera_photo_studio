@@ -9,47 +9,19 @@ Images de synthèse seulement. Le bilan de chaque essai est ajouté à `bilan.js
 
 import hashlib
 import json
-import random
 import shutil
 import subprocess
 import sys
 import time
 from pathlib import Path
 
-from PIL import Image, ImageCms, ImageDraw, ImageFilter
+from PIL import Image
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 from pilot import App, wait, windows
+from scenery import SRGB, scene
 
-SRGB = ImageCms.ImageCmsProfile(ImageCms.createProfile("sRGB")).tobytes()
 GPS = 0x8825
-
-
-def scene(seed, width, height):
-    """Paysage inventé : ciel, collines, arbres. Assez détaillé pour juger un agrandissement."""
-    r = random.Random(seed)
-    image = Image.new("RGB", (width, height))
-    draw = ImageDraw.Draw(image)
-    top, bottom = [r.randint(40, 120) for _ in range(3)], [r.randint(150, 240) for _ in range(3)]
-    for y in range(height):
-        k = y / height
-        draw.line([(0, y), (width, y)], fill=tuple(round(a + (b - a) * k) for a, b in zip(top, bottom, strict=True)))
-    x, y, s = width * r.uniform(0.2, 0.8), height * r.uniform(0.1, 0.3), height * 0.06
-    draw.ellipse([x - s, y - s, x + s, y + s], fill=(255, 236, 190))
-    for layer in range(4):
-        base, shade = height * (0.45 + layer * 0.13), 130 - layer * 28
-        points, level = [], base
-        for px in range(0, width + 1, max(2, width // 160)):
-            level += r.uniform(-1, 1) * height * 0.012
-            points.append((px, level))
-        colour = (shade - r.randint(0, 25), shade + r.randint(0, 25), shade - r.randint(10, 40))
-        draw.polygon([(0, height), *points, (width, height)], fill=colour)
-        for px, py in points[:: max(1, 6 - layer)]:
-            tall = height * r.uniform(0.02, 0.05) * (layer + 1) / 2
-            leaf = tuple(max(0, c - r.randint(10, 40)) for c in colour)
-            draw.polygon([(px, py - tall), (px - tall / 4, py), (px + tall / 4, py)], fill=leaf)
-    grain = Image.effect_noise((width, height), 14).convert("RGB")
-    return Image.blend(image, grain, 0.05).filter(ImageFilter.GaussianBlur(0.4))
 
 
 def photos(folder, count, width=1200, height=800):
@@ -66,7 +38,8 @@ def photos(folder, count, width=1200, height=800):
 
 def prints(folder):
     """Empreinte et date de chaque original : rien ne doit bouger."""
-    return {p.name: (hashlib.sha256(p.read_bytes()).hexdigest(), p.stat().st_mtime_ns) for p in Path(folder).iterdir()}
+    files = [p for p in Path(folder).rglob("*") if p.is_file()]
+    return {str(p): (hashlib.sha256(p.read_bytes()).hexdigest(), p.stat().st_mtime_ns) for p in files}
 
 
 def import_folder(app, folder, count, seconds):
@@ -75,6 +48,12 @@ def import_folder(app, folder, count, seconds):
     app.click('[data-id="nav-library"]')
     wait("import", lambda: (app.text('[data-id="photo-count"]') or "").startswith(str(count)), seconds)
     idle(app, seconds)
+
+
+def enlarge_all(app):
+    """Le panneau d'une sélection multiple s'ouvre sur le tri : passer à l'agrandissement."""
+    app.click('.side input[value="enlarge"]')
+    app.click('[data-id="enlarge-start"]')
 
 
 def idle(app, seconds):
@@ -182,7 +161,7 @@ def batch(count):
             wait("sélection", lambda: (app.text('[data-id="selected-count"]') or "").startswith(str(count)))
             app.screenshot(work / f"captures/lot-{count}-bibliotheque.png")
             begun = time.monotonic()
-            app.click('[data-id="enlarge-start"]')
+            enlarge_all(app)
             wait("lot", lambda: app.exists('[data-id="job"][data-active="true"]'))
             time.sleep(3)
             report["etat_en_cours"] = app.text('[data-id="job-state"]')
@@ -218,7 +197,7 @@ def cut(start, work, report):
     app.click(".tile")
     app.press("a", "ctrl")
     wait("sélection", lambda: (app.text('[data-id="selected-count"]') or "").startswith("30"))
-    app.click('[data-id="enlarge-start"]')
+    enlarge_all(app)
     states = []
     for _ in range(3):
         wait("lot en cours", lambda app=app: app.exists('[data-id="job"][data-active="true"]'))
@@ -247,7 +226,7 @@ def cancel(start, work, report):
         app.click(".tile")
         app.press("a", "ctrl")
         wait("sélection", lambda: (app.text('[data-id="selected-count"]') or "").startswith("30"))
-        app.click('[data-id="enlarge-start"]')
+        enlarge_all(app)
         wait("lot en cours", lambda: app.exists('[data-id="job"][data-active="true"]'))
         time.sleep(2)
         begun = time.monotonic()
@@ -272,7 +251,7 @@ def closing(start, work, report):
         app.click(".tile")
         app.press("a", "ctrl")
         wait("sélection", lambda: (app.text('[data-id="selected-count"]') or "").startswith("30"))
-        app.click('[data-id="enlarge-start"]')
+        enlarge_all(app)
         wait("lot en cours", lambda: app.exists('[data-id="job"][data-active="true"]'))
         app.ask_to_close()
         app.answer("Continuer")
@@ -399,7 +378,7 @@ def scenes(start, work, report):
         wait("sélection", lambda: (app.text('[data-id="selected-count"]') or "").startswith("30"))
         time.sleep(0.6)
         shoot("13-selection")
-        app.click('[data-id="enlarge-start"]')
+        enlarge_all(app)
         wait("lot", lambda: app.exists('[data-id="job"][data-active="true"]'))
         time.sleep(4)
         shoot("14-lot")
@@ -477,7 +456,7 @@ def overflow(app):
         if (document.documentElement.scrollWidth > innerWidth) bad.push('page trop large');
         for (const e of document.querySelectorAll('button, label, h1, h2, dt, dd, legend, .side, .toolbar')) {
           const r = e.getBoundingClientRect(), s = getComputedStyle(e);
-          if (!r.width || s.clipPath !== 'none' || e.closest('.rail')) continue;
+          if (!r.width || s.clipPath !== 'none' || e.closest('.rail, .twins')) continue;
           const name = (e.textContent.trim() || e.getAttribute('aria-label') || e.className).slice(0, 40);
           if (r.right > innerWidth + 1 || r.left < -1) bad.push('hors écran : ' + name);
           if (e.scrollWidth > e.clientWidth + 1 && s.textOverflow !== 'ellipsis') bad.push('coupé : ' + name);

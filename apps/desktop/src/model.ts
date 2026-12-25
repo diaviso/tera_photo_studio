@@ -35,7 +35,14 @@ export const PHASES: Record<JobKind, JobPhase[]> = {
   import: ["decode"],
   upscale: ["decode", "process", "check"],
   export: ["encode", "check", "publish"],
+  analyze: ["decode"],
+  relink: ["prepare", "check"],
 };
+
+/** Travaux qui portent sur des photos à compter, et non sur une seule. */
+export function counted(kind: JobKind): boolean {
+  return kind === "import" || kind === "analyze" || kind === "relink";
+}
 
 export interface Status {
   kind: JobKind;
@@ -66,7 +73,7 @@ export function status(group: Group, steps: ReadonlyMap<string, JobProgress>): S
   let total = jobs.length;
   let over = total - left.length;
   let part = inside;
-  if (jobs.length === 1 && kind === "import" && step?.total) {
+  if (jobs.length === 1 && counted(kind) && step?.total) {
     total = step.total;
     over = step.done ?? 0;
   } else if (jobs.length > 1) {

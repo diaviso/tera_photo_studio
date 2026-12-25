@@ -80,8 +80,47 @@
  "asset.list": {
   "request": [
    {
-    "projectId": null,
-    "cursor": null,
+    "query": {
+     "view": "all",
+     "projectId": "00000000-0000-4000-8000-000000000002",
+     "collectionId": null,
+     "folderId": "00000000-0000-4000-8000-000000000003",
+     "text": "plage dakar",
+     "tagIds": [
+      "00000000-0000-4000-8000-000000000004"
+     ],
+     "minRating": 3,
+     "flags": [
+      "picked",
+      "unmarked"
+     ],
+     "signals": [
+      "dark",
+      "bright"
+     ],
+     "mediaType": "image/jpeg"
+    },
+    "sort": "taken",
+    "descending": true,
+    "offset": 400,
+    "limit": 200
+   },
+   {
+    "query": {
+     "view": "to_check",
+     "projectId": null,
+     "collectionId": null,
+     "folderId": null,
+     "text": "",
+     "tagIds": [],
+     "minRating": 0,
+     "flags": [],
+     "signals": [],
+     "mediaType": null
+    },
+    "sort": "imported",
+    "descending": true,
+    "offset": 0,
     "limit": 100
    }
   ],
@@ -90,7 +129,7 @@
     "items": [
      {
       "assetId": "00000000-0000-4000-8000-000000000001",
-      "fileName": "été 2026.jpg",
+      "fileName": "Été 2026.jpg",
       "mediaType": "image/jpeg",
       "size": {
        "width": 4000,
@@ -103,11 +142,17 @@
       "enlargedTo": {
        "width": 8000,
        "height": 6000
-      }
+      },
+      "rating": 4,
+      "flag": "picked",
+      "takenAt": "2026-07-14T18:32:05",
+      "camera": "Appareil fictif X1",
+      "signals": [
+       "blurry"
+      ]
      }
     ],
-    "nextCursor": "eyJvIjoxMDB9",
-    "total": 130
+    "total": 1301
    }
   ]
  },
@@ -121,7 +166,7 @@
    {
     "summary": {
      "assetId": "00000000-0000-4000-8000-000000000001",
-     "fileName": "été 2026.jpg",
+     "fileName": "Été 2026.jpg",
      "mediaType": "image/jpeg",
      "size": {
       "width": 4000,
@@ -130,7 +175,18 @@
      "fileBytes": 5242880,
      "importedAt": "2026-12-24T10:15:00Z",
      "status": "available",
-     "coverage": "UNCERTAIN"
+     "coverage": "UNCERTAIN",
+     "enlargedTo": {
+      "width": 8000,
+      "height": 6000
+     },
+     "rating": 4,
+     "flag": "picked",
+     "takenAt": "2026-07-14T18:32:05",
+     "camera": "Appareil fictif X1",
+     "signals": [
+      "blurry"
+     ]
     },
     "sha256": "0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef",
     "exifOrientation": 6,
@@ -139,7 +195,20 @@
     "hasAlpha": false,
     "hasGps": true,
     "currentRevisionId": null,
-    "identityMode": "STRICT"
+    "identityMode": "STRICT",
+    "places": [
+     {
+      "folderName": "Vacances",
+      "fileName": "Été 2026.jpg",
+      "available": true
+     }
+    ],
+    "analysis": {
+     "sharpness": 0.42,
+     "brightness": 0.5,
+     "black": 0,
+     "white": 0.03
+    }
    }
   ]
  },
@@ -703,6 +772,975 @@
   "request": [
    {
     "exportId": "00000000-0000-4000-8000-000000000007"
+   }
+  ],
+  "response": [
+   {}
+  ]
+ },
+ "asset.select": {
+  "request": [
+   {
+    "query": {
+     "view": "to_check",
+     "projectId": null,
+     "collectionId": null,
+     "folderId": null,
+     "text": "",
+     "tagIds": [],
+     "minRating": 0,
+     "flags": [],
+     "signals": [],
+     "mediaType": null
+    },
+    "sort": "name",
+    "descending": false,
+    "offset": 0,
+    "limit": 10000
+   }
+  ],
+  "response": [
+   {
+    "assetIds": [
+     "00000000-0000-4000-8000-000000000001",
+     "00000000-0000-4000-8000-000000000007"
+    ],
+    "total": 2
+   }
+  ]
+ },
+ "asset.describe": {
+  "request": [
+   {
+    "assetIds": [
+     "00000000-0000-4000-8000-000000000001",
+     "00000000-0000-4000-8000-000000000007"
+    ]
+   }
+  ],
+  "response": [
+   {
+    "count": 2,
+    "totalBytes": 10485760,
+    "rating": null,
+    "flag": "picked",
+    "note": "À retoucher\nen premier",
+    "tags": [
+     {
+      "tagId": "00000000-0000-4000-8000-000000000004",
+      "name": "plage",
+      "count": 2
+     }
+    ],
+    "collections": [
+     {
+      "collectionId": "00000000-0000-4000-8000-000000000005",
+      "count": 1
+     }
+    ],
+    "projects": [
+     {
+      "projectId": "00000000-0000-4000-8000-000000000002",
+      "count": 2
+     }
+    ]
+   }
+  ]
+ },
+ "asset.annotate": {
+  "request": [
+   {
+    "assetIds": [
+     "00000000-0000-4000-8000-000000000001"
+    ],
+    "rating": 5,
+    "flag": null,
+    "note": null
+   },
+   {
+    "assetIds": [
+     "00000000-0000-4000-8000-000000000001",
+     "00000000-0000-4000-8000-000000000007"
+    ],
+    "rating": null,
+    "flag": "rejected",
+    "note": ""
+   }
+  ],
+  "response": [
+   {
+    "changeId": "00000000-0000-4000-8000-000000000020",
+    "changed": 12
+   },
+   {
+    "changeId": null,
+    "changed": 0
+   }
+  ]
+ },
+ "asset.tags": {
+  "request": [
+   {
+    "assetIds": [
+     "00000000-0000-4000-8000-000000000001"
+    ],
+    "add": [
+     "Dakar 2026"
+    ],
+    "remove": [
+     "00000000-0000-4000-8000-000000000004"
+    ]
+   }
+  ],
+  "response": [
+   {
+    "changeId": "00000000-0000-4000-8000-000000000020",
+    "changed": 12
+   }
+  ]
+ },
+ "asset.collections": {
+  "request": [
+   {
+    "assetIds": [
+     "00000000-0000-4000-8000-000000000001"
+    ],
+    "collectionId": "00000000-0000-4000-8000-000000000005",
+    "member": true
+   }
+  ],
+  "response": [
+   {
+    "changeId": "00000000-0000-4000-8000-000000000020",
+    "changed": 12
+   }
+  ]
+ },
+ "asset.projects": {
+  "request": [
+   {
+    "assetIds": [
+     "00000000-0000-4000-8000-000000000001"
+    ],
+    "projectId": "00000000-0000-4000-8000-000000000002",
+    "member": false
+   }
+  ],
+  "response": [
+   {
+    "changeId": "00000000-0000-4000-8000-000000000020",
+    "changed": 12
+   }
+  ]
+ },
+ "asset.remove": {
+  "request": [
+   {
+    "assetIds": [
+     "00000000-0000-4000-8000-000000000001",
+     "00000000-0000-4000-8000-000000000007"
+    ]
+   }
+  ],
+  "response": [
+   {
+    "changeId": "00000000-0000-4000-8000-000000000020",
+    "changed": 12
+   }
+  ]
+ },
+ "asset.restore": {
+  "request": [
+   {
+    "assetIds": [
+     "00000000-0000-4000-8000-000000000001",
+     "00000000-0000-4000-8000-000000000007"
+    ]
+   }
+  ],
+  "response": [
+   {
+    "changeId": "00000000-0000-4000-8000-000000000020",
+    "changed": 12
+   }
+  ]
+ },
+ "asset.purge": {
+  "request": [
+   {
+    "assetIds": [
+     "00000000-0000-4000-8000-000000000001",
+     "00000000-0000-4000-8000-000000000007"
+    ]
+   }
+  ],
+  "response": [
+   {
+    "changeId": "00000000-0000-4000-8000-000000000020",
+    "changed": 12
+   }
+  ]
+ },
+ "duplicates.dismiss": {
+  "request": [
+   {
+    "assetIds": [
+     "00000000-0000-4000-8000-000000000001",
+     "00000000-0000-4000-8000-000000000007"
+    ]
+   }
+  ],
+  "response": [
+   {
+    "changeId": "00000000-0000-4000-8000-000000000020",
+    "changed": 12
+   }
+  ]
+ },
+ "asset.relink": {
+  "request": [
+   {
+    "grantIds": [
+     "00000000-0000-4000-8000-000000000008"
+    ],
+    "assetIds": []
+   }
+  ],
+  "response": [
+   {
+    "jobId": "00000000-0000-4000-8000-000000000004"
+   }
+  ]
+ },
+ "asset.analyze": {
+  "request": [
+   {
+    "assetIds": [
+     "00000000-0000-4000-8000-000000000001"
+    ]
+   }
+  ],
+  "response": [
+   {
+    "jobId": "00000000-0000-4000-8000-000000000004"
+   }
+  ]
+ },
+ "asset.reveal": {
+  "request": [
+   {
+    "assetId": "00000000-0000-4000-8000-000000000001"
+   }
+  ],
+  "response": [
+   {}
+  ]
+ },
+ "library.overview": {
+  "request": [
+   {
+    "projectId": null
+   }
+  ],
+  "response": [
+   {
+    "counts": {
+     "all": 1301,
+     "lastImport": 240,
+     "picked": 60,
+     "rejected": 12,
+     "toCheck": 18,
+     "enlarged": 30,
+     "missing": 2,
+     "removed": 5,
+     "unanalyzed": 0,
+     "copies": 1,
+     "similar": 7,
+     "series": 22
+    },
+    "folders": [
+     {
+      "folderId": "00000000-0000-4000-8000-000000000003",
+      "parentId": null,
+      "name": "Photos",
+      "count": 1301
+     },
+     {
+      "folderId": "00000000-0000-4000-8000-000000000009",
+      "parentId": "00000000-0000-4000-8000-000000000003",
+      "name": "Vacances",
+      "count": 300
+     }
+    ],
+    "collections": [
+     {
+      "collectionId": "00000000-0000-4000-8000-000000000005",
+      "projectId": "00000000-0000-4000-8000-000000000002",
+      "name": "À imprimer",
+      "kind": "manual",
+      "query": null,
+      "version": 1,
+      "photoCount": 12
+     },
+     {
+      "collectionId": "00000000-0000-4000-8000-000000000006",
+      "projectId": null,
+      "name": "Mes meilleures photos",
+      "kind": "smart",
+      "query": {
+       "view": "all",
+       "projectId": null,
+       "collectionId": null,
+       "folderId": null,
+       "text": "",
+       "tagIds": [],
+       "minRating": 4,
+       "flags": [],
+       "signals": [],
+       "mediaType": null
+      },
+      "version": 2,
+      "photoCount": 48
+     }
+    ],
+    "tags": [
+     {
+      "tagId": "00000000-0000-4000-8000-000000000004",
+      "name": "plage",
+      "count": 48
+     }
+    ]
+   }
+  ]
+ },
+ "library.undo": {
+  "request": [
+   {
+    "changeId": "00000000-0000-4000-8000-000000000020"
+   }
+  ],
+  "response": [
+   {}
+  ]
+ },
+ "project.create": {
+  "request": [
+   {
+    "name": "Mariage d'Awa",
+    "note": "Samedi 14, 240 photos"
+   }
+  ],
+  "response": [
+   {
+    "projectId": "00000000-0000-4000-8000-000000000002",
+    "name": "Mariage d'Awa",
+    "note": "",
+    "version": 3,
+    "archived": false,
+    "photoCount": 240,
+    "createdAt": "2026-12-24T10:15:00Z",
+    "updatedAt": "2026-12-25T08:00:00.123Z"
+   }
+  ]
+ },
+ "project.list": {
+  "request": [
+   {
+    "archived": false
+   }
+  ],
+  "response": [
+   {
+    "items": [
+     {
+      "projectId": "00000000-0000-4000-8000-000000000002",
+      "name": "Mariage d'Awa",
+      "note": "",
+      "version": 3,
+      "archived": false,
+      "photoCount": 240,
+      "createdAt": "2026-12-24T10:15:00Z",
+      "updatedAt": "2026-12-25T08:00:00.123Z"
+     }
+    ]
+   }
+  ]
+ },
+ "project.update": {
+  "request": [
+   {
+    "projectId": "00000000-0000-4000-8000-000000000002",
+    "expectedVersion": 2,
+    "name": "Mariage d'Awa",
+    "note": ""
+   }
+  ],
+  "response": [
+   {
+    "projectId": "00000000-0000-4000-8000-000000000002",
+    "name": "Mariage d'Awa",
+    "note": "",
+    "version": 3,
+    "archived": false,
+    "photoCount": 240,
+    "createdAt": "2026-12-24T10:15:00Z",
+    "updatedAt": "2026-12-25T08:00:00.123Z"
+   }
+  ]
+ },
+ "project.archive": {
+  "request": [
+   {
+    "projectId": "00000000-0000-4000-8000-000000000002",
+    "expectedVersion": 3,
+    "archived": true
+   }
+  ],
+  "response": [
+   {
+    "projectId": "00000000-0000-4000-8000-000000000002",
+    "name": "Mariage d'Awa",
+    "note": "",
+    "version": 3,
+    "archived": true,
+    "photoCount": 240,
+    "createdAt": "2026-12-24T10:15:00Z",
+    "updatedAt": "2026-12-25T08:00:00.123Z"
+   }
+  ]
+ },
+ "collection.create": {
+  "request": [
+   {
+    "name": "À imprimer",
+    "projectId": "00000000-0000-4000-8000-000000000002",
+    "query": null
+   },
+   {
+    "name": "Mes meilleures photos",
+    "projectId": null,
+    "query": {
+     "view": "all",
+     "projectId": null,
+     "collectionId": null,
+     "folderId": null,
+     "text": "",
+     "tagIds": [],
+     "minRating": 4,
+     "flags": [],
+     "signals": [],
+     "mediaType": null
+    }
+   }
+  ],
+  "response": [
+   {
+    "collectionId": "00000000-0000-4000-8000-000000000005",
+    "projectId": "00000000-0000-4000-8000-000000000002",
+    "name": "À imprimer",
+    "kind": "manual",
+    "query": null,
+    "version": 1,
+    "photoCount": 12
+   },
+   {
+    "collectionId": "00000000-0000-4000-8000-000000000006",
+    "projectId": null,
+    "name": "Mes meilleures photos",
+    "kind": "smart",
+    "query": {
+     "view": "all",
+     "projectId": null,
+     "collectionId": null,
+     "folderId": null,
+     "text": "",
+     "tagIds": [],
+     "minRating": 4,
+     "flags": [],
+     "signals": [],
+     "mediaType": null
+    },
+    "version": 2,
+    "photoCount": 48
+   }
+  ]
+ },
+ "collection.update": {
+  "request": [
+   {
+    "collectionId": "00000000-0000-4000-8000-000000000006",
+    "expectedVersion": 1,
+    "name": "Mes meilleures photos",
+    "query": {
+     "view": "all",
+     "projectId": null,
+     "collectionId": null,
+     "folderId": null,
+     "text": "",
+     "tagIds": [],
+     "minRating": 4,
+     "flags": [],
+     "signals": [],
+     "mediaType": null
+    }
+   }
+  ],
+  "response": [
+   {
+    "collectionId": "00000000-0000-4000-8000-000000000006",
+    "projectId": null,
+    "name": "Mes meilleures photos",
+    "kind": "smart",
+    "query": {
+     "view": "all",
+     "projectId": null,
+     "collectionId": null,
+     "folderId": null,
+     "text": "",
+     "tagIds": [],
+     "minRating": 4,
+     "flags": [],
+     "signals": [],
+     "mediaType": null
+    },
+    "version": 2,
+    "photoCount": 48
+   }
+  ]
+ },
+ "collection.remove": {
+  "request": [
+   {
+    "collectionId": "00000000-0000-4000-8000-000000000005",
+    "expectedVersion": 1
+   }
+  ],
+  "response": [
+   {
+    "changeId": "00000000-0000-4000-8000-000000000020",
+    "changed": 12
+   }
+  ]
+ },
+ "duplicates.list": {
+  "request": [
+   {
+    "projectId": null,
+    "kind": "similar",
+    "offset": 0,
+    "limit": 20
+   }
+  ],
+  "response": [
+   {
+    "items": [
+     {
+      "kind": "similar",
+      "assets": [
+       {
+        "assetId": "00000000-0000-4000-8000-000000000001",
+        "fileName": "Été 2026.jpg",
+        "mediaType": "image/jpeg",
+        "size": {
+         "width": 4000,
+         "height": 3000
+        },
+        "fileBytes": 5242880,
+        "importedAt": "2026-12-24T10:15:00Z",
+        "status": "available",
+        "coverage": "UNCERTAIN",
+        "enlargedTo": {
+         "width": 8000,
+         "height": 6000
+        },
+        "rating": 4,
+        "flag": "picked",
+        "takenAt": "2026-07-14T18:32:05",
+        "camera": "Appareil fictif X1",
+        "signals": [
+         "blurry"
+        ]
+       },
+       {
+        "assetId": "00000000-0000-4000-8000-000000000007",
+        "fileName": "Été 2026.jpg",
+        "mediaType": "image/jpeg",
+        "size": {
+         "width": 4000,
+         "height": 3000
+        },
+        "fileBytes": 5242880,
+        "importedAt": "2026-12-24T10:15:00Z",
+        "status": "available",
+        "coverage": "UNCERTAIN",
+        "enlargedTo": {
+         "width": 8000,
+         "height": 6000
+        },
+        "rating": 4,
+        "flag": "picked",
+        "takenAt": "2026-07-14T18:32:05",
+        "camera": "Appareil fictif X1",
+        "signals": []
+       }
+      ],
+      "places": []
+     },
+     {
+      "kind": "copies",
+      "assets": [
+       {
+        "assetId": "00000000-0000-4000-8000-000000000001",
+        "fileName": "Été 2026.jpg",
+        "mediaType": "image/jpeg",
+        "size": {
+         "width": 4000,
+         "height": 3000
+        },
+        "fileBytes": 5242880,
+        "importedAt": "2026-12-24T10:15:00Z",
+        "status": "available",
+        "coverage": "UNCERTAIN",
+        "enlargedTo": {
+         "width": 8000,
+         "height": 6000
+        },
+        "rating": 4,
+        "flag": "picked",
+        "takenAt": "2026-07-14T18:32:05",
+        "camera": "Appareil fictif X1",
+        "signals": [
+         "blurry"
+        ]
+       }
+      ],
+      "places": [
+       {
+        "folderName": "Vacances",
+        "fileName": "Été 2026.jpg",
+        "available": true
+       },
+       {
+        "folderName": "Sauvegarde",
+        "fileName": "Été 2026.jpg",
+        "available": true
+       }
+      ]
+     }
+    ],
+    "total": 7
+   }
+  ]
+ },
+ "settings.get": {
+  "request": [
+   {}
+  ],
+  "response": [
+   {
+    "welcomed": true,
+    "display": {
+     "theme": "dark",
+     "language": "auto",
+     "motion": "full",
+     "backdrop": "black",
+     "detail": "simple"
+    },
+    "library": {
+     "layout": "grid",
+     "tileSize": "medium",
+     "sort": "imported",
+     "descending": true,
+     "subfolders": true
+    },
+    "resources": {
+     "storeLimitBytes": 10737418240
+    },
+    "export": {
+     "format": "jpeg",
+     "quality": 92,
+     "color": {
+      "kind": "srgb"
+     },
+     "bitDepth": 8,
+     "metadata": "without_gps",
+     "collision": "rename"
+    },
+    "backup": {
+     "daily": true,
+     "keep": 7
+    }
+   }
+  ]
+ },
+ "settings.update": {
+  "request": [
+   {
+    "welcomed": null,
+    "display": {
+     "theme": "dark",
+     "language": "auto",
+     "motion": "full",
+     "backdrop": "black",
+     "detail": "simple"
+    },
+    "library": null,
+    "resources": null,
+    "export": null,
+    "backup": null
+   },
+   {
+    "welcomed": true,
+    "display": null,
+    "library": null,
+    "resources": {
+     "storeLimitBytes": null
+    },
+    "export": null,
+    "backup": null
+   },
+   {
+    "welcomed": null,
+    "display": null,
+    "library": {
+     "layout": "grid",
+     "tileSize": "medium",
+     "sort": "imported",
+     "descending": true,
+     "subfolders": true
+    },
+    "resources": null,
+    "export": {
+     "format": "jpeg",
+     "quality": 92,
+     "color": {
+      "kind": "srgb"
+     },
+     "bitDepth": 8,
+     "metadata": "without_gps",
+     "collision": "rename"
+    },
+    "backup": {
+     "daily": true,
+     "keep": 7
+    }
+   }
+  ],
+  "response": [
+   {
+    "welcomed": true,
+    "display": {
+     "theme": "dark",
+     "language": "auto",
+     "motion": "full",
+     "backdrop": "black",
+     "detail": "simple"
+    },
+    "library": {
+     "layout": "grid",
+     "tileSize": "medium",
+     "sort": "imported",
+     "descending": true,
+     "subfolders": true
+    },
+    "resources": {
+     "storeLimitBytes": 10737418240
+    },
+    "export": {
+     "format": "jpeg",
+     "quality": 92,
+     "color": {
+      "kind": "srgb"
+     },
+     "bitDepth": 8,
+     "metadata": "without_gps",
+     "collision": "rename"
+    },
+    "backup": {
+     "daily": true,
+     "keep": 7
+    }
+   }
+  ]
+ },
+ "settings.reset": {
+  "request": [
+   {
+    "sections": [
+     "display",
+     "export"
+    ]
+   }
+  ],
+  "response": [
+   {
+    "welcomed": true,
+    "display": {
+     "theme": "dark",
+     "language": "auto",
+     "motion": "full",
+     "backdrop": "black",
+     "detail": "simple"
+    },
+    "library": {
+     "layout": "grid",
+     "tileSize": "medium",
+     "sort": "imported",
+     "descending": true,
+     "subfolders": true
+    },
+    "resources": {
+     "storeLimitBytes": 10737418240
+    },
+    "export": {
+     "format": "jpeg",
+     "quality": 92,
+     "color": {
+      "kind": "srgb"
+     },
+     "bitDepth": 8,
+     "metadata": "without_gps",
+     "collision": "rename"
+    },
+    "backup": {
+     "daily": true,
+     "keep": 7
+    }
+   }
+  ]
+ },
+ "storage.get": {
+  "request": [
+   {}
+  ],
+  "response": [
+   {
+    "workBytes": 5368709120,
+    "workLimitBytes": 10737418240,
+    "freeBytes": 214748364800,
+    "workFolder": "Images de travail",
+    "workFolderMissing": false,
+    "catalogBytes": 83886080,
+    "backupBytes": 12582912
+   }
+  ]
+ },
+ "storage.clear": {
+  "request": [
+   {}
+  ],
+  "response": [
+   {
+    "workBytes": 0,
+    "workLimitBytes": 10737418240,
+    "freeBytes": 214748364800,
+    "workFolder": null,
+    "workFolderMissing": false,
+    "catalogBytes": 83886080,
+    "backupBytes": 12582912
+   }
+  ]
+ },
+ "storage.move": {
+  "request": [
+   {
+    "grantId": "00000000-0000-4000-8000-000000000008"
+   },
+   {
+    "grantId": null
+   }
+  ],
+  "response": [
+   {}
+  ]
+ },
+ "backup.create": {
+  "request": [
+   {
+    "destinationGrantId": null
+   },
+   {
+    "destinationGrantId": "00000000-0000-4000-8000-000000000008"
+   }
+  ],
+  "response": [
+   {
+    "backupId": "00000000-0000-4000-8000-000000000030",
+    "kind": "daily",
+    "createdAt": "2026-12-25T08:00:00.123Z",
+    "appVersion": "0.2.0",
+    "schemaVersion": 2,
+    "sizeBytes": 1048576,
+    "photoCount": 240,
+    "projectCount": 3,
+    "sha256": "0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef"
+   }
+  ]
+ },
+ "backup.list": {
+  "request": [
+   {}
+  ],
+  "response": [
+   {
+    "items": [
+     {
+      "backupId": "00000000-0000-4000-8000-000000000030",
+      "kind": "daily",
+      "createdAt": "2026-12-25T08:00:00.123Z",
+      "appVersion": "0.2.0",
+      "schemaVersion": 2,
+      "sizeBytes": 1048576,
+      "photoCount": 240,
+      "projectCount": 3,
+      "sha256": "0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef"
+     }
+    ]
+   }
+  ]
+ },
+ "backup.verify": {
+  "request": [
+   {
+    "backupId": "00000000-0000-4000-8000-000000000030",
+    "grantId": null
+   },
+   {
+    "backupId": null,
+    "grantId": "00000000-0000-4000-8000-000000000008"
+   }
+  ],
+  "response": [
+   {
+    "backup": {
+     "backupId": "00000000-0000-4000-8000-000000000030",
+     "kind": "daily",
+     "createdAt": "2026-12-25T08:00:00.123Z",
+     "appVersion": "0.2.0",
+     "schemaVersion": 2,
+     "sizeBytes": 1048576,
+     "photoCount": 240,
+     "projectCount": 3,
+     "sha256": "0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef"
+    },
+    "intact": true,
+    "reasonKey": null,
+    "onlyInBackup": 2,
+    "onlyNow": 14
+   },
+   {
+    "backup": null,
+    "intact": false,
+    "reasonKey": "backup.damaged",
+    "onlyInBackup": 0,
+    "onlyNow": 0
+   }
+  ]
+ },
+ "backup.reveal": {
+  "request": [
+   {
+    "backupId": "00000000-0000-4000-8000-000000000030"
    }
   ],
   "response": [

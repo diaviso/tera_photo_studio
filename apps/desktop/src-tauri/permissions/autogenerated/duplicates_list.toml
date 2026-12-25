@@ -1,0 +1,11 @@
+# Automatically generated - DO NOT EDIT!
+
+[[permission]]
+identifier = "allow-duplicates-list"
+description = "Enables the duplicates_list command without any pre-configured scope."
+commands.allow = ["duplicates_list"]
+
+[[permission]]
+identifier = "deny-duplicates-list"
+description = "Denies the duplicates_list command without any pre-configured scope."
+commands.deny = ["duplicates_list"]

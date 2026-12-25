@@ -1,0 +1,11 @@
+# Automatically generated - DO NOT EDIT!
+
+[[permission]]
+identifier = "allow-asset-reveal"
+description = "Enables the asset_reveal command without any pre-configured scope."
+commands.allow = ["asset_reveal"]
+
+[[permission]]
+identifier = "deny-asset-reveal"
+description = "Denies the asset_reveal command without any pre-configured scope."
+commands.deny = ["asset_reveal"]

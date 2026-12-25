@@ -95,7 +95,7 @@ def parent_of(pid):
 class App:
     """Une ouverture de l'application, sur un dossier de données à part."""
 
-    def __init__(self, program, driver, data, scale=None):
+    def __init__(self, program, driver, data, scale=None, intro=False):
         self.program, self.data = Path(program).resolve(), Path(data).resolve()
         self.port = 9600 + os.getpid() % 300
         env = dict(os.environ)
@@ -110,8 +110,11 @@ class App:
             wanted = {"alwaysMatch": {"browserName": "webview2", "ms:edgeOptions": options}}
             started = time.monotonic()
             self.session = "/session/" + self.ask("POST", "/session", {"capabilities": wanted})["sessionId"]
-            wait("écran", lambda: self.js("return !!document.querySelector('.rail')"))
+            wait("écran", lambda: self.exists(".rail, [data-id=intro]"))
             self.started_in = round(time.monotonic() - started, 2)
+            if not intro and self.exists("[data-id=intro]"):
+                self.click("[data-id=intro-skip]")
+                wait("bibliothèque", lambda: self.exists(".rail"))
             # Notre fenêtre, et pas celle d'un autre essai ou de l'utilisateur.
             ours = [w for w in windows(title="TeraPhoto Studio") if parent_of(w[1]) == self.driver.pid]
             self.window, self.pid = ours[0]

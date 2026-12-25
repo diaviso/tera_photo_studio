@@ -61,6 +61,16 @@ ids! {
     CorrelationId,
     /// Requête envoyée à un worker.
     RequestId,
+    /// Album.
+    CollectionId,
+    /// Étiquette.
+    TagId,
+    /// Dossier contenant des originaux.
+    FolderId,
+    /// Rangement que l'on peut annuler.
+    ChangeId,
+    /// Copie de sûreté du catalogue.
+    BackupId,
 }
 
 macro_rules! texts {
@@ -85,6 +95,12 @@ texts! {
     HttpsUrl(12..=2048, r"^https://[A-Za-z0-9.-]+\.[A-Za-z]{2,}(?:[/?#][!-~]*)?$"),
     /// Texte affiché, sans caractère de contrôle.
     DisplayText(1..=500, r"^[^\u0000-\u001f\u007f]*$"),
+    /// Nom donné par l'utilisateur : ni vide, ni bordé d'espaces.
+    ShortName(1..=120, r"^[^\s\u0000-\u001f\u007f](?:[^\u0000-\u001f\u007f]*[^\s\u0000-\u001f\u007f])?$"),
+    /// Texte libre, sur plusieurs lignes. Peut être vide.
+    NoteText(0..=4000, r"^[^\u0000-\u0008\u000b-\u001f\u007f]*$"),
+    /// Date de prise de vue, à l'heure de l'appareil.
+    PhotoDate(19..=19, r"^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2}$"),
     /// Position de lecture d'une liste, opaque pour l'interface.
     Cursor(1..=256, "^[A-Za-z0-9_-]+$"),
     /// Type de média.

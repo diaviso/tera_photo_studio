@@ -238,7 +238,8 @@ impl Engine {
             // Sortir d'ici sans remettre `live` en place arrête le moteur.
             match live.receive.recv_timeout(Duration::from_millis(50)) {
                 Ok((WorkerMessage::Success(s), pixels)) if s.id == id => {
-                    if let WorkerResult::File { path, .. } = &s.result
+                    if let WorkerResult::File { path, .. } | WorkerResult::Thumbnail { path, .. } =
+                        &s.result
                         && Some(path) != output.as_ref()
                     {
                         return Err(Fault::ENGINE);

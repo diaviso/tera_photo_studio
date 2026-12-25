@@ -35,6 +35,13 @@ export function text(lang: Language, key: Key, values: Values = {}): string {
   });
 }
 
+/** Un import ajoute, une analyse mesure, une recherche retrouve. */
+const REPORT: Partial<Record<JobKind, Partial<Record<keyof Counts, Key>>>> = {
+  import: { succeeded: "report.added", skipped: "report.known", failed: "report.refused" },
+  analyze: { succeeded: "report.analyzed" },
+  relink: { succeeded: "report.found", failed: "report.not_found" },
+};
+
 export interface Translate {
   (key: Key, values?: Values): string;
   /** Clé envoyée par le cœur : un texte existe toujours. */
@@ -48,6 +55,7 @@ export interface Translate {
   print(size: Size): string;
   /** « 28 réussis, 2 annulés » : seulement ce qui existe. */
   report(kind: JobKind, counts: Counts): string;
+  date(text: string): string;
   duration(ms: number): string;
   bytes(n: number): string;
   language: Language;
@@ -78,15 +86,22 @@ export function translator(lang: Language): Translate {
     return t("unit.cm", { w: cm(width), h: cm(height) });
   };
   t.report = (kind, counts) => {
-    const photo = kind === "import";
+    const words = REPORT[kind] ?? {};
     const parts: [Key, number][] = [
-      [photo ? "report.added" : "report.done", counts.succeeded],
-      [photo ? "report.known" : "report.skipped", counts.skipped],
+      [words.succeeded ?? "report.done", counts.succeeded],
+      [words.skipped ?? "report.skipped", counts.skipped],
       ["report.cancelled", counts.cancelled],
-      [photo ? "report.refused" : "report.failed", counts.failed],
+      [words.failed ?? "report.failed", counts.failed],
     ];
     const found = parts.filter(([, n]) => n > 0).map(([key, n]) => t.count(key, n));
     return found.join(", ") || t("report.nothing");
+  };
+  t.date = (text) => {
+    // L'heure de l'appareil n'a pas de fuseau : elle s'affiche telle quelle.
+    const at = new Date(text);
+    return Number.isNaN(at.getTime())
+      ? text
+      : at.toLocaleString(lang, { dateStyle: "medium", timeStyle: "short" });
   };
   t.duration = (ms) => {
     if (ms < 1000) return t("unit.under_second");

@@ -88,6 +88,22 @@ export type RevisionId = string
  */
 export type Sha256Hex = string
 /**
+ * Photo du catalogue.
+ */
+export type AssetId = string
+/**
+ * Choix de l'utilisateur pendant le tri.
+ */
+export type AssetFlag = ("unmarked" | "picked" | "rejected")
+/**
+ * Texte libre, sur plusieurs lignes. Peut être vide.
+ */
+export type NoteText = string
+/**
+ * Album.
+ */
+export type CollectionId = string
+/**
  * Bits par canal.
  */
 export type BitDepth = (8 | 16)
@@ -100,10 +116,6 @@ export type DisplayText = string
  */
 export type IdentityMode = ("STRICT" | "PRO" | "RESTORATION" | "DOCUMENTARY")
 /**
- * Photo du catalogue.
- */
-export type AssetId = string
-/**
  * État de couverture des personnes (ADR-12).
  */
 export type CoverageState = ("CONFIRMED" | "RELIABLE" | "NONE_FOUND" | "UNCERTAIN")
@@ -115,7 +127,15 @@ export type Timestamp = string
  * Type de média.
  */
 export type MediaType = string
+/**
+ * Remarque de l'analyse : une suggestion, jamais une décision.
+ */
+export type PhotoSignal = ("blurry" | "dark" | "bright")
 export type AssetStatus = ("available" | "missing" | "changed")
+/**
+ * Date de prise de vue, à l'heure de l'appareil.
+ */
+export type PhotoDate = string
 /**
  * Accès accordé par une boîte de choix de Windows.
  */
@@ -125,9 +145,31 @@ export type GrantId = string
  */
 export type ProjectId = string
 /**
- * Position de lecture d'une liste, opaque pour l'interface.
+ * Dossier contenant des originaux.
  */
-export type Cursor = string
+export type FolderId = string
+/**
+ * Étiquette.
+ */
+export type TagId = string
+export type LibraryView = (("all" | "last_import" | "picked" | "rejected" | "enlarged") | "to_check" | "missing" | "removed")
+export type AssetSort = ("imported" | "taken" | "name" | "rating" | "sharpness" | "format" | "camera" | "pixels")
+/**
+ * Nom donné par l'utilisateur : ni vide, ni bordé d'espaces.
+ */
+export type ShortName = string
+/**
+ * Fond derrière la photo : toujours neutre, pour ne pas fausser les couleurs.
+ */
+export type Backdrop = ("black" | "grey" | "white")
+/**
+ * Copie de sûreté du catalogue.
+ */
+export type BackupId = string
+/**
+ * Pourquoi la copie a été faite.
+ */
+export type BackupKind = ("daily" | "migration" | "manual")
 /**
  * Lot.
  */
@@ -177,14 +219,34 @@ export type RequestId = string
 export type GpuVendor = ("nvidia" | "intel" | "amd" | "other")
 export type CatalogScope = ("assets" | "projects")
 /**
+ * Rangement que l'on peut annuler.
+ */
+export type ChangeId = string
+export type CollectionKind = ("manual" | "smart")
+/**
  * Fichier déjà présent à destination. Un original n'est jamais remplacé.
  */
 export type CollisionPolicy = ("rename" | "skip" | "replace")
+/**
+ * Position de lecture d'une liste, opaque pour l'interface.
+ */
+export type Cursor = string
+/**
+ * `expert` montre les mesures, empreintes et options avancées.
+ */
+export type DetailLevel = ("simple" | "expert")
 /**
  * Dosage du détail IA : celui de la politique, ou une valeur qu'elle plafonne.
  */
 export type DetailStrength = (PolicyDefault | Unit)
 export type PolicyDefault = "policy_default"
+/**
+ * `auto` : la langue de Windows.
+ */
+export type Language = ("auto" | "fr" | "en")
+export type Motion = ("full" | "less")
+export type Theme = ("auto" | "dark" | "light")
+export type DuplicateKind = ("copies" | "similar" | "series")
 /**
  * Extrémité d'un lien : `noeud.port`.
  */
@@ -272,7 +334,9 @@ export type GuardVerdict = ("PASS" | "REVIEW" | "REJECT")
 export type HttpsUrl = string
 export type InputColor = ("srgb" | "linear-srgb")
 export type InputRange = ("0..1" | "0..255")
-export type JobKind = ("import" | "upscale" | "export")
+export type JobKind = ("import" | "upscale" | "export" | "analyze" | "relink")
+export type LibraryLayout = ("grid" | "list")
+export type TileSize = ("small" | "medium" | "large")
 /**
  * Seul format accepté : aucun fichier capable d'exécuter du code.
  */
@@ -390,12 +454,13 @@ export type ResampleKernel = ("lanczos3_clamped" | "area")
  * Opérations de `tp-image-worker` livrées en 0.1. Celles de l'IA arrivent en P4 et P5.
  */
 export type OperationName = ("image.probe" | "image.decode" | "image.thumbnail" | "classic.resample" | "preview.render" | "image.encode")
-export type PickerPurpose = ("import_files" | "import_folder" | "export_folder")
+export type PickerPurpose = ("import_files" | "import_folder" | "export_folder" | "search_folder" | "work_folder" | "backup_folder")
 export type PixelFormat = "rgba8-srgb"
 /**
  * Chemin relatif au dossier de travail d'un worker, séparé par `/`.
  */
 export type RelativePath = string
+export type SettingsSection = ("display" | "library" | "resources" | "export" | "backup")
 /**
  * Du cœur vers le worker.
  */
@@ -456,6 +521,17 @@ path: RelativePath
  * Empreinte SHA-256, en hexadécimal minuscule.
  */
 sha256: string
+size: PixelSize
+/**
+ * @maxItems 32
+ */
+warningKeys: MessageKey[]
+} | {
+kind: "thumbnail"
+measured: PhotoMetrics
+metrics: WorkerMetrics
+path: RelativePath
+sha256: Sha256Hex
 size: PixelSize
 /**
  * @maxItems 32
@@ -645,7 +721,44 @@ export interface PixelSize {
 height: number
 width: number
 }
+export interface AssetAnalyzeRequest {
+/**
+ * Vide : toutes les photos pas encore analysées.
+ * 
+ * @maxItems 10000
+ */
+assetIds: AssetId[]
+}
+/**
+ * Un champ `null` reste comme il est.
+ */
+export interface AssetAnnotateRequest {
+/**
+ * @minItems 1
+ * @maxItems 10000
+ */
+assetIds: AssetId[]
+flag?: (AssetFlag | null)
+note?: (NoteText | null)
+rating?: (number | null)
+}
+export interface AssetCollectionsRequest {
+/**
+ * @minItems 1
+ * @maxItems 10000
+ */
+assetIds: AssetId[]
+collectionId: CollectionId
+/**
+ * Dedans ou dehors.
+ */
+member: boolean
+}
 export interface AssetDetail {
+/**
+ * `null` tant que la photo n'est pas analysée.
+ */
+analysis?: (PhotoAnalysis | null)
 bitDepth: BitDepth
 currentRevisionId?: (RevisionId | null)
 /**
@@ -659,11 +772,35 @@ hasGps: boolean
  */
 iccName?: (DisplayText | null)
 identityMode: IdentityMode
+/**
+ * Un même contenu peut exister à plusieurs endroits.
+ * 
+ * @maxItems 100
+ */
+places: AssetPlace[]
 sha256: Sha256Hex
 summary: AssetSummary
 }
+export interface PhotoAnalysis {
+black: Unit
+brightness: Unit
+/**
+ * `null` si l'image n'a aucun détail à juger.
+ */
+sharpness?: (Unit | null)
+white: Unit
+}
+/**
+ * Emplacement d'un original, sans son chemin.
+ */
+export interface AssetPlace {
+available: boolean
+fileName: DisplayText
+folderName: DisplayText
+}
 export interface AssetSummary {
 assetId: AssetId
+camera?: (DisplayText | null)
 coverage: CoverageState
 /**
  * Taille du dernier agrandissement réussi.
@@ -671,10 +808,22 @@ coverage: CoverageState
 enlargedTo?: (PixelSize | null)
 fileBytes: number
 fileName: DisplayText
+flag: AssetFlag
 importedAt: Timestamp
 mediaType: MediaType
+rating: number
+/**
+ * Remarques de l'analyse. Vide si rien à signaler ou pas encore analysée.
+ * 
+ * @maxItems 3
+ */
+signals: PhotoSignal[]
 size: PixelSize1
 status: AssetStatus
+/**
+ * Heure de l'appareil, sans fuseau.
+ */
+takenAt?: (PhotoDate | null)
 }
 /**
  * Dimensions d'une image, en pixels.
@@ -686,27 +835,198 @@ width: number
 export interface AssetGetRequest {
 assetId: AssetId
 }
+export interface AssetIdsRequest {
+/**
+ * @minItems 1
+ * @maxItems 10000
+ */
+assetIds: AssetId[]
+}
 export interface AssetImportRequest {
 /**
  * @minItems 1
  * @maxItems 10000
  */
 grantIds: GrantId[]
+/**
+ * Projet qui reçoit les photos, déjà connues ou nouvelles.
+ */
 projectId?: (ProjectId | null)
 recursive: boolean
 }
 export interface AssetListRequest {
-cursor?: (Cursor | null)
+descending: boolean
 limit: number
+/**
+ * Rang de la première photo voulue.
+ */
+offset: number
+query: AssetQuery
+sort: AssetSort
+}
+/**
+ * Critères réunis par « et ». Un album dynamique est une demande enregistrée.
+ */
+export interface AssetQuery {
+collectionId?: (CollectionId | null)
+/**
+ * Vide : tous les choix.
+ * 
+ * @maxItems 3
+ */
+flags: AssetFlag[]
+/**
+ * Ce dossier et ses sous-dossiers.
+ */
+folderId?: (FolderId | null)
+mediaType?: (MediaType | null)
+minRating: number
 projectId?: (ProjectId | null)
+/**
+ * Vide : sans condition ; sinon, au moins une de ces remarques.
+ * 
+ * @maxItems 3
+ */
+signals: PhotoSignal[]
+/**
+ * La photo porte toutes ces étiquettes.
+ * 
+ * @maxItems 16
+ */
+tagIds: TagId[]
+/**
+ * Mots cherchés dans le nom, les dossiers, les étiquettes, la note et l'appareil.
+ */
+text: string
+view: LibraryView
 }
 export interface AssetListResponse {
 /**
  * @maxItems 200
  */
 items: AssetSummary[]
-nextCursor?: (Cursor | null)
 total: number
+}
+export interface AssetProjectsRequest {
+/**
+ * @minItems 1
+ * @maxItems 10000
+ */
+assetIds: AssetId[]
+member: boolean
+projectId: ProjectId
+}
+/**
+ * Cherche les originaux déplacés dans les dossiers choisis, par leur contenu.
+ */
+export interface AssetRelinkRequest {
+/**
+ * Vide : toutes les photos introuvables.
+ * 
+ * @maxItems 10000
+ */
+assetIds: AssetId[]
+/**
+ * @minItems 1
+ * @maxItems 100
+ */
+grantIds: GrantId[]
+}
+/**
+ * Identifiants seuls : « Tout sélectionner », ou une plage de la grille.
+ */
+export interface AssetSelectRequest {
+descending: boolean
+limit: number
+offset: number
+query: AssetQuery
+sort: AssetSort
+}
+export interface AssetSelectResponse {
+/**
+ * @maxItems 10000
+ */
+assetIds: AssetId[]
+total: number
+}
+export interface AssetTagsRequest {
+/**
+ * Créées si elles n'existent pas.
+ * 
+ * @maxItems 32
+ */
+add: ShortName[]
+/**
+ * @minItems 1
+ * @maxItems 10000
+ */
+assetIds: AssetId[]
+/**
+ * @maxItems 32
+ */
+remove: TagId[]
+}
+export interface Backup {
+appVersion: DisplayText
+backupId: BackupId
+createdAt: Timestamp
+kind: BackupKind
+photoCount: number
+projectCount: number
+schemaVersion: number
+sha256: Sha256Hex
+sizeBytes: number
+}
+export interface BackupCreateRequest {
+/**
+ * `null` : à côté du catalogue.
+ */
+destinationGrantId?: (GrantId | null)
+}
+export interface BackupListResponse {
+/**
+ * @maxItems 200
+ */
+items: Backup[]
+}
+export interface BackupRevealRequest {
+backupId: BackupId
+}
+export interface BackupSettings {
+/**
+ * Une copie par jour d'utilisation.
+ */
+daily: boolean
+/**
+ * Copies automatiques gardées.
+ */
+keep: number
+}
+/**
+ * Une copie de la liste, ou le dossier d'une copie choisi par l'utilisateur.
+ */
+export interface BackupVerifyRequest {
+backupId?: (BackupId | null)
+grantId?: (GrantId | null)
+}
+/**
+ * Simulation : rien n'est restauré.
+ */
+export interface BackupVerifyResponse {
+backup?: (Backup | null)
+intact: boolean
+/**
+ * Photos de la copie absentes du catalogue actuel.
+ */
+onlyInBackup: number
+/**
+ * Photos du catalogue actuel absentes de la copie.
+ */
+onlyNow: number
+/**
+ * Pourquoi la copie est refusée.
+ */
+reasonKey?: (MessageKey | null)
 }
 export interface BatchPlanRequest {
 /**
@@ -829,6 +1149,59 @@ export interface CatalogChanged {
 revision: number
 scope: CatalogScope
 }
+/**
+ * Résultat d'un rangement.
+ */
+export interface ChangeReceipt {
+/**
+ * À rendre à `library.undo` ; `null` si rien n'a changé ou si c'est définitif.
+ */
+changeId?: (ChangeId | null)
+/**
+ * Photos réellement modifiées.
+ */
+changed: number
+}
+export interface Collection {
+collectionId: CollectionId
+kind: CollectionKind
+name: ShortName
+photoCount: number
+/**
+ * `null` : visible dans tous les projets.
+ */
+projectId?: (ProjectId | null)
+/**
+ * Critères d'un album dynamique.
+ */
+query?: (AssetQuery | null)
+version: number
+}
+export interface CollectionCount {
+collectionId: CollectionId
+count: number
+}
+export interface CollectionCreateRequest {
+name: ShortName
+projectId?: (ProjectId | null)
+/**
+ * `null` : album rempli à la main.
+ */
+query?: (AssetQuery | null)
+}
+export interface CollectionRemoveRequest {
+collectionId: CollectionId
+expectedVersion: number
+}
+export interface CollectionUpdateRequest {
+collectionId: CollectionId
+expectedVersion: number
+name: ShortName
+/**
+ * Remplace les critères d'un album dynamique ; `null` les garde.
+ */
+query?: (AssetQuery | null)
+}
 export interface ColorParams {
 adjustments?: (Adjustments | null)
 preset?: (Slug | null)
@@ -891,6 +1264,45 @@ maxPixels: number
 export interface DenoiseParams {
 chroma: Unit
 luma: Unit
+}
+export interface DisplaySettings {
+backdrop: Backdrop
+detail: DetailLevel
+language: Language
+motion: Motion
+theme: Theme
+}
+export interface DuplicateGroup {
+/**
+ * Une seule photo pour des copies exactes. La première est la meilleure.
+ * 
+ * @minItems 1
+ * @maxItems 100
+ */
+assets: AssetSummary[]
+kind: DuplicateKind
+/**
+ * Endroits d'une copie exacte ; vide sinon.
+ * 
+ * @maxItems 100
+ */
+places: AssetPlace[]
+}
+export interface DuplicatesListRequest {
+kind: DuplicateKind
+limit: number
+offset: number
+projectId?: (ProjectId | null)
+}
+export interface DuplicatesListResponse {
+/**
+ * @maxItems 50
+ */
+items: DuplicateGroup[]
+/**
+ * Nombre de groupes.
+ */
+total: number
 }
 export interface Edge {
 from: PortRef
@@ -1063,6 +1475,20 @@ total: number
 export interface ExportRevealRequest {
 exportId: ExportId
 }
+/**
+ * Choix proposés à l'ouverture du panneau d'export.
+ */
+export interface ExportSettings {
+/**
+ * Bits par canal.
+ */
+bitDepth: (8 | 16)
+collision: CollisionPolicy
+color: OutputColor
+format: OutputFormat
+metadata: MetadataPolicy
+quality: number
+}
 export interface ExportStartRequest {
 collision: CollisionPolicy
 planHash: Sha256Hex
@@ -1071,6 +1497,15 @@ planId: PlanId
 export interface ExportStartResponse {
 jobId: JobId
 total: number
+}
+export interface FolderNode {
+/**
+ * Photos de ce dossier et de ses sous-dossiers.
+ */
+count: number
+folderId: FolderId
+name: DisplayText
+parentId?: (FolderId | null)
 }
 /**
  * Accès accordé par l'utilisateur. L'interface ne reçoit jamais le chemin complet.
@@ -1156,6 +1591,62 @@ updatedAt: Timestamp
  * Croît à chaque changement ; exigée pour annuler ou relancer.
  */
 version: number
+}
+/**
+ * Nombre de photos de chaque vue, et de groupes de doublons.
+ */
+export interface LibraryCounts {
+all: number
+copies: number
+enlarged: number
+lastImport: number
+missing: number
+picked: number
+rejected: number
+removed: number
+series: number
+similar: number
+toCheck: number
+/**
+ * Photos pas encore analysées, original présent.
+ */
+unanalyzed: number
+}
+export interface LibraryOverview {
+/**
+ * @maxItems 1000
+ */
+collections: Collection[]
+counts: LibraryCounts
+/**
+ * @maxItems 5000
+ */
+folders: FolderNode[]
+/**
+ * @maxItems 1000
+ */
+tags: TagCount[]
+}
+export interface TagCount {
+count: number
+name: ShortName
+tagId: TagId
+}
+export interface LibraryOverviewRequest {
+projectId?: (ProjectId | null)
+}
+export interface LibrarySettings {
+descending: boolean
+layout: LibraryLayout
+sort: AssetSort
+/**
+ * Importer un dossier prend aussi ses sous-dossiers.
+ */
+subfolders: boolean
+tileSize: TileSize
+}
+export interface LibraryUndoRequest {
+changeId: ChangeId
 }
 export interface MaskEditParams {
 adjustments: Adjustments
@@ -1254,7 +1745,7 @@ ifUnavailable: IfUnavailable
 strength: Unit
 }
 /**
- * Lit toute l'image et en fait une vignette JPEG redressée.
+ * Lit toute l'image, en fait une vignette JPEG redressée et mesure la photo.
  */
 export interface ThumbnailParams {
 longEdge: number
@@ -1291,6 +1782,39 @@ y: number
 export interface PixelSize3 {
 height: number
 width: number
+}
+/**
+ * Mesures d'une photo entière, faites par calcul. Aucune personne n'est cherchée.
+ */
+export interface PhotoMetrics {
+/**
+ * Fraction entre 0 et 1.
+ */
+black: number
+/**
+ * Fraction entre 0 et 1.
+ */
+brightness: number
+/**
+ * Couleur moyenne de 16 zones.
+ */
+colours: string
+/**
+ * Empreinte visuelle : deux photos semblables ont presque les mêmes bits.
+ */
+fingerprint: string
+/**
+ * Netteté de la zone la plus nette, de 0 à 1 ; `null` si l'image n'a aucun détail.
+ */
+sharpness?: (Unit | null)
+/**
+ * Méthode de mesure. Un autre numéro : la photo se mesure de nouveau.
+ */
+version: number
+/**
+ * Fraction entre 0 et 1.
+ */
+white: number
 }
 export interface PickerOpenRequest {
 multiple: boolean
@@ -1362,12 +1886,17 @@ viewport: Viewport
  */
 export interface ProbeInfo {
 bitDepth: BitDepth
+/**
+ * Marque et modèle de l'appareil.
+ */
+camera?: (DisplayText | null)
 exifOrientation: number
 hasAlpha: boolean
 hasGps: boolean
 iccName?: (DisplayText | null)
 mediaType: MediaType
 size: PixelSize4
+takenAt?: (PhotoDate | null)
 }
 /**
  * Dimensions d'une image, en pixels.
@@ -1375,6 +1904,50 @@ size: PixelSize4
 export interface PixelSize4 {
 height: number
 width: number
+}
+export interface Project {
+archived: boolean
+createdAt: Timestamp
+name: ShortName
+note: NoteText
+photoCount: number
+projectId: ProjectId
+updatedAt: Timestamp
+/**
+ * Croît à chaque changement ; exigée pour modifier.
+ */
+version: number
+}
+/**
+ * Un projet archivé disparaît des listes. Ses photos restent.
+ */
+export interface ProjectArchiveRequest {
+archived: boolean
+expectedVersion: number
+projectId: ProjectId
+}
+export interface ProjectCount {
+count: number
+projectId: ProjectId
+}
+export interface ProjectCreateRequest {
+name: ShortName
+note: NoteText
+}
+export interface ProjectListRequest {
+archived: boolean
+}
+export interface ProjectListResponse {
+/**
+ * @maxItems 1000
+ */
+items: Project[]
+}
+export interface ProjectUpdateRequest {
+expectedVersion: number
+name: ShortName
+note: NoteText
+projectId: ProjectId
 }
 export interface QueueChangeRequest {
 expectedVersion: number
@@ -1425,6 +1998,12 @@ recipeHash: Sha256Hex
 revisionId: RevisionId
 workingSpace: "linear-srgb-unbounded"
 }
+export interface ResourceSettings {
+/**
+ * Place des images de travail ; `null` : selon le disque.
+ */
+storeLimitBytes?: (number | null)
+}
 export interface RunParams {
 budget: Budget
 /**
@@ -1455,6 +2034,96 @@ sha256: Sha256Hex
 export interface WorkerPolicy {
 denyGenerative: boolean
 mode: IdentityMode
+}
+/**
+ * Ce que les photos choisies ont en commun.
+ */
+export interface SelectionDetail {
+/**
+ * @maxItems 1000
+ */
+collections: CollectionCount[]
+count: number
+flag?: (AssetFlag | null)
+note?: (NoteText | null)
+/**
+ * @maxItems 1000
+ */
+projects: ProjectCount[]
+/**
+ * `null` si les photos ont des étoiles différentes.
+ */
+rating?: (number | null)
+/**
+ * @maxItems 1000
+ */
+tags: TagCount[]
+totalBytes: number
+}
+export interface Settings {
+backup: BackupSettings
+display: DisplaySettings
+export: ExportSettings
+library: LibrarySettings
+resources: ResourceSettings
+/**
+ * Faux jusqu'à la fin de l'accueil.
+ */
+welcomed: boolean
+}
+/**
+ * Remet les valeurs d'origine de ces sections, et d'elles seules.
+ */
+export interface SettingsResetRequest {
+/**
+ * @minItems 1
+ * @maxItems 5
+ */
+sections: SettingsSection[]
+}
+/**
+ * Une section est remplacée en entier ; `null` la laisse comme elle est.
+ */
+export interface SettingsUpdateRequest {
+backup?: (BackupSettings | null)
+display?: (DisplaySettings | null)
+export?: (ExportSettings | null)
+library?: (LibrarySettings | null)
+resources?: (ResourceSettings | null)
+welcomed?: (boolean | null)
+}
+export interface StorageInfo {
+backupBytes: number
+/**
+ * Catalogue et vignettes.
+ */
+catalogBytes: number
+/**
+ * Place libre sur le disque des images de travail.
+ */
+freeBytes: number
+/**
+ * Images de travail : elles se recalculent.
+ */
+workBytes: number
+/**
+ * `null` : dossier d'origine, dans le profil Windows.
+ */
+workFolder?: (DisplayText | null)
+/**
+ * Le dossier choisi est absent : celui d'origine sert à sa place.
+ */
+workFolderMissing: boolean
+/**
+ * Place accordée en ce moment, réglée ou automatique.
+ */
+workLimitBytes: number
+}
+/**
+ * `null` : dossier d'origine. Le cœur est à rouvrir ensuite.
+ */
+export interface StorageMoveRequest {
+grantId?: (GrantId | null)
 }
 export interface WorkerError {
 /**
@@ -1518,10 +2187,33 @@ export const EVENT_CHANNEL = "tp:event";
 export interface Commands {
   "system.capabilities": { request: Empty; response: Capabilities };
   "picker.open": { request: PickerOpenRequest; response: PickerOpenResponse };
+  "project.create": { request: ProjectCreateRequest; response: Project };
+  "project.list": { request: ProjectListRequest; response: ProjectListResponse };
+  "project.update": { request: ProjectUpdateRequest; response: Project };
+  "project.archive": { request: ProjectArchiveRequest; response: Project };
   "asset.import": { request: AssetImportRequest; response: JobAccepted };
   "asset.list": { request: AssetListRequest; response: AssetListResponse };
   "asset.get": { request: AssetGetRequest; response: AssetDetail };
+  "asset.relink": { request: AssetRelinkRequest; response: JobAccepted };
+  "asset.remove": { request: AssetIdsRequest; response: ChangeReceipt };
+  "asset.restore": { request: AssetIdsRequest; response: ChangeReceipt };
+  "asset.purge": { request: AssetIdsRequest; response: ChangeReceipt };
+  "asset.reveal": { request: AssetGetRequest; response: Empty };
+  "asset.select": { request: AssetSelectRequest; response: AssetSelectResponse };
+  "asset.describe": { request: AssetIdsRequest; response: SelectionDetail };
+  "asset.annotate": { request: AssetAnnotateRequest; response: ChangeReceipt };
+  "asset.collections": { request: AssetCollectionsRequest; response: ChangeReceipt };
+  "asset.projects": { request: AssetProjectsRequest; response: ChangeReceipt };
+  "asset.tags": { request: AssetTagsRequest; response: ChangeReceipt };
+  "asset.analyze": { request: AssetAnalyzeRequest; response: JobAccepted };
+  "library.overview": { request: LibraryOverviewRequest; response: LibraryOverview };
+  "library.undo": { request: LibraryUndoRequest; response: Empty };
+  "collection.create": { request: CollectionCreateRequest; response: Collection };
+  "collection.update": { request: CollectionUpdateRequest; response: Collection };
+  "collection.remove": { request: CollectionRemoveRequest; response: ChangeReceipt };
   "coverage.get": { request: CoverageGetRequest; response: CoverageGetResponse };
+  "duplicates.list": { request: DuplicatesListRequest; response: DuplicatesListResponse };
+  "duplicates.dismiss": { request: AssetIdsRequest; response: ChangeReceipt };
   "recipe.commit": { request: RecipeCommitRequest; response: RecipeSnapshot };
   "preview.request": { request: PreviewRequest; response: PreviewAccepted };
   "preview.cancel": { request: PreviewCancelRequest; response: Empty };
@@ -1538,6 +2230,16 @@ export interface Commands {
   "export.cancel": { request: ExportCancelRequest; response: ExportSummary };
   "export.list": { request: ExportListRequest; response: ExportListResponse };
   "export.reveal": { request: ExportRevealRequest; response: Empty };
+  "settings.get": { request: Empty; response: Settings };
+  "settings.update": { request: SettingsUpdateRequest; response: Settings };
+  "settings.reset": { request: SettingsResetRequest; response: Settings };
+  "storage.get": { request: Empty; response: StorageInfo };
+  "storage.move": { request: StorageMoveRequest; response: Empty };
+  "storage.clear": { request: Empty; response: StorageInfo };
+  "backup.create": { request: BackupCreateRequest; response: Backup };
+  "backup.list": { request: Empty; response: BackupListResponse };
+  "backup.reveal": { request: BackupRevealRequest; response: Empty };
+  "backup.verify": { request: BackupVerifyRequest; response: BackupVerifyResponse };
 }
 
 export type CommandName = keyof Commands;

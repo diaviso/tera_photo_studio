@@ -1,14 +1,27 @@
 import type { ArtifactRef } from "@teraphoto/contracts";
 import { useCallback, useEffect, useRef, useState } from "react";
 import { call } from "../api.ts";
-import { go, jobs, opened, type Tab, tab } from "../data.ts";
+import { jobs } from "../data.ts";
 import { Filmstrip } from "../filmstrip.tsx";
 import { type Key, useText } from "../i18n.ts";
 import { Icon } from "../icons.tsx";
+import { Facts } from "../library/details.tsx";
+import { mark, rate, revealPhoto } from "../library.ts";
+import { go, opened, type Tab, tab } from "../nav.ts";
 import { EnlargePanel } from "../panels/enlarge.tsx";
 import { ExportPanel } from "../panels/export.tsx";
 import { useStore } from "../store.ts";
-import { Button, Empty, Panel, Segments, usePhoto, useReply } from "../ui.tsx";
+import {
+  Button,
+  Empty,
+  Flags,
+  IconButton,
+  Panel,
+  Segments,
+  Stars,
+  usePhoto,
+  useReply,
+} from "../ui.tsx";
 import { type Mode, Viewer } from "../viewer.tsx";
 
 /** Résultats de la photo, relus à chaque travail terminé. */
@@ -89,16 +102,10 @@ function Info({ assetId }: { assetId: string }) {
   const t = useText();
   const photo = usePhoto(assetId);
   if (!photo) return null;
-  const { summary } = photo;
   return (
     <Panel title={t("studio.info")} id="info" icon="info">
+      <Facts assetId={assetId} />
       <dl className="facts">
-        <dt>{t("studio.size")}</dt>
-        <dd>{t.pixels(summary.size)}</dd>
-        <dt>{t("studio.file")}</dt>
-        <dd>
-          {summary.mediaType === "image/png" ? "PNG" : "JPEG"}, {t.bytes(summary.fileBytes)}
-        </dd>
         <dt>{t("studio.depth")}</dt>
         <dd>{t("studio.bits", { n: photo.bitDepth })}</dd>
         <dt>{t("studio.profile")}</dt>
@@ -106,7 +113,7 @@ function Info({ assetId }: { assetId: string }) {
         <dt>{t("studio.gps")}</dt>
         <dd>{photo.hasGps ? t("studio.gps_yes") : t("studio.gps_no")}</dd>
         <dt>{t("size.print")}</dt>
-        <dd>{t.print(summary.size)}</dd>
+        <dd>{t.print(photo.summary.size)}</dd>
       </dl>
       <p className="note">{t("settings.originals")}</p>
     </Panel>
@@ -150,9 +157,21 @@ function Open({ assetId }: { assetId: string }) {
       </div>
       <aside className="side" aria-label={t("studio.tools")}>
         <header className="side-head">
-          <h1 className="ellipsis" title={summary?.fileName}>
-            {summary?.fileName ?? "…"}
-          </h1>
+          <div className="row pack">
+            <h1 className="ellipsis" title={summary?.fileName}>
+              {summary?.fileName ?? "…"}
+            </h1>
+            <span className="spring" />
+            <IconButton
+              label={t("actions.reveal")}
+              icon="folder"
+              onClick={() => void revealPhoto(assetId)}
+            />
+          </div>
+          <div className="judge">
+            <Stars value={summary?.rating ?? 0} onChange={(n) => rate([assetId], n)} />
+            <Flags value={summary?.flag ?? "unmarked"} onChange={(f) => mark([assetId], f)} />
+          </div>
           <Segments<Tab>
             label={t("studio.tools")}
             id="tab"

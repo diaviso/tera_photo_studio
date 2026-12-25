@@ -9,7 +9,7 @@ use std::path::Path;
 use windows::Win32::Foundation::HANDLE;
 use windows::Win32::Storage::FileSystem::{
     FILE_ID_INFO, FileIdInfo, GetDiskFreeSpaceExW, GetFileInformationByHandleEx,
-    MOVEFILE_WRITE_THROUGH, MoveFileExW,
+    GetVolumeInformationW, GetVolumePathNameW, MOVEFILE_WRITE_THROUGH, MoveFileExW,
 };
 use windows::core::PCWSTR;
 
@@ -62,6 +62,27 @@ pub fn publish(from: &Path, to: &Path) -> io::Result<()> {
         .map_err(failed)?;
     }
     Ok(())
+}
+
+/// Vrai si le disque de ce dossier retient qui a le droit d'ouvrir quoi (NTFS).
+pub fn keeps_permissions(folder: &Path) -> io::Result<bool> {
+    // Fonction du disque annoncée par Windows : FILE_PERSISTENT_ACLS.
+    const PERSISTENT_ACLS: u32 = 0x8;
+    let (folder, mut volume, mut flags) = (wide(folder)?, [0u16; 1024], 0u32);
+    // SAFETY: textes terminés par zéro ; les tailles données sont celles des tampons.
+    unsafe {
+        GetVolumePathNameW(PCWSTR(folder.as_ptr()), &mut volume).map_err(failed)?;
+        GetVolumeInformationW(
+            PCWSTR(volume.as_ptr()),
+            None,
+            None,
+            None,
+            Some(&raw mut flags),
+            None,
+        )
+        .map_err(failed)?;
+    }
+    Ok(flags & PERSISTENT_ACLS != 0)
 }
 
 /// Octets que l'utilisateur peut encore écrire dans ce dossier.

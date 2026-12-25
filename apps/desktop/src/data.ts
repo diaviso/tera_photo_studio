@@ -1,113 +1,27 @@
-/** Photos et travaux connus de la fenêtre. Le cœur fait foi : tout se relit. */
+/** Travaux et événements du cœur. Le cœur fait foi : tout se relit. */
 
-import type { AssetSummary, EventMessage, JobProgress, JobSummary } from "@teraphoto/contracts";
-import { call, errorKey, onEvent } from "./api.ts";
+import type { EventMessage, JobProgress, JobSummary } from "@teraphoto/contracts";
+import { call, onEvent } from "./api.ts";
 import { current } from "./i18n.ts";
+import { overview, query, reloadOverview, reloadPhotos, revision } from "./library.ts";
 import { isOver, status } from "./model.ts";
-import { transition } from "./motion.ts";
+import { go, opened, screen } from "./nav.ts";
+import { fail, toast } from "./notices.ts";
 import { openMemory, previewFailed, previewReady } from "./preview.ts";
+import { settings } from "./settings.ts";
 import { value } from "./store.ts";
 
-export type Screen = "library" | "studio" | "jobs" | "settings";
-export type Tone = "good" | "info" | "bad";
-export interface Toast {
-  id: number;
-  text: string;
-  tone: Tone;
-  /** Écran où l'on en apprend plus. */
-  to: Screen | null;
-}
-
-/** L'écran et la photo ouverte survivent à un rechargement de la page. */
-const kept = globalThis.sessionStorage;
-export const screen = value<Screen>((kept?.getItem("screen") as Screen | null) ?? "library");
-export type Tab = "enlarge" | "export" | "info";
-export const tab = value<Tab>("enlarge");
-export const photos = value<{ items: AssetSummary[]; total: number; loaded: boolean }>({
-  items: [],
-  total: 0,
-  loaded: false,
-});
-export const selection = value<ReadonlySet<string>>(new Set());
-export const opened = value<string | null>(kept?.getItem("opened") ?? null);
-screen.subscribe(() => kept?.setItem("screen", screen.get()));
-opened.subscribe(() => kept?.setItem("opened", opened.get() ?? ""));
 /** Du plus récent au plus ancien. */
 export const jobs = value<JobSummary[]>([]);
 /** Faux tant que la liste n'a pas été lue : « aucun travail » serait un mensonge. */
 export const jobsRead = value(false);
 export const progress = value<ReadonlyMap<string, JobProgress>>(new Map());
-export const toasts = value<Toast[]>([]);
 
 const PAGE = 200;
-let toastNumber = 0;
-let cursor: string | null = null;
 let jobCursor: string | null = null;
 export const moreJobs = value(false);
 
-/** Le message se ferme seul, sauf une erreur : l'écran s'en charge, et attend sous la souris. */
-export function toast(message: string, tone: Tone = "info", to: Screen | null = null): void {
-  toastNumber += 1;
-  const id = toastNumber;
-  toasts.update((all) => [...all.slice(-3), { id, text: message, tone, to }]);
-}
-
-export function closeToast(id: number): void {
-  toasts.update((all) => all.filter((t) => t.id !== id));
-}
-
-export function fail(error: unknown): void {
-  toast(current().message(errorKey(error)), "bad");
-}
-
-export function go(to: Screen): void {
-  if (screen.get() !== to) transition(() => screen.set(to));
-}
-
-async function page(from: string | null) {
-  return call("asset.list", { projectId: null, cursor: from, limit: PAGE });
-}
-
-/** Relit autant de photos qu'il y en avait d'affichées. */
-export async function reloadPhotos(): Promise<void> {
-  const wanted = Math.max(photos.get().items.length, 1);
-  const items: AssetSummary[] = [];
-  let from: string | null = null;
-  let total = 0;
-  do {
-    const got = await page(from);
-    items.push(...got.items);
-    total = got.total;
-    from = got.nextCursor ?? null;
-  } while (from && items.length < wanted);
-  cursor = from;
-  photos.set({ items, total, loaded: true });
-}
-
-let loading = false;
-export async function morePhotos(): Promise<void> {
-  if (loading || !cursor) return;
-  loading = true;
-  try {
-    const got = await page(cursor);
-    cursor = got.nextCursor ?? null;
-    photos.update((p) => {
-      const known = new Set(p.items.map((a) => a.assetId));
-      const fresh = got.items.filter((a) => !known.has(a.assetId));
-      return { items: [...p.items, ...fresh], total: got.total, loaded: true };
-    });
-  } catch (e) {
-    fail(e);
-  } finally {
-    loading = false;
-  }
-}
-
-/** Toutes les photos, pour « Tout sélectionner ». */
-export async function everyPhoto(): Promise<string[]> {
-  while (cursor) await morePhotos();
-  return photos.get().items.map((a) => a.assetId);
-}
+const see = { label: "toast.see", run: () => go("jobs") } as const;
 
 export function putJob(job: JobSummary): void {
   jobs.update((all) => {
@@ -181,14 +95,9 @@ export async function refreshJob(jobId: string): Promise<void> {
     putJob(job);
     const ended = isOver(job) && !(before && isOver(before));
     if (ended && job.kind === "import") announceImport(job);
+    else if (ended && job.kind === "analyze") announceAnalysis(job);
+    else if (ended && job.kind === "relink") announceSearch(job);
     else if (ended && job.state !== "cancelled") announceEnd(job);
-    if (job.state === "completed" && job.kind === "upscale" && job.artifact) {
-      const { size } = job.artifact;
-      photos.update((p) => ({
-        ...p,
-        items: p.items.map((a) => (a.assetId === job.assetId ? { ...a, enlargedTo: size } : a)),
-      }));
-    }
   } catch (e) {
     fail(e);
   }
@@ -202,8 +111,27 @@ function announceImport(job: JobSummary): void {
   else if (job.state === "completed") toast(t("toast.nothing_new"));
   if (report.items.length > 0) {
     const tone = job.state === "failed" ? "bad" : "info";
-    toast(t.count("toast.import_notes", report.items.length), tone, "jobs");
+    toast(t.count("toast.import_notes", report.items.length), tone, see);
   }
+}
+
+/** L'analyse d'après import se fait en silence ; celle que l'on demande s'annonce. */
+export const awaited = new Set<string>();
+
+function announceAnalysis(job: JobSummary): void {
+  if (!awaited.delete(job.jobId) || job.state === "cancelled") return;
+  const t = current();
+  const found = overview.get()?.counts.toCheck ?? 0;
+  toast(t.count("toast.analyzed", job.report?.succeeded ?? 0), "good");
+  if (found > 0) toast(t.count("toast.to_check", found));
+}
+
+function announceSearch(job: JobSummary): void {
+  const { report } = job;
+  if (!report || job.state === "cancelled") return;
+  const t = current();
+  if (report.succeeded > 0) toast(t.count("toast.found", report.succeeded), "good", see);
+  else toast(t("toast.not_found"), "info", see);
 }
 
 /** Exports dont le résultat s'affiche déjà sous les yeux de l'utilisateur. */
@@ -219,10 +147,10 @@ function announceEnd(job: JobSummary): void {
   const now = status({ id: job.jobId, jobs: mates }, new Map());
   const tone = now.failed > 0 ? "bad" : "good";
   const report = t.report(job.kind, now);
-  if (job.kind === "export") toast(t("toast.export", { report }), tone, "jobs");
-  else if (mates.length > 1) toast(t("toast.batch", { n: mates.length, report }), tone, "jobs");
+  if (job.kind === "export") toast(t("toast.export", { report }), tone, see);
+  else if (mates.length > 1) toast(t("toast.batch", { n: mates.length, report }), tone, see);
   else if (here !== "studio" || opened.get() !== job.assetId)
-    toast(t(now.failed > 0 ? "toast.enlarge_failed" : "toast.enlarged"), tone, "jobs");
+    toast(t(now.failed > 0 ? "toast.enlarge_failed" : "toast.enlarged"), tone, see);
 }
 
 /** Regroupe les demandes rapprochées : un import de 500 photos ne relit pas 500 fois. */
@@ -238,7 +166,11 @@ function calm(run: () => Promise<void>): () => void {
   };
 }
 
-const reloadPhotosSoon = calm(reloadPhotos);
+const reloadLibrarySoon = calm(async () => {
+  revision.update((n) => n + 1);
+  await Promise.all([reloadPhotos(), reloadOverview()]);
+});
+const reloadProjectsSoon = calm(reloadOverview);
 const reloadJobsSoon = calm(reloadJobs);
 
 let sequence = 0;
@@ -254,7 +186,8 @@ function receive(message: EventMessage): void {
       void refreshJob(payload.jobId);
       break;
     case "catalog.changed":
-      reloadPhotosSoon();
+      if (payload.scope === "projects") reloadProjectsSoon();
+      else reloadLibrarySoon();
       break;
     case "preview.ready":
       previewReady(payload);
@@ -270,7 +203,7 @@ function receive(message: EventMessage): void {
   }
   if (lost) {
     toast(current()("toast.lost"));
-    reloadPhotosSoon();
+    reloadLibrarySoon();
     reloadJobsSoon();
   }
 }
@@ -278,24 +211,52 @@ function receive(message: EventMessage): void {
 export async function start(): Promise<void> {
   onEvent(receive);
   void openMemory();
-  await Promise.all([reloadPhotos(), reloadJobs()]).catch(fail);
+  // Un autre tri, choisi ici ou dans les réglages : la liste se relit.
+  let sorted = JSON.stringify([settings.get().library.sort, settings.get().library.descending]);
+  settings.subscribe(() => {
+    const now = JSON.stringify([settings.get().library.sort, settings.get().library.descending]);
+    if (now === sorted) return;
+    sorted = now;
+    void reloadPhotos().catch(fail);
+  });
+  await Promise.all([reloadPhotos(), reloadOverview(), reloadJobs()]).catch(fail);
 }
 
 export async function importFrom(purpose: "import_files" | "import_folder"): Promise<void> {
   try {
     const { grants } = await call("picker.open", { purpose, multiple: true });
     if (grants.length === 0) return;
-    const grantIds = grants.map((g) => g.grantId);
-    const recursive = purpose === "import_folder";
-    const { jobId } = await call("asset.import", { grantIds, projectId: null, recursive });
+    const { jobId } = await call("asset.import", {
+      grantIds: grants.map((g) => g.grantId),
+      projectId: query.get().projectId ?? null,
+      recursive: purpose === "import_folder" && settings.get().library.subfolders,
+    });
     await refreshJob(jobId);
   } catch (e) {
     fail(e);
   }
 }
 
-/** Ouvre une photo : sa vignette grandit jusqu'au Studio. */
-export function openPhoto(assetId: string): void {
-  opened.set(assetId);
-  go("studio");
+/** Cherche des originaux déplacés dans les dossiers que l'utilisateur désigne. */
+export async function searchOriginals(assetIds: string[]): Promise<void> {
+  try {
+    const ask = { purpose: "search_folder", multiple: true } as const;
+    const { grants } = await call("picker.open", ask);
+    if (grants.length === 0) return;
+    const grantIds = grants.map((g) => g.grantId);
+    const { jobId } = await call("asset.relink", { grantIds, assetIds });
+    await refreshJob(jobId);
+  } catch (e) {
+    fail(e);
+  }
+}
+
+export async function analyze(assetIds: string[]): Promise<void> {
+  try {
+    const { jobId } = await call("asset.analyze", { assetIds });
+    awaited.add(jobId);
+    await refreshJob(jobId);
+  } catch (e) {
+    fail(e);
+  }
 }

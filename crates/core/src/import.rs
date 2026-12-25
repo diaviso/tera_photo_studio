@@ -4,24 +4,25 @@ use std::collections::HashSet;
 use std::fs::{self, File};
 use std::io::{Read, Write};
 use std::path::{Path, PathBuf};
-use std::time::UNIX_EPOCH;
+use std::time::{Duration, Instant};
 
-use rusqlite::{Connection, OptionalExtension};
+use rusqlite::OptionalExtension;
 use sha2::{Digest, Sha256};
 use tp_image_core::raster::hex;
 use tp_platform::files::FileId;
-use tp_protocol::commands::{AssetStatus, GrantKind, JobAccepted, JobKind};
+use tp_protocol::commands::{GrantKind, JobAccepted, JobKind};
 use tp_protocol::common::*;
-use tp_protocol::events::{CatalogChanged, CatalogScope, EventBody, JobPhase};
-use tp_protocol::worker::*;
+use tp_protocol::events::JobPhase;
 
-use crate::Inner;
+use crate::analyze::{inspect, record};
 use crate::db::{Word, word};
 use crate::fault::{Fault, Result};
 use crate::jobs::{Job, Outcome, insert, note, reject};
-use crate::size::MAX_PIXELS;
+use crate::organize::{add_to_project, read_project};
+use crate::places::{Found, locate, modified, name, path_key};
 use crate::store::Task;
-use crate::time::now_ms;
+use crate::time::{now_ms, photo_ms};
+use crate::{Inner, lock};
 
 const OPENED: &[&str] = &["jpg", "jpeg", "jpe", "jfif", "png"];
 /// Photos que l'on sait reconnaître mais pas encore ouvrir : signalées dans le bilan.
@@ -32,7 +33,9 @@ const LATER: &[&str] = &[
 const MAX_FILE: u64 = 1 << 30;
 const MAX_FILES: usize = 100_000;
 const MAX_DEPTH: u32 = 32;
-const THUMB_EDGE: u32 = 512;
+pub const THUMB_EDGE: u32 = 512;
+/// Un long import prévient l'interface à ce rythme.
+const TELL_EVERY: Duration = Duration::from_millis(250);
 
 #[derive(serde::Serialize, serde::Deserialize)]
 struct Body {
@@ -40,6 +43,8 @@ struct Body {
     paths: Vec<String>,
     recursive: bool,
     listed: bool,
+    #[serde(default)]
+    project: Option<ProjectId>,
 }
 
 enum Imported {
@@ -57,26 +62,20 @@ struct Copied {
     modified_ms: i64,
 }
 
-fn modified(meta: &fs::Metadata) -> i64 {
-    let since = meta
-        .modified()
-        .ok()
-        .and_then(|t| t.duration_since(UNIX_EPOCH).ok());
-    since.map_or(0, |d| d.as_millis() as i64)
-}
-
 fn extension(path: &Path) -> String {
     let e = path.extension().unwrap_or_default();
     e.to_string_lossy().to_lowercase()
 }
 
-fn name(path: &str) -> &str {
-    path.rsplit(['\\', '/']).next().unwrap_or(path)
-}
-
-/// Windows ne distingue pas les majuscules dans un chemin.
-fn path_key(path: &str) -> String {
-    path.to_lowercase()
+impl Copied {
+    fn found<'a>(&'a self, path: &'a str) -> Found<'a> {
+        Found {
+            path,
+            identity: &self.identity,
+            bytes: self.bytes,
+            modified_ms: self.modified_ms,
+        }
+    }
 }
 
 /// Lit une source sans jamais y écrire.
@@ -114,43 +113,36 @@ fn copy_in(from: &Path, to: &Path) -> Result<Copied> {
     })
 }
 
-fn locate(db: &Connection, asset: AssetId, path: &str, c: &Copied) -> Result<()> {
-    db.execute(
-        "INSERT INTO asset_locations(asset_id, path, path_key, file_name, file_identity,
-           size_bytes, modified_ms, last_verified) VALUES (?1, ?2, ?3, ?4, ?5, ?6, ?7, ?8)
-         ON CONFLICT(path_key) DO UPDATE SET asset_id = ?1, path = ?2, file_name = ?4,
-           file_identity = ?5, size_bytes = ?6, modified_ms = ?7, last_verified = ?8",
-        (
-            word(&asset),
-            path,
-            path_key(path),
-            crate::names::display(name(path)).0,
-            &c.identity,
-            c.bytes,
-            c.modified_ms,
-            now_ms(),
-        ),
-    )?;
-    Ok(())
-}
-
 impl Inner {
-    pub fn plan_import(&self, paths: Vec<PathBuf>, recursive: bool) -> Result<JobAccepted> {
+    /// Chemins choisis, hors du dossier de l'application : il contient des copies.
+    pub fn outside(&self, paths: Vec<PathBuf>) -> Result<Vec<String>> {
         let data = fs::canonicalize(&self.folders.data)?;
         let mut kept = Vec::new();
         for p in paths {
             let p = fs::canonicalize(p)?;
-            // Le dossier de l'application contient des copies, pas des photos.
             if p.starts_with(&data) {
                 return Err(Fault::invalid("errors.own_folder"));
             }
             let text = p.to_str().ok_or(Fault::invalid("files.unreadable"))?;
             kept.push(text.to_owned());
         }
+        Ok(kept)
+    }
+
+    pub fn plan_import(
+        &self,
+        paths: Vec<PathBuf>,
+        recursive: bool,
+        project: Option<ProjectId>,
+    ) -> Result<JobAccepted> {
+        if let Some(p) = project {
+            self.db(|db| read_project(db, p))?;
+        }
         let body = serde_json::to_string(&Body {
-            paths: kept,
+            paths: self.outside(paths)?,
             recursive,
             listed: false,
+            project,
         })?;
         let job_id = self.db(|db| insert(db, JobKind::Import, None, None, &body))?;
         self.wake();
@@ -159,7 +151,8 @@ impl Inner {
 
     pub fn import_dropped(&self, paths: Vec<PathBuf>) -> Result<()> {
         if !paths.is_empty() {
-            self.plan_import(paths, true)?;
+            let subfolders = lock(&self.settings).library.subfolders;
+            self.plan_import(paths, subfolders, None)?;
         }
         Ok(())
     }
@@ -195,27 +188,25 @@ impl Inner {
             files.retain(|f| seen.insert(path_key(f)));
             body.paths = files;
             body.listed = true;
-            let text = serde_json::to_string(&body)?;
-            self.db(|db| {
-                db.execute(
-                    "UPDATE jobs SET body = ?2 WHERE id = ?1",
-                    (word(&job.id), text),
-                )?;
-                Ok(())
-            })?;
+            self.save_body(job.id, &body)?;
             self.save_report(job.id, &report, 0)?;
         }
         let total = body.paths.len();
+        let mut told: Option<Instant> = None;
         for (i, path) in body.paths.iter().enumerate().skip(start) {
             task.check()?;
             (task.progress)(JobPhase::Decode, i as u32, total as u32);
-            match self.import_file(task, path) {
+            match self.import_file(task, &body, path) {
                 Ok(Imported::New(warnings)) => {
                     report.succeeded += 1;
                     for key in warnings {
                         note(&mut report, name(path), key);
                     }
-                    self.catalog_changed();
+                    // La première photo se montre tout de suite.
+                    if told.is_none_or(|t| t.elapsed() > TELL_EVERY) {
+                        told = Some(Instant::now());
+                        self.touch();
+                    }
                 }
                 Ok(Imported::Known) => report.skipped += 1,
                 Err(e) if e == Fault::CANCELLED => return Err(e),
@@ -235,71 +226,47 @@ impl Inner {
             self.save_report(job.id, &report, i + 1)?;
         }
         (task.progress)(JobPhase::Decode, total as u32, total as u32);
+        self.touch();
         // Aucune photo lue alors qu'il y en avait : ce n'est pas une réussite.
         if report.succeeded + report.skipped == 0 && report.failed > 0 {
             return Err(Fault::invalid("errors.nothing_imported"));
         }
+        // Terminé : le catalogue ne garde pas une seconde liste des chemins.
+        body.paths.clear();
+        self.save_body(job.id, &body)?;
         Ok(Outcome::default())
     }
 
-    fn catalog_changed(&self) {
-        let sql = "SELECT coalesce(max(seq), 0) FROM assets";
-        if let Ok(revision) = self.db(|db| Ok(db.query_row(sql, [], |r| r.get(0))?)) {
-            self.emit(EventBody::CatalogChanged(CatalogChanged {
-                scope: CatalogScope::Assets,
-                revision,
-            }));
-        }
-    }
-
-    fn import_file(&self, task: &mut Task<'_>, path: &str) -> Result<Imported> {
+    fn import_file(&self, task: &mut Task<'_>, body: &Body, path: &str) -> Result<Imported> {
         let folder = self.folders.job(task.job);
         let copied = copy_in(Path::new(path), &folder.join("in.bin"))?;
-        let known = self.transaction(|db| {
-            let sql = "SELECT id FROM assets WHERE content_sha256 = ?1";
-            let id: Option<Word<AssetId>> = db
-                .query_row(sql, [&copied.sha256], |r| r.get(0))
-                .optional()?;
-            if let Some(Word(id)) = id {
-                locate(db, id, path, &copied)?;
-                return Ok(true);
-            }
-            Ok(false)
+        let found = copied.found(path);
+        let sql = "SELECT id, removed_at IS NOT NULL FROM assets WHERE content_sha256 = ?1";
+        let known: Option<(Word<AssetId>, bool)> = self.db(|db| {
+            let row = db.query_row(sql, [&copied.sha256], |r| Ok((r.get(0)?, r.get(1)?)));
+            Ok(row.optional()?)
         })?;
-        if known {
-            return Ok(Imported::Known);
+        if let Some((Word(id), removed)) = known {
+            // Les emplacements disparus seront oubliés au profit de celui-ci.
+            self.check_sources(&[id])?;
+            self.transaction(|db| {
+                locate(db, id, &found)?;
+                if removed {
+                    let sql = "UPDATE assets SET removed_at = NULL, import_id = ?2 WHERE id = ?1";
+                    db.execute(sql, (word(&id), word(&task.job)))?;
+                }
+                body.project.map_or(Ok(()), |p| add_to_project(db, p, id))
+            })?;
+            return Ok(if removed {
+                Imported::New(Vec::new())
+            } else {
+                Imported::Known
+            });
         }
-        let input = vec![(task_path(task.job), copied.sha256.clone())];
-        let probe = task.run(
-            self,
-            Operation::ImageProbe(Empty {}),
-            input.clone(),
-            None,
-            0,
-        )?;
-        let WorkerResult::Probe { info, .. } = probe else {
-            return Err(Fault::ENGINE);
-        };
-        // Lit toute l'image : une photo abîmée est écartée dès l'import.
-        let _ = fs::remove_file(folder.join("thumb.jpg"));
-        let step = Operation::ImageThumbnail(ThumbnailParams {
-            max_pixels: MAX_PIXELS,
-            long_edge: THUMB_EDGE,
-        });
-        let pixels = u64::from(info.size.width) * u64::from(info.size.height);
-        let WorkerResult::File {
-            warning_keys: warnings,
-            ..
-        } = task.run(self, step, input, Some("thumb.jpg"), pixels)?
-        else {
-            return Err(Fault::ENGINE);
-        };
-        let thumb = fs::read(folder.join("thumb.jpg"))?;
-        if !thumb.starts_with(&[0xff, 0xd8]) || thumb.len() > 2 << 20 {
-            return Err(Fault::ENGINE);
-        }
+        let seen = inspect(self, task, &copied.sha256)?;
+        let info = seen.info;
         let id = AssetId::random();
-        fs::write(self.folders.thumb(id), thumb)?;
+        fs::write(self.folders.thumb(id), &seen.thumb)?;
         let turned = info.exif_orientation > 4;
         let (w, h) = if turned {
             (info.size.height, info.size.width)
@@ -311,7 +278,8 @@ impl Inner {
             db.execute(
                 "INSERT INTO assets(id, content_sha256, size_bytes, media_type, width, height,
                    orientation, bit_depth, has_alpha, has_gps, icc_name, current_revision_id,
-                   imported_at) VALUES (?1, ?2, ?3, ?4, ?5, ?6, ?7, ?8, ?9, ?10, ?11, ?12, ?13)",
+                   imported_at, camera, taken_ms, import_id)
+                 VALUES (?1, ?2, ?3, ?4, ?5, ?6, ?7, ?8, ?9, ?10, ?11, ?12, ?13, ?14, ?15, ?16)",
                 rusqlite::params![
                     word(&id),
                     copied.sha256,
@@ -326,37 +294,17 @@ impl Inner {
                     info.icc_name.map(|n| n.0),
                     word(&revision),
                     now_ms(),
+                    info.camera.map(|c| c.0),
+                    info.taken_at.as_ref().and_then(photo_ms),
+                    word(&task.job),
                 ],
             )?;
             crate::upscale::insert_revision(db, revision, id, None)?;
-            locate(db, id, path, &copied)
+            record(db, id, Some(&seen.measured))?;
+            body.project.map_or(Ok(()), |p| add_to_project(db, p, id))?;
+            locate(db, id, &found)
         })?;
-        Ok(Imported::New(warnings))
-    }
-
-    /// État de la photo d'origine, sans la relire en entier.
-    pub fn source_status(&self, asset: AssetId) -> Result<AssetStatus> {
-        let mut status = AssetStatus::Missing;
-        for (path, bytes, modified_ms) in self.locations(asset)? {
-            match fs::metadata(&path) {
-                Ok(m) if m.len() == bytes && modified(&m) == modified_ms => {
-                    return Ok(AssetStatus::Available);
-                }
-                Ok(_) => status = AssetStatus::Changed,
-                Err(_) => {}
-            }
-        }
-        Ok(status)
-    }
-
-    fn locations(&self, asset: AssetId) -> Result<Vec<(String, u64, i64)>> {
-        let sql = "SELECT path, size_bytes, modified_ms FROM asset_locations
-                   WHERE asset_id = ?1 ORDER BY seq";
-        self.db(|db| {
-            let mut q = db.prepare(sql)?;
-            let rows = q.query_map([word(&asset)], |r| Ok((r.get(0)?, r.get(1)?, r.get(2)?)))?;
-            Ok(rows.collect::<rusqlite::Result<_>>()?)
-        })
+        Ok(Imported::New(seen.warnings))
     }
 
     /// Copie l'original dans le dossier du travail. Refuse un contenu qui a changé.
@@ -368,8 +316,8 @@ impl Inner {
         })?;
         let to = self.folders.job(task.job).join(to);
         let mut fault = Fault::missing("errors.source_missing");
-        for (path, ..) in self.locations(asset)? {
-            match copy_in(Path::new(&path), &to) {
+        for place in self.places(asset)? {
+            match copy_in(Path::new(&place.path), &to) {
                 Ok(c) if c.sha256 == wanted => return Ok(wanted),
                 Ok(_) => fault = Fault::new(ErrorCode::SourceChanged, "errors.source_changed"),
                 Err(e) if e == Fault::SPACE => return Err(e),
@@ -380,13 +328,9 @@ impl Inner {
     }
 }
 
-fn task_path(job: JobId) -> String {
-    format!("jobs/{}/in.bin", job.0)
-}
-
 /// Parcourt un dossier. Les liens et les jonctions ne sont pas suivis : ils peuvent
 /// mener ailleurs que dans le dossier choisi, ou tourner en rond.
-fn walk(
+pub fn walk(
     folder: &Path,
     depth: u32,
     files: &mut Vec<String>,

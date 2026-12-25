@@ -11,13 +11,17 @@ use tp_image_core::resample::{Kernel, Plan};
 use tp_image_core::view::{Pyramid, Region};
 use tp_protocol::commands::Viewport;
 use tp_protocol::common::{
-    BitDepth, DisplayText, MediaType, OutputColor, OutputFormat, PixelSize, RenditionSpec,
+    BitDepth, DisplayText, MediaType, OutputColor, OutputFormat, PhotoDate, PixelSize,
+    RenditionSpec,
 };
-use tp_protocol::worker::{ProbeInfo, ResampleKernel, ResampleParams, ThumbnailParams};
+use tp_protocol::worker::{
+    PhotoMetrics, ProbeInfo, ResampleKernel, ResampleParams, ThumbnailParams,
+};
 
 use crate::codec::{self, Header, Samples, Tags};
 use crate::exif::Exif;
 use crate::icc::{self, Source};
+use crate::measure;
 use crate::{Result, damaged, unsupported};
 
 /// Un fichier compressé plus gros que cela n'est pas une photo.
@@ -54,6 +58,8 @@ pub fn probe(path: &Path) -> Result<ProbeInfo> {
         has_alpha: h.channels % 2 == 0,
         has_gps: h.exif.has_gps(),
         icc_name: input.name.map(DisplayText),
+        camera: h.exif.camera().map(DisplayText),
+        taken_at: h.exif.taken_at().map(PhotoDate),
     })
 }
 
@@ -251,23 +257,42 @@ fn new_file(path: &Path) -> Result<File> {
     Ok(File::options().write(true).create_new(true).open(path)?)
 }
 
+fn reduced(source: &mut dyn Rows, long_edge: u32, tick: Tick<'_>) -> Result<Memory> {
+    let from = source.info();
+    let scale = (f64::from(long_edge) / f64::from(from.width.max(from.height))).min(1.0);
+    let side = |n: u32| ((f64::from(n) * scale).round() as u32).max(1);
+    let plan = Plan::new(from, side(from.width), side(from.height))?;
+    let mut samples = Vec::new();
+    plan.run(source, tick, &mut |_, rows| {
+        samples.extend_from_slice(rows);
+        Ok(())
+    })?;
+    Ok(Memory {
+        info: plan.to,
+        samples,
+    })
+}
+
+/// Mesures seules, pour régler les seuils (`examples/mesure.rs`).
+pub fn measure_file(path: &Path) -> Result<PhotoMetrics> {
+    let (mut photo, _) = Photo::open(path, 250_000_000, false)?;
+    let middle = reduced(&mut photo, measure::EDGE, &mut |_, _| true)?;
+    Ok(measure::photo(&middle))
+}
+
+/// Vignette et mesures, en une seule lecture de la photo.
 pub fn thumbnail(
     input: &Path,
     output: &Path,
     p: ThumbnailParams,
     tick: Tick<'_>,
-) -> Result<Produced> {
+) -> Result<(Produced, PhotoMetrics)> {
     let (mut photo, ignored) = Photo::open(input, p.max_pixels, false)?;
-    let from = photo.info;
-    let scale = (f64::from(p.long_edge) / f64::from(from.width.max(from.height))).min(1.0);
-    let side = |n: u32| ((f64::from(n) * scale).round() as u32).max(1);
-    let plan = Plan::new(from, side(from.width), side(from.height))?;
-    let mut samples = Vec::new();
-    plan.run(&mut photo, tick, &mut |_, rows| {
-        samples.extend_from_slice(rows);
-        Ok(())
-    })?;
-    let info = plan.to;
+    let mut middle = reduced(&mut photo, measure::EDGE.max(p.long_edge), tick)?;
+    drop(photo);
+    let measured = measure::photo(&middle);
+    let mut small = reduced(&mut middle, p.long_edge, tick)?;
+    let info = small.info;
     let out = Output {
         gamut: Gamut::Srgb,
         sixteen_bits: false,
@@ -277,7 +302,6 @@ pub fn thumbnail(
         icc: icc::output(Gamut::Srgb)?,
         exif: None,
     };
-    let mut small = Memory { info, samples };
     let file = new_file(output)?;
     codec::write_jpeg(
         file,
@@ -286,11 +310,12 @@ pub fn thumbnail(
         tags,
         &mut rows(&mut small, out),
     )?;
-    Ok(Produced {
+    let produced = Produced {
         sha256: hash(output)?,
         size: size(info.width, info.height),
         warnings: warnings(ignored),
-    })
+    };
+    Ok((produced, measured))
 }
 
 /// Rend une à une les lignes entières de `source`, calculées par paquets.
@@ -489,7 +514,7 @@ pub fn self_test() -> Vec<&'static str> {
 }
 
 /// Ne laisse pas de résultat à moitié écrit.
-pub fn cleaned(output: &Path, r: Result<Produced>) -> Result<Produced> {
+pub fn cleaned<T>(output: &Path, r: Result<T>) -> Result<T> {
     r.inspect_err(|_| {
         let _ = fs::remove_file(output);
     })

@@ -50,7 +50,9 @@ impl Host for Window {
                     one(dialog.blocking_pick_file())
                 }
             }
-            (PickerPurpose::ImportFolder, true) => dialog.blocking_pick_folders(),
+            (PickerPurpose::ImportFolder | PickerPurpose::SearchFolder, true) => {
+                dialog.blocking_pick_folders()
+            }
             _ => one(dialog.blocking_pick_folder()),
         };
         let paths = chosen.unwrap_or_default().into_iter();

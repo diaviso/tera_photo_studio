@@ -1,0 +1,11 @@
+# Automatically generated - DO NOT EDIT!
+
+[[permission]]
+identifier = "allow-asset-analyze"
+description = "Enables the asset_analyze command without any pre-configured scope."
+commands.allow = ["asset_analyze"]
+
+[[permission]]
+identifier = "deny-asset-analyze"
+description = "Denies the asset_analyze command without any pre-configured scope."
+commands.deny = ["asset_analyze"]

@@ -1,0 +1,11 @@
+# Automatically generated - DO NOT EDIT!
+
+[[permission]]
+identifier = "allow-asset-select"
+description = "Enables the asset_select command without any pre-configured scope."
+commands.allow = ["asset_select"]
+
+[[permission]]
+identifier = "deny-asset-select"
+description = "Denies the asset_select command without any pre-configured scope."
+commands.deny = ["asset_select"]

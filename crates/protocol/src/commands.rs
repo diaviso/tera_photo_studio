@@ -1,4 +1,5 @@
-//! Commandes de la fenêtre vers le cœur, définies pour la version 0.1 (P1).
+//! Commandes de la fenêtre vers le cœur : import, agrandissement, export (P1).
+//! La photothèque est dans [`crate::library`], les réglages dans [`crate::settings`].
 //!
 //! Les autres commandes du doc 11 sont dans [`crate::catalog`] : leur contrat
 //! s'écrit au début de la phase qui les livre. Une commande non définie est
@@ -10,32 +11,12 @@ use serde::{Deserialize, Serialize};
 use crate::adjustments::Adjustments;
 use crate::common::*;
 use crate::decode::{Contract, ContractError, Problem, decode};
+use crate::library::*;
+use crate::settings::*;
 use crate::workflow::WorkflowRef;
 
-macro_rules! contracts {
-    ($($ty:ty),* $(,)?) => {$( impl Contract for $ty {} )*};
-}
-
-macro_rules! dto {
-    ($($(#[$doc:meta])* $name:ident { $($(#[$fdoc:meta])* $field:ident: $ty:ty),* $(,)? })*) => {$(
-        $(#[$doc])*
-        #[derive(Clone, Debug, PartialEq, Serialize, Deserialize, JsonSchema)]
-        #[serde(rename_all = "camelCase", deny_unknown_fields)]
-        pub struct $name { $($(#[$fdoc])* pub $field: $ty),* }
-    )*};
-}
-
-macro_rules! words {
-    ($($(#[$doc:meta])* $name:ident { $($word:ident),* $(,)? })*) => {$(
-        $(#[$doc])*
-        #[derive(Clone, Copy, Debug, PartialEq, Eq, Serialize, Deserialize, JsonSchema)]
-        #[serde(rename_all = "snake_case")]
-        pub enum $name { $($word),* }
-    )*};
-}
-
 words! {
-    PickerPurpose { ImportFiles, ImportFolder, ExportFolder }
+    PickerPurpose { ImportFiles, ImportFolder, ExportFolder, SearchFolder, WorkFolder, BackupFolder }
     GrantKind { File, Folder }
     AssetStatus { Available, Missing, Changed }
     /// État d'un travail (doc 09).
@@ -48,7 +29,7 @@ words! {
     /// Fichier déjà présent à destination. Un original n'est jamais remplacé.
     CollisionPolicy { Rename, Skip, Replace }
     GpuVendor { Nvidia, Intel, Amd, Other }
-    JobKind { Import, Upscale, Export }
+    JobKind { Import, Upscale, Export, Analyze, Relink }
 }
 
 dto! {
@@ -101,17 +82,12 @@ dto! {
     AssetImportRequest {
         #[schemars(length(min = 1, max = 10_000))]
         grant_ids: Vec<GrantId>,
+        /// Projet qui reçoit les photos, déjà connues ou nouvelles.
         project_id: Option<ProjectId>,
         recursive: bool,
     }
     JobAccepted { job_id: JobId }
 
-    AssetListRequest {
-        project_id: Option<ProjectId>,
-        cursor: Option<Cursor>,
-        #[schemars(range(min = 1, max = 200))]
-        limit: u32,
-    }
     AssetSummary {
         asset_id: AssetId,
         file_name: DisplayText,
@@ -125,13 +101,15 @@ dto! {
         coverage: CoverageState,
         /// Taille du dernier agrandissement réussi.
         enlarged_to: Option<PixelSize>,
-    }
-    AssetListResponse {
-        #[schemars(length(max = 200))]
-        items: Vec<AssetSummary>,
-        next_cursor: Option<Cursor>,
-        #[schemars(range(max = MAX_SAFE_INTEGER))]
-        total: u64,
+        #[schemars(range(max = 5))]
+        rating: u32,
+        flag: AssetFlag,
+        /// Heure de l'appareil, sans fuseau.
+        taken_at: Option<PhotoDate>,
+        camera: Option<DisplayText>,
+        /// Remarques de l'analyse. Vide si rien à signaler ou pas encore analysée.
+        #[schemars(length(max = 3))]
+        signals: Vec<PhotoSignal>,
     }
     AssetGetRequest { asset_id: AssetId }
     AssetDetail {
@@ -147,6 +125,11 @@ dto! {
         has_gps: bool,
         current_revision_id: Option<RevisionId>,
         identity_mode: IdentityMode,
+        /// Un même contenu peut exister à plusieurs endroits.
+        #[schemars(length(max = 100))]
+        places: Vec<AssetPlace>,
+        /// `null` tant que la photo n'est pas analysée.
+        analysis: Option<PhotoAnalysis>,
     }
 
     CoverageGetRequest { #[schemars(length(min = 1, max = 200))] asset_ids: Vec<AssetId> }
@@ -398,7 +381,7 @@ pub struct NameTemplate(
     pub String,
 );
 
-fn unique<T: Eq + std::hash::Hash>(items: &[T], at: &str) -> Vec<Problem> {
+pub(crate) fn unique<T: Eq + std::hash::Hash>(items: &[T], at: &str) -> Vec<Problem> {
     let mut seen = std::collections::HashSet::new();
     let repeated = items.iter().enumerate().filter(|(_, x)| !seen.insert(*x));
     repeated
@@ -407,8 +390,7 @@ fn unique<T: Eq + std::hash::Hash>(items: &[T], at: &str) -> Vec<Problem> {
 }
 
 contracts! {
-    Empty, Capabilities, PickerOpenRequest, PickerOpenResponse, JobAccepted, AssetListRequest,
-    AssetListResponse, AssetGetRequest, AssetDetail, CoverageGetRequest, CoverageGetResponse,
+    Empty, Capabilities, PickerOpenRequest, PickerOpenResponse, JobAccepted, AssetGetRequest, AssetDetail, CoverageGetRequest, CoverageGetResponse,
     PreviewAccepted, PreviewCancelRequest, CompareResolveRequest, CompareResolveResponse,
     BatchPlanResponse, BatchStartRequest, BatchStartResponse, QueueListRequest, QueueListResponse,
     QueueGetRequest, QueueChangeRequest, JobSummary, GuardGetRequest, GuardReport,
@@ -541,4 +523,38 @@ commands! {
     "export.cancel": ExportCancelRequest => ExportSummary;
     "export.list": ExportListRequest => ExportListResponse;
     "export.reveal": ExportRevealRequest => Empty;
+
+    "asset.select": AssetSelectRequest => AssetSelectResponse;
+    "asset.describe": AssetIdsRequest => SelectionDetail;
+    "asset.annotate": AssetAnnotateRequest => ChangeReceipt;
+    "asset.tags": AssetTagsRequest => ChangeReceipt;
+    "asset.collections": AssetCollectionsRequest => ChangeReceipt;
+    "asset.projects": AssetProjectsRequest => ChangeReceipt;
+    "asset.remove": AssetIdsRequest => ChangeReceipt;
+    "asset.restore": AssetIdsRequest => ChangeReceipt;
+    "asset.purge": AssetIdsRequest => ChangeReceipt;
+    "asset.relink": AssetRelinkRequest => JobAccepted;
+    "asset.analyze": AssetAnalyzeRequest => JobAccepted;
+    "asset.reveal": AssetGetRequest => Empty;
+    "library.overview": LibraryOverviewRequest => LibraryOverview;
+    "library.undo": LibraryUndoRequest => Empty;
+    "project.create": ProjectCreateRequest => Project;
+    "project.list": ProjectListRequest => ProjectListResponse;
+    "project.update": ProjectUpdateRequest => Project;
+    "project.archive": ProjectArchiveRequest => Project;
+    "collection.create": CollectionCreateRequest => Collection;
+    "collection.update": CollectionUpdateRequest => Collection;
+    "collection.remove": CollectionRemoveRequest => ChangeReceipt;
+    "duplicates.list": DuplicatesListRequest => DuplicatesListResponse;
+    "duplicates.dismiss": AssetIdsRequest => ChangeReceipt;
+    "settings.get": Empty => Settings;
+    "settings.update": SettingsUpdateRequest => Settings;
+    "settings.reset": SettingsResetRequest => Settings;
+    "storage.get": Empty => StorageInfo;
+    "storage.move": StorageMoveRequest => Empty;
+    "storage.clear": Empty => StorageInfo;
+    "backup.create": BackupCreateRequest => Backup;
+    "backup.list": Empty => BackupListResponse;
+    "backup.verify": BackupVerifyRequest => BackupVerifyResponse;
+    "backup.reveal": BackupRevealRequest => Empty;
 }

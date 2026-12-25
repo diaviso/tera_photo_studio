@@ -66,7 +66,7 @@ pub struct DecodeParams {
     pub keep_encoded: bool,
 }
 
-/// Lit toute l'image et en fait une vignette JPEG redressée.
+/// Lit toute l'image, en fait une vignette JPEG redressée et mesure la photo.
 #[derive(Clone, Copy, Debug, PartialEq, Eq, Serialize, Deserialize, JsonSchema)]
 #[serde(rename_all = "camelCase", deny_unknown_fields)]
 pub struct ThumbnailParams {
@@ -213,9 +213,38 @@ pub struct ProbeInfo {
     pub has_alpha: bool,
     pub has_gps: bool,
     pub icc_name: Option<DisplayText>,
+    /// Marque et modèle de l'appareil.
+    pub camera: Option<DisplayText>,
+    pub taken_at: Option<PhotoDate>,
 }
 
-#[derive(Clone, Debug, PartialEq, Eq, Serialize, Deserialize, JsonSchema)]
+/// Méthode de mesure en cours : à augmenter dès qu'une mesure change de sens.
+pub const MEASURE_VERSION: u32 = 1;
+
+/// Mesures d'une photo entière, faites par calcul. Aucune personne n'est cherchée.
+#[derive(Clone, Debug, PartialEq, Serialize, Deserialize, JsonSchema)]
+#[serde(rename_all = "camelCase", deny_unknown_fields)]
+pub struct PhotoMetrics {
+    /// Méthode de mesure. Un autre numéro : la photo se mesure de nouveau.
+    #[schemars(range(min = 1))]
+    pub version: u32,
+    /// Netteté de la zone la plus nette, de 0 à 1 ; `null` si l'image n'a aucun détail.
+    pub sharpness: Option<Unit>,
+    /// Lumière moyenne perçue.
+    pub brightness: Unit,
+    /// Part de l'image entièrement noire.
+    pub black: Unit,
+    /// Part de l'image entièrement blanche.
+    pub white: Unit,
+    /// Empreinte visuelle : deux photos semblables ont presque les mêmes bits.
+    #[schemars(regex(pattern = "^[0-9a-f]{16}$"))]
+    pub fingerprint: String,
+    /// Couleur moyenne de 16 zones.
+    #[schemars(regex(pattern = "^[0-9a-f]{96}$"))]
+    pub colours: String,
+}
+
+#[derive(Clone, Debug, PartialEq, Serialize, Deserialize, JsonSchema)]
 #[serde(
     tag = "kind",
     rename_all = "snake_case",
@@ -244,6 +273,16 @@ pub enum WorkerResult {
         /// Déclarée par le worker, recalculée par le cœur.
         sha256: Sha256Hex,
         size: PixelSize,
+        metrics: WorkerMetrics,
+        #[schemars(length(max = 32))]
+        warning_keys: Vec<MessageKey>,
+    },
+    /// Vignette écrite, et mesures faites pendant la même lecture.
+    Thumbnail {
+        path: RelativePath,
+        sha256: Sha256Hex,
+        size: PixelSize,
+        measured: PhotoMetrics,
         metrics: WorkerMetrics,
         #[schemars(length(max = 32))]
         warning_keys: Vec<MessageKey>,

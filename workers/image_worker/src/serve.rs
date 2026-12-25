@@ -98,7 +98,7 @@ fn hello() -> Result<WorkerResult> {
     Ok(WorkerResult::Hello {
         protocol_version: ProtocolV1,
         build_hash: Sha256Hex(ops::hash(&std::env::current_exe()?)?),
-        runtime_id: Slug("image-core-1".into()),
+        runtime_id: Slug("image-core-2".into()),
         operations: vec![
             OperationName::ImageProbe,
             OperationName::ImageDecode,
@@ -206,6 +206,7 @@ impl<W: Write> Service<W> {
             wall_us: started.elapsed().as_micros() as u64,
             peak_ram_bytes: None,
         };
+        let mut measured = None;
         let produced = match (&p.step, output) {
             (Operation::ImageProbe(_), _) => {
                 return Ok(WorkerResult::Probe {
@@ -233,7 +234,9 @@ impl<W: Write> Service<W> {
                 ops::cleaned(o, r)?
             }
             (Operation::ImageThumbnail(t), Some(o)) => {
-                ops::cleaned(o, ops::thumbnail(input, o, *t, &mut tick))?
+                let (r, m) = ops::cleaned(o, ops::thumbnail(input, o, *t, &mut tick))?;
+                measured = Some(m);
+                r
             }
             (Operation::ClassicResample(r), Some(o)) => {
                 ops::cleaned(o, ops::resample(input, o, r, &mut tick))?
@@ -250,12 +253,25 @@ impl<W: Write> Service<W> {
         if p.expected.is_some_and(|e| e != size) {
             return Err(damaged("taille inattendue"));
         }
-        Ok(WorkerResult::File {
-            path: p.output.clone().ok_or(damaged("sortie absente"))?,
-            sha256: Sha256Hex(sha256),
-            size,
-            metrics: metrics(),
-            warning_keys: warnings.into_iter().map(|w| MessageKey(w.into())).collect(),
+        let path = p.output.clone().ok_or(damaged("sortie absente"))?;
+        let sha256 = Sha256Hex(sha256);
+        let warning_keys = warnings.into_iter().map(|w| MessageKey(w.into())).collect();
+        Ok(match measured {
+            Some(measured) => WorkerResult::Thumbnail {
+                path,
+                sha256,
+                size,
+                measured,
+                metrics: metrics(),
+                warning_keys,
+            },
+            None => WorkerResult::File {
+                path,
+                sha256,
+                size,
+                metrics: metrics(),
+                warning_keys,
+            },
         })
     }
 }

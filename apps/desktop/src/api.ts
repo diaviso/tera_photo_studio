@@ -47,6 +47,12 @@ export function appearance(dark: boolean | null): Promise<void> {
   return invoke("appearance", { dark });
 }
 
+/** Rouvre le cœur après un changement du dossier de travail, puis relit tout. */
+export async function reopen(): Promise<void> {
+  await invoke("reopen");
+  location.reload();
+}
+
 export function thumbnailUrl(assetId: string): string {
   return convertFileSrc(assetId, "tpthumb");
 }

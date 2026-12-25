@@ -177,8 +177,7 @@ impl Inner {
     /// Nom de la photo et taille du résultat, s'il a passé le contrôle.
     fn exportable(&self, id: ArtifactId) -> Result<(String, PixelSize)> {
         let sql = "SELECT a.width, a.height,
-            (SELECT file_name FROM asset_locations l WHERE l.asset_id = a.asset_id
-             ORDER BY seq LIMIT 1),
+            (SELECT name FROM assets p WHERE p.id = a.asset_id),
             (SELECT verdict FROM guards g WHERE g.artifact_id = a.id AND g.export_id IS NULL
              AND g.artifact_hash = a.sha256 ORDER BY seq DESC LIMIT 1)
             FROM artifacts a WHERE a.id = ?1 AND a.kind = 'master'";

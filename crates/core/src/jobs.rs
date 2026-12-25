@@ -148,7 +148,7 @@ impl Inner {
     pub fn spawn_threads(self: &Arc<Self>) -> Vec<JoinHandle<()>> {
         // Importer des photos n'attend pas la fin d'un long lot.
         let lanes: [(&str, &'static str); 2] = [
-            ("tp-import", "('import')"),
+            ("tp-import", "('import', 'relink', 'analyze')"),
             ("tp-process", "('upscale', 'export')"),
         ];
         let mut threads: Vec<_> = lanes
@@ -162,7 +162,63 @@ impl Inner {
         let inner = Arc::clone(self);
         let previews = thread::Builder::new().name("tp-preview".into());
         threads.extend(previews.spawn(move || inner.preview_lane()).ok());
+        let inner = Arc::clone(self);
+        let care = thread::Builder::new().name("tp-care".into());
+        threads.extend(care.spawn(move || inner.care_lane()).ok());
         threads
+    }
+
+    /// Soins de fond : copie du jour, présence des originaux, photos à mesurer.
+    fn care_lane(&self) {
+        const EVERY: Duration = Duration::from_secs(3600);
+        let note = |what: &str, done: Result<()>| {
+            if let Err(e) = done {
+                self.write_log(what, e.key);
+            }
+        };
+        note("backup.daily", self.daily_backup());
+        note("sources", self.check_all_sources());
+        note("analyze", self.analyze_leftovers());
+        let mut last = Instant::now();
+        while !self.stopping() {
+            let mut asked = lock(&self.to_look);
+            if asked.is_empty() {
+                let wait = self.look_wake.wait_timeout(asked, Duration::from_secs(5));
+                asked = wait.map_or_else(|e| e.into_inner().0, |r| r.0);
+            }
+            let ids = std::mem::take(&mut *asked);
+            drop(asked);
+            if !ids.is_empty() {
+                note("sources", self.check_sources(&ids).map(|_| ()));
+            }
+            // Une fenêtre laissée ouverte plusieurs jours a aussi sa copie.
+            if last.elapsed() > EVERY {
+                last = Instant::now();
+                note("backup.daily", self.daily_backup());
+            }
+        }
+    }
+
+    /// Fait vérifier que ces originaux sont encore là, sans attendre la réponse.
+    pub fn look(&self, ids: Vec<AssetId>) {
+        *lock(&self.to_look) = ids;
+        self.look_wake.notify_all();
+    }
+
+    /// Vrai si un import ou une recherche attend que l'analyse lui laisse la place.
+    pub fn import_waiting(&self) -> Result<bool> {
+        let sql = "SELECT EXISTS (SELECT 1 FROM jobs WHERE state IN ('queued', 'retry_wait')
+                   AND kind IN ('import', 'relink') AND not_before <= ?1)";
+        self.db(|db| Ok(db.query_row(sql, [now_ms()], |r| r.get(0))?))
+    }
+
+    pub fn save_body<T: serde::Serialize>(&self, id: JobId, body: &T) -> Result<()> {
+        let text = serde_json::to_string(body)?;
+        self.db(|db| {
+            let sql = "UPDATE jobs SET body = ?2 WHERE id = ?1";
+            db.execute(sql, (word(&id), text))?;
+            Ok(())
+        })
     }
 
     fn lane(&self, kinds: &str) {
@@ -196,7 +252,7 @@ impl Inner {
         let sql = format!(
             "SELECT id, kind, batch_id, attempt, body, version FROM jobs
              WHERE state IN ('queued', 'retry_wait') AND not_before <= ?1 AND kind IN {kinds}
-             ORDER BY seq LIMIT 1"
+             ORDER BY kind = 'analyze', seq LIMIT 1"
         );
         let found = self.transaction(|db| {
             let row = db
@@ -273,6 +329,8 @@ impl Inner {
                 JobKind::Import => self.import(&mut task, job),
                 JobKind::Upscale => self.upscale(&mut task, job),
                 JobKind::Export => self.export(&mut task, job),
+                JobKind::Analyze => self.analyze(&mut task, job),
+                JobKind::Relink => self.relink(&mut task, job),
             });
         let _ = fs::remove_dir_all(&folder);
         if let Err(e) = self.finish(job, result, started.elapsed()) {
@@ -301,7 +359,7 @@ impl Inner {
     fn finish(&self, job: &Job, result: Result<Outcome>, elapsed: Duration) -> Result<()> {
         let error = result.as_ref().err().cloned();
         if let Some(e) = &error
-            && *e != Fault::CANCELLED
+            && ![Fault::CANCELLED, Fault::LATER].contains(e)
         {
             self.write_log(&format!("job.{}", word(&job.kind)), e.key);
         }
@@ -309,6 +367,7 @@ impl Inner {
             None => (JobState::Completed, 0),
             // Fermeture de l'application : le travail reprendra, sans compter un essai.
             Some(e) if *e == Fault::CANCELLED && self.stopping() => (JobState::Queued, 0),
+            Some(e) if *e == Fault::LATER => (JobState::Queued, 0),
             Some(e) if *e == Fault::CANCELLED => (JobState::Cancelled, 0),
             Some(e) if e.transient() && job.attempt < ATTEMPTS => {
                 (JobState::RetryWait, 1000 << job.attempt)
@@ -339,6 +398,10 @@ impl Inner {
             Ok(read(db, job.id)?.version)
         })?;
         self.announce(job.id, state, version, shown);
+        // La photo rejoint les « agrandies ».
+        if state == JobState::Completed && job.kind == JobKind::Upscale {
+            self.touch();
+        }
         Ok(())
     }
 

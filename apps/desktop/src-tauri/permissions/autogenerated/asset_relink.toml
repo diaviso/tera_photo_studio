@@ -1,0 +1,11 @@
+# Automatically generated - DO NOT EDIT!
+
+[[permission]]
+identifier = "allow-asset-relink"
+description = "Enables the asset_relink command without any pre-configured scope."
+commands.allow = ["asset_relink"]
+
+[[permission]]
+identifier = "deny-asset-relink"
+description = "Denies the asset_relink command without any pre-configured scope."
+commands.deny = ["asset_relink"]

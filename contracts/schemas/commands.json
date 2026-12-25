@@ -21,26 +21,26 @@
     {
       "name": "project.create",
       "phase": "P2",
-      "request": null,
-      "response": null
+      "request": "ProjectCreateRequest",
+      "response": "Project"
     },
     {
       "name": "project.list",
       "phase": "P2",
-      "request": null,
-      "response": null
+      "request": "ProjectListRequest",
+      "response": "ProjectListResponse"
     },
     {
       "name": "project.update",
       "phase": "P2",
-      "request": null,
-      "response": null
+      "request": "ProjectUpdateRequest",
+      "response": "Project"
     },
     {
       "name": "project.archive",
       "phase": "P2",
-      "request": null,
-      "response": null
+      "request": "ProjectArchiveRequest",
+      "response": "Project"
     },
     {
       "name": "asset.import",
@@ -63,38 +63,104 @@
     {
       "name": "asset.relink",
       "phase": "P2",
-      "request": null,
-      "response": null
+      "request": "AssetRelinkRequest",
+      "response": "JobAccepted"
     },
     {
       "name": "asset.remove",
       "phase": "P2",
-      "request": null,
-      "response": null
+      "request": "AssetIdsRequest",
+      "response": "ChangeReceipt"
+    },
+    {
+      "name": "asset.restore",
+      "phase": "P2",
+      "request": "AssetIdsRequest",
+      "response": "ChangeReceipt"
+    },
+    {
+      "name": "asset.purge",
+      "phase": "P2",
+      "request": "AssetIdsRequest",
+      "response": "ChangeReceipt"
+    },
+    {
+      "name": "asset.reveal",
+      "phase": "P2",
+      "request": "AssetGetRequest",
+      "response": "Empty"
+    },
+    {
+      "name": "asset.select",
+      "phase": "P2",
+      "request": "AssetSelectRequest",
+      "response": "AssetSelectResponse"
+    },
+    {
+      "name": "asset.describe",
+      "phase": "P2",
+      "request": "AssetIdsRequest",
+      "response": "SelectionDetail"
     },
     {
       "name": "asset.annotate",
       "phase": "P2",
-      "request": null,
-      "response": null
+      "request": "AssetAnnotateRequest",
+      "response": "ChangeReceipt"
     },
     {
       "name": "asset.collections",
       "phase": "P2",
-      "request": null,
-      "response": null
+      "request": "AssetCollectionsRequest",
+      "response": "ChangeReceipt"
+    },
+    {
+      "name": "asset.projects",
+      "phase": "P2",
+      "request": "AssetProjectsRequest",
+      "response": "ChangeReceipt"
     },
     {
       "name": "asset.tags",
       "phase": "P2",
-      "request": null,
-      "response": null
+      "request": "AssetTagsRequest",
+      "response": "ChangeReceipt"
     },
     {
       "name": "asset.analyze",
       "phase": "P2",
-      "request": null,
-      "response": null
+      "request": "AssetAnalyzeRequest",
+      "response": "JobAccepted"
+    },
+    {
+      "name": "library.overview",
+      "phase": "P2",
+      "request": "LibraryOverviewRequest",
+      "response": "LibraryOverview"
+    },
+    {
+      "name": "library.undo",
+      "phase": "P2",
+      "request": "LibraryUndoRequest",
+      "response": "Empty"
+    },
+    {
+      "name": "collection.create",
+      "phase": "P2",
+      "request": "CollectionCreateRequest",
+      "response": "Collection"
+    },
+    {
+      "name": "collection.update",
+      "phase": "P2",
+      "request": "CollectionUpdateRequest",
+      "response": "Collection"
+    },
+    {
+      "name": "collection.remove",
+      "phase": "P2",
+      "request": "CollectionRemoveRequest",
+      "response": "ChangeReceipt"
     },
     {
       "name": "coverage.get",
@@ -111,8 +177,14 @@
     {
       "name": "duplicates.list",
       "phase": "P2",
-      "request": null,
-      "response": null
+      "request": "DuplicatesListRequest",
+      "response": "DuplicatesListResponse"
+    },
+    {
+      "name": "duplicates.dismiss",
+      "phase": "P2",
+      "request": "AssetIdsRequest",
+      "response": "ChangeReceipt"
     },
     {
       "name": "cohort.list",
@@ -567,32 +639,62 @@
     {
       "name": "settings.get",
       "phase": "P2",
-      "request": null,
-      "response": null
+      "request": "Empty",
+      "response": "Settings"
     },
     {
       "name": "settings.update",
       "phase": "P2",
-      "request": null,
-      "response": null
+      "request": "SettingsUpdateRequest",
+      "response": "Settings"
     },
     {
       "name": "settings.reset",
       "phase": "P2",
-      "request": null,
-      "response": null
+      "request": "SettingsResetRequest",
+      "response": "Settings"
+    },
+    {
+      "name": "storage.get",
+      "phase": "P2",
+      "request": "Empty",
+      "response": "StorageInfo"
+    },
+    {
+      "name": "storage.move",
+      "phase": "P2",
+      "request": "StorageMoveRequest",
+      "response": "Empty"
+    },
+    {
+      "name": "storage.clear",
+      "phase": "P2",
+      "request": "Empty",
+      "response": "StorageInfo"
     },
     {
       "name": "backup.create",
       "phase": "P2",
-      "request": null,
-      "response": null
+      "request": "BackupCreateRequest",
+      "response": "Backup"
+    },
+    {
+      "name": "backup.list",
+      "phase": "P2",
+      "request": "Empty",
+      "response": "BackupListResponse"
+    },
+    {
+      "name": "backup.reveal",
+      "phase": "P2",
+      "request": "BackupRevealRequest",
+      "response": "Empty"
     },
     {
       "name": "backup.verify",
       "phase": "P2",
-      "request": null,
-      "response": null
+      "request": "BackupVerifyRequest",
+      "response": "BackupVerifyResponse"
     },
     {
       "name": "backup.restore",

@@ -2,15 +2,15 @@
 
 use std::thread;
 
-use rusqlite::OptionalExtension;
 use serde::Serialize;
 use tp_platform::system;
 use tp_protocol::commands::*;
 use tp_protocol::common::*;
+use tp_protocol::library::*;
 use tp_protocol::{Contract, decode};
 
 use crate::Inner;
-use crate::db::{Word, word};
+use crate::db::word;
 use crate::fault::{Fault, Result};
 use crate::jobs;
 use crate::time::text;
@@ -32,47 +32,6 @@ pub fn next<T>(rows: &[(i64, T)], limit: u32) -> Option<Cursor> {
     rows.last()
         .filter(|_| full)
         .map(|r| Cursor(r.0.to_string()))
-}
-
-const ASSET: &str = "SELECT a.seq, a.id, a.media_type, a.width, a.height, a.size_bytes,
-    a.imported_at, coalesce((SELECT file_name FROM asset_locations l
-    WHERE l.asset_id = a.id ORDER BY l.seq LIMIT 1), '?'), a.content_sha256, a.orientation,
-    a.bit_depth, a.icc_name, a.has_alpha, a.has_gps, a.current_revision_id,
-    m.width, m.height FROM assets a LEFT JOIN artifacts m ON m.id = (SELECT j.artifact_id
-    FROM jobs j WHERE j.asset_id = a.id AND j.state = 'completed' AND j.artifact_id IS NOT NULL
-    ORDER BY j.seq DESC LIMIT 1)";
-
-fn detail(r: &rusqlite::Row<'_>) -> rusqlite::Result<(i64, AssetDetail)> {
-    let depth: u32 = r.get(10)?;
-    let summary = AssetSummary {
-        asset_id: r.get::<_, Word<_>>(1)?.0,
-        file_name: DisplayText(r.get(7)?),
-        media_type: MediaType(r.get(2)?),
-        size: PixelSize {
-            width: r.get(3)?,
-            height: r.get(4)?,
-        },
-        file_bytes: r.get(5)?,
-        imported_at: text(r.get(6)?),
-        status: AssetStatus::Missing,
-        coverage: CoverageState::Uncertain,
-        enlarged_to: match (r.get(15)?, r.get(16)?) {
-            (Some(width), Some(height)) => Some(PixelSize { width, height }),
-            _ => None,
-        },
-    };
-    let detail = AssetDetail {
-        summary,
-        sha256: Sha256Hex(r.get(8)?),
-        exif_orientation: r.get(9)?,
-        bit_depth: BitDepth::try_from(depth).unwrap_or(BitDepth::Eight),
-        icc_name: r.get::<_, Option<String>>(11)?.map(DisplayText),
-        has_alpha: r.get(12)?,
-        has_gps: r.get(13)?,
-        current_revision_id: Some(r.get::<_, Word<_>>(14)?.0),
-        identity_mode: IdentityMode::Strict,
-    };
-    Ok((r.get(0)?, detail))
 }
 
 impl Inner {
@@ -110,10 +69,57 @@ impl Inner {
                 let r: AssetImportRequest = read(q)?;
                 let paths = r.grant_ids.iter().map(|g| self.granted(*g, None));
                 let paths = paths.collect::<Result<_>>()?;
-                out(self.plan_import(paths, r.recursive)?)
+                out(self.plan_import(paths, r.recursive, r.project_id)?)
             }
             "asset.list" => out(self.list_assets(&read(q)?)?),
             "asset.get" => out(self.asset(&read(q)?)?),
+            "asset.select" => out(self.select_assets(&read(q)?)?),
+            "asset.describe" => out(self.describe(&read(q)?)?),
+            "asset.annotate" => out(self.annotate(&read(q)?)?),
+            "asset.tags" => out(self.tag_assets(&read(q)?)?),
+            "asset.collections" => out(self.put_in_collection(&read(q)?)?),
+            "asset.projects" => out(self.put_in_project(&read(q)?)?),
+            "asset.remove" => out(self.remove_assets(&read(q)?, true)?),
+            "asset.restore" => out(self.remove_assets(&read(q)?, false)?),
+            "asset.purge" => out(self.purge_assets(&read(q)?)?),
+            "asset.relink" => {
+                let r: AssetRelinkRequest = read(q)?;
+                let folder = |g: &GrantId| self.granted(*g, Some(GrantKind::Folder));
+                let folders = r.grant_ids.iter().map(folder).collect::<Result<_>>()?;
+                out(self.plan_relink(folders, r.asset_ids)?)
+            }
+            "asset.analyze" => {
+                let r: AssetAnalyzeRequest = read(q)?;
+                out(self.plan_analysis(r.asset_ids)?)
+            }
+            "asset.reveal" => {
+                let r: AssetGetRequest = read(q)?;
+                out(self.reveal_asset(r.asset_id)?)
+            }
+            "library.overview" => out(self.overview(&read(q)?)?),
+            "library.undo" => out(self.undo_change(&read(q)?)?),
+            "project.create" => out(self.create_project(&read(q)?)?),
+            "project.list" => out(self.list_projects(&read(q)?)?),
+            "project.update" => out(self.update_project(&read(q)?)?),
+            "project.archive" => out(self.archive_project(&read(q)?)?),
+            "collection.create" => out(self.create_collection(&read(q)?)?),
+            "collection.update" => out(self.update_collection(&read(q)?)?),
+            "collection.remove" => out(self.remove_collection(&read(q)?)?),
+            "duplicates.list" => out(self.list_duplicates(&read(q)?)?),
+            "duplicates.dismiss" => out(self.dismiss_duplicates(&read(q)?)?),
+            "settings.get" => {
+                read::<Empty>(q)?;
+                out(crate::lock(&self.settings).clone())
+            }
+            "settings.update" => out(self.update_settings(read(q)?)?),
+            "settings.reset" => out(self.reset_settings(&read(q)?)?),
+            "storage.get" => read::<Empty>(q).and_then(|_| out(self.storage()?)),
+            "storage.move" => out(self.move_storage(&read(q)?)?),
+            "storage.clear" => read::<Empty>(q).and_then(|_| out(self.clear_storage()?)),
+            "backup.create" => out(self.create_backup(&read(q)?)?),
+            "backup.list" => read::<Empty>(q).and_then(|_| out(self.list_backups())),
+            "backup.verify" => out(self.verify_backup(&read(q)?)?),
+            "backup.reveal" => out(self.reveal_backup(&read(q)?)?),
             "coverage.get" => {
                 let r: CoverageGetRequest = read(q)?;
                 let item = |asset_id| {
@@ -227,41 +233,6 @@ impl Inner {
         Ok(PickerOpenResponse {
             grants: grants.collect(),
         })
-    }
-
-    fn list_assets(&self, r: &AssetListRequest) -> Result<AssetListResponse> {
-        if r.project_id.is_some() {
-            return Err(Fault::invalid("errors.not_delivered"));
-        }
-        let before = position(r.cursor.as_ref())?;
-        let sql = format!("{ASSET} WHERE a.seq < ?1 ORDER BY a.seq DESC LIMIT ?2");
-        let (rows, total) = self.db(|db| {
-            let mut q = db.prepare(&sql)?;
-            let rows = q.query_map((before, r.limit), detail)?;
-            let total = db.query_row("SELECT count(*) FROM assets", [], |r| r.get(0))?;
-            Ok((rows.collect::<rusqlite::Result<Vec<_>>>()?, total))
-        })?;
-        let next_cursor = next(&rows, r.limit);
-        let items = rows.into_iter().map(|(_, d)| {
-            let mut s = d.summary;
-            s.status = self.source_status(s.asset_id)?;
-            Ok(s)
-        });
-        Ok(AssetListResponse {
-            items: items.collect::<Result<_>>()?,
-            next_cursor,
-            total,
-        })
-    }
-
-    fn asset(&self, r: &AssetGetRequest) -> Result<AssetDetail> {
-        let sql = format!("{ASSET} WHERE a.id = ?1");
-        let mut found = self.db(|db| {
-            let row = db.query_row(&sql, [word(&r.asset_id)], detail).optional()?;
-            Ok(row.ok_or(Fault::missing("errors.photo_unknown"))?.1)
-        })?;
-        found.summary.status = self.source_status(r.asset_id)?;
-        Ok(found)
     }
 
     fn list_jobs(&self, r: &QueueListRequest) -> Result<QueueListResponse> {

@@ -1,61 +1,24 @@
 import { useEffect, useState } from "react";
 import { onDrag } from "./api.ts";
-import {
-  closeToast,
-  go,
-  importFrom,
-  jobs,
-  opened,
-  progress,
-  type Screen,
-  screen,
-  selection,
-  type Tone,
-  tab,
-  toasts,
-} from "./data.ts";
+import { onKey } from "./commands.ts";
+import { jobs, progress } from "./data.ts";
 import { useText } from "./i18n.ts";
 import { Icon, type IconName, Logo } from "./icons.tsx";
 import { group, isOver, status } from "./model.ts";
+import { go, palette, type Screen, screen } from "./nav.ts";
+import { closeToast, type Tone, toasts } from "./notices.ts";
+import { Palette } from "./palette.tsx";
+import { Help } from "./screens/help.tsx";
 import { Jobs } from "./screens/jobs.tsx";
 import { Library } from "./screens/library.tsx";
 import { Settings } from "./screens/settings.tsx";
 import { Studio } from "./screens/studio.tsx";
+import { Welcome } from "./screens/welcome.tsx";
+import { useSettings } from "./settings.ts";
 import { useStore } from "./store.ts";
 import { Button, Done, IconButton, PhotoName, Ring } from "./ui.tsx";
 
-const SCREENS: Screen[] = ["library", "studio", "jobs", "settings"];
-
-function toStudio(): void {
-  const chosen = [...selection.get()];
-  if (screen.get() === "library" && chosen.length === 1 && chosen[0]) opened.set(chosen[0]);
-  go("studio");
-}
-
-function onKey(e: KeyboardEvent): void {
-  const key = e.key.toLowerCase();
-  // Recharger la page ou l'imprimer n'a pas de sens dans une application.
-  if (key === "f5" || (e.ctrlKey && ["r", "p", "f", "g", "j", "u"].includes(key))) {
-    e.preventDefault();
-    return;
-  }
-  if (e.ctrlKey && key === "o") {
-    e.preventDefault();
-    void importFrom(e.shiftKey ? "import_folder" : "import_files");
-    return;
-  }
-  if (e.ctrlKey && key === "e") {
-    e.preventDefault();
-    tab.set("export");
-    if (screen.get() !== "studio") toStudio();
-    return;
-  }
-  const typing =
-    e.target instanceof HTMLElement && e.target.closest("input:not([type=radio]), select");
-  if (typing || e.ctrlKey || e.altKey || e.metaKey) return;
-  if (key === "g") go("library");
-  else if (key === "e") toStudio();
-}
+const SCREENS: Screen[] = ["library", "studio", "jobs", "settings", "help"];
 
 /** Toujours visible : ce que l'application fait en ce moment, ou que tout est rangé. */
 function Activity() {
@@ -135,6 +98,17 @@ function Rail() {
         ))}
       </div>
       <span className="spring" />
+      <button
+        type="button"
+        className="quick"
+        data-id="open-palette"
+        title={t("palette.title")}
+        onClick={() => palette.set(true)}
+      >
+        <Icon name="search" />
+        <span>{t("palette.open")}</span>
+        <kbd>Ctrl K</kbd>
+      </button>
       <Activity />
       <p className="local" title={t("settings.privacy")}>
         <Icon name="shield" />
@@ -157,15 +131,16 @@ function Toasts() {
             <Icon name={TONES[m.tone]} />
           </span>
           <span>{m.text}</span>
-          {m.to && (
+          {m.action && (
             <Button
               kind="quiet"
+              id="toast-action"
               onClick={() => {
-                if (m.to) go(m.to);
+                m.action?.run();
                 closeToast(m.id);
               }}
             >
-              {t("toast.see")}
+              {t(m.action.label)}
             </Button>
           )}
           <IconButton label={t("toast.close")} icon="close" onClick={() => closeToast(m.id)} />
@@ -179,20 +154,33 @@ function Toasts() {
 export function App() {
   const t = useText();
   const current = useStore(screen);
+  const searching = useStore(palette);
+  const { welcomed } = useSettings();
   const [over, setOver] = useState(false);
   useEffect(() => {
     onDrag(setOver);
-    window.addEventListener("keydown", onKey);
     const noMenu = (e: Event) => {
-      const editable = e.target instanceof HTMLElement && e.target.closest("input");
+      const editable = e.target instanceof HTMLElement && e.target.closest("input, textarea");
       if (!editable) e.preventDefault();
     };
     window.addEventListener("contextmenu", noMenu);
     return () => {
-      window.removeEventListener("keydown", onKey);
       window.removeEventListener("contextmenu", noMenu);
     };
   }, []);
+  useEffect(() => {
+    // Pendant l'accueil, une seule chose à l'écran.
+    if (!welcomed) return;
+    window.addEventListener("keydown", onKey);
+    return () => window.removeEventListener("keydown", onKey);
+  }, [welcomed]);
+  if (!welcomed)
+    return (
+      <>
+        <Welcome />
+        <Toasts />
+      </>
+    );
   return (
     <>
       <Rail />
@@ -201,7 +189,9 @@ export function App() {
         {current === "studio" && <Studio />}
         {current === "jobs" && <Jobs />}
         {current === "settings" && <Settings />}
+        {current === "help" && <Help />}
       </main>
+      {searching && <Palette />}
       <Toasts />
       {over && (
         <div className="drop">

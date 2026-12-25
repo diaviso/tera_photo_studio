@@ -595,3 +595,36 @@ fn jpeg_drift_stays_far_below_the_limit() {
         );
     }
 }
+
+#[test]
+fn a_thumbnail_comes_with_its_measures() {
+    let mut w = Worker::new("mesures");
+    for name in ["upright.png", "exif-6.jpg"] {
+        w.put(&format!("orientation/{name}"), "in.bin");
+        let step = Operation::ImageThumbnail(ThumbnailParams {
+            max_pixels: 250_000_000,
+            long_edge: 80,
+        });
+        let _ = fs::remove_file(w.dir.join("t.jpg"));
+        let done = w.run(step, &["in.bin"], Some("t.jpg")).unwrap();
+        let WorkerResult::Thumbnail {
+            size,
+            measured,
+            sha256,
+            ..
+        } = done
+        else {
+            panic!("{done:?}");
+        };
+        assert_eq!((size.width, size.height), (80, 48), "{name}");
+        assert_eq!(measured.version, MEASURE_VERSION);
+        assert!(measured.brightness.0 > 0.05 && measured.white.0 < 1.0);
+        assert_eq!(
+            (measured.fingerprint.len(), measured.colours.len()),
+            (16, 96)
+        );
+        let file = fs::read(w.dir.join("t.jpg")).unwrap();
+        use sha2::{Digest, Sha256};
+        assert_eq!(sha256.0, tp_image_core::raster::hex(&Sha256::digest(file)));
+    }
+}

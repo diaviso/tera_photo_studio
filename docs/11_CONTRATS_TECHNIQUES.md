@@ -15,12 +15,12 @@ Le choix est expliqué dans l'[ADR-13](../ADR/ADR-13-contrats.md). `scripts/gene
 
 - **Entrée unique** : une donnée externe est lue par `decode`, qui contrôle la taille (1 Mio), le JSON, le schéma, puis les règles qu'un schéma n'exprime pas. Une erreur indique l'endroit et la règle, jamais la valeur reçue.
 - **Réponses** : `{protocolVersion, correlationId, ok:true, data}` ou `{protocolVersion, correlationId, ok:false, error}`. L'erreur porte un code fermé, une clé de texte traduit et `retryable`.
-- **Commandes définies** : celles de la version 0.1. Les autres reçoivent leur contrat au début de la phase qui les livre ; d'ici là, elles sont refusées. La liste avec les phases est dans [commands.json](../contracts/schemas/commands.json).
+- **Commandes définies** : celles des versions 0.1 et 0.2. Les autres reçoivent leur contrat au début de la phase qui les livre ; d'ici là, elles sont refusées. La liste avec les phases est dans [commands.json](../contracts/schemas/commands.json).
 - **Mode de protection** : aucune commande de recette, de preset ou de workflow ne le contient. Il est hérité et ne change que par `identity.setMode`.
 - **Rendu** : outre la taille et le format, il porte la qualité (JPEG et WebP seulement), l'espace couleur et le sort des informations de prise de vue. Sans choix, la position GPS est retirée.
 
 ## Catalogue commandes obligatoires
-Toutes vérifient permissions, existence, limites ; pagination `cursor,limit<=200`, filtres typed. Écriture prend expected revision/version quand nécessaire.
+Toutes vérifient permissions, existence, limites ; pagination `cursor,limit<=200`, ou par rang pour la grille de photos ([ADR-15](../ADR/ADR-15-phototheque-0.2.md)), filtres typed. Écriture prend expected revision/version quand nécessaire.
 | Commande | Entrée | Sortie |
 |---|---|---|
 | system.capabilities | {} | OS, runtimes, hardware, disk, locale |
@@ -28,11 +28,17 @@ Toutes vérifient permissions, existence, limites ; pagination `cursor,limit<=20
 | picker.open | purpose, types, multiple | grants/timebound handles |
 | project.create/list/update/archive | fields, cursor, expectedVersion | projet(s) |
 | asset.import | handles, projectId, recursive | import job |
-| asset.list/get/relink/remove | project/filter/id, handles | page, détail, receipt |
-| asset.annotate/collections/tags | IDs, patch, revision | résultat |
-| asset.analyze | assetId, analyzerVersion | diagnostic job |
+| asset.list/select | critères, tri, rang de départ | page de photos ; identifiants seuls |
+| asset.get/describe/reveal | id, ids | détail ; points communs d'une sélection ; ouvre l'Explorateur |
+| asset.annotate/tags/collections/projects | ids, changement | reçu annulable |
+| asset.remove/restore/purge | ids | reçu ; `purge` est définitif et réservé aux photos retirées |
+| asset.relink | dossiers accordés, ids | travail : originaux retrouvés par empreinte |
+| asset.analyze | ids, vide pour toutes | travail : netteté, lumière, ressemblance |
+| library.overview/undo | projet ; numéro de changement | compteurs, dossiers, albums, étiquettes |
+| collection.create/update/remove | nom, critères, expectedVersion | album manuel ou dynamique |
 | coverage.get/confirm | assetIds, decision (zones ou absence de personne), expectedVersion | états de couverture |
-| duplicates.list, cohort.list/split/merge/setReference | projectId, ids, expectedVersion | suggestions, cohortes |
+| duplicates.list/dismiss | projet, nature, rang ; ids | groupes proposés ; « ce ne sont pas des doublons » |
+| cohort.list/split/merge/setReference | projectId, ids, expectedVersion | cohortes |
 | mask.create/update/list/delete | assetId, geometry normalisée, expectedRevision | mask ref |
 | recipe.new/validate/commit/history/restore | snapshot/draft, expectedRevision | plan/revision |
 | identity.setMode | assetId, mode, expectedRevision | nouvelle révision ; boîte native si le mode est moins protecteur, refus depuis Documentaire |
@@ -56,8 +62,10 @@ Toutes vérifient permissions, existence, limites ; pagination `cursor,limit<=20
 | extension.inspect/install/disable/remove | verified package grant, perms | status |
 | mcp.register/unregister | configuration validée, confirmation native | état du serveur |
 | mcp.discover/call/cancel | approved server, toolId, validated args, approvalRef | sanitized result |
-| settings.get/update/reset | known key + typed value/expectedVersion | settings |
-| backup.create/verify/restore | destination grant, options, confirmation | job receipt |
+| settings.get/update/reset | sections typées, remplacées en entier | réglages |
+| storage.get/move/clear | dossier accordé | place occupée ; images de travail déplacées ou effacées |
+| backup.create/list/verify/reveal | dossier accordé, copie | copie du catalogue, contrôle et simulation |
+| backup.restore | copie, confirmation | nouveau dossier |
 | diagnostics.export | user grant, redaction options | report |
 | updater.check/install | channel, action | status |
 | history.list | cursor/filters | paginated safe audit |

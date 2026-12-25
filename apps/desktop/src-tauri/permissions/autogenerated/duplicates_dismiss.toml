@@ -1,0 +1,11 @@
+# Automatically generated - DO NOT EDIT!
+
+[[permission]]
+identifier = "allow-duplicates-dismiss"
+description = "Enables the duplicates_dismiss command without any pre-configured scope."
+commands.allow = ["duplicates_dismiss"]
+
+[[permission]]
+identifier = "deny-duplicates-dismiss"
+description = "Denies the duplicates_dismiss command without any pre-configured scope."
+commands.deny = ["duplicates_dismiss"]

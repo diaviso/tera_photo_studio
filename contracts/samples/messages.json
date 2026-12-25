@@ -432,7 +432,9 @@
      "bitDepth": 8,
      "hasAlpha": false,
      "hasGps": true,
-     "iccName": "Display P3"
+     "iccName": "Display P3",
+     "camera": "Appareil fictif X1",
+     "takenAt": "2026-07-14T18:32:05"
     },
     "metrics": {
      "wallUs": 24000,
@@ -503,6 +505,33 @@
    "method": "heartbeat",
    "params": {
     "requestId": null
+   }
+  },
+  {
+   "jsonrpc": "2.0",
+   "id": "00000000-0000-4000-8000-000000000012",
+   "result": {
+    "kind": "thumbnail",
+    "path": "jobs/a/thumb.jpg",
+    "sha256": "0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef",
+    "size": {
+     "width": 512,
+     "height": 384
+    },
+    "measured": {
+     "version": 1,
+     "sharpness": 0.42,
+     "brightness": 0.5,
+     "black": 0,
+     "white": 0.03,
+     "fingerprint": "0123456789abcdef",
+     "colours": "0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef"
+    },
+    "metrics": {
+     "wallUs": 32000,
+     "peakRamBytes": null
+    },
+    "warningKeys": []
    }
   }
  ],

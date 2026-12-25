@@ -132,9 +132,11 @@ impl Inner {
             Some(r) => r.1 += 1,
             None => refused.push((key, 1)),
         };
+        let sources = self.check_sources(&r.asset_ids)?;
         for asset in &r.asset_ids {
             let (from, channels) = self.asset_size(*asset)?;
-            if self.source_status(*asset)? == AssetStatus::Missing {
+            let source = sources.get(asset).copied();
+            if source.unwrap_or(AssetStatus::Missing) == AssetStatus::Missing {
                 refuse("plan.source_missing");
                 continue;
             }

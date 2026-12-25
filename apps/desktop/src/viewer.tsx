@@ -11,7 +11,7 @@ import { thumbnailUrl } from "./api.ts";
 import { useText } from "./i18n.ts";
 import { animate, easeInOut, easeOut, still } from "./motion.ts";
 import { connected, type Picture, request } from "./preview.ts";
-import { type Backdrop, backdrop } from "./settings.ts";
+import { type Backdrop, change, useSettings } from "./settings.ts";
 import { useStore } from "./store.ts";
 import { Button, IconButton, Segments } from "./ui.tsx";
 import * as geometry from "./view.ts";
@@ -65,7 +65,7 @@ export function Viewer(props: {
   const [broken, setBroken] = useState(false);
   const [seen, setSeen] = useState(false);
   const memory = useStore(connected);
-  const back = useStore(backdrop);
+  const back = useSettings().display.backdrop;
   const redraw = useRef(() => {});
   const frame = useRef(0);
   /** Zoom animé en cours : de quoi l'arrêter, et sa destination. */
@@ -410,7 +410,7 @@ export function Viewer(props: {
           label={t("studio.backdrop")}
           compact
           value={back}
-          onChange={backdrop.set}
+          onChange={(backdrop) => change("display", { backdrop })}
           options={(["black", "grey", "white"] as const).map((b) => ({
             value: b,
             label: t(`studio.${b}`),

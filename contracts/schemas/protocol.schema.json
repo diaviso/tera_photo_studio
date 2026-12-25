@@ -441,9 +441,110 @@
       ],
       "type": "object"
     },
+    "AssetAnalyzeRequest": {
+      "additionalProperties": false,
+      "properties": {
+        "assetIds": {
+          "description": "Vide : toutes les photos pas encore analysées.",
+          "items": {
+            "$ref": "#/$defs/AssetId"
+          },
+          "maxItems": 10000,
+          "type": "array"
+        }
+      },
+      "required": [
+        "assetIds"
+      ],
+      "type": "object"
+    },
+    "AssetAnnotateRequest": {
+      "additionalProperties": false,
+      "description": "Un champ `null` reste comme il est.",
+      "properties": {
+        "assetIds": {
+          "items": {
+            "$ref": "#/$defs/AssetId"
+          },
+          "maxItems": 10000,
+          "minItems": 1,
+          "type": "array"
+        },
+        "flag": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/AssetFlag"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "note": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/NoteText"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "rating": {
+          "format": "uint32",
+          "maximum": 5,
+          "minimum": 0,
+          "type": [
+            "integer",
+            "null"
+          ]
+        }
+      },
+      "required": [
+        "assetIds"
+      ],
+      "type": "object"
+    },
+    "AssetCollectionsRequest": {
+      "additionalProperties": false,
+      "properties": {
+        "assetIds": {
+          "items": {
+            "$ref": "#/$defs/AssetId"
+          },
+          "maxItems": 10000,
+          "minItems": 1,
+          "type": "array"
+        },
+        "collectionId": {
+          "$ref": "#/$defs/CollectionId"
+        },
+        "member": {
+          "description": "Dedans ou dehors.",
+          "type": "boolean"
+        }
+      },
+      "required": [
+        "assetIds",
+        "collectionId",
+        "member"
+      ],
+      "type": "object"
+    },
     "AssetDetail": {
       "additionalProperties": false,
       "properties": {
+        "analysis": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/PhotoAnalysis"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "description": "`null` tant que la photo n'est pas analysée."
+        },
         "bitDepth": {
           "$ref": "#/$defs/BitDepth"
         },
@@ -484,6 +585,14 @@
         "identityMode": {
           "$ref": "#/$defs/IdentityMode"
         },
+        "places": {
+          "description": "Un même contenu peut exister à plusieurs endroits.",
+          "items": {
+            "$ref": "#/$defs/AssetPlace"
+          },
+          "maxItems": 100,
+          "type": "array"
+        },
         "sha256": {
           "$ref": "#/$defs/Sha256Hex"
         },
@@ -498,9 +607,19 @@
         "bitDepth",
         "hasAlpha",
         "hasGps",
-        "identityMode"
+        "identityMode",
+        "places"
       ],
       "type": "object"
+    },
+    "AssetFlag": {
+      "description": "Choix de l'utilisateur pendant le tri.",
+      "enum": [
+        "unmarked",
+        "picked",
+        "rejected"
+      ],
+      "type": "string"
     },
     "AssetGetRequest": {
       "additionalProperties": false,
@@ -518,6 +637,23 @@
       "description": "Photo du catalogue.",
       "pattern": "^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$",
       "type": "string"
+    },
+    "AssetIdsRequest": {
+      "additionalProperties": false,
+      "properties": {
+        "assetIds": {
+          "items": {
+            "$ref": "#/$defs/AssetId"
+          },
+          "maxItems": 10000,
+          "minItems": 1,
+          "type": "array"
+        }
+      },
+      "required": [
+        "assetIds"
+      ],
+      "type": "object"
     },
     "AssetImportRequest": {
       "additionalProperties": false,
@@ -538,7 +674,8 @@
             {
               "type": "null"
             }
-          ]
+          ],
+          "description": "Projet qui reçoit les photos, déjà connues ou nouvelles."
         },
         "recursive": {
           "type": "boolean"
@@ -553,15 +690,8 @@
     "AssetListRequest": {
       "additionalProperties": false,
       "properties": {
-        "cursor": {
-          "anyOf": [
-            {
-              "$ref": "#/$defs/Cursor"
-            },
-            {
-              "type": "null"
-            }
-          ]
+        "descending": {
+          "type": "boolean"
         },
         "limit": {
           "format": "uint32",
@@ -569,18 +699,25 @@
           "minimum": 1,
           "type": "integer"
         },
-        "projectId": {
-          "anyOf": [
-            {
-              "$ref": "#/$defs/ProjectId"
-            },
-            {
-              "type": "null"
-            }
-          ]
+        "offset": {
+          "description": "Rang de la première photo voulue.",
+          "format": "uint32",
+          "maximum": 10000000,
+          "minimum": 0,
+          "type": "integer"
+        },
+        "query": {
+          "$ref": "#/$defs/AssetQuery"
+        },
+        "sort": {
+          "$ref": "#/$defs/AssetSort"
         }
       },
       "required": [
+        "query",
+        "sort",
+        "descending",
+        "offset",
         "limit"
       ],
       "type": "object"
@@ -595,16 +732,6 @@
           "maxItems": 200,
           "type": "array"
         },
-        "nextCursor": {
-          "anyOf": [
-            {
-              "$ref": "#/$defs/Cursor"
-            },
-            {
-              "type": "null"
-            }
-          ]
-        },
         "total": {
           "format": "uint64",
           "maximum": 9007199254740991,
@@ -617,6 +744,244 @@
         "total"
       ],
       "type": "object"
+    },
+    "AssetPlace": {
+      "additionalProperties": false,
+      "description": "Emplacement d'un original, sans son chemin.",
+      "properties": {
+        "available": {
+          "type": "boolean"
+        },
+        "fileName": {
+          "$ref": "#/$defs/DisplayText"
+        },
+        "folderName": {
+          "$ref": "#/$defs/DisplayText"
+        }
+      },
+      "required": [
+        "folderName",
+        "fileName",
+        "available"
+      ],
+      "type": "object"
+    },
+    "AssetProjectsRequest": {
+      "additionalProperties": false,
+      "properties": {
+        "assetIds": {
+          "items": {
+            "$ref": "#/$defs/AssetId"
+          },
+          "maxItems": 10000,
+          "minItems": 1,
+          "type": "array"
+        },
+        "member": {
+          "type": "boolean"
+        },
+        "projectId": {
+          "$ref": "#/$defs/ProjectId"
+        }
+      },
+      "required": [
+        "assetIds",
+        "projectId",
+        "member"
+      ],
+      "type": "object"
+    },
+    "AssetQuery": {
+      "additionalProperties": false,
+      "description": "Critères réunis par « et ». Un album dynamique est une demande enregistrée.",
+      "properties": {
+        "collectionId": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/CollectionId"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "flags": {
+          "description": "Vide : tous les choix.",
+          "items": {
+            "$ref": "#/$defs/AssetFlag"
+          },
+          "maxItems": 3,
+          "type": "array"
+        },
+        "folderId": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/FolderId"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "description": "Ce dossier et ses sous-dossiers."
+        },
+        "mediaType": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/MediaType"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "minRating": {
+          "format": "uint32",
+          "maximum": 5,
+          "minimum": 0,
+          "type": "integer"
+        },
+        "projectId": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/ProjectId"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "signals": {
+          "description": "Vide : sans condition ; sinon, au moins une de ces remarques.",
+          "items": {
+            "$ref": "#/$defs/PhotoSignal"
+          },
+          "maxItems": 3,
+          "type": "array"
+        },
+        "tagIds": {
+          "description": "La photo porte toutes ces étiquettes.",
+          "items": {
+            "$ref": "#/$defs/TagId"
+          },
+          "maxItems": 16,
+          "type": "array"
+        },
+        "text": {
+          "description": "Mots cherchés dans le nom, les dossiers, les étiquettes, la note et l'appareil.",
+          "maxLength": 200,
+          "type": "string"
+        },
+        "view": {
+          "$ref": "#/$defs/LibraryView"
+        }
+      },
+      "required": [
+        "view",
+        "text",
+        "tagIds",
+        "minRating",
+        "flags",
+        "signals"
+      ],
+      "type": "object"
+    },
+    "AssetRelinkRequest": {
+      "additionalProperties": false,
+      "description": "Cherche les originaux déplacés dans les dossiers choisis, par leur contenu.",
+      "properties": {
+        "assetIds": {
+          "description": "Vide : toutes les photos introuvables.",
+          "items": {
+            "$ref": "#/$defs/AssetId"
+          },
+          "maxItems": 10000,
+          "type": "array"
+        },
+        "grantIds": {
+          "items": {
+            "$ref": "#/$defs/GrantId"
+          },
+          "maxItems": 100,
+          "minItems": 1,
+          "type": "array"
+        }
+      },
+      "required": [
+        "grantIds",
+        "assetIds"
+      ],
+      "type": "object"
+    },
+    "AssetSelectRequest": {
+      "additionalProperties": false,
+      "description": "Identifiants seuls : « Tout sélectionner », ou une plage de la grille.",
+      "properties": {
+        "descending": {
+          "type": "boolean"
+        },
+        "limit": {
+          "format": "uint32",
+          "maximum": 10000,
+          "minimum": 1,
+          "type": "integer"
+        },
+        "offset": {
+          "format": "uint32",
+          "maximum": 10000000,
+          "minimum": 0,
+          "type": "integer"
+        },
+        "query": {
+          "$ref": "#/$defs/AssetQuery"
+        },
+        "sort": {
+          "$ref": "#/$defs/AssetSort"
+        }
+      },
+      "required": [
+        "query",
+        "sort",
+        "descending",
+        "offset",
+        "limit"
+      ],
+      "type": "object"
+    },
+    "AssetSelectResponse": {
+      "additionalProperties": false,
+      "properties": {
+        "assetIds": {
+          "items": {
+            "$ref": "#/$defs/AssetId"
+          },
+          "maxItems": 10000,
+          "type": "array"
+        },
+        "total": {
+          "format": "uint64",
+          "maximum": 9007199254740991,
+          "minimum": 0,
+          "type": "integer"
+        }
+      },
+      "required": [
+        "assetIds",
+        "total"
+      ],
+      "type": "object"
+    },
+    "AssetSort": {
+      "enum": [
+        "imported",
+        "taken",
+        "name",
+        "rating",
+        "sharpness",
+        "format",
+        "camera",
+        "pixels"
+      ],
+      "type": "string"
     },
     "AssetStatus": {
       "enum": [
@@ -631,6 +996,16 @@
       "properties": {
         "assetId": {
           "$ref": "#/$defs/AssetId"
+        },
+        "camera": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/DisplayText"
+            },
+            {
+              "type": "null"
+            }
+          ]
         },
         "coverage": {
           "$ref": "#/$defs/CoverageState"
@@ -655,11 +1030,28 @@
         "fileName": {
           "$ref": "#/$defs/DisplayText"
         },
+        "flag": {
+          "$ref": "#/$defs/AssetFlag"
+        },
         "importedAt": {
           "$ref": "#/$defs/Timestamp"
         },
         "mediaType": {
           "$ref": "#/$defs/MediaType"
+        },
+        "rating": {
+          "format": "uint32",
+          "maximum": 5,
+          "minimum": 0,
+          "type": "integer"
+        },
+        "signals": {
+          "description": "Remarques de l'analyse. Vide si rien à signaler ou pas encore analysée.",
+          "items": {
+            "$ref": "#/$defs/PhotoSignal"
+          },
+          "maxItems": 3,
+          "type": "array"
         },
         "size": {
           "$ref": "#/$defs/PixelSize",
@@ -667,6 +1059,17 @@
         },
         "status": {
           "$ref": "#/$defs/AssetStatus"
+        },
+        "takenAt": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/PhotoDate"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "description": "Heure de l'appareil, sans fuseau."
         }
       },
       "required": [
@@ -677,7 +1080,44 @@
         "fileBytes",
         "importedAt",
         "status",
-        "coverage"
+        "coverage",
+        "rating",
+        "flag",
+        "signals"
+      ],
+      "type": "object"
+    },
+    "AssetTagsRequest": {
+      "additionalProperties": false,
+      "properties": {
+        "add": {
+          "description": "Créées si elles n'existent pas.",
+          "items": {
+            "$ref": "#/$defs/ShortName"
+          },
+          "maxItems": 32,
+          "type": "array"
+        },
+        "assetIds": {
+          "items": {
+            "$ref": "#/$defs/AssetId"
+          },
+          "maxItems": 10000,
+          "minItems": 1,
+          "type": "array"
+        },
+        "remove": {
+          "items": {
+            "$ref": "#/$defs/TagId"
+          },
+          "maxItems": 32,
+          "type": "array"
+        }
+      },
+      "required": [
+        "assetIds",
+        "add",
+        "remove"
       ],
       "type": "object"
     },
@@ -687,6 +1127,223 @@
       "maximum": 2.0,
       "minimum": 0.0,
       "type": "number"
+    },
+    "Backdrop": {
+      "description": "Fond derrière la photo : toujours neutre, pour ne pas fausser les couleurs.",
+      "enum": [
+        "black",
+        "grey",
+        "white"
+      ],
+      "type": "string"
+    },
+    "Backup": {
+      "additionalProperties": false,
+      "properties": {
+        "appVersion": {
+          "$ref": "#/$defs/DisplayText"
+        },
+        "backupId": {
+          "$ref": "#/$defs/BackupId"
+        },
+        "createdAt": {
+          "$ref": "#/$defs/Timestamp"
+        },
+        "kind": {
+          "$ref": "#/$defs/BackupKind"
+        },
+        "photoCount": {
+          "format": "uint32",
+          "minimum": 0,
+          "type": "integer"
+        },
+        "projectCount": {
+          "format": "uint32",
+          "minimum": 0,
+          "type": "integer"
+        },
+        "schemaVersion": {
+          "format": "uint32",
+          "minimum": 1,
+          "type": "integer"
+        },
+        "sha256": {
+          "$ref": "#/$defs/Sha256Hex"
+        },
+        "sizeBytes": {
+          "format": "uint64",
+          "maximum": 9007199254740991,
+          "minimum": 0,
+          "type": "integer"
+        }
+      },
+      "required": [
+        "backupId",
+        "kind",
+        "createdAt",
+        "appVersion",
+        "schemaVersion",
+        "sizeBytes",
+        "photoCount",
+        "projectCount",
+        "sha256"
+      ],
+      "type": "object"
+    },
+    "BackupCreateRequest": {
+      "additionalProperties": false,
+      "properties": {
+        "destinationGrantId": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/GrantId"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "description": "`null` : à côté du catalogue."
+        }
+      },
+      "type": "object"
+    },
+    "BackupId": {
+      "description": "Copie de sûreté du catalogue.",
+      "pattern": "^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$",
+      "type": "string"
+    },
+    "BackupKind": {
+      "description": "Pourquoi la copie a été faite.",
+      "enum": [
+        "daily",
+        "migration",
+        "manual"
+      ],
+      "type": "string"
+    },
+    "BackupListResponse": {
+      "additionalProperties": false,
+      "properties": {
+        "items": {
+          "items": {
+            "$ref": "#/$defs/Backup"
+          },
+          "maxItems": 200,
+          "type": "array"
+        }
+      },
+      "required": [
+        "items"
+      ],
+      "type": "object"
+    },
+    "BackupRevealRequest": {
+      "additionalProperties": false,
+      "properties": {
+        "backupId": {
+          "$ref": "#/$defs/BackupId"
+        }
+      },
+      "required": [
+        "backupId"
+      ],
+      "type": "object"
+    },
+    "BackupSettings": {
+      "additionalProperties": false,
+      "properties": {
+        "daily": {
+          "description": "Une copie par jour d'utilisation.",
+          "type": "boolean"
+        },
+        "keep": {
+          "description": "Copies automatiques gardées.",
+          "format": "uint32",
+          "maximum": 30,
+          "minimum": 3,
+          "type": "integer"
+        }
+      },
+      "required": [
+        "daily",
+        "keep"
+      ],
+      "type": "object"
+    },
+    "BackupVerifyRequest": {
+      "additionalProperties": false,
+      "description": "Une copie de la liste, ou le dossier d'une copie choisi par l'utilisateur.",
+      "properties": {
+        "backupId": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/BackupId"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "grantId": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/GrantId"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        }
+      },
+      "type": "object"
+    },
+    "BackupVerifyResponse": {
+      "additionalProperties": false,
+      "description": "Simulation : rien n'est restauré.",
+      "properties": {
+        "backup": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/Backup"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "intact": {
+          "type": "boolean"
+        },
+        "onlyInBackup": {
+          "description": "Photos de la copie absentes du catalogue actuel.",
+          "format": "uint32",
+          "minimum": 0,
+          "type": "integer"
+        },
+        "onlyNow": {
+          "description": "Photos du catalogue actuel absentes de la copie.",
+          "format": "uint32",
+          "minimum": 0,
+          "type": "integer"
+        },
+        "reasonKey": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/MessageKey"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "description": "Pourquoi la copie est refusée."
+        }
+      },
+      "required": [
+        "intact",
+        "onlyInBackup",
+        "onlyNow"
+      ],
+      "type": "object"
     },
     "BatchId": {
       "description": "Lot.",
@@ -1037,12 +1694,213 @@
       ],
       "type": "string"
     },
+    "ChangeId": {
+      "description": "Rangement que l'on peut annuler.",
+      "pattern": "^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$",
+      "type": "string"
+    },
+    "ChangeReceipt": {
+      "additionalProperties": false,
+      "description": "Résultat d'un rangement.",
+      "properties": {
+        "changeId": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/ChangeId"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "description": "À rendre à `library.undo` ; `null` si rien n'a changé ou si c'est définitif."
+        },
+        "changed": {
+          "description": "Photos réellement modifiées.",
+          "format": "uint32",
+          "minimum": 0,
+          "type": "integer"
+        }
+      },
+      "required": [
+        "changed"
+      ],
+      "type": "object"
+    },
     "ChannelWeight": {
       "description": "Poids d'un canal en noir et blanc.",
       "format": "double",
       "maximum": 2.0,
       "minimum": -2.0,
       "type": "number"
+    },
+    "Collection": {
+      "additionalProperties": false,
+      "properties": {
+        "collectionId": {
+          "$ref": "#/$defs/CollectionId"
+        },
+        "kind": {
+          "$ref": "#/$defs/CollectionKind"
+        },
+        "name": {
+          "$ref": "#/$defs/ShortName"
+        },
+        "photoCount": {
+          "format": "uint64",
+          "maximum": 9007199254740991,
+          "minimum": 0,
+          "type": "integer"
+        },
+        "projectId": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/ProjectId"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "description": "`null` : visible dans tous les projets."
+        },
+        "query": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/AssetQuery"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "description": "Critères d'un album dynamique."
+        },
+        "version": {
+          "format": "uint32",
+          "minimum": 0,
+          "type": "integer"
+        }
+      },
+      "required": [
+        "collectionId",
+        "name",
+        "kind",
+        "version",
+        "photoCount"
+      ],
+      "type": "object"
+    },
+    "CollectionCount": {
+      "additionalProperties": false,
+      "properties": {
+        "collectionId": {
+          "$ref": "#/$defs/CollectionId"
+        },
+        "count": {
+          "format": "uint32",
+          "minimum": 0,
+          "type": "integer"
+        }
+      },
+      "required": [
+        "collectionId",
+        "count"
+      ],
+      "type": "object"
+    },
+    "CollectionCreateRequest": {
+      "additionalProperties": false,
+      "properties": {
+        "name": {
+          "$ref": "#/$defs/ShortName"
+        },
+        "projectId": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/ProjectId"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "query": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/AssetQuery"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "description": "`null` : album rempli à la main."
+        }
+      },
+      "required": [
+        "name"
+      ],
+      "type": "object"
+    },
+    "CollectionId": {
+      "description": "Album.",
+      "pattern": "^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$",
+      "type": "string"
+    },
+    "CollectionKind": {
+      "enum": [
+        "manual",
+        "smart"
+      ],
+      "type": "string"
+    },
+    "CollectionRemoveRequest": {
+      "additionalProperties": false,
+      "properties": {
+        "collectionId": {
+          "$ref": "#/$defs/CollectionId"
+        },
+        "expectedVersion": {
+          "format": "uint32",
+          "minimum": 0,
+          "type": "integer"
+        }
+      },
+      "required": [
+        "collectionId",
+        "expectedVersion"
+      ],
+      "type": "object"
+    },
+    "CollectionUpdateRequest": {
+      "additionalProperties": false,
+      "properties": {
+        "collectionId": {
+          "$ref": "#/$defs/CollectionId"
+        },
+        "expectedVersion": {
+          "format": "uint32",
+          "minimum": 0,
+          "type": "integer"
+        },
+        "name": {
+          "$ref": "#/$defs/ShortName"
+        },
+        "query": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/AssetQuery"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "description": "Remplace les critères d'un album dynamique ; `null` les garde."
+        }
+      },
+      "required": [
+        "collectionId",
+        "expectedVersion",
+        "name"
+      ],
+      "type": "object"
     },
     "CollisionPolicy": {
       "description": "Fichier déjà présent à destination. Un original n'est jamais remplacé.",
@@ -1358,6 +2216,14 @@
       ],
       "type": "object"
     },
+    "DetailLevel": {
+      "description": "`expert` montre les mesures, empreintes et options avancées.",
+      "enum": [
+        "simple",
+        "expert"
+      ],
+      "type": "string"
+    },
     "DetailStrength": {
       "anyOf": [
         {
@@ -1442,12 +2308,149 @@
         }
       ]
     },
+    "DisplaySettings": {
+      "additionalProperties": false,
+      "properties": {
+        "backdrop": {
+          "$ref": "#/$defs/Backdrop"
+        },
+        "detail": {
+          "$ref": "#/$defs/DetailLevel"
+        },
+        "language": {
+          "$ref": "#/$defs/Language"
+        },
+        "motion": {
+          "$ref": "#/$defs/Motion"
+        },
+        "theme": {
+          "$ref": "#/$defs/Theme"
+        }
+      },
+      "required": [
+        "theme",
+        "language",
+        "motion",
+        "backdrop",
+        "detail"
+      ],
+      "type": "object"
+    },
     "DisplayText": {
       "description": "Texte affiché, sans caractère de contrôle.",
       "maxLength": 500,
       "minLength": 1,
       "pattern": "^[^\\u0000-\\u001f\\u007f]*$",
       "type": "string"
+    },
+    "DuplicateGroup": {
+      "additionalProperties": false,
+      "properties": {
+        "assets": {
+          "description": "Une seule photo pour des copies exactes. La première est la meilleure.",
+          "items": {
+            "$ref": "#/$defs/AssetSummary"
+          },
+          "maxItems": 100,
+          "minItems": 1,
+          "type": "array"
+        },
+        "kind": {
+          "$ref": "#/$defs/DuplicateKind"
+        },
+        "places": {
+          "description": "Endroits d'une copie exacte ; vide sinon.",
+          "items": {
+            "$ref": "#/$defs/AssetPlace"
+          },
+          "maxItems": 100,
+          "type": "array"
+        }
+      },
+      "required": [
+        "kind",
+        "assets",
+        "places"
+      ],
+      "type": "object"
+    },
+    "DuplicateKind": {
+      "oneOf": [
+        {
+          "const": "copies",
+          "description": "Même contenu, à plusieurs endroits.",
+          "type": "string"
+        },
+        {
+          "const": "similar",
+          "description": "Presque la même image : autre taille, autre compression, légère retouche.",
+          "type": "string"
+        },
+        {
+          "const": "series",
+          "description": "Photos prises à la suite, de la même scène.",
+          "type": "string"
+        }
+      ]
+    },
+    "DuplicatesListRequest": {
+      "additionalProperties": false,
+      "properties": {
+        "kind": {
+          "$ref": "#/$defs/DuplicateKind"
+        },
+        "limit": {
+          "format": "uint32",
+          "maximum": 50,
+          "minimum": 1,
+          "type": "integer"
+        },
+        "offset": {
+          "format": "uint32",
+          "maximum": 10000000,
+          "minimum": 0,
+          "type": "integer"
+        },
+        "projectId": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/ProjectId"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        }
+      },
+      "required": [
+        "kind",
+        "offset",
+        "limit"
+      ],
+      "type": "object"
+    },
+    "DuplicatesListResponse": {
+      "additionalProperties": false,
+      "properties": {
+        "items": {
+          "items": {
+            "$ref": "#/$defs/DuplicateGroup"
+          },
+          "maxItems": 50,
+          "type": "array"
+        },
+        "total": {
+          "description": "Nombre de groupes.",
+          "format": "uint32",
+          "minimum": 0,
+          "type": "integer"
+        }
+      },
+      "required": [
+        "items",
+        "total"
+      ],
+      "type": "object"
     },
     "Edge": {
       "additionalProperties": false,
@@ -1937,6 +2940,43 @@
       ],
       "type": "object"
     },
+    "ExportSettings": {
+      "additionalProperties": false,
+      "description": "Choix proposés à l'ouverture du panneau d'export.",
+      "properties": {
+        "bitDepth": {
+          "$ref": "#/$defs/BitDepth",
+          "description": "PNG seulement ; un JPEG reste en 8 bits."
+        },
+        "collision": {
+          "$ref": "#/$defs/CollisionPolicy"
+        },
+        "color": {
+          "$ref": "#/$defs/OutputColor"
+        },
+        "format": {
+          "$ref": "#/$defs/OutputFormat"
+        },
+        "metadata": {
+          "$ref": "#/$defs/MetadataPolicy"
+        },
+        "quality": {
+          "format": "uint32",
+          "maximum": 100,
+          "minimum": 60,
+          "type": "integer"
+        }
+      },
+      "required": [
+        "format",
+        "quality",
+        "color",
+        "bitDepth",
+        "metadata",
+        "collision"
+      ],
+      "type": "object"
+    },
     "ExportStartRequest": {
       "additionalProperties": false,
       "properties": {
@@ -2111,6 +3151,44 @@
           "type": "string"
         }
       ]
+    },
+    "FolderId": {
+      "description": "Dossier contenant des originaux.",
+      "pattern": "^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$",
+      "type": "string"
+    },
+    "FolderNode": {
+      "additionalProperties": false,
+      "properties": {
+        "count": {
+          "description": "Photos de ce dossier et de ses sous-dossiers.",
+          "format": "uint32",
+          "minimum": 0,
+          "type": "integer"
+        },
+        "folderId": {
+          "$ref": "#/$defs/FolderId"
+        },
+        "name": {
+          "$ref": "#/$defs/DisplayText"
+        },
+        "parentId": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/FolderId"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        }
+      },
+      "required": [
+        "folderId",
+        "name",
+        "count"
+      ],
+      "type": "object"
     },
     "FormatSupport": {
       "additionalProperties": false,
@@ -2474,7 +3552,9 @@
       "enum": [
         "import",
         "upscale",
-        "export"
+        "export",
+        "analyze",
+        "relink"
       ],
       "type": "string"
     },
@@ -2737,6 +3817,226 @@
       "maximum": 15000.0,
       "minimum": 2000.0,
       "type": "number"
+    },
+    "Language": {
+      "description": "`auto` : la langue de Windows.",
+      "enum": [
+        "auto",
+        "fr",
+        "en"
+      ],
+      "type": "string"
+    },
+    "LibraryCounts": {
+      "additionalProperties": false,
+      "description": "Nombre de photos de chaque vue, et de groupes de doublons.",
+      "properties": {
+        "all": {
+          "format": "uint32",
+          "minimum": 0,
+          "type": "integer"
+        },
+        "copies": {
+          "format": "uint32",
+          "minimum": 0,
+          "type": "integer"
+        },
+        "enlarged": {
+          "format": "uint32",
+          "minimum": 0,
+          "type": "integer"
+        },
+        "lastImport": {
+          "format": "uint32",
+          "minimum": 0,
+          "type": "integer"
+        },
+        "missing": {
+          "format": "uint32",
+          "minimum": 0,
+          "type": "integer"
+        },
+        "picked": {
+          "format": "uint32",
+          "minimum": 0,
+          "type": "integer"
+        },
+        "rejected": {
+          "format": "uint32",
+          "minimum": 0,
+          "type": "integer"
+        },
+        "removed": {
+          "format": "uint32",
+          "minimum": 0,
+          "type": "integer"
+        },
+        "series": {
+          "format": "uint32",
+          "minimum": 0,
+          "type": "integer"
+        },
+        "similar": {
+          "format": "uint32",
+          "minimum": 0,
+          "type": "integer"
+        },
+        "toCheck": {
+          "format": "uint32",
+          "minimum": 0,
+          "type": "integer"
+        },
+        "unanalyzed": {
+          "description": "Photos pas encore analysées, original présent.",
+          "format": "uint32",
+          "minimum": 0,
+          "type": "integer"
+        }
+      },
+      "required": [
+        "all",
+        "lastImport",
+        "picked",
+        "rejected",
+        "toCheck",
+        "enlarged",
+        "missing",
+        "removed",
+        "unanalyzed",
+        "copies",
+        "similar",
+        "series"
+      ],
+      "type": "object"
+    },
+    "LibraryLayout": {
+      "enum": [
+        "grid",
+        "list"
+      ],
+      "type": "string"
+    },
+    "LibraryOverview": {
+      "additionalProperties": false,
+      "properties": {
+        "collections": {
+          "items": {
+            "$ref": "#/$defs/Collection"
+          },
+          "maxItems": 1000,
+          "type": "array"
+        },
+        "counts": {
+          "$ref": "#/$defs/LibraryCounts"
+        },
+        "folders": {
+          "items": {
+            "$ref": "#/$defs/FolderNode"
+          },
+          "maxItems": 5000,
+          "type": "array"
+        },
+        "tags": {
+          "items": {
+            "$ref": "#/$defs/TagCount"
+          },
+          "maxItems": 1000,
+          "type": "array"
+        }
+      },
+      "required": [
+        "counts",
+        "folders",
+        "collections",
+        "tags"
+      ],
+      "type": "object"
+    },
+    "LibraryOverviewRequest": {
+      "additionalProperties": false,
+      "properties": {
+        "projectId": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/ProjectId"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        }
+      },
+      "type": "object"
+    },
+    "LibrarySettings": {
+      "additionalProperties": false,
+      "properties": {
+        "descending": {
+          "type": "boolean"
+        },
+        "layout": {
+          "$ref": "#/$defs/LibraryLayout"
+        },
+        "sort": {
+          "$ref": "#/$defs/AssetSort"
+        },
+        "subfolders": {
+          "description": "Importer un dossier prend aussi ses sous-dossiers.",
+          "type": "boolean"
+        },
+        "tileSize": {
+          "$ref": "#/$defs/TileSize"
+        }
+      },
+      "required": [
+        "layout",
+        "tileSize",
+        "sort",
+        "descending",
+        "subfolders"
+      ],
+      "type": "object"
+    },
+    "LibraryUndoRequest": {
+      "additionalProperties": false,
+      "properties": {
+        "changeId": {
+          "$ref": "#/$defs/ChangeId"
+        }
+      },
+      "required": [
+        "changeId"
+      ],
+      "type": "object"
+    },
+    "LibraryView": {
+      "oneOf": [
+        {
+          "enum": [
+            "all",
+            "last_import",
+            "picked",
+            "rejected",
+            "enlarged"
+          ],
+          "type": "string"
+        },
+        {
+          "const": "to_check",
+          "description": "Signalées par l'analyse et pas encore décidées.",
+          "type": "string"
+        },
+        {
+          "const": "missing",
+          "description": "L'original n'est plus à sa place, ou a changé.",
+          "type": "string"
+        },
+        {
+          "const": "removed",
+          "description": "Retirées de la bibliothèque, sans rien effacer.",
+          "type": "string"
+        }
+      ]
     },
     "LutUse": {
       "additionalProperties": false,
@@ -3124,6 +4424,13 @@
         "blue"
       ],
       "type": "object"
+    },
+    "Motion": {
+      "enum": [
+        "full",
+        "less"
+      ],
+      "type": "string"
     },
     "NameTemplate": {
       "description": "Modèle de nom : texte et jetons `{stem}`, `{preset}`, `{width}`, `{height}`, `{index}`.",
@@ -3518,6 +4825,13 @@
       "pattern": "^[a-z][a-z0-9_]{0,31}$",
       "type": "string"
     },
+    "NoteText": {
+      "description": "Texte libre, sur plusieurs lignes. Peut être vide.",
+      "maxLength": 4000,
+      "minLength": 0,
+      "pattern": "^[^\\u0000-\\u0008\\u000b-\\u001f\\u007f]*$",
+      "type": "string"
+    },
     "Operation": {
       "oneOf": [
         {
@@ -3738,6 +5052,107 @@
       "minimum": -100.0,
       "type": "number"
     },
+    "PhotoAnalysis": {
+      "additionalProperties": false,
+      "properties": {
+        "black": {
+          "$ref": "#/$defs/Unit"
+        },
+        "brightness": {
+          "$ref": "#/$defs/Unit"
+        },
+        "sharpness": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/Unit"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "description": "`null` si l'image n'a aucun détail à juger."
+        },
+        "white": {
+          "$ref": "#/$defs/Unit"
+        }
+      },
+      "required": [
+        "brightness",
+        "black",
+        "white"
+      ],
+      "type": "object"
+    },
+    "PhotoDate": {
+      "description": "Date de prise de vue, à l'heure de l'appareil.",
+      "maxLength": 19,
+      "minLength": 19,
+      "pattern": "^\\d{4}-\\d{2}-\\d{2}T\\d{2}:\\d{2}:\\d{2}$",
+      "type": "string"
+    },
+    "PhotoMetrics": {
+      "additionalProperties": false,
+      "description": "Mesures d'une photo entière, faites par calcul. Aucune personne n'est cherchée.",
+      "properties": {
+        "black": {
+          "$ref": "#/$defs/Unit",
+          "description": "Part de l'image entièrement noire."
+        },
+        "brightness": {
+          "$ref": "#/$defs/Unit",
+          "description": "Lumière moyenne perçue."
+        },
+        "colours": {
+          "description": "Couleur moyenne de 16 zones.",
+          "pattern": "^[0-9a-f]{96}$",
+          "type": "string"
+        },
+        "fingerprint": {
+          "description": "Empreinte visuelle : deux photos semblables ont presque les mêmes bits.",
+          "pattern": "^[0-9a-f]{16}$",
+          "type": "string"
+        },
+        "sharpness": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/Unit"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "description": "Netteté de la zone la plus nette, de 0 à 1 ; `null` si l'image n'a aucun détail."
+        },
+        "version": {
+          "description": "Méthode de mesure. Un autre numéro : la photo se mesure de nouveau.",
+          "format": "uint32",
+          "minimum": 1,
+          "type": "integer"
+        },
+        "white": {
+          "$ref": "#/$defs/Unit",
+          "description": "Part de l'image entièrement blanche."
+        }
+      },
+      "required": [
+        "version",
+        "brightness",
+        "black",
+        "white",
+        "fingerprint",
+        "colours"
+      ],
+      "type": "object"
+    },
+    "PhotoSignal": {
+      "description": "Remarque de l'analyse : une suggestion, jamais une décision.",
+      "enum": [
+        "blurry",
+        "dark",
+        "bright"
+      ],
+      "type": "string"
+    },
     "PickerOpenRequest": {
       "additionalProperties": false,
       "properties": {
@@ -3775,7 +5190,10 @@
       "enum": [
         "import_files",
         "import_folder",
-        "export_folder"
+        "export_folder",
+        "search_folder",
+        "work_folder",
+        "backup_folder"
       ],
       "type": "string"
     },
@@ -4100,6 +5518,17 @@
         "bitDepth": {
           "$ref": "#/$defs/BitDepth"
         },
+        "camera": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/DisplayText"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "description": "Marque et modèle de l'appareil."
+        },
         "exifOrientation": {
           "format": "uint32",
           "maximum": 8,
@@ -4128,6 +5557,16 @@
         "size": {
           "$ref": "#/$defs/PixelSize",
           "description": "Taille stockée, avant orientation."
+        },
+        "takenAt": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/PhotoDate"
+            },
+            {
+              "type": "null"
+            }
+          ]
         }
       },
       "required": [
@@ -4140,10 +5579,167 @@
       ],
       "type": "object"
     },
+    "Project": {
+      "additionalProperties": false,
+      "properties": {
+        "archived": {
+          "type": "boolean"
+        },
+        "createdAt": {
+          "$ref": "#/$defs/Timestamp"
+        },
+        "name": {
+          "$ref": "#/$defs/ShortName"
+        },
+        "note": {
+          "$ref": "#/$defs/NoteText"
+        },
+        "photoCount": {
+          "format": "uint64",
+          "maximum": 9007199254740991,
+          "minimum": 0,
+          "type": "integer"
+        },
+        "projectId": {
+          "$ref": "#/$defs/ProjectId"
+        },
+        "updatedAt": {
+          "$ref": "#/$defs/Timestamp"
+        },
+        "version": {
+          "description": "Croît à chaque changement ; exigée pour modifier.",
+          "format": "uint32",
+          "minimum": 0,
+          "type": "integer"
+        }
+      },
+      "required": [
+        "projectId",
+        "name",
+        "note",
+        "version",
+        "archived",
+        "photoCount",
+        "createdAt",
+        "updatedAt"
+      ],
+      "type": "object"
+    },
+    "ProjectArchiveRequest": {
+      "additionalProperties": false,
+      "description": "Un projet archivé disparaît des listes. Ses photos restent.",
+      "properties": {
+        "archived": {
+          "type": "boolean"
+        },
+        "expectedVersion": {
+          "format": "uint32",
+          "minimum": 0,
+          "type": "integer"
+        },
+        "projectId": {
+          "$ref": "#/$defs/ProjectId"
+        }
+      },
+      "required": [
+        "projectId",
+        "expectedVersion",
+        "archived"
+      ],
+      "type": "object"
+    },
+    "ProjectCount": {
+      "additionalProperties": false,
+      "properties": {
+        "count": {
+          "format": "uint32",
+          "minimum": 0,
+          "type": "integer"
+        },
+        "projectId": {
+          "$ref": "#/$defs/ProjectId"
+        }
+      },
+      "required": [
+        "projectId",
+        "count"
+      ],
+      "type": "object"
+    },
+    "ProjectCreateRequest": {
+      "additionalProperties": false,
+      "properties": {
+        "name": {
+          "$ref": "#/$defs/ShortName"
+        },
+        "note": {
+          "$ref": "#/$defs/NoteText"
+        }
+      },
+      "required": [
+        "name",
+        "note"
+      ],
+      "type": "object"
+    },
     "ProjectId": {
       "description": "Projet.",
       "pattern": "^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$",
       "type": "string"
+    },
+    "ProjectListRequest": {
+      "additionalProperties": false,
+      "properties": {
+        "archived": {
+          "type": "boolean"
+        }
+      },
+      "required": [
+        "archived"
+      ],
+      "type": "object"
+    },
+    "ProjectListResponse": {
+      "additionalProperties": false,
+      "properties": {
+        "items": {
+          "items": {
+            "$ref": "#/$defs/Project"
+          },
+          "maxItems": 1000,
+          "type": "array"
+        }
+      },
+      "required": [
+        "items"
+      ],
+      "type": "object"
+    },
+    "ProjectUpdateRequest": {
+      "additionalProperties": false,
+      "properties": {
+        "expectedVersion": {
+          "format": "uint32",
+          "minimum": 0,
+          "type": "integer"
+        },
+        "name": {
+          "$ref": "#/$defs/ShortName"
+        },
+        "note": {
+          "$ref": "#/$defs/NoteText"
+        },
+        "projectId": {
+          "$ref": "#/$defs/ProjectId"
+        }
+      },
+      "required": [
+        "projectId",
+        "expectedVersion",
+        "name",
+        "note"
+      ],
+      "type": "object"
     },
     "ProtectParams": {
       "additionalProperties": false,
@@ -4503,6 +6099,22 @@
       ],
       "type": "object"
     },
+    "ResourceSettings": {
+      "additionalProperties": false,
+      "properties": {
+        "storeLimitBytes": {
+          "description": "Place des images de travail ; `null` : selon le disque.",
+          "format": "uint64",
+          "maximum": 9007199254740991,
+          "minimum": 2147483648,
+          "type": [
+            "integer",
+            "null"
+          ]
+        }
+      },
+      "type": "object"
+    },
     "RestoreParams": {
       "additionalProperties": false,
       "properties": {
@@ -4637,11 +6249,218 @@
         8
       ]
     },
+    "SelectionDetail": {
+      "additionalProperties": false,
+      "description": "Ce que les photos choisies ont en commun.",
+      "properties": {
+        "collections": {
+          "items": {
+            "$ref": "#/$defs/CollectionCount"
+          },
+          "maxItems": 1000,
+          "type": "array"
+        },
+        "count": {
+          "format": "uint32",
+          "minimum": 0,
+          "type": "integer"
+        },
+        "flag": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/AssetFlag"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "note": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/NoteText"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "projects": {
+          "items": {
+            "$ref": "#/$defs/ProjectCount"
+          },
+          "maxItems": 1000,
+          "type": "array"
+        },
+        "rating": {
+          "description": "`null` si les photos ont des étoiles différentes.",
+          "format": "uint32",
+          "maximum": 5,
+          "minimum": 0,
+          "type": [
+            "integer",
+            "null"
+          ]
+        },
+        "tags": {
+          "items": {
+            "$ref": "#/$defs/TagCount"
+          },
+          "maxItems": 1000,
+          "type": "array"
+        },
+        "totalBytes": {
+          "format": "uint64",
+          "maximum": 9007199254740991,
+          "minimum": 0,
+          "type": "integer"
+        }
+      },
+      "required": [
+        "count",
+        "totalBytes",
+        "tags",
+        "collections",
+        "projects"
+      ],
+      "type": "object"
+    },
+    "Settings": {
+      "additionalProperties": false,
+      "properties": {
+        "backup": {
+          "$ref": "#/$defs/BackupSettings"
+        },
+        "display": {
+          "$ref": "#/$defs/DisplaySettings"
+        },
+        "export": {
+          "$ref": "#/$defs/ExportSettings"
+        },
+        "library": {
+          "$ref": "#/$defs/LibrarySettings"
+        },
+        "resources": {
+          "$ref": "#/$defs/ResourceSettings"
+        },
+        "welcomed": {
+          "description": "Faux jusqu'à la fin de l'accueil.",
+          "type": "boolean"
+        }
+      },
+      "required": [
+        "welcomed",
+        "display",
+        "library",
+        "resources",
+        "export",
+        "backup"
+      ],
+      "type": "object"
+    },
+    "SettingsResetRequest": {
+      "additionalProperties": false,
+      "description": "Remet les valeurs d'origine de ces sections, et d'elles seules.",
+      "properties": {
+        "sections": {
+          "items": {
+            "$ref": "#/$defs/SettingsSection"
+          },
+          "maxItems": 5,
+          "minItems": 1,
+          "type": "array"
+        }
+      },
+      "required": [
+        "sections"
+      ],
+      "type": "object"
+    },
+    "SettingsSection": {
+      "enum": [
+        "display",
+        "library",
+        "resources",
+        "export",
+        "backup"
+      ],
+      "type": "string"
+    },
+    "SettingsUpdateRequest": {
+      "additionalProperties": false,
+      "description": "Une section est remplacée en entier ; `null` la laisse comme elle est.",
+      "properties": {
+        "backup": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/BackupSettings"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "display": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/DisplaySettings"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "export": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/ExportSettings"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "library": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/LibrarySettings"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "resources": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/ResourceSettings"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "welcomed": {
+          "type": [
+            "boolean",
+            "null"
+          ]
+        }
+      },
+      "type": "object"
+    },
     "Sha256Hex": {
       "description": "Empreinte SHA-256, en hexadécimal minuscule.",
       "maxLength": 64,
       "minLength": 64,
       "pattern": "^[0-9a-f]{64}$",
+      "type": "string"
+    },
+    "ShortName": {
+      "description": "Nom donné par l'utilisateur : ni vide, ni bordé d'espaces.",
+      "maxLength": 120,
+      "minLength": 1,
+      "pattern": "^[^\\s\\u0000-\\u001f\\u007f](?:[^\\u0000-\\u001f\\u007f]*[^\\s\\u0000-\\u001f\\u007f])?$",
       "type": "string"
     },
     "Slug": {
@@ -4671,6 +6490,86 @@
       ],
       "type": "object"
     },
+    "StorageInfo": {
+      "additionalProperties": false,
+      "properties": {
+        "backupBytes": {
+          "format": "uint64",
+          "maximum": 9007199254740991,
+          "minimum": 0,
+          "type": "integer"
+        },
+        "catalogBytes": {
+          "description": "Catalogue et vignettes.",
+          "format": "uint64",
+          "maximum": 9007199254740991,
+          "minimum": 0,
+          "type": "integer"
+        },
+        "freeBytes": {
+          "description": "Place libre sur le disque des images de travail.",
+          "format": "uint64",
+          "maximum": 9007199254740991,
+          "minimum": 0,
+          "type": "integer"
+        },
+        "workBytes": {
+          "description": "Images de travail : elles se recalculent.",
+          "format": "uint64",
+          "maximum": 9007199254740991,
+          "minimum": 0,
+          "type": "integer"
+        },
+        "workFolder": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/DisplayText"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "description": "`null` : dossier d'origine, dans le profil Windows."
+        },
+        "workFolderMissing": {
+          "description": "Le dossier choisi est absent : celui d'origine sert à sa place.",
+          "type": "boolean"
+        },
+        "workLimitBytes": {
+          "description": "Place accordée en ce moment, réglée ou automatique.",
+          "format": "uint64",
+          "maximum": 9007199254740991,
+          "minimum": 0,
+          "type": "integer"
+        }
+      },
+      "required": [
+        "workBytes",
+        "workLimitBytes",
+        "freeBytes",
+        "workFolderMissing",
+        "catalogBytes",
+        "backupBytes"
+      ],
+      "type": "object"
+    },
+    "StorageMoveRequest": {
+      "additionalProperties": false,
+      "description": "`null` : dossier d'origine. Le cœur est à rouvrir ensuite.",
+      "properties": {
+        "grantId": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/GrantId"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        }
+      },
+      "type": "object"
+    },
     "StorageWarning": {
       "additionalProperties": false,
       "properties": {
@@ -4693,15 +6592,51 @@
       ],
       "type": "object"
     },
+    "TagCount": {
+      "additionalProperties": false,
+      "properties": {
+        "count": {
+          "format": "uint64",
+          "maximum": 9007199254740991,
+          "minimum": 0,
+          "type": "integer"
+        },
+        "name": {
+          "$ref": "#/$defs/ShortName"
+        },
+        "tagId": {
+          "$ref": "#/$defs/TagId"
+        }
+      },
+      "required": [
+        "tagId",
+        "name",
+        "count"
+      ],
+      "type": "object"
+    },
+    "TagId": {
+      "description": "Étiquette.",
+      "pattern": "^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$",
+      "type": "string"
+    },
     "TargetOs": {
       "enum": [
         "windows-x64"
       ],
       "type": "string"
     },
+    "Theme": {
+      "enum": [
+        "auto",
+        "dark",
+        "light"
+      ],
+      "type": "string"
+    },
     "ThumbnailParams": {
       "additionalProperties": false,
-      "description": "Lit toute l'image et en fait une vignette JPEG redressée.",
+      "description": "Lit toute l'image, en fait une vignette JPEG redressée et mesure la photo.",
       "properties": {
         "longEdge": {
           "format": "uint32",
@@ -4721,6 +6656,14 @@
         "longEdge"
       ],
       "type": "object"
+    },
+    "TileSize": {
+      "enum": [
+        "small",
+        "medium",
+        "large"
+      ],
+      "type": "string"
     },
     "Timestamp": {
       "description": "Date et heure UTC.",
@@ -5257,6 +7200,48 @@
             "path",
             "sha256",
             "size",
+            "metrics",
+            "warningKeys"
+          ],
+          "type": "object"
+        },
+        {
+          "additionalProperties": false,
+          "description": "Vignette écrite, et mesures faites pendant la même lecture.",
+          "properties": {
+            "kind": {
+              "const": "thumbnail",
+              "type": "string"
+            },
+            "measured": {
+              "$ref": "#/$defs/PhotoMetrics"
+            },
+            "metrics": {
+              "$ref": "#/$defs/WorkerMetrics"
+            },
+            "path": {
+              "$ref": "#/$defs/RelativePath"
+            },
+            "sha256": {
+              "$ref": "#/$defs/Sha256Hex"
+            },
+            "size": {
+              "$ref": "#/$defs/PixelSize"
+            },
+            "warningKeys": {
+              "items": {
+                "$ref": "#/$defs/MessageKey"
+              },
+              "maxItems": 32,
+              "type": "array"
+            }
+          },
+          "required": [
+            "kind",
+            "path",
+            "sha256",
+            "size",
+            "measured",
             "metrics",
             "warningKeys"
           ],

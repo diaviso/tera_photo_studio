@@ -1,0 +1,11 @@
+# Automatically generated - DO NOT EDIT!
+
+[[permission]]
+identifier = "allow-asset-annotate"
+description = "Enables the asset_annotate command without any pre-configured scope."
+commands.allow = ["asset_annotate"]
+
+[[permission]]
+identifier = "deny-asset-annotate"
+description = "Denies the asset_annotate command without any pre-configured scope."
+commands.deny = ["asset_annotate"]

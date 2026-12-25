@@ -267,10 +267,11 @@ impl Inner {
         Ok(self.store_limit(used, free))
     }
 
-    fn store_limit(&self, used: u64, free: u64) -> u64 {
+    pub fn store_limit(&self, used: u64, free: u64) -> u64 {
         let share = (used + free) / 10 * 3;
         let automatic = share.clamp(2 << 30, 60 << 30);
-        self.config.store_limit.unwrap_or(automatic)
+        let chosen = lock(&self.settings).resources.store_limit_bytes;
+        self.config.store_limit.or(chosen).unwrap_or(automatic)
     }
 
     /// Efface les images de travail les plus anciennes jusqu'à pouvoir écrire `bytes`.

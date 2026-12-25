@@ -4,19 +4,27 @@
 //! fenêtre l'interroge par [`Core::call`] ; le moteur photo travaille pour lui
 //! dans un dossier isolé.
 
+mod analyze;
+mod backup;
 mod commands;
 mod db;
+mod duplicates;
 mod engine;
 mod export;
 mod fault;
 mod import;
 mod jobs;
+mod library;
 mod names;
+mod organize;
+mod places;
 mod preview;
+mod settings;
 mod size;
 mod store;
 mod time;
 mod upscale;
+mod words;
 
 use std::collections::{HashMap, HashSet};
 use std::fmt;
@@ -24,7 +32,7 @@ use std::fs::{self, File};
 use std::io::Write;
 use std::os::windows::fs::OpenOptionsExt;
 use std::path::{Path, PathBuf};
-use std::sync::atomic::{AtomicBool, Ordering};
+use std::sync::atomic::{AtomicBool, AtomicU64, Ordering};
 use std::sync::{Arc, Condvar, Mutex, MutexGuard, PoisonError};
 use std::thread::JoinHandle;
 
@@ -32,7 +40,8 @@ use rusqlite::Connection;
 use tp_platform::sandbox::{Access, Sandbox};
 use tp_protocol::commands::{GrantKind, PickerPurpose};
 use tp_protocol::common::*;
-use tp_protocol::events::{EventBody, EventMessage};
+use tp_protocol::events::{CatalogChanged, CatalogScope, EventBody, EventMessage};
+use tp_protocol::settings::Settings;
 
 use engine::Launcher;
 use fault::{Fault, Result};
@@ -65,6 +74,8 @@ pub enum StartError {
     AlreadyOpen,
     CatalogDamaged,
     CatalogTooRecent,
+    /// La mise à niveau du catalogue a échoué ; l'ancien est intact.
+    Upgrade,
     Folder,
     Sandbox,
 }
@@ -92,6 +103,7 @@ struct Folders {
     thumbs: PathBuf,
     log: PathBuf,
     data: PathBuf,
+    backups: PathBuf,
 }
 
 pub(crate) struct Inner {
@@ -113,6 +125,17 @@ pub(crate) struct Inner {
     /// Compte les réveils de la file, pour n'en manquer aucun.
     work_count: Mutex<u64>,
     work_wake: Condvar,
+    settings: Mutex<Settings>,
+    /// Rangements que l'on peut encore annuler, du plus ancien au plus récent.
+    undo: Mutex<Vec<organize::Undo>>,
+    groups: Mutex<duplicates::Cache>,
+    /// Une seule copie du catalogue à la fois.
+    saving: Mutex<()>,
+    /// Originaux dont la présence est à vérifier.
+    to_look: Mutex<Vec<AssetId>>,
+    look_wake: Condvar,
+    /// Croît à chaque changement du catalogue.
+    revision: AtomicU64,
     sequence: Mutex<u64>,
     stopping: AtomicBool,
     log: Mutex<()>,
@@ -132,11 +155,12 @@ impl Core {
     pub fn start(config: Config, host: Box<dyn Host>) -> std::result::Result<Self, StartError> {
         let folder = |_| StartError::Folder;
         let data = config.data.clone();
-        let folders = Folders {
+        let mut folders = Folders {
             work: data.join("work"),
             thumbs: data.join("catalog").join("thumbs"),
             log: data.join("logs"),
             data: data.clone(),
+            backups: data.join("backups"),
         };
         for f in [&folders.thumbs, &folders.log, &folders.work] {
             fs::create_dir_all(f).map_err(folder)?;
@@ -148,12 +172,24 @@ impl Core {
             .share_mode(0)
             .open(data.join("catalog").join("lock"))
             .map_err(|_| StartError::AlreadyOpen)?;
-        let connection = db::open(&data.join("catalog").join("catalog.sqlite"))?;
+        let files = db::Files {
+            catalog: folders.catalog(),
+            backups: folders.backups.clone(),
+        };
+        let connection = db::open(&files, &config.version)?;
         let sandbox = Sandbox::open(SANDBOX).map_err(|_| StartError::Sandbox)?;
         // Accordé avant de créer les sous-dossiers : ils en héritent.
         sandbox
             .grant(&folders.work, Access::WriteFolder)
             .map_err(|_| StartError::Sandbox)?;
+        // Dossier choisi absent ou refusé : celui d'origine sert en attendant.
+        if let Some(chosen) = settings::work_folder(&connection)
+            && chosen.is_dir()
+            && sandbox.grant(&chosen, Access::WriteFolder).is_ok()
+        {
+            folders.work = chosen;
+        }
+        let _ = settings::clear_old_folders(&connection, &folders.work);
         let memory = tp_platform::system::memory() / 4 * 3;
         let launcher = Launcher {
             program: config.worker.clone(),
@@ -167,6 +203,13 @@ impl Core {
             folders,
             launcher,
             host,
+            settings: Mutex::new(settings::load(&connection)),
+            undo: Mutex::default(),
+            groups: Mutex::default(),
+            saving: Mutex::default(),
+            to_look: Mutex::default(),
+            look_wake: Condvar::new(),
+            revision: AtomicU64::new(1),
             db: Mutex::new(connection),
             grants: Mutex::default(),
             running: Mutex::default(),
@@ -234,6 +277,7 @@ impl Core {
         self.inner.wake();
         self.inner.preview_wake.notify_all();
         self.inner.decoded.notify_all();
+        self.inner.look_wake.notify_all();
         for t in threads {
             let _ = t.join();
         }
@@ -244,6 +288,10 @@ impl Core {
 impl Folders {
     fn thumb(&self, asset: AssetId) -> PathBuf {
         self.thumbs.join(format!("{}.jpg", asset.0))
+    }
+
+    fn catalog(&self) -> PathBuf {
+        self.data.join("catalog").join("catalog.sqlite")
     }
 
     fn job(&self, job: JobId) -> PathBuf {
@@ -266,6 +314,32 @@ impl Inner {
             correlation_id: CorrelationId::random(),
             body,
         });
+    }
+
+    fn revision(&self) -> u64 {
+        self.revision.load(Ordering::SeqCst)
+    }
+
+    /// Le catalogue vient de changer : les écrans qui le montrent se relisent.
+    fn touch(&self) {
+        self.tell(CatalogScope::Assets);
+    }
+
+    fn touch_projects(&self) {
+        self.tell(CatalogScope::Projects);
+    }
+
+    fn tell(&self, scope: CatalogScope) {
+        let revision = self.revision.fetch_add(1, Ordering::SeqCst) + 1;
+        self.emit(EventBody::CatalogChanged(CatalogChanged {
+            scope,
+            revision,
+        }));
+    }
+
+    /// Second accès au catalogue, en lecture, pour une copie qui dure.
+    fn reader(&self) -> Result<Connection> {
+        Ok(db::reader(&self.folders.catalog())?)
     }
 
     /// Accès au catalogue. Ne jamais appeler une autre fonction du cœur dedans.

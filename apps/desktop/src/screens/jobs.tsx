@@ -1,10 +1,12 @@
 import type { JobSummary } from "@teraphoto/contracts";
 import { memo, useRef, useState } from "react";
 import { call } from "../api.ts";
-import { fail, jobs, jobsRead, moreJobs, olderJobs, openPhoto, progress, putJob } from "../data.ts";
+import { jobs, jobsRead, moreJobs, olderJobs, progress, putJob } from "../data.ts";
 import { codeKey, type Key, useText } from "../i18n.ts";
 import { Icon } from "../icons.tsx";
-import { type Group, group, isOver, Pace, status } from "../model.ts";
+import { counted, type Group, group, isOver, Pace, status } from "../model.ts";
+import { openPhoto } from "../nav.ts";
+import { fail } from "../notices.ts";
 import { ExportPanel } from "../panels/export.tsx";
 import { useStore } from "../store.ts";
 import { Bar, Button, Done, Empty, IconButton, PhotoName, Ring, Segments, Steps } from "../ui.tsx";
@@ -143,7 +145,7 @@ function Card(props: { group: Group; onExport: (ids: string[]) => void }) {
         {active && (
           <>
             <Bar part={now.part} label={t(`jobs.${kind}`)} />
-            {kind !== "import" && step && <Steps kind={kind} phase={now.phase} part={inside} />}
+            {!counted(kind) && step && <Steps kind={kind} phase={now.phase} part={inside} />}
             {batch && running?.assetId && (
               <p className="note ellipsis">
                 <PhotoName assetId={running.assetId} />

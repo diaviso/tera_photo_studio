@@ -686,8 +686,8 @@
   }
  },
  {
-  "contract": "project.create",
-  "why": "commande prévue en P2, pas encore livrée",
+  "contract": "workflow.save",
+  "why": "commande prévue en P6, pas encore livrée",
   "at": "",
   "layer": "rule",
   "value": {}
@@ -2697,6 +2697,303 @@
     }
    },
    "generation": 12
+  }
+ },
+ {
+  "contract": "asset.list",
+  "why": "page trop longue",
+  "at": "/limit",
+  "layer": "schema",
+  "value": {
+   "query": {
+    "view": "to_check",
+    "projectId": null,
+    "collectionId": null,
+    "folderId": null,
+    "text": "",
+    "tagIds": [],
+    "minRating": 0,
+    "flags": [],
+    "signals": [],
+    "mediaType": null
+   },
+   "sort": "name",
+   "descending": false,
+   "offset": 0,
+   "limit": 201
+  }
+ },
+ {
+  "contract": "asset.list",
+  "why": "critère écrit en SQL",
+  "at": "/sort",
+  "layer": "schema",
+  "value": {
+   "query": {
+    "view": "to_check",
+    "projectId": null,
+    "collectionId": null,
+    "folderId": null,
+    "text": "",
+    "tagIds": [],
+    "minRating": 0,
+    "flags": [],
+    "signals": [],
+    "mediaType": null
+   },
+   "sort": "name; DROP TABLE assets",
+   "descending": false,
+   "offset": 0,
+   "limit": 200
+  }
+ },
+ {
+  "contract": "asset.list",
+  "why": "étiquette répétée",
+  "at": "/query/tagIds/1",
+  "layer": "rule",
+  "value": {
+   "query": {
+    "view": "to_check",
+    "projectId": null,
+    "collectionId": null,
+    "folderId": null,
+    "text": "",
+    "tagIds": [
+     "00000000-0000-4000-8000-000000000004",
+     "00000000-0000-4000-8000-000000000004"
+    ],
+    "minRating": 0,
+    "flags": [],
+    "signals": [],
+    "mediaType": null
+   },
+   "sort": "name",
+   "descending": false,
+   "offset": 0,
+   "limit": 200
+  }
+ },
+ {
+  "contract": "asset.annotate",
+  "why": "plus de cinq étoiles",
+  "at": "/rating",
+  "layer": "schema",
+  "value": {
+   "assetIds": [
+    "00000000-0000-4000-8000-000000000001"
+   ],
+   "rating": 6,
+   "flag": null,
+   "note": null
+  }
+ },
+ {
+  "contract": "asset.annotate",
+  "why": "aucun changement",
+  "at": "/rating",
+  "layer": "rule",
+  "value": {
+   "assetIds": [
+    "00000000-0000-4000-8000-000000000001"
+   ],
+   "rating": null,
+   "flag": null,
+   "note": null
+  }
+ },
+ {
+  "contract": "asset.annotate",
+  "why": "photo répétée",
+  "at": "/assetIds/1",
+  "layer": "rule",
+  "value": {
+   "assetIds": [
+    "00000000-0000-4000-8000-000000000001",
+    "00000000-0000-4000-8000-000000000001"
+   ],
+   "rating": 1,
+   "flag": null,
+   "note": null
+  }
+ },
+ {
+  "contract": "asset.tags",
+  "why": "étiquette vide",
+  "at": "/add/0",
+  "layer": "schema",
+  "value": {
+   "assetIds": [
+    "00000000-0000-4000-8000-000000000001"
+   ],
+   "add": [
+    " "
+   ],
+   "remove": []
+  }
+ },
+ {
+  "contract": "asset.tags",
+  "why": "aucun changement",
+  "at": "/add",
+  "layer": "rule",
+  "value": {
+   "assetIds": [
+    "00000000-0000-4000-8000-000000000001"
+   ],
+   "add": [],
+   "remove": []
+  }
+ },
+ {
+  "contract": "asset.remove",
+  "why": "aucune photo",
+  "at": "/assetIds",
+  "layer": "schema",
+  "value": {
+   "assetIds": []
+  }
+ },
+ {
+  "contract": "asset.relink",
+  "why": "chemin au lieu d'un accès accordé",
+  "at": "/grantIds/0",
+  "layer": "schema",
+  "value": {
+   "grantIds": [
+    "D:\\Photos"
+   ],
+   "assetIds": []
+  }
+ },
+ {
+  "contract": "project.create",
+  "why": "nom sur deux lignes",
+  "at": "/name",
+  "layer": "schema",
+  "value": {
+   "name": "a\nb",
+   "note": ""
+  }
+ },
+ {
+  "contract": "collection.create",
+  "why": "album dynamique fondé sur un album",
+  "at": "/query/collectionId",
+  "layer": "rule",
+  "value": {
+   "name": "x",
+   "projectId": null,
+   "query": {
+    "view": "to_check",
+    "projectId": null,
+    "collectionId": "00000000-0000-4000-8000-000000000005",
+    "folderId": null,
+    "text": "",
+    "tagIds": [],
+    "minRating": 0,
+    "flags": [],
+    "signals": [],
+    "mediaType": null
+   }
+  }
+ },
+ {
+  "contract": "collection.create",
+  "why": "album des photos retirées",
+  "at": "/query/view",
+  "layer": "rule",
+  "value": {
+   "name": "x",
+   "projectId": null,
+   "query": {
+    "view": "removed",
+    "projectId": null,
+    "collectionId": null,
+    "folderId": null,
+    "text": "",
+    "tagIds": [],
+    "minRating": 0,
+    "flags": [],
+    "signals": [],
+    "mediaType": null
+   }
+  }
+ },
+ {
+  "contract": "settings.update",
+  "why": "aucun changement",
+  "at": "/welcomed",
+  "layer": "rule",
+  "value": {
+   "welcomed": null,
+   "display": null,
+   "library": null,
+   "resources": null,
+   "export": null,
+   "backup": null
+  }
+ },
+ {
+  "contract": "settings.update",
+  "why": "place trop petite pour travailler",
+  "at": "/resources",
+  "layer": "schema",
+  "value": {
+   "welcomed": null,
+   "display": null,
+   "library": null,
+   "resources": {
+    "storeLimitBytes": 1000
+   },
+   "export": null,
+   "backup": null
+  }
+ },
+ {
+  "contract": "settings.update",
+  "why": "réglage inconnu : protection",
+  "at": "",
+  "layer": "schema",
+  "value": {
+   "welcomed": null,
+   "display": null,
+   "library": null,
+   "resources": null,
+   "export": null,
+   "backup": null,
+   "identityLock": "OFF"
+  }
+ },
+ {
+  "contract": "settings.reset",
+  "why": "section répétée",
+  "at": "/sections/1",
+  "layer": "rule",
+  "value": {
+   "sections": [
+    "export",
+    "export"
+   ]
+  }
+ },
+ {
+  "contract": "backup.verify",
+  "why": "copie et dossier à la fois",
+  "at": "/backupId",
+  "layer": "rule",
+  "value": {
+   "backupId": "00000000-0000-4000-8000-000000000030",
+   "grantId": "00000000-0000-4000-8000-000000000008"
+  }
+ },
+ {
+  "contract": "storage.move",
+  "why": "chemin au lieu d'un accès accordé",
+  "at": "/grantId",
+  "layer": "schema",
+  "value": {
+   "grantId": "D:\\"
   }
  }
 ]

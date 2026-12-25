@@ -1,61 +1,164 @@
-/** Préférences d'affichage, gardées sur cet ordinateur. */
+/** Réglages : le cœur les garde, la fenêtre les applique aussitôt. */
 
+import type { Settings, SettingsUpdateRequest } from "@teraphoto/contracts";
 import { appearance, call } from "./api.ts";
-import { type Language, language } from "./i18n.ts";
-import { type Motion, motion } from "./motion.ts";
-import { type Value, value } from "./store.ts";
+import { language } from "./i18n.ts";
+import { motion } from "./motion.ts";
+import { fail } from "./notices.ts";
+import { useStore, value } from "./store.ts";
 
-export type Theme = "auto" | "dark" | "light";
-export const theme = value<Theme>("dark");
+type Section = Exclude<keyof Settings, "welcomed">;
+export type Theme = Settings["display"]["theme"];
 /** Fond derrière la photo : toujours neutre, pour ne pas fausser les couleurs. */
-export type Backdrop = "black" | "grey" | "white";
-export const backdrop = value<Backdrop>("black");
-export type TileSize = "small" | "medium" | "large";
-export const tileSize = value<TileSize>("medium");
+export type Backdrop = Settings["display"]["backdrop"];
+export type TileSize = Settings["library"]["tileSize"];
 
-function keep<T extends string>(name: string, setting: Value<T>, allowed: readonly T[]): void {
-  const found = localStorage.getItem(name) as T | null;
-  if (found && allowed.includes(found)) setting.set(found);
-  setting.subscribe(() => localStorage.setItem(name, setting.get()));
+const NOTHING: SettingsUpdateRequest = {
+  welcomed: null,
+  display: null,
+  library: null,
+  resources: null,
+  export: null,
+  backup: null,
+};
+
+/** Remplacés par ceux du cœur avant le premier affichage. */
+export const settings = value<Settings>({
+  welcomed: true,
+  display: {
+    theme: "dark",
+    language: "auto",
+    motion: "full",
+    backdrop: "black",
+    detail: "simple",
+  },
+  library: {
+    layout: "grid",
+    tileSize: "medium",
+    sort: "imported",
+    descending: true,
+    subfolders: true,
+  },
+  resources: { storeLimitBytes: null },
+  export: {
+    format: "jpeg",
+    quality: 92,
+    color: { kind: "srgb" },
+    bitDepth: 8,
+    metadata: "without_gps",
+    collision: "rename",
+  },
+  backup: { daily: true, keep: 7 },
+});
+
+export function useSettings(): Settings {
+  return useStore(settings);
+}
+
+const dirty = new Set<Section | "welcomed">();
+let sending = false;
+
+/** Un curseur que l'on fait glisser n'envoie que sa dernière position. */
+async function send(): Promise<void> {
+  if (sending) return;
+  sending = true;
+  try {
+    while (dirty.size > 0) {
+      const all = settings.get();
+      const parts = [...dirty].map((name) => [name, all[name]]);
+      dirty.clear();
+      await call("settings.update", { ...NOTHING, ...Object.fromEntries(parts) });
+    }
+  } catch (e) {
+    fail(e);
+    settings.set(await call("settings.get", {}).catch(() => settings.get()));
+  } finally {
+    sending = false;
+  }
+}
+
+export function change<S extends Section>(section: S, part: Partial<Settings[S]>): void {
+  settings.update((all) => ({ ...all, [section]: { ...all[section], ...part } }));
+  dirty.add(section);
+  void send();
+}
+
+export function welcomed(done: boolean): void {
+  settings.update((all) => ({ ...all, welcomed: done }));
+  dirty.add("welcomed");
+  void send();
+}
+
+export async function reset(section: Section): Promise<void> {
+  try {
+    settings.set(await call("settings.reset", { sections: [section] }));
+  } catch (e) {
+    fail(e);
+  }
+}
+
+/** La version 0.1 gardait ces choix dans la page : ils passent une fois dans le catalogue. */
+function inherited(now: Settings): Settings | null {
+  const old = globalThis.localStorage;
+  const names = ["theme", "backdrop", "tiles", "motion", "language", "export"];
+  if (now.welcomed || !names.some((n) => old.getItem(n) !== null)) return null;
+  const word = <T extends string>(name: string, allowed: readonly T[], usual: T): T =>
+    allowed.find((a) => a === old.getItem(name)) ?? usual;
+  const { display, library } = now;
+  const next: Settings = {
+    ...now,
+    display: {
+      ...display,
+      theme: word("theme", ["auto", "dark", "light"], display.theme),
+      language: word("language", ["fr", "en"], display.language),
+      motion: word("motion", ["full", "less"], display.motion),
+      backdrop: word("backdrop", ["black", "grey", "white"], display.backdrop),
+    },
+    library: {
+      ...library,
+      tileSize: word("tiles", ["small", "medium", "large"], library.tileSize),
+    },
+  };
+  for (const n of names) old.removeItem(n);
+  return next;
 }
 
 export async function loadSettings(): Promise<void> {
   const root = document.documentElement;
-  keep("theme", theme, ["auto", "dark", "light"]);
-  keep("backdrop", backdrop, ["black", "grey", "white"]);
-  keep("tiles", tileSize, ["small", "medium", "large"]);
-  keep<Motion>("motion", motion, ["full", "less"]);
-  const known = localStorage.getItem("language") !== null;
-  keep<Language>("language", language, ["fr", "en"]);
+  const [found, system] = await Promise.all([
+    call("settings.get", {}).catch(() => settings.get()),
+    call("system.capabilities", {}).catch(() => null),
+  ]);
+  const old = inherited(found);
+  settings.set(old ?? found);
+  if (old) {
+    dirty.add("display").add("library");
+    void send();
+  }
 
   const light = matchMedia("(prefers-color-scheme: light)");
   const paint = () => {
-    const chosen = theme.get();
-    root.dataset.theme = chosen === "auto" ? (light.matches ? "light" : "dark") : chosen;
+    const { theme } = settings.get().display;
+    root.dataset.theme = theme === "auto" ? (light.matches ? "light" : "dark") : theme;
   };
-  const applyTheme = () => {
-    const chosen = theme.get();
+  let shown = "";
+  const apply = () => {
+    const { display } = settings.get();
     paint();
-    appearance(chosen === "auto" ? null : chosen === "dark")
-      .then(paint)
-      .catch(() => {});
-  };
-  const applyMotion = () => {
-    root.dataset.motion = motion.get();
-  };
-  const applyLanguage = () => {
+    if (display.theme !== shown) {
+      shown = display.theme;
+      appearance(shown === "auto" ? null : shown === "dark")
+        .then(paint)
+        .catch(() => {});
+    }
+    motion.set(display.motion);
+    root.dataset.motion = display.motion;
+    language.set(
+      display.language === "auto" ? (system?.locale === "en" ? "en" : "fr") : display.language,
+    );
     root.lang = language.get();
   };
-  applyTheme();
-  applyMotion();
+  apply();
   light.addEventListener("change", paint);
-  theme.subscribe(applyTheme);
-  motion.subscribe(applyMotion);
-  if (!known) {
-    // Premier lancement : la langue de Windows.
-    const found = await call("system.capabilities", {}).catch(() => null);
-    language.set(found?.locale === "en" ? "en" : "fr");
-  }
-  applyLanguage();
-  language.subscribe(applyLanguage);
+  settings.subscribe(apply);
 }

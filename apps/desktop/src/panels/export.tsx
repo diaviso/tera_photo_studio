@@ -1,91 +1,106 @@
 import type { ExportSummary, JobSummary, RenditionSpec } from "@teraphoto/contracts";
 import { type CSSProperties, useEffect, useRef, useState } from "react";
 import { call, errorKey } from "../api.ts";
-import { fail, finished, jobs, progress, refreshJob, watched } from "../data.ts";
-import { type Key, useText } from "../i18n.ts";
+import { finished, jobs, progress, refreshJob, watched } from "../data.ts";
+import { useText } from "../i18n.ts";
 import { still } from "../motion.ts";
+import { fail } from "../notices.ts";
+import { change, useSettings } from "../settings.ts";
 import { useStore, value } from "../store.ts";
-import { Button, Done, Field, Panel, Segments, Steps } from "../ui.tsx";
+import { Button, Done, Field, Panel, Segments, Select, Steps } from "../ui.tsx";
 
-interface Choices {
-  format: "jpeg" | "png";
-  quality: number;
-  color: "srgb" | "display_p3";
-  depth: 8 | 16;
-  metadata: "without_gps" | "none" | "all";
-  collision: "rename" | "skip";
-}
-
-const USUAL: Choices = {
-  format: "jpeg",
-  quality: 92,
-  color: "srgb",
-  depth: 8,
-  metadata: "without_gps",
-  collision: "rename",
-};
-const SAVED = "export";
-
-function saved(): Choices {
-  try {
-    const found = JSON.parse(localStorage.getItem(SAVED) ?? "{}");
-    const choices = { ...USUAL };
-    const valid: Record<string, readonly unknown[]> = {
-      format: ["jpeg", "png"],
-      color: ["srgb", "display_p3"],
-      depth: [8, 16],
-      metadata: ["without_gps", "none", "all"],
-      collision: ["rename", "skip"],
-    };
-    for (const [name, allowed] of Object.entries(valid)) {
-      if (allowed.includes(found[name])) Object.assign(choices, { [name]: found[name] });
-    }
-    const q = found.quality;
-    if (Number.isInteger(q) && q >= 60 && q <= 100) choices.quality = q;
-    return choices;
-  } catch {
-    return USUAL;
-  }
-}
-
-const choices = value<Choices>(saved());
 /** Dossier choisi, valable tant que l'application reste ouverte. */
 const destination = value<{ grantId: string; name: string } | null>(null);
 
-function Select<T extends string | number>(props: {
-  label: string;
-  value: T;
-  options: [T, Key][];
-  onChange: (value: T) => void;
-}) {
+/** Format et options, retenus d'un export à l'autre. Les mêmes choix sont dans les réglages. */
+export function ExportChoices() {
   const t = useText();
+  const c = useSettings().export;
+  const set = (part: Partial<typeof c>) => change("export", part);
   return (
-    <Field label={props.label}>
-      {(id) => (
-        <select
-          id={id}
-          className="input"
-          value={props.value}
-          onChange={(e) => {
-            const chosen = props.options.find(([v]) => String(v) === e.target.value);
-            if (chosen) props.onChange(chosen[0]);
-          }}
+    <>
+      <Segments
+        label={t("export.format")}
+        value={c.format}
+        onChange={(format) => set({ format })}
+        options={[
+          { value: "jpeg", label: "JPEG" },
+          { value: "png", label: "PNG" },
+        ]}
+      />
+      {c.format === "jpeg" ? (
+        <Field
+          label={
+            <>
+              {t("export.quality")} <output>{c.quality}</output>
+            </>
+          }
         >
-          {props.options.map(([v, key]) => (
-            <option key={v} value={v}>
-              {t(key)}
-            </option>
-          ))}
-        </select>
+          {(id) => (
+            <>
+              <input
+                id={id}
+                type="range"
+                min={60}
+                max={100}
+                value={c.quality}
+                style={{ "--part": (c.quality - 60) / 40 } as CSSProperties}
+                onChange={(e) => set({ quality: Number(e.target.value) })}
+              />
+              <span className="ends">
+                <span>{t("export.lighter")}</span>
+                <span>{t("export.finer")}</span>
+              </span>
+            </>
+          )}
+        </Field>
+      ) : (
+        <Select
+          label={t("export.depth")}
+          value={c.bitDepth}
+          onChange={(bitDepth) => set({ bitDepth })}
+          options={[
+            [8, t("export.depth8")],
+            [16, t("export.depth16")],
+          ]}
+        />
       )}
-    </Field>
+      <Select
+        label={t("export.color")}
+        value={c.color.kind === "display_p3" ? "display_p3" : "srgb"}
+        onChange={(kind) => set({ color: { kind } })}
+        options={[
+          ["srgb", t("export.srgb")],
+          ["display_p3", t("export.p3")],
+        ]}
+      />
+      <Select
+        label={t("export.metadata")}
+        value={c.metadata}
+        onChange={(metadata) => set({ metadata })}
+        options={[
+          ["without_gps", t("export.meta_without_gps")],
+          ["none", t("export.meta_none")],
+          ["all", t("export.meta_all")],
+        ]}
+      />
+      <Select
+        label={t("export.existing")}
+        value={c.collision}
+        onChange={(collision) => set({ collision })}
+        options={[
+          ["rename", t("export.rename")],
+          ["skip", t("export.skip")],
+        ]}
+      />
+    </>
   );
 }
 
 export function ExportPanel(props: { artifactIds: string[]; onEnlarge?: () => void }) {
   const { artifactIds, onEnlarge } = props;
   const t = useText();
-  const c = useStore(choices);
+  const c = useSettings().export;
   const folder = useStore(destination);
   const [job, setJob] = useState<string | null>(null);
   const [starting, setStarting] = useState(false);
@@ -102,11 +117,6 @@ export function ExportPanel(props: { artifactIds: string[]; onEnlarge?: () => vo
       watched.delete(job);
     };
   }, [job]);
-
-  const change = (part: Partial<Choices>) => {
-    choices.update((all) => ({ ...all, ...part }));
-    localStorage.setItem(SAVED, JSON.stringify(choices.get()));
-  };
 
   const choose = async () => {
     try {
@@ -125,9 +135,9 @@ export function ExportPanel(props: { artifactIds: string[]; onEnlarge?: () => vo
       dimension: null,
       upscaleOnly: true,
       format: c.format,
-      bitDepth: jpeg ? 8 : c.depth,
+      bitDepth: jpeg ? 8 : c.bitDepth,
       quality: jpeg ? c.quality : null,
-      color: { kind: c.color },
+      color: c.color,
       metadata: c.metadata,
       watermarkId: null,
     };
@@ -188,80 +198,7 @@ export function ExportPanel(props: { artifactIds: string[]; onEnlarge?: () => vo
         </>
       ) : (
         <>
-          <Segments
-            label={t("export.format")}
-            value={c.format}
-            onChange={(format) => change({ format })}
-            options={[
-              { value: "jpeg", label: "JPEG" },
-              { value: "png", label: "PNG" },
-            ]}
-          />
-          {c.format === "jpeg" ? (
-            <Field
-              label={
-                <>
-                  {t("export.quality")} <output>{c.quality}</output>
-                </>
-              }
-            >
-              {(id) => (
-                <>
-                  <input
-                    id={id}
-                    type="range"
-                    min={60}
-                    max={100}
-                    value={c.quality}
-                    style={{ "--part": (c.quality - 60) / 40 } as CSSProperties}
-                    onChange={(e) => change({ quality: Number(e.target.value) })}
-                  />
-                  <span className="ends">
-                    <span>{t("export.lighter")}</span>
-                    <span>{t("export.finer")}</span>
-                  </span>
-                </>
-              )}
-            </Field>
-          ) : (
-            <Select
-              label={t("export.depth")}
-              value={c.depth}
-              onChange={(depth) => change({ depth })}
-              options={[
-                [8, "export.depth8"],
-                [16, "export.depth16"],
-              ]}
-            />
-          )}
-          <Select
-            label={t("export.color")}
-            value={c.color}
-            onChange={(color) => change({ color })}
-            options={[
-              ["srgb", "export.srgb"],
-              ["display_p3", "export.p3"],
-            ]}
-          />
-          <Select
-            label={t("export.metadata")}
-            value={c.metadata}
-            onChange={(metadata) => change({ metadata })}
-            options={[
-              ["without_gps", "export.meta_without_gps"],
-              ["none", "export.meta_none"],
-              ["all", "export.meta_all"],
-            ]}
-          />
-          <Select
-            label={t("export.existing")}
-            value={c.collision}
-            onChange={(collision) => change({ collision })}
-            options={[
-              ["rename", "export.rename"],
-              ["skip", "export.skip"],
-            ]}
-          />
+          <ExportChoices />
           <div className="field">
             <span className="label">{t("export.folder")}</span>
             <div className="row">

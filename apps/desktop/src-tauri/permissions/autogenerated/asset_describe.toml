@@ -1,0 +1,11 @@
+# Automatically generated - DO NOT EDIT!
+
+[[permission]]
+identifier = "allow-asset-describe"
+description = "Enables the asset_describe command without any pre-configured scope."
+commands.allow = ["asset_describe"]
+
+[[permission]]
+identifier = "deny-asset-describe"
+description = "Denies the asset_describe command without any pre-configured scope."
+commands.deny = ["asset_describe"]

@@ -4,9 +4,11 @@
 mod codec;
 mod exif;
 mod icc;
+mod measure;
 mod ops;
 mod serve;
 
+pub use ops::measure_file;
 pub use serve::serve;
 
 use std::fmt;

@@ -32,12 +32,13 @@ test("tout message du cœur est traduit", () => {
   const folders = ["core", "export_guard", "image_core", "platform"].map((c) => `crates/${c}/src`);
   for (const text of [...folders, "workers/image_worker/src"].flatMap((f) => sources(f, ".rs"))) {
     for (const m of text.matchAll(
-      /"((?:errors|files|plan|guard|image|formats|export)\.[a-z0-9_]+)"/g,
+      /"((?:errors|files|plan|guard|image|formats|export|backup)\.[a-z0-9_]+)"/g,
     ))
       if (m[1]) found.add(m[1]);
   }
   // Noms de commandes et mots du journal, qui ne sont pas des messages.
-  const others = /^(export\.(file|plan|start|cancel|list|reveal)|guard\.get|image\.\w+\.\w+)$/;
+  const others =
+    /^(export\.(file|plan|start|cancel|list|reveal)|guard\.get|image\.\w+\.\w+|errors\.source|backup\.(create|list|restore))$/;
   const missing = [...found].filter((k) => !others.test(k) && !Object.hasOwn(fr, k));
   assert.ok(found.size > 40);
   assert.deepEqual(missing, []);
@@ -51,7 +52,7 @@ test("aucun texte ne reste sans usage", () => {
   const all = code.join("\n");
   // Familles composées à l'exécution : `state.${…}`, ou envoyées par le cœur.
   const dynamic =
-    /^(nav|state|phase|code|errors|files|image|formats|plan|guard)\.|_one$|^jobs\.(import|upscale|export)$|^library\.(missing|changed)$|^(jobs|studio)\.(import|upscale|export|black|grey|white)$|^report\./;
+    /^(nav|state|phase|code|errors|files|image|formats|plan|guard|view|group|section|help|empty|signal)\.|_one$|^jobs\.(import|analyze|upscale|export|relink)$|^backup\.(damaged|too_recent|no_manifest)$|^library\.(missing|changed)$|^(jobs|studio)\.(import|upscale|export|black|grey|white)$|^report\./;
   const unused = Object.keys(fr).filter((k) => !dynamic.test(k) && !all.includes(`"${k}"`));
   // L'export prévient de la limite du JPEG par un message du cœur.
   assert.deepEqual(unused, ["export.too_large_for_jpeg"]);
@@ -156,12 +157,12 @@ test("contrastes lisibles dans les deux thèmes (WCAG AA)", () => {
       const [x, y] = [colour(a), colour(b)];
       return (Math.max(x, y) + 0.05) / (Math.min(x, y) + 0.05);
     };
-    const washes = ["accent-wash", "import-wash", "upscale-wash", "export-wash"];
+    const washes = ["accent-wash", "import-wash", "upscale-wash", "export-wash", "sort-wash"];
     for (const back of ["canvas", "surface", "elevated", ...washes])
       for (const front of ["text", "muted", "accent", "warning", "danger", "success"])
         assert.ok(contrast(front, back) >= 4.5, `${front} sur ${back} : ${contrast(front, back)}`);
     // Une couleur par action : lisible en texte, sur son propre fond et sous le texte d'un bouton.
-    for (const hue of ["import", "upscale", "export"]) {
+    for (const hue of ["import", "upscale", "export", "sort"]) {
       for (const back of ["canvas", "surface", "elevated", `${hue}-wash`])
         assert.ok(contrast(hue, back) >= 4.5, `${hue} sur ${back} : ${contrast(hue, back)}`);
       assert.ok(contrast("on-accent", hue) >= 4.5, hue);
@@ -169,7 +170,7 @@ test("contrastes lisibles dans les deux thèmes (WCAG AA)", () => {
     assert.ok(contrast("on-accent", "accent") >= 4.5);
     // Contour des champs et anneau de sélection : 3 pour 1.
     for (const back of ["canvas", "surface", "elevated"])
-      for (const front of ["control", "focus"])
+      for (const front of ["control", "focus", "star"])
         assert.ok(contrast(front, back) >= 3, `${front} sur ${back} : ${contrast(front, back)}`);
   }
 });

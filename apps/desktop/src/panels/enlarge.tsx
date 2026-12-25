@@ -1,9 +1,10 @@
 import type { DimensionSpec, JobSummary, PixelSize } from "@teraphoto/contracts";
 import { useState } from "react";
 import { call } from "../api.ts";
-import { fail, jobs, progress, reloadJobs } from "../data.ts";
+import { jobs, progress, reloadJobs } from "../data.ts";
 import { codeKey, useText } from "../i18n.ts";
 import { isOver, status } from "../model.ts";
+import { fail } from "../notices.ts";
 import { useStore } from "../store.ts";
 import { Button, NumberField, Panel, Segments, Steps, useReply } from "../ui.tsx";
 

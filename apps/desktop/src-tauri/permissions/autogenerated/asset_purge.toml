@@ -1,0 +1,11 @@
+# Automatically generated - DO NOT EDIT!
+
+[[permission]]
+identifier = "allow-asset-purge"
+description = "Enables the asset_purge command without any pre-configured scope."
+commands.allow = ["asset_purge"]
+
+[[permission]]
+identifier = "deny-asset-purge"
+description = "Denies the asset_purge command without any pre-configured scope."
+commands.deny = ["asset_purge"]

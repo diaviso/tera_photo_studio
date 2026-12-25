@@ -851,6 +851,21 @@
    "depth": 8
   },
   {
+   "path": "tiff/float.tif",
+   "sha256": "70525530b4fbfd9fdae035ce6d5c9081dac41bfb24d7e6dbe4d3da3c661e88e9",
+   "bytes": 9440,
+   "about": "Nombres à virgule de 32 bits : refusé, avec sa raison",
+   "tests": [
+    "T03",
+    "T26"
+   ],
+   "expect": "refuse",
+   "size": [
+    32,
+    24
+   ]
+  },
+  {
    "path": "tiff/lzw-predictor.tif",
    "sha256": "f7df9e0930dc7071f216c9eaf0dea5ee5c36531613db93f79eafae4b95a87726",
    "bytes": 315761,
@@ -865,6 +880,21 @@
     160
    ],
    "depth": 16
+  },
+  {
+   "path": "tiff/palette.tif",
+   "sha256": "c70b3ad1bb2d3868975cbe36e5143d8cfaabb09afa5be47355cffb5e91be31a3",
+   "bytes": 2496,
+   "about": "Couleurs à palette : refusé, avec sa raison",
+   "tests": [
+    "T03",
+    "T26"
+   ],
+   "expect": "refuse",
+   "size": [
+    32,
+    24
+   ]
   },
   {
    "path": "tiff/plain.tif",
@@ -913,6 +943,36 @@
     160
    ],
    "depth": 16
+  },
+  {
+   "path": "tiff/two-pages.tif",
+   "sha256": "c3a2f68363a82317b1aad7e42de0ef55ce59b08d0383efeb37c335431c2e2c3c",
+   "bytes": 5024,
+   "about": "Deux pages : la première s'ouvre, avec un avertissement",
+   "tests": [
+    "T03"
+   ],
+   "expect": "open",
+   "size": [
+    32,
+    24
+   ],
+   "depth": 8
+  },
+  {
+   "path": "tiff/with-preview.tif",
+   "sha256": "d416e0e09021c842a5d34909aac3b251bf930e0f9bfb0e746e12316e24330647",
+   "bytes": 3296,
+   "about": "Copie réduite à la suite : ce n'est pas une autre page",
+   "tests": [
+    "T03"
+   ],
+   "expect": "open",
+   "size": [
+    32,
+    24
+   ],
+   "depth": 8
   },
   {
    "path": "tonal/gray16.tif",

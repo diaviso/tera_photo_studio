@@ -36,7 +36,7 @@ pub type Tick<'a> = tp_image_core::Progress<'a>;
 fn read(path: &Path) -> Result<Vec<u8>> {
     let file = File::open(path)?;
     if file.metadata()?.len() > MAX_FILE {
-        return Err(unsupported("fichier trop gros"));
+        return Err(unsupported("fichier trop gros").because("import.too_large"));
     }
     let mut bytes = Vec::new();
     file.take(MAX_FILE).read_to_end(&mut bytes)?;
@@ -79,7 +79,13 @@ struct Photo {
 }
 
 impl Photo {
-    fn open(path: &Path, max_pixels: u32, encoded: bool, fast: bool) -> Result<(Self, bool)> {
+    /// Rend aussi ce qu'il faut signaler à l'utilisateur, en clés de texte.
+    fn open(
+        path: &Path,
+        max_pixels: u32,
+        encoded: bool,
+        fast: bool,
+    ) -> Result<(Self, Vec<&'static str>)> {
         let (header, samples) = codec::decode(&read(path)?, max_pixels, fast)?;
         let input = icc::input(header.icc.as_deref(), header.channels < 3);
         let orientation = if encoded { 1 } else { header.orientation };
@@ -105,6 +111,10 @@ impl Photo {
                 None => v,
             }
         };
+        let notes = [
+            (input.ignored && !encoded, "image.icc_ignored"),
+            (header.more_pages, "image.first_page_only"),
+        ];
         let photo = Self {
             info: Info::new(w, h, channels, space)?,
             table: (0..=max).map(value).collect(),
@@ -113,7 +123,8 @@ impl Photo {
             source,
             orientation,
         };
-        Ok((photo, input.ignored && !encoded))
+        let notes = notes.into_iter().filter(|n| n.0).map(|n| n.1);
+        Ok((photo, notes.collect()))
     }
 
     /// Position dans le fichier du pixel redressé (x, y).
@@ -208,14 +219,6 @@ pub struct Produced {
     pub warnings: Vec<&'static str>,
 }
 
-fn warnings(ignored: bool) -> Vec<&'static str> {
-    if ignored {
-        vec!["image.icc_ignored"]
-    } else {
-        Vec::new()
-    }
-}
-
 pub fn decode(
     input: &Path,
     output: &Path,
@@ -223,14 +226,14 @@ pub fn decode(
     encoded: bool,
     tick: Tick<'_>,
 ) -> Result<Produced> {
-    let (mut photo, ignored) = Photo::open(input, max, encoded, false)?;
+    let (mut photo, warnings) = Photo::open(input, max, encoded, false)?;
     let info = photo.info;
     let plan = Plan::new(info, info.width, info.height)?;
     let sha256 = plan.write(&mut photo, Writer::create(output, info)?, tick)?;
     Ok(Produced {
         sha256,
         size: size(info.width, info.height),
-        warnings: warnings(ignored),
+        warnings,
     })
 }
 
@@ -318,7 +321,7 @@ pub fn thumbnail(
     p: ThumbnailParams,
     tick: Tick<'_>,
 ) -> Result<(Produced, PhotoMetrics)> {
-    let (mut photo, ignored) = Photo::open(input, p.max_pixels, false, true)?;
+    let (mut photo, warnings) = Photo::open(input, p.max_pixels, false, true)?;
     let mut middle = reduced(&mut photo, measure::EDGE.max(p.long_edge), tick)?;
     drop(photo);
     let measured = measure::photo(&middle);
@@ -344,7 +347,7 @@ pub fn thumbnail(
     let produced = Produced {
         sha256: hash(output)?,
         size: size(info.width, info.height),
-        warnings: warnings(ignored),
+        warnings,
     };
     Ok((produced, measured))
 }

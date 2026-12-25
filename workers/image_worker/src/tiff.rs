@@ -36,6 +36,25 @@ fn is_associated(d: &mut Decoder<Cursor<&[u8]>>) -> bool {
     extra.is_ok_and(|v| v.is_some_and(|v| v.first() == Some(&1)))
 }
 
+/// D'autres pages suivent-elles ? Une copie réduite de la première n'en est pas une.
+fn has_more_pages(d: &mut Decoder<Cursor<&[u8]>>) -> bool {
+    for _ in 0..16 {
+        if !d.more_images() {
+            return false;
+        }
+        match d.next_image() {
+            Ok(()) => {}
+            Err(TiffError::UnsupportedError(_)) => return true,
+            Err(_) => return false,
+        }
+        let kind = d.find_tag_unsigned::<u32>(Tag::NewSubfileType);
+        if !kind.ok().flatten().is_some_and(|k| k & 1 == 1) {
+            return true;
+        }
+    }
+    false
+}
+
 pub fn header(bytes: &[u8]) -> Result<Header> {
     let mut d = decoder(bytes)?;
     let (width, height) = d.dimensions().map_err(failed)?;
@@ -43,7 +62,7 @@ pub fn header(bytes: &[u8]) -> Result<Header> {
     let mut number = |tag| d.find_tag_unsigned::<u16>(tag).map_err(failed);
     // La bibliothèque ne rendrait que le premier plan, sans prévenir (ADR-03).
     if number(Tag::PlanarConfiguration)?.unwrap_or(1) != 1 {
-        return Err(unsupported("TIFF à plans séparés"));
+        return Err(unsupported("TIFF à plans séparés").because("import.separate_planes"));
     }
     let rgb = number(Tag::PhotometricInterpretation)? == Some(2);
     let integer = number(Tag::SampleFormat)?.is_none_or(|f| f == 1);
@@ -58,10 +77,13 @@ pub fn header(bytes: &[u8]) -> Result<Header> {
             bit_depth,
             num_samples: 4..=16,
         } if rgb => (3, bit_depth),
-        _ => return Err(unsupported("couleurs de TIFF non prises en charge")),
+        ColorType::CMYK(_) | ColorType::CMYKA(_) => {
+            return Err(unsupported("TIFF d'imprimerie").because("import.print_colours"));
+        }
+        _ => return Err(unsupported("couleurs de TIFF rares").because("import.unusual_colours")),
     };
     if !integer || !(bits == 8 || bits == 16) {
-        return Err(unsupported("TIFF ni en 8 ni en 16 bits"));
+        return Err(unsupported("TIFF ni en 8 ni en 16 bits").because("import.unusual_depth"));
     }
     let icc = d.find_tag(Tag::IccProfile).map_err(failed)?;
     Ok(Header {
@@ -79,6 +101,7 @@ pub fn header(bytes: &[u8]) -> Result<Header> {
         exif: Exif::parse(bytes),
         kelvin: None,
         white: None,
+        more_pages: has_more_pages(&mut d),
     })
 }
 

@@ -107,6 +107,11 @@ def hostile(path, e):
     if path.endswith("cmyk.tif"):
         with Image.open(BASE / "images" / path) as im:
             return check(path, im.mode == "CMYK", "n'est pas en CMJN")
+    if path.endswith("palette.tif"):
+        with Image.open(BASE / "images" / path) as im:
+            return check(path, im.mode == "P", "n'a pas de palette")
+    if path.endswith("float.tif"):
+        return check(path, tifffile.imread(BASE / "images" / path).dtype == np.float32, "n'est pas à virgule")
     if path.endswith("animated.webp"):
         with Image.open(BASE / "images" / path) as im:
             return check(path, im.is_animated, "n'est pas animée")

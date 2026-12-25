@@ -102,6 +102,7 @@ fn hello() -> Result<WorkerResult> {
             OperationName::ImageProbe,
             OperationName::ImageDecode,
             OperationName::ImageThumbnail,
+            OperationName::ImageReduce,
             OperationName::DevelopThumbnail,
             OperationName::ClassicResample,
             OperationName::PreviewRender,
@@ -160,9 +161,10 @@ impl<W: Write> Service<W> {
     fn run(&mut self, id: RequestId, p: &RunParams, pixels: &mut Vec<u8>) -> Result<WorkerResult> {
         let started = Instant::now();
         let phase = match p.step {
-            Operation::ImageProbe(_) | Operation::ImageDecode(_) | Operation::ImageThumbnail(_) => {
-                JobPhase::Decode
-            }
+            Operation::ImageProbe(_)
+            | Operation::ImageDecode(_)
+            | Operation::ImageThumbnail(_)
+            | Operation::ImageReduce(_) => JobPhase::Decode,
             Operation::ClassicResample(_)
             | Operation::DevelopThumbnail(_)
             | Operation::PreviewRender(_)
@@ -252,6 +254,9 @@ impl<W: Write> Service<W> {
                 let (r, m) = ops::cleaned(o, ops::thumbnail(input, o, *t, &mut tick))?;
                 measured = Some(m);
                 r
+            }
+            (Operation::ImageReduce(r), Some(o)) => {
+                ops::cleaned(o, ops::reduce(input, o, *r, &mut tick))?
             }
             (Operation::ClassicResample(r), Some(o)) => {
                 ops::cleaned(o, ops::resample(input, second, o, r, &mut tick))?

@@ -19,8 +19,8 @@ use tp_protocol::common::{
     RenditionSpec,
 };
 use tp_protocol::worker::{
-    DevelopThumbnailParams, Development, PhotoMetrics, PreviewParams, ProbeInfo, ResampleKernel,
-    ResampleParams, SampleParams, ThumbnailParams,
+    DevelopThumbnailParams, Development, PhotoMetrics, PreviewParams, ProbeInfo, ReduceParams,
+    ResampleKernel, ResampleParams, SampleParams, ThumbnailParams,
 };
 
 use crate::codec::{self, Header, Samples, Tags};
@@ -239,6 +239,19 @@ pub fn decode(
     })
 }
 
+/// Photo redressée, réduite, au format de travail.
+pub fn reduce(input: &Path, output: &Path, p: ReduceParams, tick: Tick<'_>) -> Result<Produced> {
+    let (mut photo, warnings) = Photo::open(input, p.max_pixels, false, true)?;
+    let plan = smaller(photo.info, p.long_edge)?;
+    let to = plan.to;
+    let sha256 = plan.write(&mut photo, Writer::create(output, to)?, tick)?;
+    Ok(Produced {
+        sha256,
+        size: size(to.width, to.height),
+        warnings,
+    })
+}
+
 fn table(path: Option<&Path>) -> Result<Option<Lut>> {
     let Some(path) = path else { return Ok(None) };
     if fs::metadata(path)?.len() > lut::MAX_BYTES as u64 {
@@ -293,11 +306,15 @@ fn new_file(path: &Path) -> Result<File> {
     Ok(File::options().write(true).create_new(true).open(path)?)
 }
 
-fn reduced(source: &mut dyn Rows, long_edge: u32, tick: Tick<'_>) -> Result<Memory> {
-    let from = source.info();
+/// Réduit au plus grand côté demandé. Une photo plus petite garde sa taille.
+fn smaller(from: Info, long_edge: u32) -> Result<Plan> {
     let scale = (f64::from(long_edge) / f64::from(from.width.max(from.height))).min(1.0);
     let side = |n: u32| ((f64::from(n) * scale).round() as u32).max(1);
-    let plan = Plan::new(from, side(from.width), side(from.height))?;
+    Ok(Plan::new(from, side(from.width), side(from.height))?)
+}
+
+fn reduced(source: &mut dyn Rows, long_edge: u32, tick: Tick<'_>) -> Result<Memory> {
+    let plan = smaller(source.info(), long_edge)?;
     let mut samples = Vec::new();
     plan.run(source, tick, &mut |_, rows| {
         samples.extend_from_slice(rows);

@@ -5222,6 +5222,23 @@
           "additionalProperties": false,
           "properties": {
             "operation": {
+              "const": "image.reduce",
+              "type": "string"
+            },
+            "params": {
+              "$ref": "#/$defs/ReduceParams"
+            }
+          },
+          "required": [
+            "operation",
+            "params"
+          ],
+          "type": "object"
+        },
+        {
+          "additionalProperties": false,
+          "properties": {
+            "operation": {
               "const": "develop.thumbnail",
               "type": "string"
             },
@@ -5317,11 +5334,12 @@
       "type": "string"
     },
     "OperationName": {
-      "description": "Opérations de `tp-image-worker`. Celles de l'IA arrivent en P4 et P5.",
+      "description": "Opérations du moteur photo.",
       "enum": [
         "image.probe",
         "image.decode",
         "image.thumbnail",
+        "image.reduce",
         "develop.thumbnail",
         "classic.resample",
         "preview.render",
@@ -6885,6 +6903,29 @@
       "required": [
         "assetId",
         "adjustments"
+      ],
+      "type": "object"
+    },
+    "ReduceParams": {
+      "additionalProperties": false,
+      "description": "Lit toute l'image et l'écrit redressée au format de travail, réduite si elle dépasse\n`longEdge` : de quoi y chercher des personnes.",
+      "properties": {
+        "longEdge": {
+          "format": "uint32",
+          "maximum": 4096,
+          "minimum": 16,
+          "type": "integer"
+        },
+        "maxPixels": {
+          "format": "uint32",
+          "maximum": 4000000000,
+          "minimum": 1,
+          "type": "integer"
+        }
+      },
+      "required": [
+        "maxPixels",
+        "longEdge"
       ],
       "type": "object"
     },

@@ -14,7 +14,7 @@ use crate::decode::{Contract, Problem};
 use crate::events::JobPhase;
 use crate::recipe::PointedAt;
 
-/// Opérations de `tp-image-worker`. Celles de l'IA arrivent en P4 et P5.
+/// Opérations du moteur photo.
 #[derive(Clone, Copy, Debug, PartialEq, Eq, Serialize, Deserialize, JsonSchema)]
 pub enum OperationName {
     #[serde(rename = "image.probe")]
@@ -23,6 +23,8 @@ pub enum OperationName {
     ImageDecode,
     #[serde(rename = "image.thumbnail")]
     ImageThumbnail,
+    #[serde(rename = "image.reduce")]
+    ImageReduce,
     #[serde(rename = "develop.thumbnail")]
     DevelopThumbnail,
     #[serde(rename = "classic.resample")]
@@ -53,6 +55,8 @@ pub enum Operation {
     ImageDecode(DecodeParams),
     #[serde(rename = "image.thumbnail")]
     ImageThumbnail(ThumbnailParams),
+    #[serde(rename = "image.reduce")]
+    ImageReduce(ReduceParams),
     #[serde(rename = "develop.thumbnail")]
     DevelopThumbnail(Box<DevelopThumbnailParams>),
     #[serde(rename = "classic.resample")]
@@ -82,6 +86,17 @@ pub struct ThumbnailParams {
     #[schemars(range(min = 1, max = 4_000_000_000u32))]
     pub max_pixels: u32,
     #[schemars(range(min = 16, max = 1024))]
+    pub long_edge: u32,
+}
+
+/// Lit toute l'image et l'écrit redressée au format de travail, réduite si elle dépasse
+/// `longEdge` : de quoi y chercher des personnes.
+#[derive(Clone, Copy, Debug, PartialEq, Eq, Serialize, Deserialize, JsonSchema)]
+#[serde(rename_all = "camelCase", deny_unknown_fields)]
+pub struct ReduceParams {
+    #[schemars(range(min = 1, max = 4_000_000_000u32))]
+    pub max_pixels: u32,
+    #[schemars(range(min = 16, max = 4096))]
     pub long_edge: u32,
 }
 
@@ -460,7 +475,9 @@ impl Contract for WorkerCommand {
                 out.extend(p.rendition.problems("/params/step/params/rendition"));
                 true
             }
-            Operation::ImageDecode(_) | Operation::ImageThumbnail(_) => true,
+            Operation::ImageDecode(_)
+            | Operation::ImageThumbnail(_)
+            | Operation::ImageReduce(_) => true,
         };
         if writes != params.output.is_some() {
             let m = "sortie obligatoire pour une opération qui écrit, interdite sinon";

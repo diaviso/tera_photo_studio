@@ -622,7 +622,9 @@ fn mistakes(
     roles: &[ModelRole],
     draw: &dyn Fn(&mut Dice) -> Vec<Portrait>,
 ) -> [usize; 2] {
-    let mut w = engine(&format!("hundred-{name}"), roles);
+    // Deux essais lancés ensemble ne partagent pas leur dossier.
+    let test = std::thread::current().name().unwrap_or("seul").to_owned();
+    let mut w = engine(&format!("{test}-{name}"), roles);
     let mut dice = Dice(1);
     let (mut behind, mut forgotten, mut heads, mut bare) = (0, 0, 0, 0);
     let (mut facing, mut useless) = (0, 0);

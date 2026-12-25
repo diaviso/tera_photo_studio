@@ -8,7 +8,7 @@ from pilot import wait
 from retouche import dial, export, saved, tab
 
 #: Dessinées par `cargo run -p tp-ai-worker --example portraits -- <ce dossier>`.
-SOURCE = "sources/personnes-3"
+SOURCE = "sources/personnes-4"
 KEEP, NOBODY = "Garder la protection", "Il n'y a personne"
 
 

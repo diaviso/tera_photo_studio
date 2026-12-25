@@ -8,8 +8,9 @@
 mod common;
 
 use std::fs;
+use std::io::Write;
 use std::path::{Path, PathBuf};
-use std::process::Command;
+use std::process::{Command, Stdio};
 use std::sync::{Mutex, MutexGuard, OnceLock, PoisonError};
 use std::time::{Duration, Instant};
 
@@ -421,22 +422,28 @@ fn a_lost_engine_never_leaves_half_an_image() {
         return;
     };
     let photo = room.join("photos/grande.png");
-    picture(&photo, 1500, 1000, 3);
+    picture(&photo, 2400, 1600, 3);
     let app = try_open(config).unwrap();
     app.import(vec![photo]);
     app.settle();
     let asset = app.assets().remove(0);
     app.nobody(&asset["assetId"], true);
-    let plan = app.learnt_plan(&asset, 3000, &full()).unwrap();
+    // Prêt d'avance : lancer PowerShell prend plus de temps que le modèle.
+    let ours = engine().path.display().to_string().replace('/', "\\");
+    let stop = format!(
+        "$null = [Console]::In.ReadLine(); \
+         Get-Process tp-ai-engine | Where-Object Path -eq '{ours}' | Stop-Process -Force"
+    );
+    let mut stop = Command::new("powershell.exe")
+        .args(["-NoProfile", "-Command", &stop])
+        .stdin(Stdio::piped())
+        .spawn()
+        .unwrap();
+    let plan = app.learnt_plan(&asset, 4800, &full()).unwrap();
     let job = app.start(&plan).remove(0);
     app.half_way(&job);
-    let ours = engine().path.display().to_string().replace('/', "\\");
-    let stop =
-        format!("Get-Process tp-ai-engine | Where-Object Path -eq '{ours}' | Stop-Process -Force");
-    let stop = Command::new("powershell.exe")
-        .args(["-NoProfile", "-Command", &stop])
-        .status();
-    assert!(stop.unwrap().success());
+    stop.stdin.take().unwrap().write_all(b"\n").unwrap();
+    assert!(stop.wait().unwrap().success());
     let learnt = app.report(&id(&app.wait(&job)))["learnt"].clone();
     println!("{learnt}");
     assert_eq!(learnt["chip"]["kind"], "processor");
@@ -466,4 +473,46 @@ fn closing_the_window_half_way_resumes_with_the_model() {
     let app = try_open(with_model(&room).unwrap()).unwrap();
     let learnt = app.report(&id(&app.wait(&job)))["learnt"].clone();
     assert_eq!(learnt["model"], "pulse-2x");
+}
+
+/// Écart entre l'image du modèle et la photo, sur les scènes dessinées.
+#[test]
+#[ignore = "mesure"]
+fn how_far_the_model_goes() {
+    let room = room("appris-ecart");
+    let Some((config, _alone)) = real(&room) else {
+        return;
+    };
+    let app = try_open(config).unwrap();
+    let names = [
+        "protection/scene.png",
+        "quality/truth.png",
+        "quality/noisy.png",
+        "quality/jpeg-10.jpg",
+        "quality/jpeg-50.jpg",
+        "quality/hot-pixels.png",
+        "geometry/zoneplate.png",
+        "geometry/lines.png",
+        "geometry/checker.png",
+        "tonal/ramp16.png",
+    ];
+    for name in names {
+        let photo = room.join("photos").join(name.replace('/', "-"));
+        fs::copy(fixture(name), &photo).unwrap();
+        app.import(vec![photo]);
+        app.settle();
+        let asset = app.assets().remove(0);
+        app.nobody(&asset["assetId"], true);
+        for scale in [2, 4] {
+            let from = &asset["size"];
+            let side = |k: &str| from[k].as_u64().unwrap() as u32;
+            let width = side("width").max(side("height")) * scale;
+            let result = id(&app.learn(&asset, width, full()).0);
+            let (guard, report) = (app.guard(&result), app.report(&result));
+            println!(
+                "{name} ×{scale} : {} {}",
+                guard["measures"], report["classicBecause"]
+            );
+        }
+    }
 }

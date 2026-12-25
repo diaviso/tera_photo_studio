@@ -1128,6 +1128,19 @@ input[type="range"]:hover::-webkit-slider-thumb {
   margin-left: auto;
 }
 
+/* Une note en toutes lettres passe sous la taille, alignée avec elle. */
+.choices label:has(.under) {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr);
+  gap: 0 8px;
+}
+
+.choices .under {
+  grid-column: 2;
+  font-size: 12px;
+  line-height: 16px;
+}
+
 .bar {
   display: block;
   width: 100%;
@@ -4716,8 +4729,36 @@ textarea.input {
     grid-template-columns: 196px minmax(0, 1fr);
   }
 
-  .side-head .segments .icon {
+  .side-head {
+    padding: 14px 12px 12px;
+  }
+
+  .panel {
+    padding: 0 12px;
+  }
+
+  .side-head .segments .icon,
+  .side-body .flags .icon {
     display: none;
+  }
+
+  .side-head .segments.tabs > div {
+    gap: 0;
+    padding: 2px;
+  }
+
+  .side-head .segments.tabs input + span {
+    padding: 6px 3px;
+  }
+
+  .sizes {
+    grid-template-columns: 60px minmax(0, 1fr);
+    gap: 10px;
+    padding: 10px;
+  }
+
+  .sizes-drawing {
+    height: 60px;
   }
 
   .toasts {

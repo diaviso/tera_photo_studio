@@ -508,6 +508,9 @@ def large(start, work, report):
         report["tout_choisir_s"] = round(time.monotonic() - begun, 2)
         app.click(".grid")
         app.press("a", "ctrl")
+        # Un essai interrompu peut avoir laissé des photos retenues.
+        app.press("u")
+        expect(app, Retenues=0)
         begun = time.monotonic()
         app.press("p")
         expect(app, Retenues="10\u202f000")

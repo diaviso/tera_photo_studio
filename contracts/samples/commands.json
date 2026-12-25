@@ -2463,6 +2463,228 @@
    }
   ]
  },
+ "queue.pause": {
+  "request": [
+   {
+    "scope": {
+     "kind": "all"
+    }
+   },
+   {
+    "scope": {
+     "kind": "batch",
+     "batchId": "00000000-0000-4000-8000-000000000005"
+    }
+   }
+  ],
+  "response": [
+   {
+    "changed": 12
+   }
+  ]
+ },
+ "queue.resume": {
+  "request": [
+   {
+    "scope": {
+     "kind": "job",
+     "jobId": "00000000-0000-4000-8000-000000000004",
+     "expectedVersion": 3
+    }
+   }
+  ],
+  "response": [
+   {
+    "changed": 1
+   }
+  ]
+ },
+ "queue.reprioritize": {
+  "request": [
+   {
+    "scope": {
+     "kind": "batch",
+     "batchId": "00000000-0000-4000-8000-000000000005"
+    },
+    "first": true
+   }
+  ],
+  "response": [
+   {
+    "changed": 12
+   }
+  ]
+ },
+ "batch.report": {
+  "request": [
+   {
+    "batchId": "00000000-0000-4000-8000-000000000005"
+   }
+  ],
+  "response": [
+   {
+    "batchId": "00000000-0000-4000-8000-000000000005",
+    "createdAt": "2026-12-24T10:15:00Z",
+    "updatedAt": "2026-12-24T10:45:00Z",
+    "total": 500,
+    "completed": 497,
+    "failed": 1,
+    "cancelled": 0,
+    "needsReview": 2,
+    "workMs": 1800000,
+    "pixels": 4000000000,
+    "enhanced": 120,
+    "files": 994
+   }
+  ]
+ },
+ "batch.saveReport": {
+  "request": [
+   {
+    "batchId": "00000000-0000-4000-8000-000000000005",
+    "format": "csv",
+    "language": "fr",
+    "destinationGrantId": "00000000-0000-4000-8000-000000000002"
+   }
+  ],
+  "response": [
+   {
+    "fileName": "Bilan du lot.csv"
+   }
+  ]
+ },
+ "watermark.list": {
+  "request": [
+   {}
+  ],
+  "response": [
+   {
+    "items": [
+     {
+      "watermarkId": "00000000-0000-4000-8000-000000000030",
+      "spec": {
+       "content": {
+        "kind": "text",
+        "text": "© Atelier",
+        "light": true,
+        "bold": false
+       },
+       "anchor": "bottom_right",
+       "elsewhere": true,
+       "scale": 0.05,
+       "opacity": 0.6
+      },
+      "thumb": {
+       "width": 1,
+       "height": 1,
+       "rgba": "/////w=="
+      }
+     }
+    ]
+   }
+  ]
+ },
+ "watermark.save": {
+  "request": [
+   {
+    "watermarkId": null,
+    "spec": {
+     "content": {
+      "kind": "text",
+      "text": "© Atelier",
+      "light": true,
+      "bold": false
+     },
+     "anchor": "bottom_right",
+     "elsewhere": true,
+     "scale": 0.05,
+     "opacity": 0.6
+    }
+   }
+  ],
+  "response": [
+   {
+    "watermarkId": "00000000-0000-4000-8000-000000000030",
+    "spec": {
+     "content": {
+      "kind": "text",
+      "text": "© Atelier",
+      "light": true,
+      "bold": false
+     },
+     "anchor": "bottom_right",
+     "elsewhere": true,
+     "scale": 0.05,
+     "opacity": 0.6
+    },
+    "thumb": {
+     "width": 1,
+     "height": 1,
+     "rgba": "/////w=="
+    }
+   }
+  ]
+ },
+ "watermark.import": {
+  "request": [
+   {
+    "grantId": "00000000-0000-4000-8000-000000000002"
+   }
+  ],
+  "response": [
+   {
+    "watermarkId": "00000000-0000-4000-8000-000000000031",
+    "spec": {
+     "content": {
+      "kind": "picture",
+      "name": "logo.png"
+     },
+     "anchor": "center",
+     "elsewhere": true,
+     "scale": 0.05,
+     "opacity": 0.6
+    },
+    "thumb": {
+     "width": 1,
+     "height": 1,
+     "rgba": "/////w=="
+    }
+   }
+  ]
+ },
+ "watermark.remove": {
+  "request": [
+   {
+    "watermarkId": "00000000-0000-4000-8000-000000000030"
+   }
+  ],
+  "response": [
+   {}
+  ]
+ },
+ "sheet.start": {
+  "request": [
+   {
+    "assetIds": [
+     "00000000-0000-4000-8000-000000000001"
+    ],
+    "spec": {
+     "title": "Mariage",
+     "landscape": false,
+     "columns": 4,
+     "rows": 5,
+     "names": true
+    },
+    "destinationGrantId": "00000000-0000-4000-8000-000000000002"
+   }
+  ],
+  "response": [
+   {
+    "jobId": "00000000-0000-4000-8000-000000000004",
+    "pages": 1
+   }
+  ]
+ },
  "export.plan": {
   "request": [
    {
@@ -4236,6 +4458,12 @@
      "color": {
       "kind": "srgb"
      },
+     "size": {
+      "width": 1772,
+      "height": 1181
+     },
+     "frame": "pad",
+     "watermark": true,
      "verdict": "PASS"
     },
     "learnt": null,

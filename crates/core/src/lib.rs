@@ -6,6 +6,7 @@
 
 mod analyze;
 mod backup;
+mod batch_report;
 mod cohorts;
 mod commands;
 mod coverage;
@@ -24,9 +25,11 @@ mod import;
 mod jobs;
 mod library;
 mod link;
+mod marks;
 mod mode;
 mod names;
 mod organize;
+mod pause;
 mod people;
 mod places;
 mod policy;
@@ -36,6 +39,7 @@ mod profiles;
 mod provenance;
 mod recipe;
 mod settings;
+mod sheet;
 mod size;
 mod store;
 mod suggest;

@@ -65,8 +65,6 @@ fn a_flow_dresses_checks_and_writes_then_everything_is_undone() {
     let kept = [originals(1), originals(2)];
 
     // Sans dossier, rien n'est promis ; un enchaînement inconnu n'existe pas.
-    let refused = plan(&app, "institutional-photography", &ids, None).unwrap_err();
-    assert!(refused.contains("errors.no_folder"), "{refused}");
     assert!(plan(&app, "jamais-vu", &ids, Some(&out)).is_err());
 
     // Le plan ne touche à rien.
@@ -173,4 +171,22 @@ fn files_not_sent_before_a_crash_leave_at_the_next_start() {
     let app = open(&room);
     app.settle();
     assert_eq!(files(&out, 1).len(), 1);
+}
+
+/// Un essai calcule et contrôle ses photos, et n'écrit aucun fichier.
+#[test]
+fn a_sample_writes_no_file() {
+    let room = room("enchainement-essai");
+    let app = open(&room);
+    let ids = photos(&app, &room, 2);
+    let made = plan(&app, "identity-lock", &ids, None).unwrap();
+    for job in app.start(&made) {
+        let job = app.wait(&job);
+        assert_eq!(job["state"], "completed");
+        assert!(job["artifact"].is_object(), "{job}");
+    }
+    app.settle();
+    let db = Connection::open(room.join("data/catalog/catalog.sqlite")).unwrap();
+    let sent = db.query_row("SELECT count(*) FROM exports", [], |r| r.get(0));
+    assert_eq!(sent, Ok(0));
 }

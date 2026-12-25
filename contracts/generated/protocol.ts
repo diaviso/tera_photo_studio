@@ -255,6 +255,10 @@ pixels: number
 fit: Fit
 height: number
 mode: "box"
+/**
+ * Couleur des bandes, avec `pad`. Absente : blanc.
+ */
+paper?: (Paper | null)
 width: number
 })
 /**
@@ -262,6 +266,7 @@ width: number
  */
 export type ScaleFactor = (2 | 3 | 4 | 8)
 export type Fit = ("contain" | "cover" | "pad")
+export type Paper = ("white" | "black")
 /**
  * Nom technique court : preset, workflow, profil, politique.
  */
@@ -270,6 +275,11 @@ export type Slug = string
  * Plan figé, de lot ou d'export.
  */
 export type PlanId = string
+export type ReportFormat = ("csv" | "json")
+/**
+ * `auto` : la langue de Windows.
+ */
+export type Language = ("auto" | "fr" | "en")
 /**
  * Consentement accordé.
  */
@@ -351,10 +361,6 @@ export type DetailLevel = ("simple" | "expert")
  */
 export type DetailStrength = (PolicyDefault | Unit)
 export type PolicyDefault = "policy_default"
-/**
- * `auto` : la langue de Windows.
- */
-export type Language = ("auto" | "fr" | "en")
 export type Motion = ("full" | "less")
 export type Theme = ("auto" | "dark" | "light")
 export type DuplicateKind = ("copies" | "similar" | "series")
@@ -468,7 +474,7 @@ export type ProtectedZone = ("whole" | "people" | "nobody")
 /**
  * `develop` : la photo retouchée, à sa taille.
  */
-export type JobKind = ("import" | "upscale" | "develop" | "export" | "analyze" | "relink" | "people")
+export type JobKind = ("import" | "upscale" | "develop" | "export" | "analyze" | "relink" | "people" | "sheet")
 export type LibraryLayout = ("grid" | "list")
 export type TileSize = ("small" | "medium" | "large")
 /**
@@ -593,9 +599,22 @@ export type ResampleKernel = ("lanczos3_clamped" | "area")
  * Opérations du moteur photo.
  */
 export type OperationName = ("image.probe" | "image.decode" | "image.thumbnail" | "image.reduce" | "develop.thumbnail" | "classic.resample" | "enhance.hide" | "enhance.blend" | "preview.render" | "image.sample" | "image.encode")
-export type PickerPurpose = ("import_files" | "import_folder" | "export_folder" | "search_folder" | "work_folder" | "backup_folder" | "colour_tables" | "styles" | "workflows" | "model_file")
+export type PickerPurpose = ("import_files" | "import_folder" | "export_folder" | "search_folder" | "work_folder" | "backup_folder" | "colour_tables" | "styles" | "workflows" | "model_file" | "watermark")
 export type PixelFormat = "rgba8-srgb"
 export type PresetOrigin = ("builtin" | "user")
+/**
+ * Travaux visés par une demande : un seul, tout un lot, ou toute la file.
+ */
+export type QueueScope = ({
+expectedVersion: number
+jobId: JobId
+kind: "job"
+} | {
+batchId: BatchId
+kind: "batch"
+} | {
+kind: "all"
+})
 /**
  * Raison d'une étape. `variant` : née en quittant le mode Documentaire, dont l'étape
  * reste telle quelle dans l'historique.
@@ -633,6 +652,19 @@ export type SuggestionKind = ("dark" | "pale" | "burnt" | "blocked" | "flat" | "
 export type RelativePath = string
 export type SettingsSection = ("display" | "library" | "resources" | "export" | "backup")
 export type StepState = ("runs" | "skipped" | "unavailable" | "may_wait")
+export type WatermarkAnchor = ("top_left" | "top_right" | "bottom_left" | "bottom_right" | "center")
+export type WatermarkContent = ({
+bold: boolean
+kind: "text"
+/**
+ * Blanc, ou noir.
+ */
+light: boolean
+text: ShortName
+} | {
+kind: "picture"
+name: DisplayText
+})
 /**
  * Du cœur vers le worker.
  */
@@ -1377,6 +1409,38 @@ warnings: PlanWarning[]
 export interface PlanWarning {
 count: number
 messageKey: MessageKey
+}
+export interface BatchReport {
+batchId: BatchId
+cancelled: number
+completed: number
+createdAt: Timestamp
+/**
+ * Photos agrandies avec un détail appris.
+ */
+enhanced: number
+failed: number
+files: number
+needsReview: number
+pixels: number
+total: number
+updatedAt: Timestamp
+workMs: number
+}
+/**
+ * Bilan d'un lot. `work_ms` additionne le temps de chaque photo.
+ */
+export interface BatchReportRequest {
+batchId: BatchId
+}
+export interface BatchSaveReportRequest {
+batchId: BatchId
+destinationGrantId: GrantId
+format: ReportFormat
+language: Language
+}
+export interface BatchSaveReportResponse {
+fileName: DisplayText
 }
 export interface BatchStartRequest {
 /**
@@ -3238,11 +3302,27 @@ bitDepth: BitDepth
 color: OutputColor
 format: OutputFormat
 /**
+ * Bords coupés ou marges ajoutées pour tenir dans un format exact ; `null` : aucun.
+ */
+frame?: (Fit | null)
+/**
  * JPEG seulement.
  */
 quality?: (number | null)
 sha256: Sha256Hex
+size: PixelSize7
 verdict: GuardVerdict
+/**
+ * Vrai si un filigrane a été posé, jamais sur une personne protégée.
+ */
+watermark: boolean
+}
+/**
+ * Dimensions d'une image, en pixels.
+ */
+export interface PixelSize7 {
+height: number
+width: number
 }
 /**
  * Un résultat, ou un fichier déjà exporté : un seul des deux.
@@ -3377,14 +3457,14 @@ learnt?: (ProvenanceLearnt | null)
  * @maxItems 512
  */
 operations: ProvenanceOperation[]
-originalSize: PixelSize7
+originalSize: PixelSize8
 schemaVersion: 1
 statement: ProvenanceStatement
 }
 /**
  * Dimensions d'une image, en pixels.
  */
-export interface PixelSize7 {
+export interface PixelSize8 {
 height: number
 width: number
 }
@@ -3420,6 +3500,16 @@ export interface QueueListResponse {
  */
 items: JobSummary[]
 nextCursor?: (Cursor | null)
+}
+export interface QueuePriorityRequest {
+first: boolean
+scope: QueueScope
+}
+export interface QueueScopeRequest {
+scope: QueueScope
+}
+export interface QueueScopeResponse {
+changed: number
 }
 /**
  * Le mode de protection n'est pas un paramètre : il est hérité, et ne change
@@ -3742,6 +3832,32 @@ library?: (LibrarySettings | null)
 resources?: (ResourceSettings | null)
 welcomed?: (boolean | null)
 }
+export interface SheetSpec {
+columns: number
+landscape: boolean
+/**
+ * Écrit le nom de chaque photo sous elle.
+ */
+names: boolean
+rows: number
+/**
+ * Texte affiché, sans caractère de contrôle.
+ */
+title: string
+}
+export interface SheetStartRequest {
+/**
+ * @minItems 1
+ * @maxItems 10000
+ */
+assetIds: AssetId[]
+destinationGrantId: GrantId
+spec: SheetSpec
+}
+export interface SheetStartResponse {
+jobId: JobId
+pages: number
+}
 export interface SimulatedPhoto {
 assetId: AssetId
 check: RecipeCheck1
@@ -3824,6 +3940,51 @@ workLimitBytes: number
  */
 export interface StorageMoveRequest {
 grantId?: (GrantId | null)
+}
+export interface Watermark {
+spec: WatermarkSpec
+thumb: WatermarkThumb
+watermarkId: WatermarkId
+}
+export interface WatermarkSpec {
+anchor: WatermarkAnchor
+content: WatermarkContent
+/**
+ * Si une personne est à cet endroit, choisir une autre place. Sinon : ne rien écrire.
+ */
+elsewhere: boolean
+opacity: Unit
+/**
+ * Fraction entre 0 et 1.
+ */
+scale: number
+}
+/**
+ * Dessin réduit, tel qu'il sera posé : rouge, vert, bleu, opacité, sur 8 bits.
+ */
+export interface WatermarkThumb {
+height: number
+rgba: string
+width: number
+}
+export interface WatermarkImportRequest {
+grantId: GrantId
+}
+export interface WatermarkListResponse {
+/**
+ * @maxItems 50
+ */
+items: Watermark[]
+}
+export interface WatermarkRemoveRequest {
+watermarkId: WatermarkId
+}
+export interface WatermarkSaveRequest {
+spec: WatermarkSpec
+/**
+ * Absent : nouveau filigrane.
+ */
+watermarkId?: (WatermarkId | null)
 }
 export interface WorkerError {
 /**
@@ -4073,10 +4234,20 @@ export interface Commands {
   "batch.start": { request: BatchStartRequest; response: BatchStartResponse };
   "queue.list": { request: QueueListRequest; response: QueueListResponse };
   "queue.get": { request: QueueGetRequest; response: JobSummary };
+  "queue.pause": { request: QueueScopeRequest; response: QueueScopeResponse };
+  "queue.resume": { request: QueueScopeRequest; response: QueueScopeResponse };
   "queue.cancel": { request: QueueChangeRequest; response: JobSummary };
   "queue.retry": { request: QueueChangeRequest; response: JobSummary };
+  "queue.reprioritize": { request: QueuePriorityRequest; response: QueueScopeResponse };
   "guard.get": { request: GuardGetRequest; response: GuardReport };
   "guard.review": { request: GuardReviewRequest; response: GuardReviewResponse };
+  "batch.report": { request: BatchReportRequest; response: BatchReport };
+  "batch.saveReport": { request: BatchSaveReportRequest; response: BatchSaveReportResponse };
+  "watermark.list": { request: Empty; response: WatermarkListResponse };
+  "watermark.save": { request: WatermarkSaveRequest; response: Watermark };
+  "watermark.import": { request: WatermarkImportRequest; response: Watermark };
+  "watermark.remove": { request: WatermarkRemoveRequest; response: Empty };
+  "sheet.start": { request: SheetStartRequest; response: SheetStartResponse };
   "export.plan": { request: ExportPlanRequest; response: ExportPlanResponse };
   "provenance.get": { request: ProvenanceGetRequest; response: ProvenanceReport };
   "export.start": { request: ExportStartRequest; response: ExportStartResponse };

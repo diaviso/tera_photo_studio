@@ -1,0 +1,11 @@
+# Automatically generated - DO NOT EDIT!
+
+[[permission]]
+identifier = "allow-watermark-list"
+description = "Enables the watermark_list command without any pre-configured scope."
+commands.allow = ["watermark_list"]
+
+[[permission]]
+identifier = "deny-watermark-list"
+description = "Denies the watermark_list command without any pre-configured scope."
+commands.deny = ["watermark_list"]

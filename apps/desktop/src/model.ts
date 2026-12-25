@@ -39,11 +39,12 @@ export const PHASES: Record<JobKind, JobPhase[]> = {
   analyze: ["decode"],
   relink: ["prepare", "check"],
   people: ["process"],
+  sheet: ["decode", "encode", "publish"],
 };
 
 /** Travaux qui portent sur des photos à compter, et non sur une seule. */
 export function counted(kind: JobKind): boolean {
-  return ["import", "analyze", "people", "relink"].includes(kind);
+  return ["import", "analyze", "people", "relink", "sheet"].includes(kind);
 }
 
 export interface Status {

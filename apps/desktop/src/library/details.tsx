@@ -31,6 +31,7 @@ import {
 import { go, openPhoto } from "../nav.ts";
 import { EnlargePanel } from "../panels/enlarge.tsx";
 import { ExportPanel } from "../panels/export.tsx";
+import { SheetPanel } from "../panels/sheet.tsx";
 import { SpreadPanel } from "../panels/spread.tsx";
 import { useSettings } from "../settings.ts";
 import { useStore, value } from "../store.ts";
@@ -414,7 +415,7 @@ function Pile({ ids }: { ids: string[] }) {
   );
 }
 
-type Panel = "sort" | "style" | "enlarge" | "export";
+type Panel = "sort" | "style" | "enlarge" | "export" | "sheet";
 const panel = value<Panel>("sort");
 
 export function Details({ removed }: { removed: boolean }) {
@@ -459,6 +460,7 @@ export function Details({ removed }: { removed: boolean }) {
               { value: "style", label: t("spread.title"), icon: "develop", hue: "sort" },
               { value: "enlarge", label: t("enlarge.title"), icon: "upscale", hue: "upscale" },
               { value: "export", label: t("export.title"), icon: "export", hue: "export" },
+              { value: "sheet", label: t("sheet.short"), icon: "library", hue: "export" },
             ]}
           />
         )}
@@ -478,6 +480,7 @@ export function Details({ removed }: { removed: boolean }) {
           <EnlargePanel assetIds={ids} onStarted={() => go("jobs")} />
         )}
         {many && !removed && shown === "export" && <ExportPanel artifactIds={[]} assetIds={ids} />}
+        {many && !removed && shown === "sheet" && <SheetPanel assetIds={ids} />}
         {ids.length > 0 && (removed || !many || shown === "sort") && (
           <div className="panel details" data-id="details">
             {only && <One assetId={only} removed={removed} />}

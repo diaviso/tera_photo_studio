@@ -5744,3 +5744,155 @@ textarea.input {
 .learnt[data-on="true"] {
   border-color: var(--upscale);
 }
+
+/* Bilan d'un lot, filigranes, planches-contact */
+.card-inset {
+  padding: 12px;
+  border: 1px solid var(--border);
+  border-radius: 10px;
+  background: var(--elevated);
+}
+
+.facts {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(8.5rem, 1fr));
+  gap: 12px;
+  margin: 0 0 12px;
+}
+
+.facts dt {
+  color: var(--muted);
+}
+
+.facts dd {
+  margin: 0;
+  font-weight: 600;
+  font-variant-numeric: tabular-nums;
+}
+
+.marks {
+  margin: 0;
+  padding: 0;
+  border: 0;
+}
+
+.mark-row,
+.mark-row > label {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  min-width: 0;
+}
+
+.mark-row > label {
+  flex: 1;
+}
+
+.mark-thumb {
+  flex: none;
+  width: 56px;
+  height: 32px;
+  border-radius: 6px;
+  background: #6b6f78;
+  object-fit: contain;
+}
+
+/* Cinq places : les coins et le centre, dessinées comme sur la photo. */
+.anchors {
+  position: relative;
+  width: 120px;
+  height: 80px;
+  margin: 0;
+  padding: 0;
+  border: 1px solid var(--control);
+  border-radius: 6px;
+  background: var(--stage);
+}
+
+.anchors label {
+  position: absolute;
+  display: grid;
+  place-items: center;
+  width: 28px;
+  height: 28px;
+}
+
+.anchors input {
+  margin: 0;
+}
+
+.anchors [data-place^="top"] {
+  top: 0;
+}
+
+.anchors [data-place^="bottom"] {
+  bottom: 0;
+}
+
+.anchors [data-place$="left"] {
+  left: 0;
+}
+
+.anchors [data-place$="right"] {
+  right: 0;
+}
+
+.anchors [data-place="center"] {
+  top: calc(50% - 14px);
+  left: calc(50% - 14px);
+}
+
+.sheet-look {
+  display: grid;
+  grid-template-rows: repeat(var(--rows), 1fr);
+  grid-template-columns: repeat(var(--columns), 1fr);
+  gap: 4px;
+  width: min(100%, 180px);
+  aspect-ratio: 210 / 297;
+  margin: 0 auto;
+  padding: 12px;
+  background: #fff;
+  box-shadow: var(--shadow);
+}
+
+.sheet-look[data-wide="true"] {
+  width: min(100%, 250px);
+  aspect-ratio: 297 / 210;
+}
+
+.sheet-look > span {
+  display: grid;
+  min-width: 0;
+  min-height: 0;
+  overflow: hidden;
+}
+
+.sheet-look img,
+.sheet-look canvas {
+  width: 100%;
+  height: 100%;
+  object-fit: contain;
+}
+
+.flow-sample {
+  flex: 1 0 100%;
+  display: flex;
+  flex-wrap: wrap;
+  gap: 10px;
+}
+
+.flow-sample button {
+  display: grid;
+  gap: 4px;
+  width: 160px;
+  text-align: start;
+  border-radius: 10px;
+}
+
+.flow-sample .thumb {
+  height: 100px;
+}
+
+.flow-sample li:not([data-state="completed"]) span {
+  color: var(--warning);
+}

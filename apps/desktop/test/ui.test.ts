@@ -60,7 +60,7 @@ test("aucun texte ne reste sans usage", () => {
   const all = code.join("\n");
   // Familles composées à l'exécution : `state.${…}`, ou envoyées par le cœur.
   const dynamic =
-    /^(nav|state|phase|code|errors|files|image|formats|plan|guard|view|group|section|help|empty|signal|recipe|hue|suggest|step|stepstate|port|answer|metric|profile|fault|flow)\.|^style\.[\w-]+-\d|_one$|^jobs\.(import|analyze|upscale|develop|export|relink|people)$|^backup\.(damaged|too_recent|no_manifest)$|^library\.(missing|changed)$|^(jobs|studio)\.(import|upscale|export|black|grey|white)$|^report\.|^crop\.handle_|^zones\.(linear|radial|brush|similar|sky)$|^export\.about_|^coverage\.|^(protection|people)\.\w+$|^(mode|enhance|models|modelstate|license)\.\w+$|^provenance\.(raw_developed|enlarged|reduced|enhanced)$/;
+    /^(nav|state|phase|code|errors|files|image|formats|plan|guard|view|group|section|help|empty|signal|recipe|hue|suggest|step|stepstate|port|answer|metric|profile|fault|flow)\.|^style\.[\w-]+-\d|_one$|^jobs\.(import|analyze|upscale|develop|export|relink|people)$|^backup\.(damaged|too_recent|no_manifest)$|^library\.(missing|changed)$|^(jobs|studio)\.(import|upscale|export|black|grey|white)$|^report\.|^crop\.handle_|^zones\.(linear|radial|brush|similar|sky)$|^export\.(about|mark|frame)_|^mark\.(top|bottom)_|^mark\.center$|^jobs\.sheet$|^coverage\.|^(protection|people)\.\w+$|^(mode|enhance|models|modelstate|license)\.\w+$|^provenance\.(raw_developed|enlarged|reduced|enhanced)$/;
   const unused = Object.keys(fr).filter((k) => !dynamic.test(k) && !all.includes(`"${k}"`));
   // L'export prévient des limites d'un format par un message du cœur.
   assert.deepEqual(unused, ["export.too_large_for_jpeg", "export.too_large_for_webp"]);

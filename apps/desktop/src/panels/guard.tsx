@@ -229,6 +229,13 @@ export function Provenance(props: { artifactId?: string; exportId?: string }) {
               <>
                 <dt>{t("provenance.file")}</dt>
                 <dd className="mono">{report.file.sha256.slice(0, 16)}…</dd>
+                <dt>{t("provenance.file_size")}</dt>
+                <dd>
+                  {report.file.size.width} × {report.file.size.height}
+                  {report.file.frame === "cover" && ` · ${t("provenance.cut")}`}
+                  {report.file.frame === "pad" && ` · ${t("provenance.margins")}`}
+                  {report.file.watermark && ` · ${t("provenance.watermark")}`}
+                </dd>
               </>
             )}
           </dl>

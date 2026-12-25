@@ -16,6 +16,7 @@ use crate::flow::*;
 use crate::hub::*;
 use crate::identity::*;
 use crate::library::*;
+use crate::marks::*;
 use crate::preset::*;
 use crate::provenance::*;
 use crate::recipe::*;
@@ -27,7 +28,7 @@ words! {
     PickerPurpose {
         ImportFiles, ImportFolder, ExportFolder, SearchFolder, WorkFolder, BackupFolder, ColourTables,
         Styles, Workflows,
-        ModelFile,
+        ModelFile, Watermark,
     }
     GrantKind { File, Folder }
     AssetStatus { Available, Missing, Changed }
@@ -42,7 +43,7 @@ words! {
     CollisionPolicy { Rename, Skip, Replace }
     GpuVendor { Nvidia, Intel, Amd, Other }
     /// `develop` : la photo retouchée, à sa taille.
-    JobKind { Import, Upscale, Develop, Export, Analyze, Relink, People }
+    JobKind { Import, Upscale, Develop, Export, Analyze, Relink, People, Sheet }
 }
 
 dto! {
@@ -339,6 +340,36 @@ dto! {
     }
     QueueGetRequest { job_id: JobId }
     QueueChangeRequest { job_id: JobId, expected_version: u32 }
+    QueueScopeRequest { scope: QueueScope }
+    QueuePriorityRequest { scope: QueueScope, first: bool }
+    QueueScopeResponse { changed: u32 }
+
+    /// Bilan d'un lot. `work_ms` additionne le temps de chaque photo.
+    BatchReportRequest { batch_id: BatchId }
+    BatchReport {
+        batch_id: BatchId,
+        created_at: Timestamp,
+        updated_at: Timestamp,
+        total: u32,
+        completed: u32,
+        failed: u32,
+        cancelled: u32,
+        needs_review: u32,
+        #[schemars(range(max = MAX_SAFE_INTEGER))]
+        work_ms: u64,
+        #[schemars(range(max = MAX_SAFE_INTEGER))]
+        pixels: u64,
+        /// Photos agrandies avec un détail appris.
+        enhanced: u32,
+        files: u32,
+    }
+    BatchSaveReportRequest {
+        batch_id: BatchId,
+        format: ReportFormat,
+        language: Language,
+        destination_grant_id: GrantId,
+    }
+    BatchSaveReportResponse { file_name: DisplayText }
 
     ExportPlanRequest {
         #[schemars(length(min = 1, max = 10_000))]
@@ -436,6 +467,8 @@ contracts! {
     QueueGetRequest, QueueChangeRequest, JobSummary,
     ExportPlanResponse, ExportStartRequest, ExportStartResponse, ExportCancelRequest, ExportRevealRequest,
     ExportListRequest, ExportListResponse, ExportSummary, ApiFailure,
+    QueueScopeRequest, QueueScopeResponse, QueuePriorityRequest,
+    BatchReportRequest, BatchReport, BatchSaveReportRequest, BatchSaveReportResponse,
 }
 
 impl Contract for AssetImportRequest {
@@ -601,12 +634,22 @@ commands! {
     "batch.start": BatchStartRequest => BatchStartResponse;
     "queue.list": QueueListRequest => QueueListResponse;
     "queue.get": QueueGetRequest => JobSummary;
+    "queue.pause": QueueScopeRequest => QueueScopeResponse;
+    "queue.resume": QueueScopeRequest => QueueScopeResponse;
+    "queue.reprioritize": QueuePriorityRequest => QueueScopeResponse;
     "queue.cancel": QueueChangeRequest => JobSummary;
     "queue.retry": QueueChangeRequest => JobSummary;
     "identity.setMode": IdentitySetModeRequest => IdentitySetModeResponse;
     "guard.get": GuardGetRequest => GuardReport;
     "guard.review": GuardReviewRequest => GuardReviewResponse;
     "provenance.get": ProvenanceGetRequest => ProvenanceReport;
+    "batch.report": BatchReportRequest => BatchReport;
+    "batch.saveReport": BatchSaveReportRequest => BatchSaveReportResponse;
+    "watermark.list": Empty => WatermarkListResponse;
+    "watermark.save": WatermarkSaveRequest => Watermark;
+    "watermark.import": WatermarkImportRequest => Watermark;
+    "watermark.remove": WatermarkRemoveRequest => Empty;
+    "sheet.start": SheetStartRequest => SheetStartResponse;
     "export.plan": ExportPlanRequest => ExportPlanResponse;
     "export.start": ExportStartRequest => ExportStartResponse;
     "export.cancel": ExportCancelRequest => ExportSummary;

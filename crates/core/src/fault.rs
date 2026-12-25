@@ -41,6 +41,8 @@ impl Fault {
     pub const CANCELLED: Self = Self::new(ErrorCode::Cancelled, "errors.cancelled");
     /// Un travail plus pressé attend : celui-ci reprendra où il en est.
     pub const LATER: Self = Self::new(ErrorCode::Cancelled, "errors.later");
+    /// Pause prise entre deux fichiers.
+    pub const PAUSED: Self = Self::new(ErrorCode::Cancelled, "errors.paused");
     pub const ENGINE: Self = Self::new(ErrorCode::Internal, "errors.engine_stopped");
     pub const SPACE: Self = Self::new(ErrorCode::OutOfSpace, "errors.out_of_space");
 

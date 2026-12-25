@@ -82,6 +82,13 @@ pub const COMMANDS: &[(&str, u8)] = &[
     ("queue.reprioritize", 7),
     ("guard.get", 1),
     ("guard.review", 4),
+    ("batch.report", 7),
+    ("batch.saveReport", 7),
+    ("watermark.list", 7),
+    ("watermark.save", 7),
+    ("watermark.import", 7),
+    ("watermark.remove", 7),
+    ("sheet.start", 7),
     ("export.plan", 1),
     ("provenance.get", 4),
     ("export.start", 1),
@@ -133,7 +140,7 @@ pub const COMMANDS: &[(&str, u8)] = &[
 ];
 
 /// Phases dont les contrats sont écrits, sauf [`TO_COME`].
-pub const DEFINED: [u8; 6] = [1, 2, 3, 4, 5, 6];
+pub const DEFINED: [u8; 7] = [1, 2, 3, 4, 5, 6, 7];
 
 /// Commandes de ces phases dont le contrat reste à écrire : elles sont encore refusées.
 pub const TO_COME: &[&str] = &[

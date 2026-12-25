@@ -177,6 +177,9 @@ impl Inner {
                 let r: QueueGetRequest = read(q)?;
                 out(self.db(|db| jobs::read(db, r.job_id))?)
             }
+            "queue.pause" => out(self.pause(&read(q)?)?),
+            "queue.resume" => out(self.resume(&read(q)?)?),
+            "queue.reprioritize" => out(self.reprioritize(&read(q)?)?),
             "queue.cancel" => {
                 let r: QueueChangeRequest = read(q)?;
                 out(self.cancel(r.job_id, r.expected_version)?)
@@ -188,6 +191,13 @@ impl Inner {
             "guard.get" => out(self.guard_report(&read(q)?)?),
             "guard.review" => out(self.review_guard(&read(q)?)?),
             "provenance.get" => out(self.provenance(&read(q)?)?),
+            "watermark.list" => read::<Empty>(q).and_then(|_| out(self.list_watermarks()?)),
+            "watermark.save" => out(self.save_watermark(&read(q)?)?),
+            "watermark.import" => out(self.import_watermark(&read(q)?)?),
+            "watermark.remove" => out(self.remove_watermark(&read(q)?)?),
+            "batch.report" => out(self.batch_report(&read(q)?)?),
+            "batch.saveReport" => out(self.save_batch_report(&read(q)?)?),
+            "sheet.start" => out(self.start_sheet(&read(q)?)?),
             "export.plan" => out(self.plan_export(&read(q)?)?),
             "export.start" => out(self.start_export(&read(q)?)?),
             "export.cancel" => {

@@ -600,6 +600,17 @@
               "const": "box",
               "type": "string"
             },
+            "paper": {
+              "anyOf": [
+                {
+                  "$ref": "#/$defs/Paper"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "description": "Couleur des bandes, avec `pad`. Absente : blanc."
+            },
             "width": {
               "format": "uint32",
               "maximum": 65535,
@@ -1574,6 +1585,13 @@
       "maxItems": 2,
       "minItems": 2,
       "type": "array"
+    },
+    "Paper": {
+      "enum": [
+        "white",
+        "black"
+      ],
+      "type": "string"
     },
     "Percent": {
       "description": "Réglage de -100 à 100, neutre à 0.",

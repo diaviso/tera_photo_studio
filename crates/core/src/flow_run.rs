@@ -71,14 +71,18 @@ impl Inner {
         let (id, version) = (&r.workflow.workflow_id, Some(r.workflow.version));
         let flow = self.db(|db| stored(db, id, version))?.workflow;
         let chain = runnable(&flow)?;
-        let folder = r
-            .folder_grant_id
-            .ok_or(Fault::invalid("errors.no_folder"))?;
-        let folder = self.export_folder(folder)?;
-        let folder = folder.to_str().ok_or(Fault::invalid("files.unreadable"))?;
-        let files = Files {
-            folder: folder.to_owned(),
-            profiles: chain.exports.iter().map(|p| (*p).clone()).collect(),
+        let profiles: Vec<_> = chain.exports.iter().map(|p| (*p).clone()).collect();
+        // Sans dossier, c'est un essai : les résultats se regardent, aucun fichier n'est écrit.
+        let files = match r.folder_grant_id {
+            None => None,
+            Some(folder) => {
+                let folder = self.export_folder(folder)?;
+                let folder = folder.to_str().ok_or(Fault::invalid("files.unreadable"))?;
+                Some(Files {
+                    folder: folder.to_owned(),
+                    profiles: profiles.clone(),
+                })
+            }
         };
         let mut tally = Tally::default();
         let sources = self.check_sources(&r.asset_ids)?;
@@ -102,7 +106,7 @@ impl Inner {
             let Some(size) = photo.size else { continue };
             // Un format trop petit se dit avant le calcul, pas après.
             let side = size.width.max(size.height);
-            let formats = files.profiles.iter().filter_map(|p| rendition(&p.0));
+            let formats = profiles.iter().filter_map(|p| rendition(&p.0));
             if let Some(r) = formats.into_iter().find(|r| side > longest(r.format)) {
                 tally.refuse(too_large(r.format));
                 continue;
@@ -137,7 +141,7 @@ impl Inner {
                 strict,
                 sent: None,
                 recipe: Some(Box::new(followed.recipe)),
-                files: Some(files.clone()),
+                files: files.clone(),
             };
             tally.add(step, needed);
         }

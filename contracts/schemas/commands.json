@@ -423,14 +423,14 @@
     {
       "name": "queue.pause",
       "phase": "P7",
-      "request": null,
-      "response": null
+      "request": "QueueScopeRequest",
+      "response": "QueueScopeResponse"
     },
     {
       "name": "queue.resume",
       "phase": "P7",
-      "request": null,
-      "response": null
+      "request": "QueueScopeRequest",
+      "response": "QueueScopeResponse"
     },
     {
       "name": "queue.cancel",
@@ -447,8 +447,8 @@
     {
       "name": "queue.reprioritize",
       "phase": "P7",
-      "request": null,
-      "response": null
+      "request": "QueuePriorityRequest",
+      "response": "QueueScopeResponse"
     },
     {
       "name": "guard.get",
@@ -461,6 +461,48 @@
       "phase": "P4",
       "request": "GuardReviewRequest",
       "response": "GuardReviewResponse"
+    },
+    {
+      "name": "batch.report",
+      "phase": "P7",
+      "request": "BatchReportRequest",
+      "response": "BatchReport"
+    },
+    {
+      "name": "batch.saveReport",
+      "phase": "P7",
+      "request": "BatchSaveReportRequest",
+      "response": "BatchSaveReportResponse"
+    },
+    {
+      "name": "watermark.list",
+      "phase": "P7",
+      "request": "Empty",
+      "response": "WatermarkListResponse"
+    },
+    {
+      "name": "watermark.save",
+      "phase": "P7",
+      "request": "WatermarkSaveRequest",
+      "response": "Watermark"
+    },
+    {
+      "name": "watermark.import",
+      "phase": "P7",
+      "request": "WatermarkImportRequest",
+      "response": "Watermark"
+    },
+    {
+      "name": "watermark.remove",
+      "phase": "P7",
+      "request": "WatermarkRemoveRequest",
+      "response": "Empty"
+    },
+    {
+      "name": "sheet.start",
+      "phase": "P7",
+      "request": "SheetStartRequest",
+      "response": "SheetStartResponse"
     },
     {
       "name": "export.plan",

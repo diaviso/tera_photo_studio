@@ -1,0 +1,11 @@
+# Automatically generated - DO NOT EDIT!
+
+[[permission]]
+identifier = "allow-queue-reprioritize"
+description = "Enables the queue_reprioritize command without any pre-configured scope."
+commands.allow = ["queue_reprioritize"]
+
+[[permission]]
+identifier = "deny-queue-reprioritize"
+description = "Denies the queue_reprioritize command without any pre-configured scope."
+commands.deny = ["queue_reprioritize"]

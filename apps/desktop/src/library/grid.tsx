@@ -23,7 +23,7 @@ import {
   withSelection,
 } from "../library.ts";
 import { isOver, status } from "../model.ts";
-import { opened, openPhoto } from "../nav.ts";
+import { go, opened, openPhoto } from "../nav.ts";
 import { fail } from "../notices.ts";
 import { search } from "../people/session.ts";
 import { copied, nobodyOn, pasteOn } from "../retouch/session.ts";
@@ -329,6 +329,7 @@ export function photoActions(
     { label: t("actions.nobody"), icon: "shield", run: () => void nobodyOn(ids) },
     { label: t("actions.search_people"), icon: "people", run: () => void search(ids) },
     null,
+    { label: t("actions.batch"), icon: "flows", run: () => go("flows") },
     { label: t("actions.analyze"), icon: "analyze", run: () => void analyze(ids) },
     { label: t("actions.relink"), icon: "relink", run: () => void searchOriginals(ids) },
     null,

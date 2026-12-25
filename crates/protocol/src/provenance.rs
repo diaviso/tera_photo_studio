@@ -87,6 +87,12 @@ dto! {
         #[schemars(range(min = 1, max = 100))]
         quality: Option<u32>,
         color: OutputColor,
+        /// Taille du fichier, marges comprises.
+        size: PixelSize,
+        /// Bords coupés ou marges ajoutées pour tenir dans un format exact ; `null` : aucun.
+        frame: Option<Fit>,
+        /// Vrai si un filigrane a été posé, jamais sur une personne protégée.
+        watermark: bool,
         verdict: GuardVerdict,
     }
     /// La même phrase, pour qui lit le fichier sans l'application.

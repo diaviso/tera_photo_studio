@@ -57,9 +57,13 @@ Toutes vérifient permissions, existence, limites ; pagination `cursor,limit<=20
 | profile.list/import/remove | fichiers `.cube` accordés | tables de couleurs, écart sur les teintes de peau |
 | batch.plan | assets + workflow + policy + profiles ; `enhance` pour ajouter le détail estimé par un modèle : dosage de 0 à 1, processeur seul ou non ; pour un enchaînement, `folderGrantId` : dossier choisi dans la boîte de Windows, sans taille ni `enhance` | immutable plan, estimates ; parmi les avertissements, chaque raison de garder la méthode classique et le nombre de photos |
 | batch.start | planId, planHash, consentRefs | batch/job IDs ; `changeId` si un enchaînement a retouché des photos : `library.undo` les remet |
-| queue.list/get/pause/resume/cancel/retry/reprioritize | ids, version | state snapshot |
+| queue.list/get/pause/resume/cancel/retry/reprioritize | ids, version ; `pause` et `resume` aussi pour un lot entier | state snapshot ; la pause arrive à la fin de l'étape en cours, qui sera refaite |
+| batch.report | lot | faites, à vérifier, en échec, temps, pixels, modèle, fichiers ; une ligne par photo |
+| batch.saveReport | lot, dossier accordé, CSV ou JSON | nom du fichier ; cellules neutralisées contre les formules de tableur |
+| watermark.list/save/import/remove | texte, ou logo accordé ; place, taille, opacité | filigranes gardés ; un filigrane n'est jamais posé sur une personne protégée |
+| sheet.start | photos, titre, grille, dossier accordé | travail ; pages A4 à 300 points par pouce |
 | guard.get/review | artifactId ; guardId, artifactSha256, accept ou refuse | dernier contrôle : verdict, raisons, écarts mesurés, `classicOnly` faux si un détail appris a servi, avis donné, et `blockedKey` si le résultat ne peut pas sortir aujourd'hui ; accepter passe par une boîte native |
-| export.plan | master artifact IDs, RenditionSpec[], destinationGrant | rendus prévus, chemins, validation, estimation |
+| export.plan | master artifact IDs, RenditionSpec[] : `dimension` en mode `box` avec `cover` ou `pad` donne un format exact, destinationGrant | rendus prévus, chemins, validation, estimation |
 | provenance.get | artifactId ou exportId, un seul des deux | rapport sans biométrie, avec le modèle appris, sa puce et son dosage, ou la raison de s'en être passé ; pour un fichier exporté, avec son empreinte |
 | export.start/cancel/list/reveal | plan ID+hash, collision decision ; exportId | export IDs ; ouvre l'Explorateur |
 | model.catalog/installed | — | catalogue signé ou raison de son absence ; modèles installés et place prise |

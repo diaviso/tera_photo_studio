@@ -1515,6 +1515,132 @@
       ],
       "type": "object"
     },
+    "BatchReport": {
+      "additionalProperties": false,
+      "properties": {
+        "batchId": {
+          "$ref": "#/$defs/BatchId"
+        },
+        "cancelled": {
+          "format": "uint32",
+          "minimum": 0,
+          "type": "integer"
+        },
+        "completed": {
+          "format": "uint32",
+          "minimum": 0,
+          "type": "integer"
+        },
+        "createdAt": {
+          "$ref": "#/$defs/Timestamp"
+        },
+        "enhanced": {
+          "description": "Photos agrandies avec un détail appris.",
+          "format": "uint32",
+          "minimum": 0,
+          "type": "integer"
+        },
+        "failed": {
+          "format": "uint32",
+          "minimum": 0,
+          "type": "integer"
+        },
+        "files": {
+          "format": "uint32",
+          "minimum": 0,
+          "type": "integer"
+        },
+        "needsReview": {
+          "format": "uint32",
+          "minimum": 0,
+          "type": "integer"
+        },
+        "pixels": {
+          "format": "uint64",
+          "maximum": 9007199254740991,
+          "minimum": 0,
+          "type": "integer"
+        },
+        "total": {
+          "format": "uint32",
+          "minimum": 0,
+          "type": "integer"
+        },
+        "updatedAt": {
+          "$ref": "#/$defs/Timestamp"
+        },
+        "workMs": {
+          "format": "uint64",
+          "maximum": 9007199254740991,
+          "minimum": 0,
+          "type": "integer"
+        }
+      },
+      "required": [
+        "batchId",
+        "createdAt",
+        "updatedAt",
+        "total",
+        "completed",
+        "failed",
+        "cancelled",
+        "needsReview",
+        "workMs",
+        "pixels",
+        "enhanced",
+        "files"
+      ],
+      "type": "object"
+    },
+    "BatchReportRequest": {
+      "additionalProperties": false,
+      "description": "Bilan d'un lot. `work_ms` additionne le temps de chaque photo.",
+      "properties": {
+        "batchId": {
+          "$ref": "#/$defs/BatchId"
+        }
+      },
+      "required": [
+        "batchId"
+      ],
+      "type": "object"
+    },
+    "BatchSaveReportRequest": {
+      "additionalProperties": false,
+      "properties": {
+        "batchId": {
+          "$ref": "#/$defs/BatchId"
+        },
+        "destinationGrantId": {
+          "$ref": "#/$defs/GrantId"
+        },
+        "format": {
+          "$ref": "#/$defs/ReportFormat"
+        },
+        "language": {
+          "$ref": "#/$defs/Language"
+        }
+      },
+      "required": [
+        "batchId",
+        "format",
+        "language",
+        "destinationGrantId"
+      ],
+      "type": "object"
+    },
+    "BatchSaveReportResponse": {
+      "additionalProperties": false,
+      "properties": {
+        "fileName": {
+          "$ref": "#/$defs/DisplayText"
+        }
+      },
+      "required": [
+        "fileName"
+      ],
+      "type": "object"
+    },
     "BatchStartRequest": {
       "additionalProperties": false,
       "properties": {
@@ -2955,6 +3081,17 @@
             "mode": {
               "const": "box",
               "type": "string"
+            },
+            "paper": {
+              "anyOf": [
+                {
+                  "$ref": "#/$defs/Paper"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "description": "Couleur des bandes, avec `pad`. Absente : blanc."
             },
             "width": {
               "format": "uint32",
@@ -4674,7 +4811,8 @@
         "export",
         "analyze",
         "relink",
-        "people"
+        "people",
+        "sheet"
       ],
       "type": "string"
     },
@@ -7201,6 +7339,13 @@
       ],
       "type": "string"
     },
+    "Paper": {
+      "enum": [
+        "white",
+        "black"
+      ],
+      "type": "string"
+    },
     "Percent": {
       "description": "Réglage de -100 à 100, neutre à 0.",
       "format": "double",
@@ -7405,7 +7550,8 @@
         "colour_tables",
         "styles",
         "workflows",
-        "model_file"
+        "model_file",
+        "watermark"
       ],
       "type": "string"
     },
@@ -8434,6 +8580,17 @@
         "format": {
           "$ref": "#/$defs/OutputFormat"
         },
+        "frame": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/Fit"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "description": "Bords coupés ou marges ajoutées pour tenir dans un format exact ; `null` : aucun."
+        },
         "quality": {
           "description": "JPEG seulement.",
           "format": "uint32",
@@ -8447,8 +8604,16 @@
         "sha256": {
           "$ref": "#/$defs/Sha256Hex"
         },
+        "size": {
+          "$ref": "#/$defs/PixelSize",
+          "description": "Taille du fichier, marges comprises."
+        },
         "verdict": {
           "$ref": "#/$defs/GuardVerdict"
+        },
+        "watermark": {
+          "description": "Vrai si un filigrane a été posé, jamais sur une personne protégée.",
+          "type": "boolean"
         }
       },
       "required": [
@@ -8456,6 +8621,8 @@
         "format",
         "bitDepth",
         "color",
+        "size",
+        "watermark",
         "verdict"
       ],
       "type": "object"
@@ -8931,6 +9098,106 @@
       },
       "required": [
         "items"
+      ],
+      "type": "object"
+    },
+    "QueuePriorityRequest": {
+      "additionalProperties": false,
+      "properties": {
+        "first": {
+          "type": "boolean"
+        },
+        "scope": {
+          "$ref": "#/$defs/QueueScope"
+        }
+      },
+      "required": [
+        "scope",
+        "first"
+      ],
+      "type": "object"
+    },
+    "QueueScope": {
+      "description": "Travaux visés par une demande : un seul, tout un lot, ou toute la file.",
+      "oneOf": [
+        {
+          "additionalProperties": false,
+          "properties": {
+            "expectedVersion": {
+              "format": "uint32",
+              "minimum": 0,
+              "type": "integer"
+            },
+            "jobId": {
+              "$ref": "#/$defs/JobId"
+            },
+            "kind": {
+              "const": "job",
+              "type": "string"
+            }
+          },
+          "required": [
+            "kind",
+            "jobId",
+            "expectedVersion"
+          ],
+          "type": "object"
+        },
+        {
+          "additionalProperties": false,
+          "properties": {
+            "batchId": {
+              "$ref": "#/$defs/BatchId"
+            },
+            "kind": {
+              "const": "batch",
+              "type": "string"
+            }
+          },
+          "required": [
+            "kind",
+            "batchId"
+          ],
+          "type": "object"
+        },
+        {
+          "additionalProperties": false,
+          "properties": {
+            "kind": {
+              "const": "all",
+              "type": "string"
+            }
+          },
+          "required": [
+            "kind"
+          ],
+          "type": "object"
+        }
+      ]
+    },
+    "QueueScopeRequest": {
+      "additionalProperties": false,
+      "properties": {
+        "scope": {
+          "$ref": "#/$defs/QueueScope"
+        }
+      },
+      "required": [
+        "scope"
+      ],
+      "type": "object"
+    },
+    "QueueScopeResponse": {
+      "additionalProperties": false,
+      "properties": {
+        "changed": {
+          "format": "uint32",
+          "minimum": 0,
+          "type": "integer"
+        }
+      },
+      "required": [
+        "changed"
       ],
       "type": "object"
     },
@@ -9727,6 +9994,13 @@
       "minItems": 1,
       "type": "array"
     },
+    "ReportFormat": {
+      "enum": [
+        "csv",
+        "json"
+      ],
+      "type": "string"
+    },
     "RequestId": {
       "description": "Requête envoyée à un worker.",
       "pattern": "^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$",
@@ -10175,6 +10449,85 @@
       "minLength": 64,
       "pattern": "^[0-9a-f]{64}$",
       "type": "string"
+    },
+    "SheetSpec": {
+      "additionalProperties": false,
+      "properties": {
+        "columns": {
+          "format": "uint32",
+          "maximum": 10,
+          "minimum": 1,
+          "type": "integer"
+        },
+        "landscape": {
+          "type": "boolean"
+        },
+        "names": {
+          "description": "Écrit le nom de chaque photo sous elle.",
+          "type": "boolean"
+        },
+        "rows": {
+          "format": "uint32",
+          "maximum": 14,
+          "minimum": 1,
+          "type": "integer"
+        },
+        "title": {
+          "$ref": "#/$defs/DisplayText",
+          "description": "En haut de chaque page, et début du nom des fichiers. Peut être vide."
+        }
+      },
+      "required": [
+        "title",
+        "landscape",
+        "columns",
+        "rows",
+        "names"
+      ],
+      "type": "object"
+    },
+    "SheetStartRequest": {
+      "additionalProperties": false,
+      "properties": {
+        "assetIds": {
+          "items": {
+            "$ref": "#/$defs/AssetId"
+          },
+          "maxItems": 10000,
+          "minItems": 1,
+          "type": "array"
+        },
+        "destinationGrantId": {
+          "$ref": "#/$defs/GrantId"
+        },
+        "spec": {
+          "$ref": "#/$defs/SheetSpec"
+        }
+      },
+      "required": [
+        "assetIds",
+        "spec",
+        "destinationGrantId"
+      ],
+      "type": "object"
+    },
+    "SheetStartResponse": {
+      "additionalProperties": false,
+      "properties": {
+        "jobId": {
+          "$ref": "#/$defs/JobId"
+        },
+        "pages": {
+          "format": "uint32",
+          "minimum": 0,
+          "type": "integer"
+        }
+      },
+      "required": [
+        "jobId",
+        "pages"
+      ],
+      "type": "object"
     },
     "ShortName": {
       "description": "Nom donné par l'utilisateur : ni vide, ni bordé d'espaces.",
@@ -10722,10 +11075,209 @@
       ],
       "type": "object"
     },
+    "Watermark": {
+      "additionalProperties": false,
+      "properties": {
+        "spec": {
+          "$ref": "#/$defs/WatermarkSpec"
+        },
+        "thumb": {
+          "$ref": "#/$defs/WatermarkThumb"
+        },
+        "watermarkId": {
+          "$ref": "#/$defs/WatermarkId"
+        }
+      },
+      "required": [
+        "watermarkId",
+        "spec",
+        "thumb"
+      ],
+      "type": "object"
+    },
+    "WatermarkAnchor": {
+      "enum": [
+        "top_left",
+        "top_right",
+        "bottom_left",
+        "bottom_right",
+        "center"
+      ],
+      "type": "string"
+    },
+    "WatermarkContent": {
+      "oneOf": [
+        {
+          "additionalProperties": false,
+          "properties": {
+            "bold": {
+              "type": "boolean"
+            },
+            "kind": {
+              "const": "text",
+              "type": "string"
+            },
+            "light": {
+              "description": "Blanc, ou noir.",
+              "type": "boolean"
+            },
+            "text": {
+              "$ref": "#/$defs/ShortName"
+            }
+          },
+          "required": [
+            "kind",
+            "text",
+            "light",
+            "bold"
+          ],
+          "type": "object"
+        },
+        {
+          "additionalProperties": false,
+          "description": "Image importée d'un fichier. `name` : celui du fichier, sans son dossier.",
+          "properties": {
+            "kind": {
+              "const": "picture",
+              "type": "string"
+            },
+            "name": {
+              "$ref": "#/$defs/DisplayText"
+            }
+          },
+          "required": [
+            "kind",
+            "name"
+          ],
+          "type": "object"
+        }
+      ]
+    },
     "WatermarkId": {
       "description": "Filigrane enregistré.",
       "pattern": "^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$",
       "type": "string"
+    },
+    "WatermarkImportRequest": {
+      "additionalProperties": false,
+      "properties": {
+        "grantId": {
+          "$ref": "#/$defs/GrantId"
+        }
+      },
+      "required": [
+        "grantId"
+      ],
+      "type": "object"
+    },
+    "WatermarkListResponse": {
+      "additionalProperties": false,
+      "properties": {
+        "items": {
+          "items": {
+            "$ref": "#/$defs/Watermark"
+          },
+          "maxItems": 50,
+          "type": "array"
+        }
+      },
+      "required": [
+        "items"
+      ],
+      "type": "object"
+    },
+    "WatermarkRemoveRequest": {
+      "additionalProperties": false,
+      "properties": {
+        "watermarkId": {
+          "$ref": "#/$defs/WatermarkId"
+        }
+      },
+      "required": [
+        "watermarkId"
+      ],
+      "type": "object"
+    },
+    "WatermarkSaveRequest": {
+      "additionalProperties": false,
+      "properties": {
+        "spec": {
+          "$ref": "#/$defs/WatermarkSpec"
+        },
+        "watermarkId": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/WatermarkId"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "description": "Absent : nouveau filigrane."
+        }
+      },
+      "required": [
+        "spec"
+      ],
+      "type": "object"
+    },
+    "WatermarkSpec": {
+      "additionalProperties": false,
+      "properties": {
+        "anchor": {
+          "$ref": "#/$defs/WatermarkAnchor"
+        },
+        "content": {
+          "$ref": "#/$defs/WatermarkContent"
+        },
+        "elsewhere": {
+          "description": "Si une personne est à cet endroit, choisir une autre place. Sinon : ne rien écrire.",
+          "type": "boolean"
+        },
+        "opacity": {
+          "$ref": "#/$defs/Unit"
+        },
+        "scale": {
+          "$ref": "#/$defs/Unit",
+          "description": "Hauteur, en part du petit côté du rendu."
+        }
+      },
+      "required": [
+        "content",
+        "anchor",
+        "elsewhere",
+        "scale",
+        "opacity"
+      ],
+      "type": "object"
+    },
+    "WatermarkThumb": {
+      "additionalProperties": false,
+      "description": "Dessin réduit, tel qu'il sera posé : rouge, vert, bleu, opacité, sur 8 bits.",
+      "properties": {
+        "height": {
+          "format": "uint32",
+          "maximum": 400,
+          "minimum": 1,
+          "type": "integer"
+        },
+        "rgba": {
+          "maxLength": 200000,
+          "type": "string"
+        },
+        "width": {
+          "format": "uint32",
+          "maximum": 400,
+          "minimum": 1,
+          "type": "integer"
+        }
+      },
+      "required": [
+        "width",
+        "height",
+        "rgba"
+      ],
+      "type": "object"
     },
     "WorkerCommand": {
       "description": "Du cœur vers le worker.",

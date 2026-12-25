@@ -1,4 +1,4 @@
-import type { JobSummary } from "@teraphoto/contracts";
+import type { JobSummary, QueueScope } from "@teraphoto/contracts";
 import { memo, useRef, useState } from "react";
 import { call } from "../api.ts";
 import { jobs, jobsRead, moreJobs, olderJobs, progress, putJob } from "../data.ts";
@@ -10,6 +10,7 @@ import { fail } from "../notices.ts";
 import { ExportPanel } from "../panels/export.tsx";
 import { useStore } from "../store.ts";
 import { Bar, Button, Done, Empty, IconButton, PhotoName, Ring, Segments, Steps } from "../ui.tsx";
+import { BatchFacts } from "./batch_report.tsx";
 
 const STATES: string[] = [
   "queued",
@@ -18,6 +19,8 @@ const STATES: string[] = [
   "completed",
   "needs_review",
   "cancel_requested",
+  "pause_requested",
+  "paused",
   "cancelled",
   "retry_wait",
   "failed",
@@ -49,6 +52,20 @@ async function changeAll(kind: "queue.cancel" | "queue.retry", list: JobSummary[
   }
 }
 
+/** Demandes au cœur, qui annonce lui-même chaque travail changé. */
+async function ask(request: () => Promise<unknown>): Promise<void> {
+  try {
+    await request();
+  } catch (e) {
+    fail(e);
+  }
+}
+
+function scopeOf({ jobs: [first] }: Group): QueueScope {
+  if (first?.batchId) return { kind: "batch", batchId: first.batchId };
+  return { kind: "job", jobId: first?.jobId ?? "", expectedVersion: first?.version ?? 0 };
+}
+
 /** Une case par photo, dans l'ordre : on voit le lot se remplir. */
 const Mosaic = memo(function Mosaic({ states, label }: { states: string; label: string }) {
   return (
@@ -61,21 +78,29 @@ const Mosaic = memo(function Mosaic({ states, label }: { states: string; label: 
   );
 });
 
-function Card(props: { group: Group; onExport: (ids: string[]) => void }) {
+function Card(props: { group: Group; crowded: boolean; onExport: (ids: string[]) => void }) {
   const t = useText();
   const steps = useStore(progress);
   const pace = useRef(new Pace());
+  const [open, setOpen] = useState(false);
   const list = props.group.jobs;
   const first = list[0];
   if (!first) return null;
   const now = status(props.group, steps);
+  const scope = scopeOf(props.group);
+  const waits = (j: JobSummary) => j.state === "queued" || j.state === "retry_wait";
+  const paused = list.some((j) => j.state === "paused" || j.state === "pause_requested");
+  const held = paused && !list.some((j) => waits(j) || ["running", "qc"].includes(j.state));
+  const pausable = !counted(first.kind) || first.kind === "import";
   const batch = list.length > 1;
   const { kind, active, running } = now;
   const step = running ? steps.get(running.jobId) : undefined;
   const inside = step?.done != null && step.total ? step.done / step.total : null;
-  const left = batch
-    ? active && pace.current.left(now.over, now.total, Date.now())
-    : (step?.etaMs ?? null);
+  const left = held
+    ? null
+    : batch
+      ? active && pace.current.left(now.over, now.total, Date.now())
+      : (step?.etaMs ?? null);
   const cancellable = list.filter((j) => !isOver(j) && j.state !== "cancel_requested");
   const redo = list.filter((j) => j.state === "failed" || j.state === "cancelled");
   const failures = list.filter((j) => j.state === "failed");
@@ -89,20 +114,23 @@ function Card(props: { group: Group; onExport: (ids: string[]) => void }) {
   const waiting = list.filter((j) => j.state === "needs_review").toReversed();
   const good = !active && now.failed === 0 && now.cancelled === 0 && now.review === 0;
   const { report } = first;
-  const state = active
-    ? batch
-      ? t("jobs.progress", { done: now.over, total: now.total })
-      : t(stateKey(first.state))
-    : batch || report
-      ? t.report(kind, now)
-      : t(stateKey(first.state));
+  const state = held
+    ? t("jobs.held", { done: now.over, total: now.total })
+    : active
+      ? batch
+        ? t("jobs.progress", { done: now.over, total: now.total })
+        : t(stateKey(first.state))
+      : batch || report
+        ? t.report(kind, now)
+        : t(stateKey(first.state));
   return (
     <li
       className="card"
       data-id="job"
       data-kind={kind}
       data-hue={kind}
-      data-active={active}
+      data-active={active && !held}
+      data-held={held}
       data-good={good}
     >
       <div className="card-mark">
@@ -165,7 +193,9 @@ function Card(props: { group: Group; onExport: (ids: string[]) => void }) {
             label={t("jobs.mosaic")}
             states={list
               .toReversed()
-              .map((j) => (isOver(j) ? j.state : steps.has(j.jobId) ? "now" : "next"))
+              .map((j) =>
+                isOver(j) || j.state === "paused" ? j.state : steps.has(j.jobId) ? "now" : "next",
+              )
               .join(" ")}
           />
         )}
@@ -201,7 +231,44 @@ function Card(props: { group: Group; onExport: (ids: string[]) => void }) {
             </ul>
           </details>
         )}
+        {open && first.batchId && (
+          <BatchFacts batchId={first.batchId} version={list.reduce((n, j) => n + j.version, 0)} />
+        )}
         <div className="row actions">
+          {paused ? (
+            <Button
+              icon="play"
+              id="job-resume"
+              onClick={() => ask(() => call("queue.resume", { scope }))}
+            >
+              {t("jobs.resume")}
+            </Button>
+          ) : (
+            pausable &&
+            cancellable.length > 0 && (
+              <Button
+                icon="pause"
+                id="job-pause"
+                onClick={() => ask(() => call("queue.pause", { scope }))}
+              >
+                {t("jobs.pause")}
+              </Button>
+            )
+          )}
+          {list.some(waits) && props.crowded && (
+            <Button
+              icon="up"
+              id="job-first"
+              onClick={() => ask(() => call("queue.reprioritize", { scope, first: true }))}
+            >
+              {t("jobs.first")}
+            </Button>
+          )}
+          {!active && batch && first.batchId && (
+            <Button icon="info" id="job-report" onClick={() => setOpen(!open)}>
+              {t(open ? "jobs.report_close" : "jobs.report")}
+            </Button>
+          )}
           {cancellable.length > 0 && (
             <Button icon="close" onClick={() => changeAll("queue.cancel", cancellable)}>
               {t("jobs.cancel")}
@@ -250,6 +317,9 @@ export function Jobs() {
   if (all.length === 0 && !read) return <div aria-busy="true" />;
   if (all.length === 0)
     return <Empty icon="jobs" title={t("jobs.empty")} text={t("jobs.empty_text")} />;
+  const working = all.filter((g) => !g.jobs.every(isOver));
+  const asleep = (j: JobSummary) => isOver(j) || j.state === "paused";
+  const sleeping = working.length > 0 && working.every((g) => g.jobs.every(asleep));
   const groups = all.filter(
     (g) => filter === "all" || g.jobs.every(isOver) === (filter === "over"),
   );
@@ -259,6 +329,19 @@ export function Jobs() {
         <header className="toolbar">
           <h1>{t("nav.jobs")}</h1>
           <span className="spring" />
+          {working.length > 1 && (
+            <Button
+              icon={sleeping ? "play" : "pause"}
+              id="jobs-pause-all"
+              onClick={() =>
+                ask(() =>
+                  call(sleeping ? "queue.resume" : "queue.pause", { scope: { kind: "all" } }),
+                )
+              }
+            >
+              {t(sleeping ? "jobs.resume_all" : "jobs.pause_all")}
+            </Button>
+          )}
           <Segments<Filter>
             label={t("jobs.filter")}
             value={filter}
@@ -273,7 +356,7 @@ export function Jobs() {
         {groups.length === 0 && <p className="note padded">{t("jobs.none_here")}</p>}
         <ul className="job-list" aria-label={t("jobs.list")}>
           {groups.map((g) => (
-            <Card key={g.id} group={g} onExport={setExporting} />
+            <Card key={g.id} group={g} crowded={working.length > 1} onExport={setExporting} />
           ))}
         </ul>
         {more && (

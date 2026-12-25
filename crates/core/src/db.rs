@@ -47,6 +47,10 @@ const MIGRATIONS: &[Migration] = &[
         sql: include_str!("schema_6.sql"),
         fill: |_| Ok(()),
     },
+    Migration {
+        sql: include_str!("schema_7.sql"),
+        fill: |_| Ok(()),
+    },
 ];
 
 pub const SCHEMA: u32 = MIGRATIONS.len() as u32;

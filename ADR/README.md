@@ -29,3 +29,4 @@ Une ADR consigne une décision, sa raison et la manière de revenir en arrière.
 | [18](ADR-18-modeles-0.5.md) | Version 0.5 : installer un modèle d'IA | DÉCIDÉE · clé de signature à créer |
 | [19](ADR-19-agrandissement-0.5.md) | Version 0.5 : agrandir avec un modèle appris | DÉCIDÉE |
 | [20](ADR-20-automatisation-0.6.md) | Version 0.6 : assistant, styles, scènes, enchaînements | DÉCIDÉE |
+| [23](ADR-23-lots-0.7.md) | Version 0.7 : grands lots, filigranes, planches-contact | DÉCIDÉE |

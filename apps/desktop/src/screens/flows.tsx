@@ -2,6 +2,7 @@
 
 import type {
   GraphIssue,
+  JobSummary,
   Node,
   SimulatedPhoto,
   SimulatedStep,
@@ -10,7 +11,7 @@ import type {
 } from "@teraphoto/contracts";
 import { type KeyboardEvent, useEffect, useId, useMemo, useRef, useState } from "react";
 import { call, errorKey } from "../api.ts";
-import { reloadJobs } from "../data.ts";
+import { allFinished, reloadJobs } from "../data.ts";
 import {
   type Added,
   addFile,
@@ -46,10 +47,10 @@ import {
   shown,
   stepBack,
 } from "../flows/session.ts";
-import { type Key, type Translate, useText } from "../i18n.ts";
+import { codeKey, type Key, type Translate, useText } from "../i18n.ts";
 import { Icon, type IconName } from "../icons.tsx";
 import { remember, selection } from "../library.ts";
-import { go, opened } from "../nav.ts";
+import { go, opened, openPhoto } from "../nav.ts";
 import { fail } from "../notices.ts";
 import { chooseFolder, destination } from "../panels/export.tsx";
 import { Dial } from "../retouch/dial.tsx";
@@ -107,6 +108,8 @@ const METRICS = [
 /** Mesures dites en pour cent à l'écran. */
 const WHOLE = "long_edge_px";
 const MOST = 50;
+/** Photos de l'essai réel. */
+const SAMPLE = 3;
 
 const kindName = (t: Translate, n: Node) => t(`step.${n.type}` as Key);
 
@@ -592,40 +595,99 @@ function Trial(props: {
 }
 
 /** Lancer l'enchaînement affiché. Une version non enregistrée ne se lance pas. */
+/** Quelques photos réparties dans la sélection ; d'autres à chaque demande. */
+export function sampleOf(ids: string[], turn: number): string[] {
+  const size = Math.min(SAMPLE, ids.length);
+  const step = ids.length / size;
+  const at = (i: number) => (Math.floor(i * step) + turn) % ids.length;
+  return [...new Set(Array.from({ length: size }, (_, i) => ids[at(i)] ?? ""))];
+}
+
+/** Les vraies photos de l'essai, à comparer avant de lancer le reste. */
+function Sample({ jobs }: { jobs: JobSummary[] }) {
+  const t = useText();
+  return (
+    <ul className="flow-sample" data-id="flow-sample">
+      {jobs.map((j) => (
+        <li key={j.jobId} data-state={j.state}>
+          <button type="button" onClick={() => j.assetId && openPhoto(j.assetId)}>
+            <Thumb assetId={j.assetId ?? ""} />
+            <span>
+              {j.state === "failed" ? t(codeKey(j.errorCode)) : t(`flow.sample_${j.state}` as Key)}
+            </span>
+          </button>
+        </li>
+      ))}
+    </ul>
+  );
+}
+
 function Launch({ entry, targets }: { entry: WorkflowEntry; targets: string[] }) {
   const t = useText();
   const folder = useStore(destination);
-  const [busy, setBusy] = useState(false);
+  const [busy, setBusy] = useState<"sample" | "run" | null>(null);
+  const [tried, setTried] = useState<{ key: string; turn: number; jobs: JobSummary[] } | null>(
+    null,
+  );
   const { workflowId, version } = entry.workflow;
-  const ask = () =>
+  const ask = (assetIds = targets, folderGrantId = folder?.grantId ?? null) =>
     call("batch.plan", {
-      assetIds: targets,
+      assetIds,
       workflow: { workflowId, version },
       dimension: null,
       upscaleOnly: true,
-      folderGrantId: folder?.grantId ?? null,
+      folderGrantId,
     });
-  const key = folder && `${workflowId} ${version} ${folder.grantId} ${targets.join()}`;
-  const plan = useReply(key, ask, 250);
+  const what = `${workflowId} ${version} ${targets.join()}`;
+  const plan = useReply(`${folder?.grantId} ${what}`, () => ask(), 250);
+  const sample = tried?.key === what ? tried : null;
+  const start = async (made: { planId: string; planHash: string; jobCount: number }) => {
+    const { planId, planHash, jobCount } = made;
+    const begun = await call("batch.start", { planId, planHash, consentIds: [] });
+    remember(begun.changeId, jobCount, t.count("flow.started", jobCount));
+    void reloadJobs().catch(fail);
+    return begun.jobIds;
+  };
+  const trySome = async () => {
+    setBusy("sample");
+    try {
+      await flush();
+      const turn = sample ? sample.turn + 1 : 0;
+      const jobs = await allFinished(await start(await ask(sampleOf(targets, turn), null)));
+      setTried({ key: what, turn, jobs });
+    } catch (e) {
+      fail(e);
+    } finally {
+      setBusy(null);
+    }
+  };
   const run = async () => {
-    setBusy(true);
+    setBusy("run");
     try {
       // Les dernières retouches d'abord : le plan part de ce que l'on voit.
       await flush();
-      const { planId, planHash, jobCount } = await ask();
-      const made = await call("batch.start", { planId, planHash, consentIds: [] });
-      remember(made.changeId, jobCount, t.count("flow.started", jobCount));
-      void reloadJobs().catch(fail);
+      await start(await ask());
       go("jobs");
     } catch (e) {
       if (errorKey(e) === "errors.grant_expired") destination.set(null);
       fail(e);
     } finally {
-      setBusy(false);
+      setBusy(null);
     }
   };
   return (
     <div className="flow-launch">
+      {targets.length > 1 && (
+        <Button
+          icon="compare"
+          id="flow-sample"
+          busy={busy === "sample"}
+          disabled={!plan.data || busy !== null}
+          onClick={trySome}
+        >
+          {t(sample ? "flow.sample_more" : "flow.sample")}
+        </Button>
+      )}
       <Button icon="folder" id="flow-folder" onClick={chooseFolder}>
         {folder ? folder.name : t("export.choose")}
       </Button>
@@ -634,8 +696,8 @@ function Launch({ entry, targets }: { entry: WorkflowEntry; targets: string[] })
         hue="upscale"
         icon="flows"
         id="flow-run"
-        busy={busy}
-        disabled={!plan.data}
+        busy={busy === "run"}
+        disabled={!plan.data || !folder || busy !== null}
         onClick={run}
       >
         {t.count("flow.run", targets.length)}
@@ -656,6 +718,7 @@ function Launch({ entry, targets }: { entry: WorkflowEntry; targets: string[] })
         ))}
         {plan.error && <span data-tone="warning">{t.message(plan.error)}</span>}
       </p>
+      {sample && <Sample jobs={sample.jobs} />}
     </div>
   );
 }

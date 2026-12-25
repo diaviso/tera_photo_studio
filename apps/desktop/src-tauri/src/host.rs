@@ -235,6 +235,10 @@ impl Host for Window {
                     one(dialog.blocking_pick_file())
                 }
             }
+            (PickerPurpose::Watermark, _) => {
+                let kinds = ["png", "webp", "tif", "tiff", "jpg", "jpeg"];
+                one(dialog.add_filter("Logo", &kinds).blocking_pick_file())
+            }
             (PickerPurpose::ModelFile, _) => {
                 one(dialog.add_filter("ONNX", &["onnx"]).blocking_pick_file())
             }

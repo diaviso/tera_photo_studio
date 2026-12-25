@@ -1,0 +1,11 @@
+# Automatically generated - DO NOT EDIT!
+
+[[permission]]
+identifier = "allow-batch-save-report"
+description = "Enables the batch_save_report command without any pre-configured scope."
+commands.allow = ["batch_save_report"]
+
+[[permission]]
+identifier = "deny-batch-save-report"
+description = "Denies the batch_save_report command without any pre-configured scope."
+commands.deny = ["batch_save_report"]

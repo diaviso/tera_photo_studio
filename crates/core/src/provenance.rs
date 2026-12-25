@@ -319,15 +319,17 @@ impl Inner {
 
     /// Rapport d'un fichier contrôlé, sorti ou sur le point de sortir.
     pub fn file_report(&self, db: &Connection, id: ExportId) -> Result<ProvenanceReport> {
-        let sql = "SELECT e.artifact_id, e.rendition, e.sha256, g.verdict
+        let sql = "SELECT e.artifact_id, e.rendition, e.sha256, g.verdict, e.width, e.height
                    FROM exports e JOIN guards g ON g.id = e.guard_id
                    WHERE e.id = ?1 AND e.sha256 IS NOT NULL";
         let row = db.query_row(sql, [word(&id)], |r| {
             let artifact: ArtifactId = r.get::<_, Word<_>>(0)?.0;
             let verdict: GuardVerdict = r.get::<_, Word<_>>(3)?.0;
-            Ok((artifact, r.get::<_, String>(1)?, r.get(2)?, verdict))
+            let (width, height) = (r.get(4)?, r.get(5)?);
+            let size = PixelSize { width, height };
+            Ok((artifact, r.get::<_, String>(1)?, r.get(2)?, verdict, size))
         });
-        let (artifact, rendition, sha256, verdict) = row
+        let (artifact, rendition, sha256, verdict, size) = row
             .optional()?
             .ok_or(Fault::missing("errors.export_unknown"))?;
         let made: RenditionSpec = serde_json::from_str(&rendition)?;
@@ -337,6 +339,12 @@ impl Inner {
             bit_depth: made.bit_depth,
             quality: made.quality,
             color: made.color,
+            size,
+            frame: match made.dimension {
+                Some(DimensionSpec::Box { fit, .. }) if fit != Fit::Contain => Some(fit),
+                _ => None,
+            },
+            watermark: made.watermark_id.is_some(),
             verdict,
         };
         self.made_report(db, artifact, Some(file))

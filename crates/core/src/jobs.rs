@@ -135,7 +135,7 @@ impl Inner {
     pub fn requested(&self) -> Result<u32> {
         let sql = format!(
             "SELECT count(*) FROM jobs WHERE state NOT IN {OVER}
-             AND kind NOT IN ('analyze', 'people')"
+             AND state != 'paused' AND kind NOT IN ('analyze', 'people')"
         );
         self.db(|db| Ok(db.query_row(&sql, [], |r| r.get(0))?))
     }
@@ -146,6 +146,11 @@ impl Inner {
             db.execute(
                 "UPDATE jobs SET state = 'cancelled', version = version + 1
                  WHERE state = 'cancel_requested'",
+                [],
+            )?;
+            db.execute(
+                "UPDATE jobs SET state = 'paused', version = version + 1
+                 WHERE state = 'pause_requested'",
                 [],
             )?;
             // Un travail interrompu trois fois sans avancer attend une décision.
@@ -169,7 +174,7 @@ impl Inner {
         // Importer des photos n'attend pas la fin d'un long lot.
         let lanes: [(&str, &'static str); 3] = [
             ("tp-import", "('import', 'relink', 'analyze')"),
-            ("tp-process", "('upscale', 'develop', 'export')"),
+            ("tp-process", "('upscale', 'develop', 'export', 'sheet')"),
             ("tp-people", "('people')"),
         ];
         let mut threads: Vec<_> = lanes
@@ -279,7 +284,7 @@ impl Inner {
         let sql = format!(
             "SELECT id, kind, batch_id, attempt, body, version FROM jobs
              WHERE state IN ('queued', 'retry_wait') AND not_before <= ?1 AND kind IN {kinds}
-             ORDER BY kind = 'analyze', seq LIMIT 1"
+             ORDER BY kind = 'analyze', rank DESC, seq LIMIT 1"
         );
         let found = self.transaction(|db| {
             let row = db
@@ -312,7 +317,7 @@ impl Inner {
         }))
     }
 
-    fn announce(&self, job_id: JobId, state: JobState, version: u32, error: Option<ErrorCode>) {
+    pub fn announce(&self, job_id: JobId, state: JobState, version: u32, error: Option<ErrorCode>) {
         self.emit(EventBody::JobState(JobStateChanged {
             job_id,
             state,
@@ -356,6 +361,7 @@ impl Inner {
                 JobKind::Import => self.import(&mut task, job),
                 JobKind::Upscale | JobKind::Develop => self.upscale(&mut task, job),
                 JobKind::Export => self.export(&mut task, job),
+                JobKind::Sheet => self.sheet(&mut task, job),
                 JobKind::Analyze => self.analyze(&mut task, job),
                 JobKind::Relink => self.relink(&mut task, job),
                 JobKind::People => self.search_all(&mut task, finder, job),
@@ -396,16 +402,20 @@ impl Inner {
     fn finish(&self, job: &Job, result: Result<Outcome>, elapsed: Duration) -> Result<()> {
         let error = result.as_ref().err().cloned();
         if let Some(e) = &error
-            && ![Fault::CANCELLED, Fault::LATER].contains(e)
+            && ![Fault::CANCELLED, Fault::LATER, Fault::PAUSED].contains(e)
         {
             self.write_log(&format!("job.{}", word(&job.kind)), e.key);
         }
         let outcome = result.unwrap_or_default();
         let review = outcome.artifact.zip(outcome.review);
+        let sql = "SELECT state = 'pause_requested' FROM jobs WHERE id = ?1";
+        let pausing: bool = self.db(|db| Ok(db.query_row(sql, [word(&job.id)], |r| r.get(0))?))?;
         let (state, wait) = match &error {
             None if review.is_some() => (JobState::NeedsReview, 0),
             None => (JobState::Completed, 0),
             // Fermeture de l'application : le travail reprendra, sans compter un essai.
+            Some(e) if *e == Fault::PAUSED => (JobState::Paused, 0),
+            Some(e) if *e == Fault::CANCELLED && pausing => (JobState::Paused, 0),
             Some(e) if *e == Fault::CANCELLED && self.stopping() => (JobState::Queued, 0),
             Some(e) if *e == Fault::LATER => (JobState::Queued, 0),
             Some(e) if *e == Fault::CANCELLED => (JobState::Cancelled, 0),
@@ -432,7 +442,7 @@ impl Inner {
                     now_ms() + wait,
                     outcome.artifact.map(|a| word(&a)),
                     elapsed.as_millis() as i64,
-                    u32::from(state == JobState::Queued),
+                    u32::from(matches!(state, JobState::Queued | JobState::Paused)),
                     now_ms(),
                     outcome.kept,
                 ),
@@ -514,7 +524,7 @@ impl Inner {
         self.touch();
     }
 
-    fn announce_batch(&self, batch: Option<BatchId>) {
+    pub fn announce_batch(&self, batch: Option<BatchId>) {
         let Some(batch_id) = batch else { return };
         let sql = "SELECT count(*), sum(state = 'completed'), sum(state = 'failed'),
                    sum(state = 'cancelled'), sum(state = 'needs_review')
@@ -564,8 +574,10 @@ impl Inner {
 
     pub fn cancel(&self, id: JobId, version: u32) -> Result<JobSummary> {
         let decide = |state| match state {
-            JobState::Queued | JobState::RetryWait => Some(JobState::Cancelled),
-            JobState::Running | JobState::Qc => Some(JobState::CancelRequested),
+            JobState::Queued | JobState::RetryWait | JobState::Paused => Some(JobState::Cancelled),
+            JobState::Running | JobState::Qc | JobState::PauseRequested => {
+                Some(JobState::CancelRequested)
+            }
             _ => None,
         };
         let job = self.change(id, version, decide, "")?;

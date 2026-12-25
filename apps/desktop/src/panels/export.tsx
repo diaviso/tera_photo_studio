@@ -15,7 +15,18 @@ import { fail, toast } from "../notices.ts";
 import { flush } from "../retouch/session.ts";
 import { change, useSettings } from "../settings.ts";
 import { useStore, value } from "../store.ts";
-import { Button, Done, Field, Panel, Segments, Select, Steps, Toggle } from "../ui.tsx";
+import {
+  Button,
+  Done,
+  Field,
+  NumberField,
+  Panel,
+  Segments,
+  Select,
+  Steps,
+  Toggle,
+} from "../ui.tsx";
+import { MarkChoice } from "./mark.tsx";
 
 /** Dossier choisi, valable tant que l'application reste ouverte. */
 export const destination = value<{ grantId: string; name: string } | null>(null);
@@ -28,6 +39,31 @@ export async function chooseFolder(): Promise<void> {
   } catch (e) {
     fail(e);
   }
+}
+
+/** Taille finale d'un export. `own` : celle du résultat. */
+type Sizing = "own" | "side" | "print";
+const sizing = value<Sizing>("own");
+const side = value<number | null>(2048);
+/** Largeur, hauteur en millimètres, points par pouce. */
+const paper = value<(number | null)[]>([150, 100, 300]);
+type Frame = { fit: "contain" | "cover" | "pad"; paper?: "white" | "black" };
+const frame = value<Frame>({ fit: "contain" });
+const mark = value<string | null>(null);
+
+/** `undefined` : une taille reste à écrire. */
+function wanted(): RenditionSpec["dimension"] | undefined {
+  if (sizing.get() === "side") {
+    const pixels = side.get();
+    return pixels ? { mode: "long_edge", pixels } : undefined;
+  }
+  if (sizing.get() === "print") {
+    const [widthMm, heightMm, ppi] = paper.get();
+    if (!widthMm || !heightMm || !ppi) return undefined;
+    const dots = (mm: number) => Math.max(16, Math.round((mm / 25.4) * ppi));
+    return { mode: "box", width: dots(widthMm), height: dots(heightMm), ...frame.get() };
+  }
+  return null;
 }
 
 type Choices = Settings["export"];
@@ -194,6 +230,84 @@ function Preparing({ ids }: { ids: string[] }) {
   );
 }
 
+/** Taille du fichier : celle du résultat, ou plus petite pour un écran ou un tirage. */
+function FinalSize() {
+  const t = useText();
+  const how = useStore(sizing);
+  const most = useStore(side);
+  const sheet = useStore(paper);
+  const edges = useStore(frame);
+  return (
+    <>
+      <Segments<Sizing>
+        label={t("export.size")}
+        id="export-sizing"
+        value={how}
+        onChange={sizing.set}
+        options={[
+          { value: "own", label: t("export.size_own") },
+          { value: "side", label: t("export.size_side") },
+          { value: "print", label: t("export.size_print") },
+        ]}
+      />
+      {how === "side" && (
+        <NumberField
+          label={t("export.side")}
+          min={64}
+          max={30_000}
+          value={most}
+          onChange={side.set}
+        />
+      )}
+      {how === "print" && (
+        <div className="row">
+          {(
+            [
+              ["export.print_width", 10, 2000],
+              ["export.print_height", 10, 2000],
+              ["export.ppi", 72, 600],
+            ] as const
+          ).map(([name, min, max], i) => (
+            <NumberField
+              key={name}
+              label={t(name)}
+              min={min}
+              max={max}
+              value={sheet[i] ?? null}
+              onChange={(n) => paper.set(sheet.map((old, k) => (k === i ? n : old)))}
+            />
+          ))}
+        </div>
+      )}
+      {how === "print" && (
+        <Segments<string>
+          label={t("export.frame")}
+          id="export-frame"
+          value={edges.fit === "pad" ? `pad_${edges.paper ?? "white"}` : edges.fit}
+          onChange={(v) =>
+            frame.set(
+              v === "cover" || v === "contain"
+                ? { fit: v }
+                : { fit: "pad", paper: v === "pad_black" ? "black" : "white" },
+            )
+          }
+          options={[
+            { value: "contain", label: t("export.frame_whole") },
+            { value: "cover", label: t("export.frame_cut") },
+            { value: "pad_white", label: t("export.frame_white") },
+            { value: "pad_black", label: t("export.frame_black") },
+          ]}
+        />
+      )}
+      {how !== "own" && (
+        <p className="note">
+          {t(how === "print" ? `export.frame_${edges.fit}_text` : "export.size_note")}
+        </p>
+      )}
+    </>
+  );
+}
+
 /** Exporte des résultats déjà calculés, ou des photos à leur propre taille. */
 export function ExportPanel(props: {
   artifactIds: string[];
@@ -225,16 +339,17 @@ export function ExportPanel(props: {
   }, [job]);
 
   const start = async () => {
-    if (!folder) return;
+    const dimension = wanted();
+    if (!folder || dimension === undefined) return;
     const rendition: RenditionSpec = {
-      dimension: null,
-      upscaleOnly: true,
+      dimension,
+      upscaleOnly: false,
       format: c.format,
       bitDepth: c.bitDepth,
       quality: c.format === "jpeg" ? c.quality : null,
       color: c.color,
       metadata: c.metadata,
-      watermarkId: null,
+      watermarkId: mark.get(),
     };
     setStarting(true);
     setDone(null);
@@ -291,6 +406,11 @@ export function ExportPanel(props: {
     outcome.current?.scrollIntoView({ block: "nearest", behavior: still() ? "auto" : "smooth" });
   }, [job, done, preparing]);
 
+  useStore(sizing);
+  useStore(side);
+  useStore(paper);
+  useStore(frame);
+  const sized = wanted() !== undefined;
   const busy = starting || job !== null;
   const count = artifactIds.length || assetIds.length;
   const many = count > 1;
@@ -303,7 +423,9 @@ export function ExportPanel(props: {
           <span className="muted">{t.megapixels(size)}</span>
         </p>
       )}
+      <FinalSize />
       <ExportChoices />
+      <MarkChoice value={useStore(mark)} onChange={mark.set} />
       <div className="field">
         <span className="label">{t("export.folder")}</span>
         <div className="row">
@@ -320,7 +442,7 @@ export function ExportPanel(props: {
         id="export-start"
         onClick={start}
         busy={busy}
-        disabled={!folder || !!props.undecided}
+        disabled={!folder || !!props.undecided || !sized}
       >
         {many ? t("export.start_many", { n: count }) : t("export.start")}
       </Button>

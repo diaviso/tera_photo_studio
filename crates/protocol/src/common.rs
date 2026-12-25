@@ -431,7 +431,17 @@ pub enum DimensionSpec {
         #[schemars(range(min = 16, max = 65535))]
         height: u32,
         fit: Fit,
+        /// Couleur des bandes, avec `pad`. Absente : blanc.
+        #[serde(default, skip_serializing_if = "Option::is_none")]
+        paper: Option<Paper>,
     },
+}
+
+#[derive(Clone, Copy, Debug, PartialEq, Eq, Serialize, Deserialize, JsonSchema)]
+#[serde(rename_all = "snake_case")]
+pub enum Paper {
+    White,
+    Black,
 }
 
 /// Dimensions d'une image, en pixels.

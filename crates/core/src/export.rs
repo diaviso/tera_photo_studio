@@ -7,8 +7,10 @@ use std::path::{Path, PathBuf};
 
 use rusqlite::{Connection, OptionalExtension, Row};
 use sha2::{Digest, Sha256};
+use tp_enhance::blend::Classic;
 use tp_image_core::color::{Gamut, Output};
-use tp_image_core::raster::{Rows, hex};
+use tp_image_core::raster::{Reader, Rows, Writer, hex};
+use tp_image_core::stamp::{Ink, Mounted, Place, Stamped};
 use tp_platform::files::{free_space, publish};
 use tp_protocol::commands::*;
 use tp_protocol::common::*;
@@ -21,8 +23,9 @@ use crate::engine::{Engine, hash_file};
 use crate::fault::{Fault, Result};
 use crate::guard::{Exportable, Judged};
 use crate::jobs::{Job, Outcome, insert, note, reject};
+use crate::marks::offered;
 use crate::names;
-use crate::size::pixels;
+use crate::size::{Framing, framing, pixels};
 use crate::store::{Task, as_told, open_locked, store_name};
 use crate::time::{now_ms, text};
 use crate::upscale::{REFUSED, open_plan, save_plan};
@@ -114,8 +117,6 @@ pub fn delivered(r: &RenditionSpec) -> bool {
     // Le WebP est écrit sans perte : un réglage de qualité n'y aurait pas de sens.
     !(r.format == OutputFormat::Webp && r.quality.is_some())
         && !matches!(r.color, OutputColor::Custom { .. })
-        && r.dimension.is_none()
-        && r.watermark_id.is_none()
         && quality
 }
 
@@ -227,6 +228,9 @@ impl Inner {
             return Err(Fault::invalid("errors.not_delivered"));
         }
         let folder = self.export_folder(r.destination_grant_id)?;
+        for id in r.renditions.iter().filter_map(|r| r.watermark_id) {
+            self.db(|db| offered(db, id))?;
+        }
         let naming = (r.name_template.0.as_str(), r.provenance);
         self.plan_files(folder, &r.artifact_ids, &r.renditions, naming)
     }
@@ -251,11 +255,24 @@ impl Inner {
         let (mut plan, mut shown) = (Vec::new(), Vec::new());
         let mut taken = HashSet::new();
         let mut index = 0;
+        let mut first_refusal = None;
         for artifact in artifacts {
-            let Exportable { name, size, .. } = self.db(|db| self.exportable(db, *artifact))?;
+            let Exportable {
+                name,
+                size: whole,
+                allowed,
+            } = self.db(|db| self.exportable(db, *artifact))?;
+            let photo = self.photo_size(*artifact)?;
             for (rank, rendition) in renditions.iter().enumerate() {
                 index += 1;
                 let e = extension(rendition.format);
+                // « Seulement si c'est plus grand » : sinon, la taille du résultat est gardée.
+                let sized = framing(whole, rendition);
+                let size = sized.as_ref().map_or(whole, |f| f.out);
+                let mark = match (rendition.watermark_id, &sized) {
+                    (Some(id), Ok(f)) => self.place_watermark(id, &allowed, photo, f)?.err(),
+                    _ => None,
+                };
                 let base = names::from_template(template, &name, size, index);
                 // Deux photos de même nom, venues de deux dossiers.
                 let mut n = 1;
@@ -265,7 +282,14 @@ impl Inner {
                     stem = format!("{base} ({n})");
                 }
                 let file_name = format!("{stem}.{e}");
-                let refused = size.width.max(size.height) > longest(rendition.format);
+                let refused = match &sized {
+                    Err(f) => Some(f.key),
+                    Ok(_) if size.width.max(size.height) > longest(rendition.format) => {
+                        Some(too_large(rendition.format))
+                    }
+                    Ok(_) => mark,
+                };
+                first_refusal = first_refusal.or(refused);
                 shown.push(ExportPlanItem {
                     artifact_id: *artifact,
                     rendition: rank as u32,
@@ -274,9 +298,9 @@ impl Inner {
                     file_name: DisplayText(file_name),
                     size,
                     estimated_bytes: None,
-                    refused_key: refused.then(|| MessageKey(too_large(rendition.format).into())),
+                    refused_key: refused.map(|key| MessageKey(key.into())),
                 });
-                if !refused {
+                if refused.is_none() {
                     plan.push(Item {
                         artifact: *artifact,
                         rendition: rendition.clone(),
@@ -286,9 +310,11 @@ impl Inner {
                 }
             }
         }
+        // Rien ne sortirait : la raison du premier refus vaut réponse.
         if plan.is_empty() {
-            let format = renditions.first().map_or(OutputFormat::Jpeg, |r| r.format);
-            return Err(Fault::invalid(too_large(format)));
+            return Err(Fault::invalid(
+                first_refusal.unwrap_or("errors.not_delivered"),
+            ));
         }
         let total = shown.len() as u32;
         shown.truncate(200);
@@ -417,6 +443,7 @@ impl Inner {
                 }
                 return Err(Fault::CANCELLED);
             }
+            self.pause_point(job.id)?;
             let done = self.export_one(task, &mut second, &e, skip);
             // Après un échec, rien ne doit rester à côté des photos de l'utilisateur.
             if done.is_err() {
@@ -612,6 +639,16 @@ impl Inner {
         Ok(same)
     }
 
+    /// Taille de la photo d'origine de ce résultat, redressée.
+    fn photo_size(&self, artifact: ArtifactId) -> Result<PixelSize> {
+        let sql = "SELECT asset_id FROM artifacts WHERE id = ?1";
+        let asset = self.db(|db| {
+            let id = db.query_row(sql, [word(&artifact)], |r| r.get::<_, Word<_>>(0))?;
+            Ok(id.0)
+        })?;
+        Ok(self.asset_size(asset)?.0)
+    }
+
     /// Écrit le fichier dans le dossier de travail, le fait relire par l'autre moteur, et le
     /// contrôle.
     fn write_and_check(
@@ -623,7 +660,7 @@ impl Inner {
         let count = pixels(e.size);
         let allowed = self.db(|db| self.exportable(db, e.artifact))?.allowed;
         let master = self.master(task, e.artifact)?;
-        let mut reference = self.open_image(&master)?;
+        let whole = self.open_image(&master)?;
         let sql = "SELECT asset_id FROM artifacts WHERE id = ?1";
         let asset = self.db(|db| {
             let id = db.query_row(sql, [word(&e.artifact)], |r| r.get::<_, Word<_>>(0))?;
@@ -631,11 +668,41 @@ impl Inner {
         })?;
         let folder = self.folders.job(task.job);
         let name = format!("out.{}", extension(e.rendition.format));
-        for old in [name.as_str(), "read.tpr", "source.bin"] {
+        for old in [name.as_str(), "read.tpr", "source.bin", "render.tpr"] {
             let _ = fs::remove_file(folder.join(old));
         }
         self.make_room(count * 16)?;
-        let mut inputs = vec![(store_name(master.id), master.sha256.clone())];
+        let mut whole = whole;
+        let from = whole.info();
+        let result = PixelSize {
+            width: from.width,
+            height: from.height,
+        };
+        let frame = framing(result, &e.rendition)?;
+        if frame.out != e.size {
+            return Err(Fault::invalid("errors.changed_meanwhile"));
+        }
+        // Les personnes ont pu changer depuis la demande : la place se décide maintenant.
+        let mark = match e.rendition.watermark_id {
+            Some(id) => {
+                let photo = self.photo_size(e.artifact)?;
+                let placed = self.place_watermark(id, &allowed, photo, &frame)?;
+                Some(placed.map_err(|key| Fault::new(ErrorCode::GuardRejected, key))?)
+            }
+            None => None,
+        };
+        let own = Own {
+            frame,
+            mark: mark.as_ref(),
+        };
+        let mut inputs = if frame.untouched(result) && mark.is_none() {
+            vec![(store_name(master.id), master.sha256.clone())]
+        } else {
+            // Taille et filigrane sont calculés ici, sans aucun modèle, puis recalculés par le
+            // contrôle : le moteur ne fait qu'écrire le fichier.
+            let sha = own.write(&mut whole, &folder.join("render.tpr"), task)?;
+            vec![(task.path("render.tpr"), sha)]
+        };
         if e.rendition.metadata != MetadataPolicy::None {
             let sha = self.copy_source(task, asset, "source.bin")?;
             inputs.push((task.path("source.bin"), sha));
@@ -675,7 +742,7 @@ impl Inner {
                 OutputColor::Prophoto => Gamut::Prophoto,
             },
             sixteen_bits: e.rendition.bit_depth == BitDepth::Sixteen,
-            alpha: e.rendition.format != OutputFormat::Jpeg && reference.info().channels == 4,
+            alpha: e.rendition.format != OutputFormat::Jpeg && from.channels == 4,
         };
         let verdict = if as_asked(&info, &result, e, out) {
             let (progress, cancelled) = (&mut *task.progress, task.cancelled);
@@ -684,7 +751,9 @@ impl Inner {
                 !cancelled()
             };
             let quality = e.rendition.quality;
-            tp_export_guard::check_file(&mut reference, &mut back, out, quality, &mut tick)?
+            own.with(&mut whole, |reference| {
+                tp_export_guard::check_file(reference, &mut back, out, quality, &mut tick)
+            })?
         } else {
             Some("guard.file_differs")
         };
@@ -704,6 +773,66 @@ impl Inner {
             sha256,
             guard,
         })
+    }
+}
+
+/// Ce qu'un rendu a de propre : sa taille, son cadre, et son filigrane.
+struct Own<'a> {
+    frame: Framing,
+    mark: Option<&'a (Ink, Place)>,
+}
+
+impl Own<'_> {
+    /// Lit le résultat tel que ce rendu doit le montrer.
+    fn with<T>(
+        &self,
+        whole: &mut Reader,
+        then: impl FnOnce(&mut dyn Rows) -> tp_image_core::Result<T>,
+    ) -> tp_image_core::Result<T> {
+        let info = whole.info();
+        let Framing { inner, out, .. } = self.frame;
+        let mut sized;
+        let mut rows: &mut dyn Rows = if (info.width, info.height) == (inner.width, inner.height) {
+            whole
+        } else {
+            sized = Classic::new(whole, inner.width, inner.height)?;
+            &mut sized
+        };
+        let mut mounted;
+        if inner != out {
+            mounted = Mounted::new(rows, self.frame.mount())?;
+            rows = &mut mounted;
+        }
+        match self.mark {
+            Some((ink, at)) => then(&mut Stamped {
+                under: rows,
+                ink,
+                at: *at,
+            }),
+            None => then(rows),
+        }
+    }
+
+    fn write(&self, whole: &mut Reader, to: &Path, task: &mut Task<'_>) -> Result<String> {
+        let (progress, cancelled) = (&mut *task.progress, task.cancelled);
+        let sha = self.with(whole, |rows| {
+            let info = rows.info();
+            let mut out = Writer::create(to, info)?;
+            let band = ((8 << 20) / info.row_len()).clamp(1, 256) as u32;
+            let mut buffer = Vec::new();
+            for y in (0..info.height).step_by(band as usize) {
+                if cancelled() {
+                    return Err(tp_image_core::Error::Cancelled);
+                }
+                progress(JobPhase::Process, y, info.height);
+                let n = band.min(info.height - y) as usize;
+                buffer.resize(n * info.row_len(), 0.0);
+                rows.read(y, &mut buffer)?;
+                out.write(&buffer)?;
+            }
+            out.finish()
+        })?;
+        Ok(sha)
     }
 }
 
@@ -762,7 +891,7 @@ fn pending(db: &Connection, job: JobId) -> Result<Vec<Pending>> {
 }
 
 /// Copie vers le dossier choisi, et vérifie que c'est bien le fichier contrôlé.
-fn copy_out(from: &Path, to: &Path, sha256: &str) -> Result<()> {
+pub fn copy_out(from: &Path, to: &Path, sha256: &str) -> Result<()> {
     let mut source = open_locked(from)?;
     let mut target = File::options().write(true).create_new(true).open(to)?;
     let mut hash = Sha256::new();

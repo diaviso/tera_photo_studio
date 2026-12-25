@@ -1,0 +1,11 @@
+# Automatically generated - DO NOT EDIT!
+
+[[permission]]
+identifier = "allow-watermark-save"
+description = "Enables the watermark_save command without any pre-configured scope."
+commands.allow = ["watermark_save"]
+
+[[permission]]
+identifier = "deny-watermark-save"
+description = "Denies the watermark_save command without any pre-configured scope."
+commands.deny = ["watermark_save"]

@@ -12,6 +12,7 @@ pub mod repair;
 pub mod resample;
 pub mod shield;
 pub mod spatial;
+pub mod stamp;
 pub mod tone;
 pub mod view;
 pub mod white;

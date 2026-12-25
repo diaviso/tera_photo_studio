@@ -65,8 +65,8 @@ enum Imported {
 }
 
 /// Copie d'une source, lue une seule fois.
-struct Copied {
-    sha256: String,
+pub struct Copied {
+    pub sha256: String,
     bytes: u64,
     identity: String,
     modified_ms: i64,
@@ -89,7 +89,7 @@ impl Copied {
 }
 
 /// Lit une source sans jamais y écrire.
-fn copy_in(from: &Path, to: &Path) -> Result<Copied> {
+pub fn copy_in(from: &Path, to: &Path) -> Result<Copied> {
     let mut source = File::open(from)?;
     let meta = source.metadata()?;
     if !meta.is_file() {

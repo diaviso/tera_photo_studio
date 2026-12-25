@@ -14,7 +14,9 @@ export type Hue = JobKind | "sort";
 
 export function Button(props: {
   children: ReactNode;
-  onClick: () => void;
+  /** Absent pour un bouton qui envoie son formulaire. */
+  onClick?: () => void;
+  type?: "button" | "submit";
   icon?: IconName;
   kind?: "primary" | "quiet" | "danger";
   hue?: Hue;
@@ -30,7 +32,7 @@ export function Button(props: {
   const { busy = false } = props;
   return (
     <button
-      type="button"
+      type={props.type ?? "button"}
       className={`button ${props.kind ?? ""}`}
       data-hue={props.hue}
       onClick={props.onClick}

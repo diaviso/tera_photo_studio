@@ -33,11 +33,11 @@ Version 0.6, 25 décembre 2026. Ce que l'application ne fait pas, ou fait à moi
 | Photos HEIC (iPhone) refusées avec un message | rien n'est écrit pour les lire, et cet ordinateur ne peut pas l'essayer (BLOCKED) : Windows N, sans les codecs de Microsoft | P9 ; annoncé seulement après un essai sur un vrai fichier |
 | RAW d'appareils trop récents pour LibRaw 0.22.2 : Canon EOS R6 Mark III, Fujifilm X-T30 III, Sony ILCE-7M5 | refusés avec un message plutôt qu'ouverts avec de fausses couleurs | quand LibRaw les reconnaîtra |
 | Dix modèles d'appareils RAW essayés ; aucun fichier Canon CR3 ni Fujifilm RAF d'un appareil reconnu | un autre appareil peut mal s'ouvrir | vos propres fichiers RAW |
-| Couleurs des RAW non comparées à une mire, ni au logiciel de la marque | l'image peut paraître plus neutre que le JPEG de l'appareil, dont le style n'est pas repris | P6 |
+| Couleurs des RAW non comparées à une mire, ni au logiciel de la marque | l'image peut paraître plus neutre que le JPEG de l'appareil, dont le style n'est pas repris | - |
 | TIFF de plusieurs pages | seule la première page est lue ; le bilan de l'import le dit | - |
-| JPEG et TIFF d'imprimerie (CMJN), TIFF à plans séparés ou à palette, WebP animé | refusés, avec leur raison | lecture du CMJN en P6 |
-| Légendes et droits enregistrés en IPTC ou XMP | ni lus, ni recopiés dans le fichier exporté | P7 |
-| Fichier de 1 Go au plus, résultat de 250 millions de pixels au plus | au-delà, la photo n'est pas traitée et la raison est affichée | P5 |
+| JPEG et TIFF d'imprimerie (CMJN), TIFF à plans séparés ou à palette, WebP animé | refusés, avec leur raison | lecture du CMJN avant la 1.0 |
+| Légendes et droits enregistrés en IPTC ou XMP | ni lus, ni recopiés dans le fichier exporté | avant la 1.0 |
+| Fichier de 1 Go au plus, résultat de 250 millions de pixels au plus | au-delà, la photo n'est pas traitée et la raison est affichée | - |
 
 ## Retouche
 | Limite | Conséquence | Prévu |
@@ -45,30 +45,30 @@ Version 0.6, 25 décembre 2026. Ce que l'application ne fait pas, ou fait à moi
 | La recherche des personnes n'a jamais été essayée sur de vrais visages | elle l'a été sur des personnes dessinées et sur dix vraies photos sans personne. Regarder les zones colorées dans l'onglet Personnes, surtout pour les enfants, les coiffures, les voiles, les profils et les personnes de dos | avec les portraits autorisés du titulaire |
 | Elle peut oublier une personne | l'ajouter à la main dans l'onglet Personnes ; une photo où rien n'est trouvé reste protégée en entier tant qu'on n'a pas confirmé | - |
 | Dès deux personnes, elle ne se fie plus à elle-même | la photo reste protégée en entier jusqu'à votre regard : sur des groupes dessinés, elle en oubliait une sur 10 photos parmi 92 (ADR-12) | quand elle aura été mesurée sur de vrais portraits |
-| Elle peut voir quelqu'un là où il n'y a personne | 4 vraies photos sans personne sur 10 sont encore dites incertaines. La photo reste protégée en entier ; « Il n'y a personne » le corrige, photo par photo | P5 |
+| Elle peut voir quelqu'un là où il n'y a personne | 4 vraies photos sans personne sur 10 sont encore dites incertaines. La photo reste protégée en entier ; « Il n'y a personne » le corrige, photo par photo | - |
 | « Il n'y a personne sur cette photo » lève toute protection | si l'application a cru voir quelqu'un, Windows demande confirmation ; si elle n'a rien vu, la réponse suffit. « Revenir à l'avis de l'application » l'annule | - |
-| La tête, les cheveux et une marge sont protégés, pas les mains ni le corps | en Strict, seules la lumière et la couleur y changent, dans des limites ; un tatouage ou une main peut recevoir la retouche du décor | P5 |
+| La tête, les cheveux et une marge sont protégés, pas les mains ni le corps | en Strict, seules la lumière et la couleur y changent, dans des limites ; un tatouage ou une main peut recevoir la retouche du décor | - |
 | Netteté, bruit et flou se jugent à 100 % | sur la photo entière, réduite à l'écran, leur effet se voit mal | - |
 | Vitesse des curseurs mesurée sur un seul ordinateur, rapide (24 fils) | sur une photo de 24 millions de pixels : 13 à 20 images par seconde, presque toujours en 0,11 seconde ou moins, 0,16 au pire. Un ordinateur modeste sera plus lent, comme une photo où tous les réglages et la réduction du bruit servent à la fois | mesure sur un ordinateur modeste avant P9 |
 | La photo affichée est allégée pendant qu'un curseur bouge | elle est un peu moins fine, sans que l'écran le dise ; l'image complète est calculée 0,16 seconde après le dernier mouvement | - |
 | Le défloutage ne rattrape qu'un flou léger et régulier | une photo bougée ou mal mise au point reste floue | - |
-| Seul l'effet de la réduction du bruit est mesuré par un essai | netteté, défloutage, voile, carrés du JPEG, points brillants et franges colorées s'appliquent, sans preuve chiffrée qu'ils améliorent la photo : juger à 100 % avant d'exporter | P5 |
-| La netteté se calcule avant l'agrandissement | elle n'est pas adaptée à la taille du fichier final | P5 |
+| Seul l'effet de la réduction du bruit est mesuré par un essai | netteté, défloutage, voile, carrés du JPEG, points brillants et franges colorées s'appliquent, sans preuve chiffrée qu'ils améliorent la photo : juger à 100 % avant d'exporter | - |
+| La netteté se calcule avant l'agrandissement | elle n'est pas adaptée à la taille du fichier final | - |
 | Seules les têtes sont surveillées par l'alerte du cadre | un bras, un chien ou un bâtiment coupé n'est pas signalé | - |
-| Ni moiré, ni déformation d'objectif corrigés | seules les franges colorées le sont | P5 pour le moiré |
-| Zones placées à la main seulement | le sujet et le ciel ne sont pas trouvés tout seuls ; une zone de retouche n'est pas coloriée sur la photo | P5 |
-| Une seule retouche par photo | pas de variantes ; l'historique permet de revenir à une étape | P6 |
-| Copier prend tous les réglages, sauf le cadre et les zones | on ne choisit pas lesquels coller ; ceux qui dépassent les limites y sont ramenés, et l'écran dit lesquels | P6 |
-| Tables de couleurs `.cube` seulement | pas de profil ICC d'imprimante, pas d'aperçu avant impression ; une table faite pour la vidéo « log » donne de fausses couleurs | P6 |
+| Ni moiré, ni déformation d'objectif corrigés | seules les franges colorées le sont | moiré avant la 1.0 |
+| Le ciel et les couleurs proches se trouvent par calcul, pas le sujet | le ciel est cherché en haut de la photo : vérifier avec « Voir la zone » ; un sujet qui n'est pas une personne se peint à la main | - |
+| Une seule retouche par photo | pas de variantes ; l'historique permet de revenir à une étape | avant la 1.0 |
+| Copier prend tous les réglages, sauf le cadre et les zones | on ne choisit pas lesquels coller ; ceux qui dépassent les limites y sont ramenés, et l'écran dit lesquels | avant la 1.0 |
+| Tables de couleurs `.cube` seulement | pas de profil ICC d'imprimante, pas d'aperçu avant impression ; une table faite pour la vidéo « log » donne de fausses couleurs | avant la 1.0 |
 
 ## Modes, contrôle et provenance
 | Limite | Conséquence | Prévu |
 |---|---|---|
-| Seuils du mode Pro réglés sans vrai visage | sur un portrait, l'avis peut être demandé trop souvent ou pas assez : comparer à 100 % avant d'accepter | P5, sur des portraits autorisés |
+| Seuils du mode Pro réglés sans vrai visage | sur un portrait, l'avis peut être demandé trop souvent ou pas assez : comparer à 100 % avant d'accepter | sur des portraits autorisés |
 | Un résultat « à vérifier » donne trois mesures pour toute la photo | l'endroit le plus touché n'est pas montré | - |
 | Un JPEG ne garde pas un visage au bit près | la compression change légèrement tous les pixels ; pour une fidélité exacte, exporter en PNG, en TIFF ou en WebP | - |
-| Quitter le mode Documentaire ne crée pas une seconde retouche à côté de la première | l'étape documentaire reste dans l'historique ; la photo continue hors du mode | P6 |
-| Mode Restauration absent | il est refusé, avec sa raison | P5 |
+| Quitter le mode Documentaire ne crée pas une seconde retouche à côté de la première | l'étape documentaire reste dans l'historique ; la photo continue hors du mode | avant la 1.0 |
+| Mode Restauration absent | il est refusé, avec sa raison | - |
 | Le contrôle part de la photo telle que le moteur l'a lue | une lecture faussée ne serait pas vue ; le moteur est isolé et vérifié par son empreinte à chaque démarrage | - |
 | Le rapport de provenance n'est pas signé | il informe, il ne prouve pas : n'importe qui peut en écrire un | - |
 | Résultats faits avant la 0.4 | leur rapport ne dit pas quel moteur les a calculés ; refaire l'agrandissement | - |
@@ -76,24 +76,24 @@ Version 0.6, 25 décembre 2026. Ce que l'application ne fait pas, ou fait à moi
 ## Photothèque
 | Limite | Conséquence | Prévu |
 |---|---|---|
-| Flou, lumière et ressemblance sont estimés par calcul | une photo volontairement floue ou sombre est signalée à tort ; rien n'est écarté tout seul | suggestions expliquées en P6 |
-| Les scènes proches ne sont pas regroupées, sauf les rafales | deux photos du même lieu prises à quelques minutes restent séparées | P6 |
+| Flou, lumière et ressemblance sont estimés par calcul | une photo volontairement floue ou sombre est signalée à tort ; rien n'est écarté tout seul | - |
+| Une série se reconnaît à l'heure, à l'appareil et aux couleurs | des photos sans date, ou venues de deux appareils, restent séparées : les réunir à la main | - |
 | La restauration d'une sauvegarde se fait à la main | suivre le [guide](GUIDE_TITULAIRE.md) | P9 |
 | Une sauvegarde ne contient pas les photos | copier aussi ses dossiers de photos sur un autre disque | - |
 | « Annuler » un rangement ne vaut que jusqu'à la fermeture | après une réouverture, corriger à la main ; les retouches, elles, gardent leur historique | - |
 | Le dossier des images de travail doit être sur un disque NTFS | une clé USB en FAT32 ou exFAT est refusée, avec un message | - |
-| Étoiles, étiquettes et retouches restent dans le catalogue | elles ne sont pas écrites dans les fichiers, ni lues par un autre logiciel | P7 |
+| Étoiles, étiquettes et retouches restent dans le catalogue | elles ne sont pas écrites dans les fichiers, ni lues par un autre logiciel | - |
 
 ## Résultat
 | Limite | Conséquence | Prévu |
 |---|---|---|
-| L'agrandissement par IA est fait dans le moteur, pas encore à l'écran | on ne peut pas le demander dans l'application | P5 |
+| L'agrandissement par IA n'a été mesuré que sur des images calculées | sur vos photos, comparer à 100 % avant de garder le résultat | - |
 | Le modèle estime les détails, il ne les connaît pas | un détail ajouté peut être faux ; le rapport le dit. Jamais sur une personne protégée | - |
 | Dégradés très colorés, mires et motifs d'un pixel | le modèle en change les tons ; l'application le voit et garde la méthode classique | - |
-| JPEG très compressé | l'IA ne nettoie pas ses défauts et pourrait les accentuer ; pas mesuré | P5 |
+| JPEG très compressé | l'IA ne nettoie pas ses défauts et pourrait les accentuer ; pas mesuré | - |
 | WebP écrit sans perte seulement | fichier plus lourd qu'un WebP avec perte, 16 383 pixels de côté au plus | - |
-| Aperçu en couleurs sRGB | un écran à couleurs étendues n'est pas exploité ; le fichier exporté peut garder des couleurs plus larges | P9 |
-| Carte graphique : seulement pour l'agrandissement par IA, essayé sur une carte NVIDIA | ailleurs, le processeur ; 12 millions de pixels en ×2 y demandent une demi-minute environ | P5 |
+| Aperçu en couleurs sRGB | un écran à couleurs étendues n'est pas exploité ; le fichier exporté peut garder des couleurs plus larges | - |
+| Carte graphique : seulement pour l'agrandissement par IA, essayé sur une carte NVIDIA | ailleurs, le processeur ; 12 millions de pixels en ×2 y demandent une demi-minute environ | - |
 | Images de travail limitées à 30 % de la place libre, de 2 à 60 Go, sauf autre choix dans les réglages | un ancien résultat peut être recalculé au moment de l'export, à l'identique | - |
 
 ## Licences

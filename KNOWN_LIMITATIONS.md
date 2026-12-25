@@ -30,6 +30,7 @@ Version 0.3, 25 décembre 2026. Ce que l'application ne fait pas, ou fait à moi
 | Aucun visage n'est détecté | toute photo est traitée comme si quelqu'un y était : lumière et couleur restent modérées ; netteté, défloutage, contraste local, voile, grain et zones sont fermés | P4 |
 | « Il n'y a personne sur cette photo » n'est pas vérifié | si c'est une erreur, un visage peut être retouché sans limite ; « Remettre la protection » l'annule | P4 |
 | « Visages protégés » veut dire « limites de prudence » | l'éclairage et le teint changent avec le reste de la photo, dans ces limites, et la réduction du bruit peut adoucir la peau | P4 |
+| Un curseur limité ne dit pas pourquoi il s'arrête | le bandeau « Visages protégés » l'explique, une fois pour tous les réglages | à replanifier |
 | Netteté, bruit et flou se jugent à 100 % | sur la photo entière, réduite à l'écran, leur effet se voit mal | - |
 | Vitesse des curseurs mesurée sur un seul ordinateur, rapide (24 fils) | sur une photo de 24 millions de pixels : 13 à 20 images par seconde, presque toujours en 0,11 seconde ou moins, 0,16 au pire. Un ordinateur modeste sera plus lent, comme une photo où tous les réglages et la réduction du bruit servent à la fois | mesure sur un ordinateur modeste avant P9 |
 | La photo affichée est allégée pendant qu'un curseur bouge | elle est un peu moins fine, sans que l'écran le dise ; l'image complète est calculée 0,16 seconde après le dernier mouvement | - |

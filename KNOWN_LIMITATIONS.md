@@ -45,6 +45,18 @@ Version 0.3, 25 décembre 2026. Ce que l'application ne fait pas, ou fait à moi
 | Copier prend tous les réglages, sauf le cadre et les zones | on ne choisit pas lesquels coller ; ceux qui dépassent les limites y sont ramenés, et l'écran dit lesquels | P6 |
 | Tables de couleurs `.cube` seulement | pas de profil ICC d'imprimante, pas d'aperçu avant impression ; une table faite pour la vidéo « log » donne de fausses couleurs | P6 |
 
+## Modes, contrôle et provenance
+| Limite | Conséquence | Prévu |
+|---|---|---|
+| Seuils du mode Pro réglés sans vrai visage | sur un portrait, l'avis peut être demandé trop souvent ou pas assez : comparer à 100 % avant d'accepter | P5, sur des portraits autorisés |
+| Un résultat « à vérifier » donne trois mesures pour toute la photo | l'endroit le plus touché n'est pas montré | - |
+| Un JPEG ne garde pas un visage au bit près | la compression change légèrement tous les pixels ; pour une fidélité exacte, exporter en PNG, en TIFF ou en WebP | - |
+| Quitter le mode Documentaire ne crée pas une seconde retouche à côté de la première | l'étape documentaire reste dans l'historique ; la photo continue hors du mode | P6 |
+| Mode Restauration absent | il est refusé, avec sa raison | P5 |
+| Le contrôle part de la photo telle que le moteur l'a lue | une lecture faussée ne serait pas vue ; le moteur est isolé et vérifié par son empreinte à chaque démarrage | - |
+| Le rapport de provenance n'est pas signé | il informe, il ne prouve pas : n'importe qui peut en écrire un | - |
+| Résultats faits avant la 0.4 | leur rapport ne dit pas quel moteur les a calculés ; refaire l'agrandissement | - |
+
 ## Photothèque
 | Limite | Conséquence | Prévu |
 |---|---|---|

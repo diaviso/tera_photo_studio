@@ -87,6 +87,8 @@ pub fn check_master(
 const SEEN: f64 = 1.0;
 /// Limites au-delà desquelles un résultat Pro attend l'avis de l'utilisateur : couleur des
 /// carrés retouchés en moyenne, couleur du carré le plus touché, énergie des détails fins.
+/// Mesuré sur 39 images, sans visage réel : une zone de 0,2 EV passe toujours, une de 0,3 EV
+/// une fois sur deux, une de 0,5 EV presque jamais (ADR-17).
 pub const COLOUR_MEAN: f64 = 4.0;
 pub const COLOUR_MAX: f64 = 8.0;
 pub const DETAIL: [f64; 2] = [0.80, 1.25];

@@ -10,7 +10,7 @@
     },
     "publisher": "TeraPhoto Studio",
     "category": "Photography",
-    "shortDescription": "Agrandir ses photos sur son ordinateur, sans toucher aux originaux.",
+    "shortDescription": "Trier, retoucher et agrandir ses photos sur son ordinateur, sans toucher aux originaux.",
     "windows": {
       "webviewInstallMode": { "type": "downloadBootstrapper" },
       "nsis": {

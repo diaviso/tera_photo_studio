@@ -160,8 +160,26 @@ def editing(start, work, report):
         app.click('[data-id="retouch-paste"]')
         saved(app)
         assert level(app, "dial-exposure_ev") == 0.8, "réglages collés"
+        # Copiés d'une photo sans personne, les réglages trop forts sont réduits, et l'écran dit lesquels.
+        app.click('[data-id="nobody"]')
+        time.sleep(0.6)
+        dial(app, "dial-contrast", "90")
+        assert level(app, "dial-contrast") == 90, "« personne » n'ouvre plus le contraste"
+        app.click('[data-id="retouch-copy"]')
+        app.press("pagedown")
+        time.sleep(0.8)
+        ready(app)
+        app.click('[data-id="retouch-paste"]')
+        said = lambda: app.js("return document.querySelector('.toasts')?.textContent") or ""  # noqa: E731
+        wait(
+            "réduction annoncée",
+            lambda: "aux limites de la protection\u00a0: Contraste" in said() or "aux limites de la protection : Contraste" in said(),
+            10,
+        )
+        saved(app)
+        assert level(app, "dial-contrast") == report["contraste_borne"], "réglage collé sans être borné"
         app.click('[data-id="nav-library"]')
-        wait("photos retouchées", lambda: app.js("return document.querySelectorAll('.tile [data-edited]').length") == 2, 10)
+        wait("photos retouchées", lambda: app.js("return document.querySelectorAll('.tile [data-edited]').length") == 3, 10)
     with start(data) as app:  # tout est gardé après une fermeture
         wait("photos", lambda: app.exists(".tile"))
         app.click(".tile")
@@ -293,8 +311,10 @@ def raw(start, work, report):
         app.screenshot(work / "captures/brut.png")
         file = export(app, out, "tiff", first=True)
         with Image.open(file) as image:
-            report["export"] = [file.name, image.size]
+            depth = image.tag_v2[258]
+            report["export"] = [file.name, image.size, depth]
             assert min(image.size) > 2000, image.size
+            assert depth == (16, 16, 16), f"TIFF attendu en 16 bits par couleur, vu {depth}"
     assert prints(source) == before, "original modifié"
 
 

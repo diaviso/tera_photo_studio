@@ -1,7 +1,7 @@
 /** Curseur d'un réglage : un nom, une valeur que l'on peut taper, une piste. */
 
 import { type CSSProperties, type ReactNode, useId, useState } from "react";
-import { isKey, useText } from "../i18n.ts";
+import { useText } from "../i18n.ts";
 import { Icon } from "../icons.tsx";
 import type { Range } from "./recipe.ts";
 
@@ -178,24 +178,4 @@ export function Group(props: {
       </div>
     </section>
   );
-}
-
-/** Nom d'un réglage de la recette, tel que le cœur l'envoie : `recipe.hsl.blue.hue`. */
-export function useSettingName(): (key: string) => string {
-  const t = useText();
-  return (key) => {
-    if (isKey(key)) return t(key);
-    const parts = key.split(".").slice(1);
-    const [first = "", second = "", third = ""] = parts;
-    const say = (k: string) => (isKey(k) ? t(k) : null);
-    if (first === "hsl") {
-      const names = [say(`hue.${second}`), say(`recipe.hsl.${third}`)];
-      if (names.every(Boolean)) return names.join(" · ");
-    }
-    if (first === "split_tone") {
-      const names = [say(`recipe.${second}`), say(`recipe.hsl.${third}`)];
-      return [t("recipe.split_tone"), ...names.filter(Boolean)].join(" · ");
-    }
-    return say(`recipe.${first}`) ?? t("recipe.other");
-  };
 }

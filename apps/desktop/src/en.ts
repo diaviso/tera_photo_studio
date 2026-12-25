@@ -156,6 +156,7 @@ export const en: Record<Key, string> = {
   "settings.disk": "Free space",
   "settings.formats": "Formats",
   "settings.format_yes": "Opens and exports",
+  "settings.format_read": "Opens",
   "settings.format_no": "Not yet",
   "settings.keyboard": "Keyboard shortcuts",
   "settings.about": "About",
@@ -601,7 +602,7 @@ export const en: Record<Key, string> = {
     "On the left, the Library shows your photos, the Studio opens one, and Jobs shows what is running.\nCtrl+K opens a search: type what you want to do, then press Enter.",
   "help.import": "Adding photos",
   "help.import_text":
-    "Drop files or a folder onto the window, or use “Import”. JPEG and PNG are accepted.\nYour files stay where they are. A photo already present is not added twice.",
+    "Drop files or a folder onto the window, or use “Import”. JPEG, PNG, TIFF, WebP and the RAW files of many cameras are accepted.\nYour files stay where they are. A photo already present is not added twice.",
   "help.sort": "Sorting quickly",
   "help.sort_text":
     "Choose a photo, then press 1 to 5 for stars, P to pick it, X to reject it. The arrows move to the next one.\nMade a mistake? Ctrl+Z undoes the last change.",
@@ -738,6 +739,9 @@ export const en: Record<Key, string> = {
   "library.edited": "Edited",
   "toast.pasted": "Settings pasted onto {n} photos",
   "toast.pasted_one": "Settings pasted",
+  "toast.reduced": "Brought back to the protection limits: {names}.",
+  "toast.limited": "On {n} photos, some settings were brought back to the protection limits.",
+  "toast.limited_one": "On one photo, some settings were brought back to the protection limits.",
   "toast.nobody": "{n} photos marked as having nobody",
   "toast.nobody_one": "Photo marked as having nobody",
   "toast.develop_failed": "The photo could not be prepared",
@@ -760,8 +764,9 @@ export const en: Record<Key, string> = {
   "retouch.reset": "Go back to the original photo",
   "retouch.saving": "Saving…",
   "retouch.saved": "Saved",
-  "protection.on": "Faces protected",
-  "protection.on_text": "Settings stay within limits that keep faces and skin as they are.",
+  "protection.on": "Protection for faces",
+  "protection.on_text":
+    "To be careful, settings stay within limits that avoid distorting a face or skin.",
   "protection.nobody": "There is nobody in this photo",
   "protection.off": "No limits",
   "protection.off_text": "You said that there is nobody in this photo.",

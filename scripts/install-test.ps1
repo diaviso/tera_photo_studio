@@ -72,7 +72,7 @@ Test-Point 'sans droits administrateur' (-not $compte.IsInRole('Administrators')
 
 Install-Programme 'installation'
 $fichiers = @(Get-ChildItem $dossier -File | ForEach-Object Name)
-$attendus = 'teraphoto-studio.exe', 'tp-photo-engine.exe', 'licences-tierces.txt', 'uninstall.exe'
+$attendus = 'teraphoto-studio.exe', 'tp-photo-engine.exe', 'tp-raw.dll', 'licences-tierces.txt', 'uninstall.exe'
 Test-Point 'fichiers installés' (-not ($attendus | Where-Object { $_ -notin $fichiers })) ($fichiers -join ', ')
 Test-Point 'menu Démarrer' (Test-Path $raccourci)
 $fiche = Get-ItemProperty $cle

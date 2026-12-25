@@ -245,21 +245,46 @@ export async function confirmNobody(assetIds: string[], nobody: boolean): Promis
   return limited;
 }
 
+/** Réglages que la protection réduirait, par leur nom. Vide : tout est gardé tel quel. */
+async function reduced(assetId: string, adjustments: Adjustments): Promise<string[]> {
+  const { changes } = await call("recipe.validate", { assetId, adjustments });
+  return [...new Set(changes.map((c) => current().setting(c.key)))];
+}
+
+/** Colle les réglages copiés sur la photo ouverte, et dit ce que la protection a réduit. */
+export async function pasteHere(): Promise<void> {
+  const clip = copied.get();
+  const s = session.get();
+  if (!clip || !s) return;
+  const wanted = pasted(s.draft, clip);
+  adjust(() => wanted);
+  try {
+    const names = await reduced(s.assetId, wanted);
+    if (names.length > 0) toast(current()("toast.reduced", { names: names.join(", ") }));
+  } catch (e) {
+    fail(e);
+  }
+}
+
 /** Colle les réglages copiés sur ces photos. Chacune garde son cadrage et ses zones. */
 export async function pasteOn(assetIds: string[]): Promise<void> {
   const clip = copied.get();
   if (!clip) return;
   const t = current();
   let done = 0;
+  let limited = 0;
   try {
     for (const assetId of assetIds) {
       const { snapshot } = await call("recipe.get", { assetId });
       const adjustments = pasted(snapshot.adjustments, clip);
       const expectedRevisionId = snapshot.revisionId;
+      const names = await reduced(assetId, adjustments);
       await call("recipe.commit", { assetId, expectedRevisionId, adjustments });
       done += 1;
+      if (names.length > 0) limited += 1;
     }
     toast(t.count("toast.pasted", done), "good");
+    if (limited > 0) toast(t.count("toast.limited", limited));
   } catch (e) {
     fail(e);
     if (done > 0) toast(t.count("toast.pasted", done));

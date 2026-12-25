@@ -7,13 +7,14 @@ import { type Key, useText } from "../i18n.ts";
 import { Icon } from "../icons.tsx";
 import { kept } from "../nav.ts";
 import { fail, toast } from "../notices.ts";
-import { Dial, Group, useSettingName } from "../retouch/dial.tsx";
+import { Dial, Group } from "../retouch/dial.tsx";
 import { Histogram } from "../retouch/histogram.tsx";
-import { limitOf, pasted, type Range, read, touched, without, write } from "../retouch/recipe.ts";
+import { limitOf, type Range, read, touched, without, write } from "../retouch/recipe.ts";
 import {
   adjust,
   confirmNobody,
   copied,
+  pasteHere,
   type Session,
   saving,
   turn,
@@ -40,7 +41,7 @@ export function Setting(props: {
   format?: (n: number) => string;
 }) {
   const s = useSession();
-  const name = useSettingName();
+  const { setting: name } = useText();
   if (!s) return null;
   const { path, part = false, neutral = 0 } = props;
   const k = part ? 100 : 1;
@@ -489,7 +490,7 @@ export function RetouchBar() {
         icon="paste"
         id="retouch-paste"
         disabled={!clip}
-        onClick={() => clip && adjust((a) => pasted(a, clip))}
+        onClick={() => void pasteHere()}
       />
       <IconButton
         label={t("retouch.reset")}

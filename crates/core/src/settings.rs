@@ -29,7 +29,8 @@ fn read<T: DeserializeOwned>(db: &Connection, key: &str) -> Option<T> {
 fn write<T: Serialize>(db: &Connection, key: &str, value: &T) -> Result<()> {
     db.execute(
         "INSERT INTO settings(key, value_json, schema_version, updated_at) VALUES (?1, ?2, ?3, ?4)
-         ON CONFLICT(key) DO UPDATE SET value_json = ?2, schema_version = ?3, updated_at = ?4",
+         ON CONFLICT(key) DO UPDATE SET value_json = ?2, schema_version = ?3, updated_at = ?4
+         WHERE value_json <> ?2 OR schema_version <> ?3",
         (key, serde_json::to_string(value)?, VERSION, now_ms()),
     )?;
     Ok(())

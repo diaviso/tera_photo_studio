@@ -38,6 +38,9 @@ import {
 } from "../ui.tsx";
 import { Shortcuts } from "./help.tsx";
 
+/** Pas encore, lu, lu et écrit. */
+const FORMAT_STATE = ["settings.format_no", "settings.format_read", "settings.format_yes"] as const;
+
 const FORMATS: Record<string, string> = {
   "image/jpeg": "JPEG",
   "image/png": "PNG",
@@ -580,7 +583,12 @@ function About() {
             {data.formats.map((f) => (
               <li key={f.mediaType} data-ready={f.read}>
                 <strong>{FORMATS[f.mediaType] ?? f.mediaType}</strong>
-                <span>{f.read ? t("settings.format_yes") : t("settings.format_no")}</span>
+                <span>
+                  {t(
+                    FORMAT_STATE[Number(f.read) + Number(f.read && f.write)] ??
+                      "settings.format_no",
+                  )}
+                </span>
               </li>
             ))}
           </ul>

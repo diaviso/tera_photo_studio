@@ -46,6 +46,8 @@ export interface Translate {
   (key: Key, values?: Values): string;
   /** Clé envoyée par le cœur : un texte existe toujours. */
   message(key: string): string;
+  /** Nom d'un réglage de la recette, tel que le cœur l'envoie : `recipe.hsl.blue.hue`. */
+  setting(key: string): string;
   /** « 1 photo » ou « 12 photos » : la forme au singulier porte le suffixe `_one`. */
   count(key: Key, n: number, values?: Values): string;
   pixels(size: Size): string;
@@ -65,6 +67,20 @@ export function translator(lang: Language): Translate {
   const t = ((key, values) => text(lang, key, values)) as Translate;
   t.language = lang;
   t.message = (key) => t(isKey(key) ? key : "errors.unknown");
+  t.setting = (key) => {
+    if (isKey(key)) return t(key);
+    const [first = "", second = "", third = ""] = key.split(".").slice(1);
+    const say = (k: string) => (isKey(k) ? t(k) : null);
+    if (first === "hsl") {
+      const names = [say(`hue.${second}`), say(`recipe.hsl.${third}`)];
+      if (names.every(Boolean)) return names.join(" · ");
+    }
+    if (first === "split_tone") {
+      const names = [say(`recipe.${second}`), say(`recipe.hsl.${third}`)];
+      return [t("recipe.split_tone"), ...names.filter(Boolean)].join(" · ");
+    }
+    return say(`recipe.${first}`) ?? t("recipe.other");
+  };
   t.count = (key, n, values) => {
     const one = `${key}_one`;
     // « 0 photo » en français, « 0 photos » en anglais.

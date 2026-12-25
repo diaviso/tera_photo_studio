@@ -1,0 +1,1277 @@
+{
+ "AiCommand": [
+  {
+   "jsonrpc": "2.0",
+   "id": "00000000-0000-4000-8000-00000000000e",
+   "method": "hello",
+   "params": {
+    "protocolVersion": 1,
+    "buildHash": "0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a"
+   }
+  },
+  {
+   "jsonrpc": "2.0",
+   "id": "00000000-0000-4000-8000-00000000000f",
+   "method": "selfTest",
+   "params": {}
+  },
+  {
+   "jsonrpc": "2.0",
+   "id": "00000000-0000-4000-8000-000000000010",
+   "method": "load",
+   "params": {
+    "runtime": {
+     "path": "C:\\Program Files\\TeraPhoto Studio\\onnxruntime.dll",
+     "sha256": "a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1"
+    },
+    "folder": "C:\\Program Files\\TeraPhoto Studio\\modeles",
+    "models": [
+     {
+      "role": "faces_yunet",
+      "path": "yunet.onnx",
+      "sha256": "b2b2b2b2b2b2b2b2b2b2b2b2b2b2b2b2b2b2b2b2b2b2b2b2b2b2b2b2b2b2b2b2"
+     },
+     {
+      "role": "faces_blazeface",
+      "path": "visages/blazeface.onnx",
+      "sha256": "c3c3c3c3c3c3c3c3c3c3c3c3c3c3c3c3c3c3c3c3c3c3c3c3c3c3c3c3c3c3c3c3"
+     },
+     {
+      "role": "persons",
+      "path": "yolox.onnx",
+      "sha256": "d4d4d4d4d4d4d4d4d4d4d4d4d4d4d4d4d4d4d4d4d4d4d4d4d4d4d4d4d4d4d4d4"
+     },
+     {
+      "role": "head_parts",
+      "path": "multiclasse.onnx",
+      "sha256": "e5e5e5e5e5e5e5e5e5e5e5e5e5e5e5e5e5e5e5e5e5e5e5e5e5e5e5e5e5e5e5e5"
+     }
+    ],
+    "threads": 4
+   }
+  },
+  {
+   "jsonrpc": "2.0",
+   "id": "00000000-0000-4000-8000-000000000011",
+   "method": "run",
+   "params": {
+    "protocolVersion": 1,
+    "jobId": "00000000-0000-4000-8000-000000000004",
+    "step": {
+     "operation": "people.detect",
+     "params": {
+      "margin": 0.12
+     }
+    },
+    "input": {
+     "path": "photo.tpr",
+     "sha256": "f6f6f6f6f6f6f6f6f6f6f6f6f6f6f6f6f6f6f6f6f6f6f6f6f6f6f6f6f6f6f6f6"
+    },
+    "output": "masque.tps",
+    "budget": {
+     "maxRamBytes": 1073741824,
+     "timeoutMs": 60000
+    }
+   }
+  },
+  {
+   "jsonrpc": "2.0",
+   "method": "cancel",
+   "params": {
+    "requestId": "00000000-0000-4000-8000-000000000011"
+   }
+  },
+  {
+   "jsonrpc": "2.0",
+   "method": "shutdown",
+   "params": {}
+  }
+ ],
+ "AiMessage": [
+  {
+   "jsonrpc": "2.0",
+   "id": "00000000-0000-4000-8000-00000000000e",
+   "result": {
+    "kind": "hello",
+    "protocolVersion": 1,
+    "buildHash": "0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a",
+    "runtimeId": "tp-ai-engine",
+    "operations": [
+     "people.detect"
+    ]
+   }
+  },
+  {
+   "jsonrpc": "2.0",
+   "id": "00000000-0000-4000-8000-00000000000f",
+   "result": {
+    "kind": "self_test",
+    "passed": true,
+    "failedChecks": []
+   }
+  },
+  {
+   "jsonrpc": "2.0",
+   "id": "00000000-0000-4000-8000-000000000010",
+   "result": {
+    "kind": "loaded",
+    "runtime": "ready",
+    "models": [
+     {
+      "role": "faces_yunet",
+      "state": "ready"
+     },
+     {
+      "role": "persons",
+      "state": "ready"
+     },
+     {
+      "role": "head_parts",
+      "state": "missing"
+     }
+    ]
+   }
+  },
+  {
+   "jsonrpc": "2.0",
+   "id": "00000000-0000-4000-8000-000000000011",
+   "result": {
+    "kind": "people",
+    "state": "RELIABLE",
+    "reasons": [],
+    "faces": [
+     {
+      "x": 0.41,
+      "y": 0.2,
+      "width": 0.08,
+      "height": 0.15,
+      "score": 0.93
+     }
+    ],
+    "persons": [
+     {
+      "x": 0.3,
+      "y": 0.15,
+      "width": 0.3,
+      "height": 0.9,
+      "score": 0.88
+     }
+    ],
+    "models": [
+     {
+      "role": "faces_yunet",
+      "state": "ready"
+     },
+     {
+      "role": "persons",
+      "state": "ready"
+     },
+     {
+      "role": "head_parts",
+      "state": "ready"
+     }
+    ],
+    "mask": {
+     "path": "masque.tps",
+     "sha256": "7b7b7b7b7b7b7b7b7b7b7b7b7b7b7b7b7b7b7b7b7b7b7b7b7b7b7b7b7b7b7b7b",
+     "size": {
+      "width": 1024,
+      "height": 683
+     }
+    },
+    "metrics": {
+     "wallUs": 812000,
+     "peakRamBytes": 421000000
+    }
+   }
+  },
+  {
+   "jsonrpc": "2.0",
+   "id": "00000000-0000-4000-8000-000000000011",
+   "result": {
+    "kind": "people",
+    "state": "NONE_FOUND",
+    "reasons": [],
+    "faces": [],
+    "persons": [],
+    "models": [
+     {
+      "role": "faces_yunet",
+      "state": "ready"
+     },
+     {
+      "role": "persons",
+      "state": "ready"
+     },
+     {
+      "role": "head_parts",
+      "state": "ready"
+     }
+    ],
+    "mask": {
+     "path": "masque.tps",
+     "sha256": "7b7b7b7b7b7b7b7b7b7b7b7b7b7b7b7b7b7b7b7b7b7b7b7b7b7b7b7b7b7b7b7b",
+     "size": {
+      "width": 1024,
+      "height": 683
+     }
+    },
+    "metrics": {
+     "wallUs": 812000,
+     "peakRamBytes": 421000000
+    }
+   }
+  },
+  {
+   "jsonrpc": "2.0",
+   "id": "00000000-0000-4000-8000-000000000011",
+   "result": {
+    "kind": "people",
+    "state": "UNCERTAIN",
+    "reasons": [
+     "coverage.person_without_clear_face"
+    ],
+    "faces": [],
+    "persons": [
+     {
+      "x": 0.3,
+      "y": 0.15,
+      "width": 0.3,
+      "height": 0.9,
+      "score": 0.88
+     }
+    ],
+    "models": [
+     {
+      "role": "faces_yunet",
+      "state": "ready"
+     },
+     {
+      "role": "persons",
+      "state": "ready"
+     },
+     {
+      "role": "head_parts",
+      "state": "ready"
+     }
+    ],
+    "mask": {
+     "path": "masque.tps",
+     "sha256": "7b7b7b7b7b7b7b7b7b7b7b7b7b7b7b7b7b7b7b7b7b7b7b7b7b7b7b7b7b7b7b7b",
+     "size": {
+      "width": 1024,
+      "height": 683
+     }
+    },
+    "metrics": {
+     "wallUs": 5,
+     "peakRamBytes": null
+    }
+   }
+  },
+  {
+   "jsonrpc": "2.0",
+   "id": "00000000-0000-4000-8000-000000000011",
+   "error": {
+    "code": -32000,
+    "message": "photo refusée",
+    "data": {
+     "code": "INVALID_INPUT",
+     "retryable": false,
+     "reason": null
+    }
+   }
+  },
+  {
+   "jsonrpc": "2.0",
+   "method": "progress",
+   "params": {
+    "requestId": "00000000-0000-4000-8000-000000000011",
+    "phase": "process",
+    "done": 3,
+    "total": 31
+   }
+  },
+  {
+   "jsonrpc": "2.0",
+   "method": "heartbeat",
+   "params": {
+    "requestId": null
+   }
+  }
+ ],
+ "refused": [
+  {
+   "contract": "AiCommand",
+   "layer": "schema",
+   "at": "/params/runtime/path",
+   "why": "partage réseau",
+   "value": {
+    "jsonrpc": "2.0",
+    "id": "00000000-0000-4000-8000-000000000010",
+    "method": "load",
+    "params": {
+     "runtime": {
+      "path": "\\\\serveur\\dossier\\onnxruntime.dll",
+      "sha256": "a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1"
+     },
+     "folder": "C:\\Program Files\\TeraPhoto Studio\\modeles",
+     "models": [
+      {
+       "role": "faces_yunet",
+       "path": "yunet.onnx",
+       "sha256": "b2b2b2b2b2b2b2b2b2b2b2b2b2b2b2b2b2b2b2b2b2b2b2b2b2b2b2b2b2b2b2b2"
+      },
+      {
+       "role": "faces_blazeface",
+       "path": "visages/blazeface.onnx",
+       "sha256": "c3c3c3c3c3c3c3c3c3c3c3c3c3c3c3c3c3c3c3c3c3c3c3c3c3c3c3c3c3c3c3c3"
+      },
+      {
+       "role": "persons",
+       "path": "yolox.onnx",
+       "sha256": "d4d4d4d4d4d4d4d4d4d4d4d4d4d4d4d4d4d4d4d4d4d4d4d4d4d4d4d4d4d4d4d4"
+      },
+      {
+       "role": "head_parts",
+       "path": "multiclasse.onnx",
+       "sha256": "e5e5e5e5e5e5e5e5e5e5e5e5e5e5e5e5e5e5e5e5e5e5e5e5e5e5e5e5e5e5e5e5"
+      }
+     ],
+     "threads": 4
+    }
+   }
+  },
+  {
+   "contract": "AiCommand",
+   "layer": "schema",
+   "at": "/params/runtime/path",
+   "why": "chemin relatif",
+   "value": {
+    "jsonrpc": "2.0",
+    "id": "00000000-0000-4000-8000-000000000010",
+    "method": "load",
+    "params": {
+     "runtime": {
+      "path": "onnxruntime.dll",
+      "sha256": "a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1"
+     },
+     "folder": "C:\\Program Files\\TeraPhoto Studio\\modeles",
+     "models": [
+      {
+       "role": "faces_yunet",
+       "path": "yunet.onnx",
+       "sha256": "b2b2b2b2b2b2b2b2b2b2b2b2b2b2b2b2b2b2b2b2b2b2b2b2b2b2b2b2b2b2b2b2"
+      },
+      {
+       "role": "faces_blazeface",
+       "path": "visages/blazeface.onnx",
+       "sha256": "c3c3c3c3c3c3c3c3c3c3c3c3c3c3c3c3c3c3c3c3c3c3c3c3c3c3c3c3c3c3c3c3"
+      },
+      {
+       "role": "persons",
+       "path": "yolox.onnx",
+       "sha256": "d4d4d4d4d4d4d4d4d4d4d4d4d4d4d4d4d4d4d4d4d4d4d4d4d4d4d4d4d4d4d4d4"
+      },
+      {
+       "role": "head_parts",
+       "path": "multiclasse.onnx",
+       "sha256": "e5e5e5e5e5e5e5e5e5e5e5e5e5e5e5e5e5e5e5e5e5e5e5e5e5e5e5e5e5e5e5e5"
+      }
+     ],
+     "threads": 4
+    }
+   }
+  },
+  {
+   "contract": "AiCommand",
+   "layer": "schema",
+   "at": "/params/runtime/path",
+   "why": "flux caché d'un fichier",
+   "value": {
+    "jsonrpc": "2.0",
+    "id": "00000000-0000-4000-8000-000000000010",
+    "method": "load",
+    "params": {
+     "runtime": {
+      "path": "C:\\Program Files\\TeraPhoto Studio\\a.txt:onnxruntime.dll",
+      "sha256": "a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1"
+     },
+     "folder": "C:\\Program Files\\TeraPhoto Studio\\modeles",
+     "models": [
+      {
+       "role": "faces_yunet",
+       "path": "yunet.onnx",
+       "sha256": "b2b2b2b2b2b2b2b2b2b2b2b2b2b2b2b2b2b2b2b2b2b2b2b2b2b2b2b2b2b2b2b2"
+      },
+      {
+       "role": "faces_blazeface",
+       "path": "visages/blazeface.onnx",
+       "sha256": "c3c3c3c3c3c3c3c3c3c3c3c3c3c3c3c3c3c3c3c3c3c3c3c3c3c3c3c3c3c3c3c3"
+      },
+      {
+       "role": "persons",
+       "path": "yolox.onnx",
+       "sha256": "d4d4d4d4d4d4d4d4d4d4d4d4d4d4d4d4d4d4d4d4d4d4d4d4d4d4d4d4d4d4d4d4"
+      },
+      {
+       "role": "head_parts",
+       "path": "multiclasse.onnx",
+       "sha256": "e5e5e5e5e5e5e5e5e5e5e5e5e5e5e5e5e5e5e5e5e5e5e5e5e5e5e5e5e5e5e5e5"
+      }
+     ],
+     "threads": 4
+    }
+   }
+  },
+  {
+   "contract": "AiCommand",
+   "layer": "rule",
+   "at": "/params/runtime/path",
+   "why": "retour au dossier parent",
+   "value": {
+    "jsonrpc": "2.0",
+    "id": "00000000-0000-4000-8000-000000000010",
+    "method": "load",
+    "params": {
+     "runtime": {
+      "path": "C:\\Program Files\\TeraPhoto Studio\\..\\onnxruntime.dll",
+      "sha256": "a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1"
+     },
+     "folder": "C:\\Program Files\\TeraPhoto Studio\\modeles",
+     "models": [
+      {
+       "role": "faces_yunet",
+       "path": "yunet.onnx",
+       "sha256": "b2b2b2b2b2b2b2b2b2b2b2b2b2b2b2b2b2b2b2b2b2b2b2b2b2b2b2b2b2b2b2b2"
+      },
+      {
+       "role": "faces_blazeface",
+       "path": "visages/blazeface.onnx",
+       "sha256": "c3c3c3c3c3c3c3c3c3c3c3c3c3c3c3c3c3c3c3c3c3c3c3c3c3c3c3c3c3c3c3c3"
+      },
+      {
+       "role": "persons",
+       "path": "yolox.onnx",
+       "sha256": "d4d4d4d4d4d4d4d4d4d4d4d4d4d4d4d4d4d4d4d4d4d4d4d4d4d4d4d4d4d4d4d4"
+      },
+      {
+       "role": "head_parts",
+       "path": "multiclasse.onnx",
+       "sha256": "e5e5e5e5e5e5e5e5e5e5e5e5e5e5e5e5e5e5e5e5e5e5e5e5e5e5e5e5e5e5e5e5"
+      }
+     ],
+     "threads": 4
+    }
+   }
+  },
+  {
+   "contract": "AiCommand",
+   "layer": "rule",
+   "at": "/params/folder",
+   "why": "retour au dossier parent",
+   "value": {
+    "jsonrpc": "2.0",
+    "id": "00000000-0000-4000-8000-000000000010",
+    "method": "load",
+    "params": {
+     "runtime": {
+      "path": "C:\\Program Files\\TeraPhoto Studio\\onnxruntime.dll",
+      "sha256": "a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1"
+     },
+     "folder": "C:\\Program Files\\TeraPhoto Studio\\modeles\\..",
+     "models": [
+      {
+       "role": "faces_yunet",
+       "path": "yunet.onnx",
+       "sha256": "b2b2b2b2b2b2b2b2b2b2b2b2b2b2b2b2b2b2b2b2b2b2b2b2b2b2b2b2b2b2b2b2"
+      },
+      {
+       "role": "faces_blazeface",
+       "path": "visages/blazeface.onnx",
+       "sha256": "c3c3c3c3c3c3c3c3c3c3c3c3c3c3c3c3c3c3c3c3c3c3c3c3c3c3c3c3c3c3c3c3"
+      },
+      {
+       "role": "persons",
+       "path": "yolox.onnx",
+       "sha256": "d4d4d4d4d4d4d4d4d4d4d4d4d4d4d4d4d4d4d4d4d4d4d4d4d4d4d4d4d4d4d4d4"
+      },
+      {
+       "role": "head_parts",
+       "path": "multiclasse.onnx",
+       "sha256": "e5e5e5e5e5e5e5e5e5e5e5e5e5e5e5e5e5e5e5e5e5e5e5e5e5e5e5e5e5e5e5e5"
+      }
+     ],
+     "threads": 4
+    }
+   }
+  },
+  {
+   "contract": "AiCommand",
+   "layer": "schema",
+   "at": "/params/models",
+   "why": "modèle hors du dossier",
+   "value": {
+    "jsonrpc": "2.0",
+    "id": "00000000-0000-4000-8000-000000000010",
+    "method": "load",
+    "params": {
+     "runtime": {
+      "path": "C:\\Program Files\\TeraPhoto Studio\\onnxruntime.dll",
+      "sha256": "a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1"
+     },
+     "folder": "C:\\Program Files\\TeraPhoto Studio\\modeles",
+     "models": [
+      {
+       "role": "persons",
+       "path": "../yolox.onnx",
+       "sha256": "d4d4d4d4d4d4d4d4d4d4d4d4d4d4d4d4d4d4d4d4d4d4d4d4d4d4d4d4d4d4d4d4"
+      }
+     ],
+     "threads": 4
+    }
+   }
+  },
+  {
+   "contract": "AiCommand",
+   "layer": "schema",
+   "at": "/params/models",
+   "why": "aucun modèle",
+   "value": {
+    "jsonrpc": "2.0",
+    "id": "00000000-0000-4000-8000-000000000010",
+    "method": "load",
+    "params": {
+     "runtime": {
+      "path": "C:\\Program Files\\TeraPhoto Studio\\onnxruntime.dll",
+      "sha256": "a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1"
+     },
+     "folder": "C:\\Program Files\\TeraPhoto Studio\\modeles",
+     "models": [],
+     "threads": 4
+    }
+   }
+  },
+  {
+   "contract": "AiCommand",
+   "layer": "rule",
+   "at": "/params/models",
+   "why": "rôle nommé deux fois",
+   "value": {
+    "jsonrpc": "2.0",
+    "id": "00000000-0000-4000-8000-000000000010",
+    "method": "load",
+    "params": {
+     "runtime": {
+      "path": "C:\\Program Files\\TeraPhoto Studio\\onnxruntime.dll",
+      "sha256": "a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1"
+     },
+     "folder": "C:\\Program Files\\TeraPhoto Studio\\modeles",
+     "models": [
+      {
+       "role": "faces_yunet",
+       "path": "yunet.onnx",
+       "sha256": "b2b2b2b2b2b2b2b2b2b2b2b2b2b2b2b2b2b2b2b2b2b2b2b2b2b2b2b2b2b2b2b2"
+      },
+      {
+       "role": "faces_yunet",
+       "path": "yunet.onnx",
+       "sha256": "b2b2b2b2b2b2b2b2b2b2b2b2b2b2b2b2b2b2b2b2b2b2b2b2b2b2b2b2b2b2b2b2"
+      }
+     ],
+     "threads": 4
+    }
+   }
+  },
+  {
+   "contract": "AiCommand",
+   "layer": "schema",
+   "at": "/params/models",
+   "why": "rôle inconnu",
+   "value": {
+    "jsonrpc": "2.0",
+    "id": "00000000-0000-4000-8000-000000000010",
+    "method": "load",
+    "params": {
+     "runtime": {
+      "path": "C:\\Program Files\\TeraPhoto Studio\\onnxruntime.dll",
+      "sha256": "a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1"
+     },
+     "folder": "C:\\Program Files\\TeraPhoto Studio\\modeles",
+     "models": [
+      {
+       "role": "identity",
+       "path": "a.onnx",
+       "sha256": "d4d4d4d4d4d4d4d4d4d4d4d4d4d4d4d4d4d4d4d4d4d4d4d4d4d4d4d4d4d4d4d4"
+      }
+     ],
+     "threads": 4
+    }
+   }
+  },
+  {
+   "contract": "AiCommand",
+   "layer": "schema",
+   "at": "/params/threads",
+   "why": "trop de fils de calcul",
+   "value": {
+    "jsonrpc": "2.0",
+    "id": "00000000-0000-4000-8000-000000000010",
+    "method": "load",
+    "params": {
+     "runtime": {
+      "path": "C:\\Program Files\\TeraPhoto Studio\\onnxruntime.dll",
+      "sha256": "a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1"
+     },
+     "folder": "C:\\Program Files\\TeraPhoto Studio\\modeles",
+     "models": [
+      {
+       "role": "faces_yunet",
+       "path": "yunet.onnx",
+       "sha256": "b2b2b2b2b2b2b2b2b2b2b2b2b2b2b2b2b2b2b2b2b2b2b2b2b2b2b2b2b2b2b2b2"
+      },
+      {
+       "role": "faces_blazeface",
+       "path": "visages/blazeface.onnx",
+       "sha256": "c3c3c3c3c3c3c3c3c3c3c3c3c3c3c3c3c3c3c3c3c3c3c3c3c3c3c3c3c3c3c3c3"
+      },
+      {
+       "role": "persons",
+       "path": "yolox.onnx",
+       "sha256": "d4d4d4d4d4d4d4d4d4d4d4d4d4d4d4d4d4d4d4d4d4d4d4d4d4d4d4d4d4d4d4d4"
+      },
+      {
+       "role": "head_parts",
+       "path": "multiclasse.onnx",
+       "sha256": "e5e5e5e5e5e5e5e5e5e5e5e5e5e5e5e5e5e5e5e5e5e5e5e5e5e5e5e5e5e5e5e5"
+      }
+     ],
+     "threads": 64
+    }
+   }
+  },
+  {
+   "contract": "AiCommand",
+   "layer": "schema",
+   "at": "/params/step",
+   "why": "marge trop petite",
+   "value": {
+    "jsonrpc": "2.0",
+    "id": "00000000-0000-4000-8000-000000000011",
+    "method": "run",
+    "params": {
+     "protocolVersion": 1,
+     "jobId": "00000000-0000-4000-8000-000000000004",
+     "step": {
+      "operation": "people.detect",
+      "params": {
+       "margin": 0.05
+      }
+     },
+     "input": {
+      "path": "photo.tpr",
+      "sha256": "f6f6f6f6f6f6f6f6f6f6f6f6f6f6f6f6f6f6f6f6f6f6f6f6f6f6f6f6f6f6f6f6"
+     },
+     "output": "masque.tps",
+     "budget": {
+      "maxRamBytes": 1073741824,
+      "timeoutMs": 60000
+     }
+    }
+   }
+  },
+  {
+   "contract": "AiCommand",
+   "layer": "rule",
+   "at": "/params/output",
+   "why": "sortie écrite sur l'entrée",
+   "value": {
+    "jsonrpc": "2.0",
+    "id": "00000000-0000-4000-8000-000000000011",
+    "method": "run",
+    "params": {
+     "protocolVersion": 1,
+     "jobId": "00000000-0000-4000-8000-000000000004",
+     "step": {
+      "operation": "people.detect",
+      "params": {
+       "margin": 0.12
+      }
+     },
+     "input": {
+      "path": "photo.tpr",
+      "sha256": "f6f6f6f6f6f6f6f6f6f6f6f6f6f6f6f6f6f6f6f6f6f6f6f6f6f6f6f6f6f6f6f6"
+     },
+     "output": "photo.tpr",
+     "budget": {
+      "maxRamBytes": 1073741824,
+      "timeoutMs": 60000
+     }
+    }
+   }
+  },
+  {
+   "contract": "AiCommand",
+   "layer": "schema",
+   "at": "/params/output",
+   "why": "sortie hors du dossier de travail",
+   "value": {
+    "jsonrpc": "2.0",
+    "id": "00000000-0000-4000-8000-000000000011",
+    "method": "run",
+    "params": {
+     "protocolVersion": 1,
+     "jobId": "00000000-0000-4000-8000-000000000004",
+     "step": {
+      "operation": "people.detect",
+      "params": {
+       "margin": 0.12
+      }
+     },
+     "input": {
+      "path": "photo.tpr",
+      "sha256": "f6f6f6f6f6f6f6f6f6f6f6f6f6f6f6f6f6f6f6f6f6f6f6f6f6f6f6f6f6f6f6f6"
+     },
+     "output": "C:/masque.tps",
+     "budget": {
+      "maxRamBytes": 1073741824,
+      "timeoutMs": 60000
+     }
+    }
+   }
+  },
+  {
+   "contract": "AiMessage",
+   "layer": "rule",
+   "at": "/result/state",
+   "why": "le moteur ne confirme jamais",
+   "value": {
+    "jsonrpc": "2.0",
+    "id": "00000000-0000-4000-8000-000000000011",
+    "result": {
+     "kind": "people",
+     "state": "CONFIRMED",
+     "reasons": [],
+     "faces": [
+      {
+       "x": 0.41,
+       "y": 0.2,
+       "width": 0.08,
+       "height": 0.15,
+       "score": 0.93
+      }
+     ],
+     "persons": [
+      {
+       "x": 0.3,
+       "y": 0.15,
+       "width": 0.3,
+       "height": 0.9,
+       "score": 0.88
+      }
+     ],
+     "models": [
+      {
+       "role": "faces_yunet",
+       "state": "ready"
+      },
+      {
+       "role": "persons",
+       "state": "ready"
+      },
+      {
+       "role": "head_parts",
+       "state": "ready"
+      }
+     ],
+     "mask": {
+      "path": "masque.tps",
+      "sha256": "7b7b7b7b7b7b7b7b7b7b7b7b7b7b7b7b7b7b7b7b7b7b7b7b7b7b7b7b7b7b7b7b",
+      "size": {
+       "width": 1024,
+       "height": 683
+      }
+     },
+     "metrics": {
+      "wallUs": 812000,
+      "peakRamBytes": 421000000
+     }
+    }
+   }
+  },
+  {
+   "contract": "AiMessage",
+   "layer": "rule",
+   "at": "/result/state",
+   "why": "fiable sans aucun visage",
+   "value": {
+    "jsonrpc": "2.0",
+    "id": "00000000-0000-4000-8000-000000000011",
+    "result": {
+     "kind": "people",
+     "state": "RELIABLE",
+     "reasons": [],
+     "faces": [],
+     "persons": [
+      {
+       "x": 0.3,
+       "y": 0.15,
+       "width": 0.3,
+       "height": 0.9,
+       "score": 0.88
+      }
+     ],
+     "models": [
+      {
+       "role": "faces_yunet",
+       "state": "ready"
+      },
+      {
+       "role": "persons",
+       "state": "ready"
+      },
+      {
+       "role": "head_parts",
+       "state": "ready"
+      }
+     ],
+     "mask": {
+      "path": "masque.tps",
+      "sha256": "7b7b7b7b7b7b7b7b7b7b7b7b7b7b7b7b7b7b7b7b7b7b7b7b7b7b7b7b7b7b7b7b",
+      "size": {
+       "width": 1024,
+       "height": 683
+      }
+     },
+     "metrics": {
+      "wallUs": 812000,
+      "peakRamBytes": 421000000
+     }
+    }
+   }
+  },
+  {
+   "contract": "AiMessage",
+   "layer": "rule",
+   "at": "/result/state",
+   "why": "fiable avec une raison de douter",
+   "value": {
+    "jsonrpc": "2.0",
+    "id": "00000000-0000-4000-8000-000000000011",
+    "result": {
+     "kind": "people",
+     "state": "RELIABLE",
+     "reasons": [
+      "coverage.crowd"
+     ],
+     "faces": [
+      {
+       "x": 0.41,
+       "y": 0.2,
+       "width": 0.08,
+       "height": 0.15,
+       "score": 0.93
+      }
+     ],
+     "persons": [
+      {
+       "x": 0.3,
+       "y": 0.15,
+       "width": 0.3,
+       "height": 0.9,
+       "score": 0.88
+      }
+     ],
+     "models": [
+      {
+       "role": "faces_yunet",
+       "state": "ready"
+      },
+      {
+       "role": "persons",
+       "state": "ready"
+      },
+      {
+       "role": "head_parts",
+       "state": "ready"
+      }
+     ],
+     "mask": {
+      "path": "masque.tps",
+      "sha256": "7b7b7b7b7b7b7b7b7b7b7b7b7b7b7b7b7b7b7b7b7b7b7b7b7b7b7b7b7b7b7b7b",
+      "size": {
+       "width": 1024,
+       "height": 683
+      }
+     },
+     "metrics": {
+      "wallUs": 812000,
+      "peakRamBytes": 421000000
+     }
+    }
+   }
+  },
+  {
+   "contract": "AiMessage",
+   "layer": "rule",
+   "at": "/result/state",
+   "why": "rien trouvé, mais une personne rendue",
+   "value": {
+    "jsonrpc": "2.0",
+    "id": "00000000-0000-4000-8000-000000000011",
+    "result": {
+     "kind": "people",
+     "state": "NONE_FOUND",
+     "reasons": [],
+     "faces": [],
+     "persons": [
+      {
+       "x": 0.3,
+       "y": 0.15,
+       "width": 0.3,
+       "height": 0.9,
+       "score": 0.88
+      }
+     ],
+     "models": [
+      {
+       "role": "faces_yunet",
+       "state": "ready"
+      },
+      {
+       "role": "persons",
+       "state": "ready"
+      },
+      {
+       "role": "head_parts",
+       "state": "ready"
+      }
+     ],
+     "mask": {
+      "path": "masque.tps",
+      "sha256": "7b7b7b7b7b7b7b7b7b7b7b7b7b7b7b7b7b7b7b7b7b7b7b7b7b7b7b7b7b7b7b7b",
+      "size": {
+       "width": 1024,
+       "height": 683
+      }
+     },
+     "metrics": {
+      "wallUs": 812000,
+      "peakRamBytes": 421000000
+     }
+    }
+   }
+  },
+  {
+   "contract": "AiMessage",
+   "layer": "rule",
+   "at": "/result/state",
+   "why": "incertain sans dire pourquoi",
+   "value": {
+    "jsonrpc": "2.0",
+    "id": "00000000-0000-4000-8000-000000000011",
+    "result": {
+     "kind": "people",
+     "state": "UNCERTAIN",
+     "reasons": [],
+     "faces": [
+      {
+       "x": 0.41,
+       "y": 0.2,
+       "width": 0.08,
+       "height": 0.15,
+       "score": 0.93
+      }
+     ],
+     "persons": [
+      {
+       "x": 0.3,
+       "y": 0.15,
+       "width": 0.3,
+       "height": 0.9,
+       "score": 0.88
+      }
+     ],
+     "models": [
+      {
+       "role": "faces_yunet",
+       "state": "ready"
+      },
+      {
+       "role": "persons",
+       "state": "ready"
+      },
+      {
+       "role": "head_parts",
+       "state": "ready"
+      }
+     ],
+     "mask": {
+      "path": "masque.tps",
+      "sha256": "7b7b7b7b7b7b7b7b7b7b7b7b7b7b7b7b7b7b7b7b7b7b7b7b7b7b7b7b7b7b7b7b",
+      "size": {
+       "width": 1024,
+       "height": 683
+      }
+     },
+     "metrics": {
+      "wallUs": 812000,
+      "peakRamBytes": 421000000
+     }
+    }
+   }
+  },
+  {
+   "contract": "AiMessage",
+   "layer": "schema",
+   "at": "/result/faces/0",
+   "why": "visage sans surface",
+   "value": {
+    "jsonrpc": "2.0",
+    "id": "00000000-0000-4000-8000-000000000011",
+    "result": {
+     "kind": "people",
+     "state": "RELIABLE",
+     "reasons": [],
+     "faces": [
+      {
+       "x": 0.41,
+       "y": 0.2,
+       "width": 0,
+       "height": 0.15,
+       "score": 0.93
+      }
+     ],
+     "persons": [
+      {
+       "x": 0.3,
+       "y": 0.15,
+       "width": 0.3,
+       "height": 0.9,
+       "score": 0.88
+      }
+     ],
+     "models": [
+      {
+       "role": "faces_yunet",
+       "state": "ready"
+      },
+      {
+       "role": "persons",
+       "state": "ready"
+      },
+      {
+       "role": "head_parts",
+       "state": "ready"
+      }
+     ],
+     "mask": {
+      "path": "masque.tps",
+      "sha256": "7b7b7b7b7b7b7b7b7b7b7b7b7b7b7b7b7b7b7b7b7b7b7b7b7b7b7b7b7b7b7b7b",
+      "size": {
+       "width": 1024,
+       "height": 683
+      }
+     },
+     "metrics": {
+      "wallUs": 812000,
+      "peakRamBytes": 421000000
+     }
+    }
+   }
+  },
+  {
+   "contract": "AiMessage",
+   "layer": "schema",
+   "at": "/result/faces/0",
+   "why": "visage très loin du cadre",
+   "value": {
+    "jsonrpc": "2.0",
+    "id": "00000000-0000-4000-8000-000000000011",
+    "result": {
+     "kind": "people",
+     "state": "RELIABLE",
+     "reasons": [],
+     "faces": [
+      {
+       "x": 40,
+       "y": 0.2,
+       "width": 0.08,
+       "height": 0.15,
+       "score": 0.93
+      }
+     ],
+     "persons": [
+      {
+       "x": 0.3,
+       "y": 0.15,
+       "width": 0.3,
+       "height": 0.9,
+       "score": 0.88
+      }
+     ],
+     "models": [
+      {
+       "role": "faces_yunet",
+       "state": "ready"
+      },
+      {
+       "role": "persons",
+       "state": "ready"
+      },
+      {
+       "role": "head_parts",
+       "state": "ready"
+      }
+     ],
+     "mask": {
+      "path": "masque.tps",
+      "sha256": "7b7b7b7b7b7b7b7b7b7b7b7b7b7b7b7b7b7b7b7b7b7b7b7b7b7b7b7b7b7b7b7b",
+      "size": {
+       "width": 1024,
+       "height": 683
+      }
+     },
+     "metrics": {
+      "wallUs": 812000,
+      "peakRamBytes": 421000000
+     }
+    }
+   }
+  },
+  {
+   "contract": "AiMessage",
+   "layer": "schema",
+   "at": "/result/faces/0",
+   "why": "repères de visage interdits",
+   "value": {
+    "jsonrpc": "2.0",
+    "id": "00000000-0000-4000-8000-000000000011",
+    "result": {
+     "kind": "people",
+     "state": "RELIABLE",
+     "reasons": [],
+     "faces": [
+      {
+       "x": 0.41,
+       "y": 0.2,
+       "width": 0.08,
+       "height": 0.15,
+       "score": 0.93,
+       "landmarks": [
+        0.1,
+        0.2
+       ]
+      }
+     ],
+     "persons": [
+      {
+       "x": 0.3,
+       "y": 0.15,
+       "width": 0.3,
+       "height": 0.9,
+       "score": 0.88
+      }
+     ],
+     "models": [
+      {
+       "role": "faces_yunet",
+       "state": "ready"
+      },
+      {
+       "role": "persons",
+       "state": "ready"
+      },
+      {
+       "role": "head_parts",
+       "state": "ready"
+      }
+     ],
+     "mask": {
+      "path": "masque.tps",
+      "sha256": "7b7b7b7b7b7b7b7b7b7b7b7b7b7b7b7b7b7b7b7b7b7b7b7b7b7b7b7b7b7b7b7b",
+      "size": {
+       "width": 1024,
+       "height": 683
+      }
+     },
+     "metrics": {
+      "wallUs": 812000,
+      "peakRamBytes": 421000000
+     }
+    }
+   }
+  },
+  {
+   "contract": "AiMessage",
+   "layer": "rule",
+   "at": "/result/models",
+   "why": "rôle nommé deux fois",
+   "value": {
+    "jsonrpc": "2.0",
+    "id": "00000000-0000-4000-8000-000000000011",
+    "result": {
+     "kind": "people",
+     "state": "RELIABLE",
+     "reasons": [],
+     "faces": [
+      {
+       "x": 0.41,
+       "y": 0.2,
+       "width": 0.08,
+       "height": 0.15,
+       "score": 0.93
+      }
+     ],
+     "persons": [
+      {
+       "x": 0.3,
+       "y": 0.15,
+       "width": 0.3,
+       "height": 0.9,
+       "score": 0.88
+      }
+     ],
+     "models": [
+      {
+       "role": "faces_yunet",
+       "state": "ready"
+      },
+      {
+       "role": "faces_yunet",
+       "state": "ready"
+      }
+     ],
+     "mask": {
+      "path": "masque.tps",
+      "sha256": "7b7b7b7b7b7b7b7b7b7b7b7b7b7b7b7b7b7b7b7b7b7b7b7b7b7b7b7b7b7b7b7b",
+      "size": {
+       "width": 1024,
+       "height": 683
+      }
+     },
+     "metrics": {
+      "wallUs": 812000,
+      "peakRamBytes": 421000000
+     }
+    }
+   }
+  },
+  {
+   "contract": "AiMessage",
+   "layer": "rule",
+   "at": "/params/done",
+   "why": "progression au-delà du total",
+   "value": {
+    "jsonrpc": "2.0",
+    "method": "progress",
+    "params": {
+     "requestId": "00000000-0000-4000-8000-000000000011",
+     "phase": "process",
+     "done": 9,
+     "total": 3
+    }
+   }
+  }
+ ]
+}

@@ -1,0 +1,1017 @@
+{
+  "$defs": {
+    "AiCommand": {
+      "description": "Du cœur vers le moteur.",
+      "oneOf": [
+        {
+          "additionalProperties": false,
+          "properties": {
+            "id": {
+              "$ref": "#/$defs/RequestId"
+            },
+            "jsonrpc": {
+              "const": "2.0"
+            },
+            "method": {
+              "const": "hello",
+              "type": "string"
+            },
+            "params": {
+              "$ref": "#/$defs/HelloParams"
+            }
+          },
+          "required": [
+            "method",
+            "jsonrpc",
+            "id",
+            "params"
+          ],
+          "type": "object"
+        },
+        {
+          "additionalProperties": false,
+          "properties": {
+            "id": {
+              "$ref": "#/$defs/RequestId"
+            },
+            "jsonrpc": {
+              "const": "2.0"
+            },
+            "method": {
+              "const": "selfTest",
+              "type": "string"
+            },
+            "params": {
+              "$ref": "#/$defs/Empty"
+            }
+          },
+          "required": [
+            "method",
+            "jsonrpc",
+            "id",
+            "params"
+          ],
+          "type": "object"
+        },
+        {
+          "additionalProperties": false,
+          "properties": {
+            "id": {
+              "$ref": "#/$defs/RequestId"
+            },
+            "jsonrpc": {
+              "const": "2.0"
+            },
+            "method": {
+              "const": "load",
+              "type": "string"
+            },
+            "params": {
+              "$ref": "#/$defs/LoadParams"
+            }
+          },
+          "required": [
+            "method",
+            "jsonrpc",
+            "id",
+            "params"
+          ],
+          "type": "object"
+        },
+        {
+          "additionalProperties": false,
+          "properties": {
+            "id": {
+              "$ref": "#/$defs/RequestId"
+            },
+            "jsonrpc": {
+              "const": "2.0"
+            },
+            "method": {
+              "const": "run",
+              "type": "string"
+            },
+            "params": {
+              "$ref": "#/$defs/AiRunParams"
+            }
+          },
+          "required": [
+            "method",
+            "jsonrpc",
+            "id",
+            "params"
+          ],
+          "type": "object"
+        },
+        {
+          "additionalProperties": false,
+          "description": "Sans réponse : l'arrêt est confirmé par l'erreur `CANCELLED` de la requête visée.",
+          "properties": {
+            "jsonrpc": {
+              "const": "2.0"
+            },
+            "method": {
+              "const": "cancel",
+              "type": "string"
+            },
+            "params": {
+              "$ref": "#/$defs/CancelParams"
+            }
+          },
+          "required": [
+            "method",
+            "jsonrpc",
+            "params"
+          ],
+          "type": "object"
+        },
+        {
+          "additionalProperties": false,
+          "properties": {
+            "jsonrpc": {
+              "const": "2.0"
+            },
+            "method": {
+              "const": "shutdown",
+              "type": "string"
+            },
+            "params": {
+              "$ref": "#/$defs/Empty"
+            }
+          },
+          "required": [
+            "method",
+            "jsonrpc",
+            "params"
+          ],
+          "type": "object"
+        }
+      ]
+    },
+    "AiMessage": {
+      "anyOf": [
+        {
+          "$ref": "#/$defs/AiSuccess"
+        },
+        {
+          "$ref": "#/$defs/WorkerFailure"
+        },
+        {
+          "$ref": "#/$defs/WorkerNotification"
+        }
+      ],
+      "description": "Du moteur vers le cœur."
+    },
+    "AiOperation": {
+      "oneOf": [
+        {
+          "additionalProperties": false,
+          "properties": {
+            "operation": {
+              "const": "people.detect",
+              "type": "string"
+            },
+            "params": {
+              "$ref": "#/$defs/PeopleParams"
+            }
+          },
+          "required": [
+            "operation",
+            "params"
+          ],
+          "type": "object"
+        }
+      ]
+    },
+    "AiOperationName": {
+      "enum": [
+        "people.detect"
+      ],
+      "type": "string"
+    },
+    "AiResult": {
+      "oneOf": [
+        {
+          "additionalProperties": false,
+          "properties": {
+            "buildHash": {
+              "$ref": "#/$defs/Sha256Hex"
+            },
+            "kind": {
+              "const": "hello",
+              "type": "string"
+            },
+            "operations": {
+              "items": {
+                "$ref": "#/$defs/AiOperationName"
+              },
+              "maxItems": 16,
+              "minItems": 1,
+              "type": "array"
+            },
+            "protocolVersion": {
+              "const": 1
+            },
+            "runtimeId": {
+              "$ref": "#/$defs/Slug"
+            }
+          },
+          "required": [
+            "kind",
+            "protocolVersion",
+            "buildHash",
+            "runtimeId",
+            "operations"
+          ],
+          "type": "object"
+        },
+        {
+          "additionalProperties": false,
+          "description": "Sans modèle : le moteur sait décoder, décider et dessiner un masque.",
+          "properties": {
+            "failedChecks": {
+              "items": {
+                "$ref": "#/$defs/Slug"
+              },
+              "maxItems": 64,
+              "type": "array"
+            },
+            "kind": {
+              "const": "self_test",
+              "type": "string"
+            },
+            "passed": {
+              "type": "boolean"
+            }
+          },
+          "required": [
+            "kind",
+            "passed",
+            "failedChecks"
+          ],
+          "type": "object"
+        },
+        {
+          "additionalProperties": false,
+          "description": "Un fichier absent n'est pas une erreur : les photos seront seulement incertaines.",
+          "properties": {
+            "kind": {
+              "const": "loaded",
+              "type": "string"
+            },
+            "models": {
+              "items": {
+                "$ref": "#/$defs/ModelStatus"
+              },
+              "maxItems": 4,
+              "minItems": 1,
+              "type": "array"
+            },
+            "runtime": {
+              "$ref": "#/$defs/LoadState"
+            }
+          },
+          "required": [
+            "kind",
+            "runtime",
+            "models"
+          ],
+          "type": "object"
+        },
+        {
+          "additionalProperties": false,
+          "properties": {
+            "faces": {
+              "description": "Du plus sûr au moins sûr.",
+              "items": {
+                "$ref": "#/$defs/FoundZone"
+              },
+              "maxItems": 500,
+              "type": "array"
+            },
+            "kind": {
+              "const": "people",
+              "type": "string"
+            },
+            "mask": {
+              "$ref": "#/$defs/MaskFile"
+            },
+            "metrics": {
+              "$ref": "#/$defs/WorkerMetrics"
+            },
+            "models": {
+              "description": "État de chaque modèle après cette photo.",
+              "items": {
+                "$ref": "#/$defs/ModelStatus"
+              },
+              "maxItems": 4,
+              "type": "array"
+            },
+            "persons": {
+              "items": {
+                "$ref": "#/$defs/FoundZone"
+              },
+              "maxItems": 500,
+              "type": "array"
+            },
+            "reasons": {
+              "description": "Pourquoi la photo est incertaine, en clés de texte.",
+              "items": {
+                "$ref": "#/$defs/MessageKey"
+              },
+              "maxItems": 16,
+              "type": "array"
+            },
+            "state": {
+              "$ref": "#/$defs/CoverageState",
+              "description": "Jamais `CONFIRMED` : seul l'utilisateur confirme."
+            }
+          },
+          "required": [
+            "kind",
+            "state",
+            "reasons",
+            "faces",
+            "persons",
+            "models",
+            "mask",
+            "metrics"
+          ],
+          "type": "object"
+        }
+      ]
+    },
+    "AiRunParams": {
+      "additionalProperties": false,
+      "properties": {
+        "budget": {
+          "$ref": "#/$defs/Budget"
+        },
+        "input": {
+          "$ref": "#/$defs/WorkerInput",
+          "description": "Photo entière, redressée, non recadrée, au format de travail, et réduite à\n4096 pixels au plus."
+        },
+        "jobId": {
+          "$ref": "#/$defs/JobId"
+        },
+        "output": {
+          "$ref": "#/$defs/RelativePath",
+          "description": "Masque à écrire."
+        },
+        "protocolVersion": {
+          "const": 1
+        },
+        "step": {
+          "$ref": "#/$defs/AiOperation"
+        }
+      },
+      "required": [
+        "protocolVersion",
+        "jobId",
+        "step",
+        "input",
+        "output",
+        "budget"
+      ],
+      "type": "object"
+    },
+    "AiSuccess": {
+      "additionalProperties": false,
+      "properties": {
+        "id": {
+          "$ref": "#/$defs/RequestId"
+        },
+        "jsonrpc": {
+          "const": "2.0"
+        },
+        "result": {
+          "$ref": "#/$defs/AiResult"
+        }
+      },
+      "required": [
+        "jsonrpc",
+        "id",
+        "result"
+      ],
+      "type": "object"
+    },
+    "Budget": {
+      "additionalProperties": false,
+      "properties": {
+        "maxRamBytes": {
+          "format": "uint64",
+          "maximum": 9007199254740991,
+          "minimum": 67108864,
+          "type": "integer"
+        },
+        "timeoutMs": {
+          "format": "uint32",
+          "maximum": 86400000,
+          "minimum": 100,
+          "type": "integer"
+        }
+      },
+      "required": [
+        "maxRamBytes",
+        "timeoutMs"
+      ],
+      "type": "object"
+    },
+    "CancelParams": {
+      "additionalProperties": false,
+      "properties": {
+        "requestId": {
+          "$ref": "#/$defs/RequestId"
+        }
+      },
+      "required": [
+        "requestId"
+      ],
+      "type": "object"
+    },
+    "CoverageState": {
+      "description": "État de couverture des personnes (ADR-12).",
+      "enum": [
+        "CONFIRMED",
+        "RELIABLE",
+        "NONE_FOUND",
+        "UNCERTAIN"
+      ],
+      "type": "string"
+    },
+    "DisplayText": {
+      "description": "Texte affiché, sans caractère de contrôle.",
+      "maxLength": 500,
+      "minLength": 1,
+      "pattern": "^[^\\u0000-\\u001f\\u007f]*$",
+      "type": "string"
+    },
+    "Empty": {
+      "additionalProperties": false,
+      "description": "Objet vide.",
+      "type": "object"
+    },
+    "ErrorCode": {
+      "enum": [
+        "INVALID_INPUT",
+        "NOT_FOUND",
+        "PERMISSION_DENIED",
+        "SOURCE_CHANGED",
+        "FORMAT_UNSUPPORTED",
+        "MODEL_UNAVAILABLE",
+        "LICENSE_BLOCKED",
+        "GPU_OOM",
+        "OUT_OF_SPACE",
+        "GUARD_REJECTED",
+        "REVIEW_REQUIRED",
+        "CONSENT_REQUIRED",
+        "BUDGET_EXCEEDED",
+        "NETWORK",
+        "RATE_LIMIT",
+        "REMOTE_UNKNOWN",
+        "CANCELLED",
+        "TIMEOUT",
+        "PROTOCOL_MISMATCH",
+        "INTERNAL"
+      ],
+      "type": "string"
+    },
+    "FoundZone": {
+      "additionalProperties": false,
+      "description": "Visage ou personne trouvés, en fractions de la photo entière. Peut dépasser du cadre.",
+      "properties": {
+        "height": {
+          "format": "double",
+          "maximum": 4.0,
+          "minimum": 1e-6,
+          "type": "number"
+        },
+        "score": {
+          "description": "Confiance du détecteur.",
+          "format": "double",
+          "maximum": 1.0,
+          "minimum": 0.0,
+          "type": "number"
+        },
+        "width": {
+          "format": "double",
+          "maximum": 4.0,
+          "minimum": 1e-6,
+          "type": "number"
+        },
+        "x": {
+          "format": "double",
+          "maximum": 3.0,
+          "minimum": -2.0,
+          "type": "number"
+        },
+        "y": {
+          "format": "double",
+          "maximum": 3.0,
+          "minimum": -2.0,
+          "type": "number"
+        }
+      },
+      "required": [
+        "x",
+        "y",
+        "width",
+        "height",
+        "score"
+      ],
+      "type": "object"
+    },
+    "HelloParams": {
+      "additionalProperties": false,
+      "properties": {
+        "buildHash": {
+          "$ref": "#/$defs/Sha256Hex",
+          "description": "Empreinte du programme que le cœur vient de lancer."
+        },
+        "protocolVersion": {
+          "const": 1
+        }
+      },
+      "required": [
+        "protocolVersion",
+        "buildHash"
+      ],
+      "type": "object"
+    },
+    "JobId": {
+      "description": "Travail de la file.",
+      "pattern": "^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$",
+      "type": "string"
+    },
+    "JobPhase": {
+      "enum": [
+        "prepare",
+        "decode",
+        "process",
+        "compose",
+        "check",
+        "encode",
+        "publish"
+      ],
+      "type": "string"
+    },
+    "LoadParams": {
+      "additionalProperties": false,
+      "description": "Prépare les modèles, une seule fois par moteur. Tout modèle nommé ici compte : s'il\nmanque ou tombe en panne, aucune photo n'est `RELIABLE`.",
+      "properties": {
+        "folder": {
+          "$ref": "#/$defs/LocalPath",
+          "description": "Dossier lu, jamais écrit."
+        },
+        "models": {
+          "items": {
+            "$ref": "#/$defs/ModelFile"
+          },
+          "maxItems": 4,
+          "minItems": 1,
+          "type": "array"
+        },
+        "runtime": {
+          "$ref": "#/$defs/RuntimeFile"
+        },
+        "threads": {
+          "description": "Fils de calcul du processeur.",
+          "format": "uint32",
+          "maximum": 16,
+          "minimum": 1,
+          "type": "integer"
+        }
+      },
+      "required": [
+        "runtime",
+        "folder",
+        "models",
+        "threads"
+      ],
+      "type": "object"
+    },
+    "LoadState": {
+      "description": "Où en est un fichier que le moteur devait charger.",
+      "oneOf": [
+        {
+          "enum": [
+            "ready"
+          ],
+          "type": "string"
+        },
+        {
+          "const": "missing",
+          "description": "Fichier absent ou illisible.",
+          "type": "string"
+        },
+        {
+          "const": "refused",
+          "description": "Empreinte ou forme différente de celle attendue : jamais chargé.",
+          "type": "string"
+        },
+        {
+          "const": "failed",
+          "description": "Le chargement a échoué.",
+          "type": "string"
+        }
+      ]
+    },
+    "LocalPath": {
+      "description": "Chemin absolu sur un disque de l'ordinateur, donné par le cœur : `C:\\…`. Sans\npréfixe `\\\\?\\`, ni partage réseau.",
+      "maxLength": 1024,
+      "minLength": 4,
+      "pattern": "^[A-Za-z]:\\\\[^\\u0000-\\u001f\"*/:<>?|]+$",
+      "type": "string"
+    },
+    "MaskFile": {
+      "additionalProperties": false,
+      "description": "Masque écrit par le moteur, au format `TPSHIELD`.",
+      "properties": {
+        "path": {
+          "$ref": "#/$defs/RelativePath"
+        },
+        "sha256": {
+          "$ref": "#/$defs/Sha256Hex",
+          "description": "Déclarée par le moteur, recalculée par le cœur."
+        },
+        "size": {
+          "$ref": "#/$defs/PixelSize",
+          "description": "Cellules de la carte."
+        }
+      },
+      "required": [
+        "path",
+        "sha256",
+        "size"
+      ],
+      "type": "object"
+    },
+    "MessageKey": {
+      "description": "Clé d'un texte traduit par l'interface.",
+      "maxLength": 96,
+      "minLength": 1,
+      "pattern": "^[a-z0-9_]+(?:\\.[a-z0-9_]+)*$",
+      "type": "string"
+    },
+    "ModelFile": {
+      "additionalProperties": false,
+      "properties": {
+        "path": {
+          "$ref": "#/$defs/RelativePath",
+          "description": "Dans le dossier des modèles."
+        },
+        "role": {
+          "$ref": "#/$defs/ModelRole"
+        },
+        "sha256": {
+          "$ref": "#/$defs/Sha256Hex"
+        }
+      },
+      "required": [
+        "role",
+        "path",
+        "sha256"
+      ],
+      "type": "object"
+    },
+    "ModelRole": {
+      "description": "Ce qu'un modèle cherche. Chaque rôle a un seul modèle connu et un seul décodeur.",
+      "oneOf": [
+        {
+          "const": "faces_yunet",
+          "description": "Visages, par YuNet.",
+          "type": "string"
+        },
+        {
+          "const": "faces_blazeface",
+          "description": "Visages, par BlazeFace pleine portée.",
+          "type": "string"
+        },
+        {
+          "const": "persons",
+          "description": "Personnes entières, par YOLOX.",
+          "type": "string"
+        },
+        {
+          "const": "head_parts",
+          "description": "Cheveux, peau et vêtements autour d'une tête, par MediaPipe.",
+          "type": "string"
+        }
+      ]
+    },
+    "ModelStatus": {
+      "additionalProperties": false,
+      "properties": {
+        "role": {
+          "$ref": "#/$defs/ModelRole"
+        },
+        "state": {
+          "$ref": "#/$defs/LoadState"
+        }
+      },
+      "required": [
+        "role",
+        "state"
+      ],
+      "type": "object"
+    },
+    "PeopleParams": {
+      "additionalProperties": false,
+      "properties": {
+        "margin": {
+          "description": "Marge autour des têtes, en part de leur taille.",
+          "format": "double",
+          "maximum": 2.0,
+          "minimum": 0.12,
+          "type": "number"
+        }
+      },
+      "required": [
+        "margin"
+      ],
+      "type": "object"
+    },
+    "PixelSize": {
+      "additionalProperties": false,
+      "description": "Dimensions d'une image, en pixels.",
+      "properties": {
+        "height": {
+          "format": "uint32",
+          "maximum": 1000000,
+          "minimum": 1,
+          "type": "integer"
+        },
+        "width": {
+          "format": "uint32",
+          "maximum": 1000000,
+          "minimum": 1,
+          "type": "integer"
+        }
+      },
+      "required": [
+        "width",
+        "height"
+      ],
+      "type": "object"
+    },
+    "RelativePath": {
+      "description": "Chemin relatif au dossier de travail d'un worker, séparé par `/`.",
+      "maxLength": 200,
+      "minLength": 1,
+      "pattern": "^[A-Za-z0-9_][A-Za-z0-9_.-]*(?:/[A-Za-z0-9_][A-Za-z0-9_.-]*)*$",
+      "type": "string"
+    },
+    "RequestId": {
+      "description": "Requête envoyée à un worker.",
+      "pattern": "^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$",
+      "type": "string"
+    },
+    "RuntimeFile": {
+      "additionalProperties": false,
+      "description": "Bibliothèque de calcul. Jamais celle du système : seulement ce fichier.",
+      "properties": {
+        "path": {
+          "$ref": "#/$defs/LocalPath"
+        },
+        "sha256": {
+          "$ref": "#/$defs/Sha256Hex"
+        }
+      },
+      "required": [
+        "path",
+        "sha256"
+      ],
+      "type": "object"
+    },
+    "Sha256Hex": {
+      "description": "Empreinte SHA-256, en hexadécimal minuscule.",
+      "maxLength": 64,
+      "minLength": 64,
+      "pattern": "^[0-9a-f]{64}$",
+      "type": "string"
+    },
+    "Slug": {
+      "description": "Nom technique court : preset, workflow, profil, politique.",
+      "maxLength": 64,
+      "minLength": 1,
+      "pattern": "^[a-z0-9]+(?:[._-][a-z0-9]+)*$",
+      "type": "string"
+    },
+    "WorkerError": {
+      "additionalProperties": false,
+      "properties": {
+        "code": {
+          "description": "Plage réservée aux erreurs par JSON-RPC 2.0.",
+          "format": "int32",
+          "maximum": -32000,
+          "minimum": -32768,
+          "type": "integer"
+        },
+        "data": {
+          "$ref": "#/$defs/WorkerErrorData"
+        },
+        "message": {
+          "$ref": "#/$defs/DisplayText",
+          "description": "Pour les journaux ; jamais affiché, et sans chemin."
+        }
+      },
+      "required": [
+        "code",
+        "message",
+        "data"
+      ],
+      "type": "object"
+    },
+    "WorkerErrorData": {
+      "additionalProperties": false,
+      "properties": {
+        "code": {
+          "$ref": "#/$defs/ErrorCode"
+        },
+        "reason": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/MessageKey"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "description": "Texte plus précis que celui du code."
+        },
+        "retryable": {
+          "type": "boolean"
+        }
+      },
+      "required": [
+        "code",
+        "retryable"
+      ],
+      "type": "object"
+    },
+    "WorkerFailure": {
+      "additionalProperties": false,
+      "properties": {
+        "error": {
+          "$ref": "#/$defs/WorkerError"
+        },
+        "id": {
+          "$ref": "#/$defs/RequestId"
+        },
+        "jsonrpc": {
+          "const": "2.0"
+        }
+      },
+      "required": [
+        "jsonrpc",
+        "id",
+        "error"
+      ],
+      "type": "object"
+    },
+    "WorkerHeartbeat": {
+      "additionalProperties": false,
+      "properties": {
+        "requestId": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/RequestId"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        }
+      },
+      "type": "object"
+    },
+    "WorkerInput": {
+      "additionalProperties": false,
+      "description": "Fichier que le worker a le droit de lire.",
+      "properties": {
+        "path": {
+          "$ref": "#/$defs/RelativePath"
+        },
+        "sha256": {
+          "$ref": "#/$defs/Sha256Hex"
+        }
+      },
+      "required": [
+        "path",
+        "sha256"
+      ],
+      "type": "object"
+    },
+    "WorkerMetrics": {
+      "additionalProperties": false,
+      "properties": {
+        "peakRamBytes": {
+          "format": "uint64",
+          "maximum": 9007199254740991,
+          "minimum": 0,
+          "type": [
+            "integer",
+            "null"
+          ]
+        },
+        "wallUs": {
+          "format": "uint64",
+          "maximum": 9007199254740991,
+          "minimum": 0,
+          "type": "integer"
+        }
+      },
+      "required": [
+        "wallUs"
+      ],
+      "type": "object"
+    },
+    "WorkerNotification": {
+      "description": "Message sans réponse attendue.",
+      "oneOf": [
+        {
+          "additionalProperties": false,
+          "properties": {
+            "jsonrpc": {
+              "const": "2.0"
+            },
+            "method": {
+              "const": "progress",
+              "type": "string"
+            },
+            "params": {
+              "$ref": "#/$defs/WorkerProgress"
+            }
+          },
+          "required": [
+            "method",
+            "jsonrpc",
+            "params"
+          ],
+          "type": "object"
+        },
+        {
+          "additionalProperties": false,
+          "properties": {
+            "jsonrpc": {
+              "const": "2.0"
+            },
+            "method": {
+              "const": "heartbeat",
+              "type": "string"
+            },
+            "params": {
+              "$ref": "#/$defs/WorkerHeartbeat"
+            }
+          },
+          "required": [
+            "method",
+            "jsonrpc",
+            "params"
+          ],
+          "type": "object"
+        }
+      ]
+    },
+    "WorkerProgress": {
+      "additionalProperties": false,
+      "properties": {
+        "done": {
+          "format": "uint32",
+          "minimum": 0,
+          "type": "integer"
+        },
+        "phase": {
+          "$ref": "#/$defs/JobPhase"
+        },
+        "requestId": {
+          "$ref": "#/$defs/RequestId"
+        },
+        "total": {
+          "format": "uint32",
+          "minimum": 1,
+          "type": "integer"
+        }
+      },
+      "required": [
+        "requestId",
+        "phase",
+        "done",
+        "total"
+      ],
+      "type": "object"
+    }
+  },
+  "$id": "urn:teraphoto:ai-worker:1",
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "anyOf": [
+    {
+      "$ref": "#/$defs/AiCommand"
+    },
+    {
+      "$ref": "#/$defs/AiMessage"
+    }
+  ],
+  "description": "Les deux sens, pour le fichier de schéma.",
+  "title": "AiExchange"
+}

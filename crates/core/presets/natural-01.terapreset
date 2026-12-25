@@ -1,0 +1,28 @@
+{
+ "schemaVersion": 1,
+ "id": "natural-01",
+ "version": 1,
+ "name": "Naturel fidèle",
+ "author": "TeraPhoto Studio",
+ "description": "Correction légère et fidèle, pour tout type de photo.",
+ "license": "TeraPhoto Studio",
+ "intent": "natural",
+ "compatibleAppVersion": 1,
+ "parameters": {
+  "auto_exposure_max_ev": 0.75,
+  "contrast": 5,
+  "highlights": -8,
+  "shadows": 8,
+  "sharpen_amount": 0.1
+ },
+ "intensityInterpolatableKeys": [
+  "auto_exposure_max_ev",
+  "contrast",
+  "highlights",
+  "shadows",
+  "sharpen_amount"
+ ],
+ "requiredCapabilities": [],
+ "policy": "inherit",
+ "createdAt": "2026-12-25T00:00:00Z"
+}

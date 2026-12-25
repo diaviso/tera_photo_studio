@@ -31,6 +31,7 @@ import {
 import { go, openPhoto } from "../nav.ts";
 import { EnlargePanel } from "../panels/enlarge.tsx";
 import { ExportPanel } from "../panels/export.tsx";
+import { SpreadPanel } from "../panels/spread.tsx";
 import { useSettings } from "../settings.ts";
 import { useStore, value } from "../store.ts";
 import {
@@ -413,7 +414,7 @@ function Pile({ ids }: { ids: string[] }) {
   );
 }
 
-type Panel = "sort" | "enlarge" | "export";
+type Panel = "sort" | "style" | "enlarge" | "export";
 const panel = value<Panel>("sort");
 
 export function Details({ removed }: { removed: boolean }) {
@@ -455,6 +456,7 @@ export function Details({ removed }: { removed: boolean }) {
             onChange={panel.set}
             options={[
               { value: "sort", label: t("details.sort"), icon: "star", hue: "analyze" },
+              { value: "style", label: t("spread.title"), icon: "develop", hue: "sort" },
               { value: "enlarge", label: t("enlarge.title"), icon: "upscale", hue: "upscale" },
               { value: "export", label: t("export.title"), icon: "export", hue: "export" },
             ]}
@@ -471,6 +473,7 @@ export function Details({ removed }: { removed: boolean }) {
             <p className="note">{t("library.none_text")}</p>
           </div>
         )}
+        {many && !removed && shown === "style" && <SpreadPanel ids={ids} />}
         {many && !removed && shown === "enlarge" && (
           <EnlargePanel assetIds={ids} onStarted={() => go("jobs")} />
         )}

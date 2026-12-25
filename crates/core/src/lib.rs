@@ -25,6 +25,7 @@ mod organize;
 mod people;
 mod places;
 mod policy;
+mod presets;
 mod preview;
 mod profiles;
 mod provenance;

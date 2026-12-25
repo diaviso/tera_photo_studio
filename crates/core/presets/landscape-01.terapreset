@@ -1,0 +1,30 @@
+{
+ "schemaVersion": 1,
+ "id": "landscape-01",
+ "version": 1,
+ "name": "Paysage précis",
+ "author": "TeraPhoto Studio",
+ "description": "Ciels retenus, verts et bleus ravivés, détails précis.",
+ "license": "TeraPhoto Studio",
+ "intent": "landscape",
+ "compatibleAppVersion": 1,
+ "parameters": {
+  "contrast": 9,
+  "highlights": -12,
+  "shadows": 10,
+  "vibrance": 6,
+  "local_contrast": 10,
+  "sharpen_amount": 0.15
+ },
+ "intensityInterpolatableKeys": [
+  "contrast",
+  "highlights",
+  "shadows",
+  "vibrance",
+  "local_contrast",
+  "sharpen_amount"
+ ],
+ "requiredCapabilities": [],
+ "policy": "inherit",
+ "createdAt": "2026-12-25T00:00:00Z"
+}

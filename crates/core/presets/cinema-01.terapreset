@@ -1,0 +1,53 @@
+{
+ "schemaVersion": 1,
+ "id": "cinema-01",
+ "version": 1,
+ "name": "Cinéma doux",
+ "author": "TeraPhoto Studio",
+ "description": "Contraste adouci, ombres froides et lumières chaudes.",
+ "license": "TeraPhoto Studio",
+ "intent": "creative",
+ "compatibleAppVersion": 1,
+ "parameters": {
+  "contrast": -5,
+  "highlights": -15,
+  "shadows": 7,
+  "curve_luma": [
+   [
+    0,
+    0.02
+   ],
+   [
+    0.25,
+    0.245
+   ],
+   [
+    0.75,
+    0.755
+   ],
+   [
+    1,
+    0.98
+   ]
+  ],
+  "split_tone": {
+   "shadows": {
+    "hue": 215,
+    "saturation": 8
+   },
+   "highlights": {
+    "hue": 40,
+    "saturation": 8
+   },
+   "balance": 0
+  }
+ },
+ "intensityInterpolatableKeys": [
+  "contrast",
+  "highlights",
+  "shadows"
+ ],
+ "requiredCapabilities": [],
+ "policy": "inherit",
+ "createdAt": "2026-12-25T00:00:00Z"
+}

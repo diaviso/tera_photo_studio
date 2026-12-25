@@ -46,6 +46,17 @@ Exemple paramètres :
 ```
 Licence preset réelle à décider par titulaire avant distribution ; libellé ci-dessus illustratif. Export fichier, import preview, diff, conflits ID/version et duplicate, rollback.
 
+### Styles, livrés en 0.6
+« Style » est le nom d'un preset à l'écran.
+- **Point de départ** : un style part des réglages d'avant lui, jamais du style précédent. Les réglages qu'il ne nomme pas ne bougent pas.
+- **Dosage** : 0 % ne change rien. Les nombres vont des réglages de la photo à ceux du style. Une courbe, un virage partiel ou un noir et blanc ne se dosent pas : ils s'appliquent dès 1 %.
+- **Protection** : la politique passe après le style. Ce qu'elle ramène à une borne est annoncé.
+- **Lumière d'un RAW** : si sa température est déjà réglée en kelvins, le décalage du style est laissé de côté et l'écran le dit.
+- **Styles personnels** : la retouche du moment, sans cadrage, ni zones, ni température en kelvins. 500 au plus.
+- **Fichier** : rien sur l'utilisateur n'y est écrit. Une table de couleurs n'y est pas jointe. À l'import, un cadre, une zone, un mode ou une adresse font refuser le fichier. Un identifiant déjà pris pour un autre contenu en reçoit un nouveau : rien n'est remplacé.
+- **Report** : un style, ou la retouche d'une photo, se donne à une sélection. Chaque photo garde ses bornes ; une annulation rend tout, sauf aux photos retouchées depuis.
+- **Pas fait** : optique, réparation, grain et balance des blancs mesurée des styles du tableau. Un style ne contient que ce que l'application sait calculer.
+
 ## Tables de couleurs `.cube`, livrées en 0.3
 - **Fichiers acceptés** : 3D de 2 à 129 pas, ou 1D jusqu'à 65 536 lignes, avec `DOMAIN_MIN` et `DOMAIN_MAX`. 32 Mio au plus par fichier, 100 fichiers par import. Un mot inconnu, un nombre non fini ou une table incomplète sont refusés. Rien n'est téléchargé.
 - **Calcul** : la table reçoit et rend des valeurs sRGB encodées, par interpolation tétraédrique. Une table neutre ne change rien. Elle s'applique après le noir et blanc et le virage partiel, avec une force de 0 à 100 %.

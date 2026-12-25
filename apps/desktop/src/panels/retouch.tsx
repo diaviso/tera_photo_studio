@@ -25,6 +25,7 @@ import { useStore, value } from "../store.ts";
 import { Button, IconButton, Panel, Toggle } from "../ui.tsx";
 import { CURVES, Curves } from "./curve.tsx";
 import { History } from "./history.tsx";
+import { Styles } from "./styles.tsx";
 
 const HUNDRED: Range = { min: -100, max: 100 };
 const PART: Range = { min: 0, max: 100 };
@@ -391,6 +392,7 @@ export function RetouchPanel() {
       <Histogram />
       <Protection s={s} />
       <div className="groups">
+        <Styles s={s} />
         <Box id="light" title="retouch.light" names={LIGHT} s={s}>
           <Setting path="exposure_ev" range={{ min: -5, max: 5 }} step={0.05} />
           <Setting path="contrast" />

@@ -48,7 +48,10 @@ Toutes vérifient permissions, existence, limites ; pagination `cursor,limit<=20
 | preview.request/cancel | photo, révision ou brouillon ou résultat, partie visible, volet | numéro d'aperçu |
 | compare.resolve | photo, résultats | résultats et passage de la photo cadrée à chacun |
 | workflow.validate/simulate/save/list/delete/import/export | graph/target/version | errors/plan/version |
-| preset.list/import/export/apply/save/delete | filter, handle/id, asset/draft | preset/draft |
+| recipe.spread | style et dosage, ou photo modèle et parties à reprendre ; photos | reçu annulable, photos changées, ramenées à une borne, laissées telles quelles |
+| preset.list/save/favorite/delete | style personnel, nom, réglages | liste des styles, livrés et personnels |
+| preset.apply | photo, réglages d'avant le style, style, dosage | réglages obtenus et bornes, sans rien enregistrer ; réglages du style sans objet |
+| preset.import/export | fichiers ou dossier accordés | styles ajoutés, fichiers refusés et pourquoi ; nom du fichier écrit |
 | profile.list/import/remove | fichiers `.cube` accordés | tables de couleurs, écart sur les teintes de peau |
 | batch.plan | assets + workflow + policy + profiles | immutable plan, estimates |
 | batch.start | planId, planHash, consentRefs | batch/job IDs |

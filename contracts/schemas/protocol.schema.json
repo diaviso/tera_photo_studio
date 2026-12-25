@@ -5967,7 +5967,8 @@
         "search_folder",
         "work_folder",
         "backup_folder",
-        "colour_tables"
+        "colour_tables",
+        "styles"
       ],
       "type": "string"
     },
@@ -6183,6 +6184,230 @@
         "requiredCapabilities",
         "policy",
         "createdAt"
+      ],
+      "type": "object"
+    },
+    "PresetApplyRequest": {
+      "additionalProperties": false,
+      "description": "Essaie un style sur une photo, sans rien enregistrer.",
+      "properties": {
+        "adjustments": {
+          "$ref": "#/$defs/Adjustments",
+          "description": "Réglages de la photo avant le style."
+        },
+        "assetId": {
+          "$ref": "#/$defs/AssetId"
+        },
+        "intensity": {
+          "$ref": "#/$defs/Unit"
+        },
+        "presetId": {
+          "$ref": "#/$defs/Slug"
+        }
+      },
+      "required": [
+        "assetId",
+        "adjustments",
+        "presetId",
+        "intensity"
+      ],
+      "type": "object"
+    },
+    "PresetApplyResponse": {
+      "additionalProperties": false,
+      "properties": {
+        "check": {
+          "$ref": "#/$defs/RecipeCheck"
+        },
+        "skipped": {
+          "description": "Réglages du style qui ne vont pas à cette photo, laissés de côté.",
+          "items": {
+            "$ref": "#/$defs/MessageKey"
+          },
+          "maxItems": 64,
+          "type": "array"
+        }
+      },
+      "required": [
+        "check",
+        "skipped"
+      ],
+      "type": "object"
+    },
+    "PresetDeleteRequest": {
+      "additionalProperties": false,
+      "properties": {
+        "presetId": {
+          "$ref": "#/$defs/Slug"
+        }
+      },
+      "required": [
+        "presetId"
+      ],
+      "type": "object"
+    },
+    "PresetExportRequest": {
+      "additionalProperties": false,
+      "properties": {
+        "folderGrantId": {
+          "$ref": "#/$defs/GrantId"
+        },
+        "presetId": {
+          "$ref": "#/$defs/Slug"
+        }
+      },
+      "required": [
+        "presetId",
+        "folderGrantId"
+      ],
+      "type": "object"
+    },
+    "PresetExportResponse": {
+      "additionalProperties": false,
+      "properties": {
+        "fileName": {
+          "$ref": "#/$defs/DisplayText"
+        },
+        "withoutTable": {
+          "description": "Le style se servait d'une table de couleurs importée : elle ne voyage pas avec lui.",
+          "type": "boolean"
+        }
+      },
+      "required": [
+        "fileName",
+        "withoutTable"
+      ],
+      "type": "object"
+    },
+    "PresetFavoriteRequest": {
+      "additionalProperties": false,
+      "properties": {
+        "favorite": {
+          "type": "boolean"
+        },
+        "presetId": {
+          "$ref": "#/$defs/Slug"
+        }
+      },
+      "required": [
+        "presetId",
+        "favorite"
+      ],
+      "type": "object"
+    },
+    "PresetImportRequest": {
+      "additionalProperties": false,
+      "properties": {
+        "grantIds": {
+          "items": {
+            "$ref": "#/$defs/GrantId"
+          },
+          "maxItems": 100,
+          "minItems": 1,
+          "type": "array"
+        }
+      },
+      "required": [
+        "grantIds"
+      ],
+      "type": "object"
+    },
+    "PresetImportResponse": {
+      "additionalProperties": false,
+      "properties": {
+        "items": {
+          "items": {
+            "$ref": "#/$defs/PresetItem"
+          },
+          "maxItems": 100,
+          "type": "array"
+        },
+        "refused": {
+          "items": {
+            "$ref": "#/$defs/JobReportItem"
+          },
+          "maxItems": 100,
+          "type": "array"
+        }
+      },
+      "required": [
+        "items",
+        "refused"
+      ],
+      "type": "object"
+    },
+    "PresetItem": {
+      "additionalProperties": false,
+      "properties": {
+        "favorite": {
+          "type": "boolean"
+        },
+        "origin": {
+          "$ref": "#/$defs/PresetOrigin"
+        },
+        "preset": {
+          "$ref": "#/$defs/Preset"
+        }
+      },
+      "required": [
+        "preset",
+        "origin",
+        "favorite"
+      ],
+      "type": "object"
+    },
+    "PresetListResponse": {
+      "additionalProperties": false,
+      "properties": {
+        "items": {
+          "items": {
+            "$ref": "#/$defs/PresetItem"
+          },
+          "maxItems": 1000,
+          "type": "array"
+        }
+      },
+      "required": [
+        "items"
+      ],
+      "type": "object"
+    },
+    "PresetOrigin": {
+      "enum": [
+        "builtin",
+        "user"
+      ],
+      "type": "string"
+    },
+    "PresetSaveRequest": {
+      "additionalProperties": false,
+      "description": "Garde la retouche d'une photo comme style. Ni le cadre ni les zones n'en font partie.",
+      "properties": {
+        "adjustments": {
+          "$ref": "#/$defs/Adjustments"
+        },
+        "description": {
+          "$ref": "#/$defs/DisplayText"
+        },
+        "name": {
+          "$ref": "#/$defs/ShortName"
+        },
+        "presetId": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/Slug"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "description": "Style personnel à remplacer. `null` : en créer un."
+        }
+      },
+      "required": [
+        "name",
+        "description",
+        "adjustments"
       ],
       "type": "object"
     },
@@ -7435,6 +7660,18 @@
       ],
       "type": "object"
     },
+    "RecipePart": {
+      "description": "Partie d'une retouche à reporter sur d'autres photos.",
+      "enum": [
+        "light",
+        "color",
+        "detail",
+        "effects",
+        "frame",
+        "masks"
+      ],
+      "type": "string"
+    },
     "RecipePickWhiteRequest": {
       "additionalProperties": false,
       "description": "Règle la balance des blancs pour que cet endroit devienne gris.",
@@ -7562,6 +7799,67 @@
         "workingSpace",
         "adjustments",
         "createdAt"
+      ],
+      "type": "object"
+    },
+    "RecipeSpreadRequest": {
+      "additionalProperties": false,
+      "description": "Reporte la retouche enregistrée d'une photo, ou un style, sur d'autres photos.",
+      "properties": {
+        "assetIds": {
+          "items": {
+            "$ref": "#/$defs/AssetId"
+          },
+          "maxItems": 10000,
+          "minItems": 1,
+          "type": "array"
+        },
+        "source": {
+          "$ref": "#/$defs/SpreadSource"
+        }
+      },
+      "required": [
+        "source",
+        "assetIds"
+      ],
+      "type": "object"
+    },
+    "RecipeSpreadResponse": {
+      "additionalProperties": false,
+      "properties": {
+        "changeId": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/ChangeId"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "description": "Pour revenir en arrière. `null` : rien n'a changé."
+        },
+        "changed": {
+          "format": "uint32",
+          "minimum": 0,
+          "type": "integer"
+        },
+        "limited": {
+          "description": "Photos dont un réglage au moins a été ramené à sa borne.",
+          "format": "uint32",
+          "minimum": 0,
+          "type": "integer"
+        },
+        "refused": {
+          "description": "Photos laissées telles quelles : le mode Documentaire refuse cette retouche.",
+          "format": "uint32",
+          "minimum": 0,
+          "type": "integer"
+        }
+      },
+      "required": [
+        "changed",
+        "limited",
+        "refused"
       ],
       "type": "object"
     },
@@ -8247,6 +8545,57 @@
         "balance"
       ],
       "type": "object"
+    },
+    "SpreadSource": {
+      "oneOf": [
+        {
+          "additionalProperties": false,
+          "properties": {
+            "intensity": {
+              "$ref": "#/$defs/Unit"
+            },
+            "kind": {
+              "const": "preset",
+              "type": "string"
+            },
+            "presetId": {
+              "$ref": "#/$defs/Slug"
+            }
+          },
+          "required": [
+            "kind",
+            "presetId",
+            "intensity"
+          ],
+          "type": "object"
+        },
+        {
+          "additionalProperties": false,
+          "properties": {
+            "assetId": {
+              "$ref": "#/$defs/AssetId"
+            },
+            "kind": {
+              "const": "photo",
+              "type": "string"
+            },
+            "parts": {
+              "items": {
+                "$ref": "#/$defs/RecipePart"
+              },
+              "maxItems": 6,
+              "minItems": 1,
+              "type": "array"
+            }
+          },
+          "required": [
+            "kind",
+            "assetId",
+            "parts"
+          ],
+          "type": "object"
+        }
+      ]
     },
     "StorageInfo": {
       "additionalProperties": false,

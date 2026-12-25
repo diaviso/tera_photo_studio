@@ -31,6 +31,13 @@ pub struct Undo {
     changed: BTreeSet<String>,
 }
 
+impl Undo {
+    pub fn push(&mut self, changed: String, sql: &str, values: Vec<Value>) {
+        self.steps.push((sql.to_owned(), values));
+        self.changed.insert(changed);
+    }
+}
+
 const IDS: &str = "(SELECT value FROM json_each(?1))";
 
 fn ids(db: &Connection, sql: &str, values: &[Value]) -> Result<Vec<String>> {
@@ -192,7 +199,7 @@ pub fn add_to_project(db: &Connection, project: ProjectId, asset: AssetId) -> Re
 
 impl Inner {
     /// Fait un rangement en une fois, et retient comment l'annuler.
-    fn arrange(
+    pub fn arrange(
         &self,
         run: impl FnOnce(&Connection, &mut Undo) -> Result<()>,
     ) -> Result<ChangeReceipt> {
@@ -241,6 +248,7 @@ impl Inner {
             Ok(())
         })?;
         self.touch();
+        self.redraw_thumbs();
         Ok(Empty {})
     }
 

@@ -1,0 +1,29 @@
+{
+ "schemaVersion": 1,
+ "id": "mono-01",
+ "version": 1,
+ "name": "Monochrome éditorial",
+ "author": "TeraPhoto Studio",
+ "description": "Noir et blanc équilibré, noirs profonds.",
+ "license": "TeraPhoto Studio",
+ "intent": "creative",
+ "compatibleAppVersion": 1,
+ "parameters": {
+  "contrast": 8,
+  "highlights": -10,
+  "shadows": 8,
+  "monochrome": {
+   "red": 0.3,
+   "green": 0.59,
+   "blue": 0.11
+  }
+ },
+ "intensityInterpolatableKeys": [
+  "contrast",
+  "highlights",
+  "shadows"
+ ],
+ "requiredCapabilities": [],
+ "policy": "inherit",
+ "createdAt": "2026-12-25T00:00:00Z"
+}

@@ -4,8 +4,10 @@ use schemars::JsonSchema;
 use serde::{Deserialize, Serialize};
 
 use crate::adjustments::Adjustments;
-use crate::common::{DisplayText, Inherit, SchemaV1, Slug, Timestamp};
+use crate::commands::{JobReportItem, unique};
+use crate::common::*;
 use crate::decode::{Contract, Problem};
+use crate::recipe::RecipeCheck;
 
 /// Preset : des réglages, jamais du code, une adresse ou un mode de protection.
 #[derive(Clone, Debug, PartialEq, Serialize, Deserialize, JsonSchema)]
@@ -29,6 +31,124 @@ pub struct Preset {
     pub required_capabilities: Vec<Slug>,
     pub policy: Inherit,
     pub created_at: Timestamp,
+}
+
+words! {
+    PresetOrigin { Builtin, User }
+    /// Partie d'une retouche à reporter sur d'autres photos.
+    RecipePart { Light, Color, Detail, Effects, Frame, Masks }
+}
+
+dto! {
+    PresetItem { preset: Box<Preset>, origin: PresetOrigin, favorite: bool }
+    PresetListResponse {
+        #[schemars(length(max = 1000))]
+        items: Vec<PresetItem>,
+    }
+    /// Essaie un style sur une photo, sans rien enregistrer.
+    PresetApplyRequest {
+        asset_id: AssetId,
+        /// Réglages de la photo avant le style.
+        adjustments: Box<Adjustments>,
+        preset_id: Slug,
+        intensity: Unit,
+    }
+    PresetApplyResponse {
+        check: RecipeCheck,
+        /// Réglages du style qui ne vont pas à cette photo, laissés de côté.
+        #[schemars(length(max = 64))]
+        skipped: Vec<MessageKey>,
+    }
+    /// Garde la retouche d'une photo comme style. Ni le cadre ni les zones n'en font partie.
+    PresetSaveRequest {
+        /// Style personnel à remplacer. `null` : en créer un.
+        preset_id: Option<Slug>,
+        name: ShortName,
+        description: DisplayText,
+        adjustments: Box<Adjustments>,
+    }
+    PresetFavoriteRequest { preset_id: Slug, favorite: bool }
+    PresetDeleteRequest { preset_id: Slug }
+    PresetImportRequest {
+        #[schemars(length(min = 1, max = 100))]
+        grant_ids: Vec<GrantId>,
+    }
+    PresetImportResponse {
+        #[schemars(length(max = 100))]
+        items: Vec<PresetItem>,
+        #[schemars(length(max = 100))]
+        refused: Vec<JobReportItem>,
+    }
+    PresetExportRequest { preset_id: Slug, folder_grant_id: GrantId }
+    PresetExportResponse {
+        file_name: DisplayText,
+        /// Le style se servait d'une table de couleurs importée : elle ne voyage pas avec lui.
+        without_table: bool,
+    }
+    /// Reporte la retouche enregistrée d'une photo, ou un style, sur d'autres photos.
+    RecipeSpreadRequest {
+        source: SpreadSource,
+        #[schemars(length(min = 1, max = 10_000))]
+        asset_ids: Vec<AssetId>,
+    }
+    RecipeSpreadResponse {
+        /// Pour revenir en arrière. `null` : rien n'a changé.
+        change_id: Option<ChangeId>,
+        changed: u32,
+        /// Photos dont un réglage au moins a été ramené à sa borne.
+        limited: u32,
+        /// Photos laissées telles quelles : le mode Documentaire refuse cette retouche.
+        refused: u32,
+    }
+}
+
+#[derive(Clone, Debug, PartialEq, Serialize, Deserialize, JsonSchema)]
+#[serde(
+    tag = "kind",
+    rename_all = "snake_case",
+    rename_all_fields = "camelCase",
+    deny_unknown_fields
+)]
+pub enum SpreadSource {
+    Preset {
+        preset_id: Slug,
+        intensity: Unit,
+    },
+    Photo {
+        asset_id: AssetId,
+        #[schemars(length(min = 1, max = 6))]
+        parts: Vec<RecipePart>,
+    },
+}
+
+contracts!(
+    PresetListResponse,
+    PresetApplyResponse,
+    PresetFavoriteRequest,
+    PresetDeleteRequest,
+    PresetImportRequest,
+    PresetImportResponse,
+    PresetExportRequest,
+    PresetExportResponse,
+    RecipeSpreadResponse,
+);
+
+impl Contract for PresetApplyRequest {
+    fn problems(&self) -> Vec<Problem> {
+        self.adjustments.problems("/adjustments")
+    }
+}
+
+impl Contract for PresetSaveRequest {
+    fn problems(&self) -> Vec<Problem> {
+        self.adjustments.problems("/adjustments")
+    }
+}
+
+impl Contract for RecipeSpreadRequest {
+    fn problems(&self) -> Vec<Problem> {
+        unique(&self.asset_ids, "/assetIds")
+    }
 }
 
 impl Contract for Preset {

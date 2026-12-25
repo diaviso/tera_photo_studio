@@ -9,6 +9,7 @@ import type {
   DuplicateKind,
   LibraryOverview,
   Project,
+  SpreadSource,
 } from "@teraphoto/contracts";
 import { call, noteThumbnails } from "./api.ts";
 import { current, type Key } from "./i18n.ts";
@@ -301,6 +302,21 @@ async function arrange(
     fail(e);
     void reloadPhotos().catch(fail);
     return false;
+  }
+}
+
+/** Donne un style ou une retouche à ces photos, d'un geste que l'on annule d'un geste. */
+export async function spread(assetIds: string[], source: SpreadSource): Promise<void> {
+  if (assetIds.length === 0) return;
+  const t = current();
+  try {
+    const got = await call("recipe.spread", { source, assetIds });
+    done([got], t.count("did.spread", got.changed), true);
+    if (got.changed === 0 && got.refused === 0) toast(t("spread.nothing"));
+    if (got.limited > 0) toast(t.count("toast.limited", got.limited));
+    if (got.refused > 0) toast(t.count("spread.refused", got.refused));
+  } catch (e) {
+    fail(e);
   }
 }
 

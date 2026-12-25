@@ -1,0 +1,24 @@
+{
+ "schemaVersion": 1,
+ "id": "archive-01",
+ "version": 1,
+ "name": "Archive fidèle",
+ "author": "TeraPhoto Studio",
+ "description": "Lisibilité d'un document ancien, sans recoloration.",
+ "license": "TeraPhoto Studio",
+ "intent": "archive",
+ "compatibleAppVersion": 1,
+ "parameters": {
+  "auto_exposure_max_ev": 0.5,
+  "highlights": -5,
+  "shadows": 5
+ },
+ "intensityInterpolatableKeys": [
+  "auto_exposure_max_ev",
+  "highlights",
+  "shadows"
+ ],
+ "requiredCapabilities": [],
+ "policy": "inherit",
+ "createdAt": "2026-12-25T00:00:00Z"
+}

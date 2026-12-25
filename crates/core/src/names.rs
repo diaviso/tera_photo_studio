@@ -12,7 +12,7 @@ pub fn display(name: &str) -> DisplayText {
 }
 
 /// Remplace ce que Windows refuse, sans jamais produire un nom vide ou réservé.
-fn clean(stem: &str) -> String {
+pub fn clean(stem: &str) -> String {
     let safe = |c: char| {
         if c.is_control() || r#"<>:"/\|?*"#.contains(c) {
             '_'

@@ -1,0 +1,26 @@
+{
+ "schemaVersion": 1,
+ "id": "daylight-01",
+ "version": 1,
+ "name": "Clarté moderne",
+ "author": "TeraPhoto Studio",
+ "description": "Contraste clair et détails lisibles.",
+ "license": "TeraPhoto Studio",
+ "intent": "landscape",
+ "compatibleAppVersion": 1,
+ "parameters": {
+  "contrast": 8,
+  "highlights": -10,
+  "shadows": 5,
+  "local_contrast": 8
+ },
+ "intensityInterpolatableKeys": [
+  "contrast",
+  "highlights",
+  "shadows",
+  "local_contrast"
+ ],
+ "requiredCapabilities": [],
+ "policy": "inherit",
+ "createdAt": "2026-12-25T00:00:00Z"
+}

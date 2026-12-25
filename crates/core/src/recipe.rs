@@ -90,14 +90,18 @@ pub fn insert_revision(
 }
 
 /// Enregistre une recette et la donne à la photo.
-pub fn make_current(db: &Connection, step: &Revision, adjustments: &Adjustments) -> Result<()> {
+pub fn make_current(
+    db: &Connection,
+    step: &Revision,
+    adjustments: &Adjustments,
+) -> Result<RevisionId> {
     let id = RevisionId::random();
     let hash = insert_revision(db, id, step, adjustments)?;
     db.execute(
         "UPDATE assets SET current_revision_id = ?2, edited = ?3 WHERE id = ?1",
         (word(&step.asset), word(&id), hash != neutral_hash()),
     )?;
-    Ok(())
+    Ok(id)
 }
 
 /// Donne cette recette à la photo, dans le même mode. Une recette identique ne crée rien.
@@ -150,7 +154,7 @@ fn snapshot(db: &Connection, asset: AssetId) -> Result<RecipeSnapshot> {
     Ok(s)
 }
 
-fn shown(c: Checked, seen: Option<&Arc<Mask>>) -> RecipeCheck {
+pub fn shown(c: Checked, seen: Option<&Arc<Mask>>) -> RecipeCheck {
     let [x, y, width, height] = c.geometry.crop().map(Unit);
     RecipeCheck {
         cuts_people: seen.is_some_and(|m| m.is_cut_by(&c.geometry)),

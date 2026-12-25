@@ -1,0 +1,30 @@
+{
+ "schemaVersion": 1,
+ "id": "drone-01",
+ "version": 1,
+ "name": "Aérien clair",
+ "author": "TeraPhoto Studio",
+ "description": "Voile atmosphérique réduit et ombres ouvertes.",
+ "license": "TeraPhoto Studio",
+ "intent": "landscape",
+ "compatibleAppVersion": 1,
+ "parameters": {
+  "auto_exposure_max_ev": 0.5,
+  "contrast": 8,
+  "highlights": -8,
+  "shadows": 10,
+  "dehaze": 0.15,
+  "vibrance": 5
+ },
+ "intensityInterpolatableKeys": [
+  "auto_exposure_max_ev",
+  "contrast",
+  "highlights",
+  "shadows",
+  "dehaze",
+  "vibrance"
+ ],
+ "requiredCapabilities": [],
+ "policy": "inherit",
+ "createdAt": "2026-12-25T00:00:00Z"
+}

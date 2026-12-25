@@ -13,6 +13,7 @@ use crate::common::*;
 use crate::decode::{Contract, ContractError, Problem, decode};
 use crate::identity::*;
 use crate::library::*;
+use crate::preset::*;
 use crate::provenance::*;
 use crate::recipe::*;
 use crate::settings::*;
@@ -21,6 +22,7 @@ use crate::workflow::WorkflowRef;
 words! {
     PickerPurpose {
         ImportFiles, ImportFolder, ExportFolder, SearchFolder, WorkFolder, BackupFolder, ColourTables,
+        Styles,
     }
     GrantKind { File, Folder }
     AssetStatus { Available, Missing, Changed }
@@ -550,6 +552,14 @@ commands! {
     "profile.list": Empty => ProfileListResponse;
     "profile.import": ProfileImportRequest => ProfileImportResponse;
     "profile.remove": ProfileRemoveRequest => ProfileListResponse;
+    "recipe.spread": RecipeSpreadRequest => RecipeSpreadResponse;
+    "preset.list": Empty => PresetListResponse;
+    "preset.apply": PresetApplyRequest => PresetApplyResponse;
+    "preset.save": PresetSaveRequest => PresetListResponse;
+    "preset.favorite": PresetFavoriteRequest => PresetListResponse;
+    "preset.delete": PresetDeleteRequest => PresetListResponse;
+    "preset.import": PresetImportRequest => PresetImportResponse;
+    "preset.export": PresetExportRequest => PresetExportResponse;
     "preview.request": PreviewRequest => PreviewAccepted;
     "preview.cancel": PreviewCancelRequest => Empty;
     "compare.resolve": CompareResolveRequest => CompareResolveResponse;

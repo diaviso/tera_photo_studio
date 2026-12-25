@@ -59,7 +59,7 @@ test("aucun texte ne reste sans usage", () => {
   const all = code.join("\n");
   // Familles composées à l'exécution : `state.${…}`, ou envoyées par le cœur.
   const dynamic =
-    /^(nav|state|phase|code|errors|files|image|formats|plan|guard|view|group|section|help|empty|signal|recipe|hue)\.|_one$|^jobs\.(import|analyze|upscale|develop|export|relink|people)$|^backup\.(damaged|too_recent|no_manifest)$|^library\.(missing|changed)$|^(jobs|studio)\.(import|upscale|export|black|grey|white)$|^report\.|^crop\.handle_|^zones\.(linear|radial|brush)$|^export\.about_|^coverage\.|^(protection|people)\.\w+$|^mode\.\w+$|^provenance\.(raw_developed|enlarged|reduced)$/;
+    /^(nav|state|phase|code|errors|files|image|formats|plan|guard|view|group|section|help|empty|signal|recipe|hue)\.|^style\.\w+-\d|_one$|^jobs\.(import|analyze|upscale|develop|export|relink|people)$|^backup\.(damaged|too_recent|no_manifest)$|^library\.(missing|changed)$|^(jobs|studio)\.(import|upscale|export|black|grey|white)$|^report\.|^crop\.handle_|^zones\.(linear|radial|brush)$|^export\.about_|^coverage\.|^(protection|people)\.\w+$|^mode\.\w+$|^provenance\.(raw_developed|enlarged|reduced)$/;
   const unused = Object.keys(fr).filter((k) => !dynamic.test(k) && !all.includes(`"${k}"`));
   // L'export prévient des limites d'un format par un message du cœur.
   assert.deepEqual(unused, ["export.too_large_for_jpeg", "export.too_large_for_webp"]);
@@ -67,6 +67,16 @@ test("aucun texte ne reste sans usage", () => {
   const written = Object.keys(fr).filter((k) => /^help\.\w+_text$/.test(k));
   const hidden = written.filter((k) => !all.includes(`{ id: "${k.slice(5, -5)}", icon:`));
   assert.deepEqual(hidden, []);
+  // Un style livré porte le même nom dans son fichier et à l'écran.
+  const shipped = sources("crates/core/presets", ".terapreset").flatMap((text) => {
+    const { id, name, description } = JSON.parse(text);
+    return [
+      [`style.${id}`, name],
+      [`style.${id}_text`, description],
+    ];
+  });
+  const named = Object.entries(fr).filter(([k]) => /^style\.\w+-\d/.test(k));
+  assert.deepEqual(Object.fromEntries(shipped), Object.fromEntries(named));
 });
 
 test("cadrage : l'image reste à l'écran et le point visé ne bouge pas", () => {

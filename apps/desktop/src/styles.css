@@ -5195,3 +5195,144 @@ textarea.input {
     outline: 2px solid Highlight;
   }
 }
+
+/* Styles : la photo elle-même, vue par chacun d'eux. */
+.styles {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(92px, 1fr));
+  gap: 8px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.styles li {
+  position: relative;
+}
+
+.style {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  width: 100%;
+  height: 100%;
+  padding: 4px 4px 6px;
+  border: 1px solid transparent;
+  border-radius: 10px;
+  color: inherit;
+  background: none;
+  text-align: start;
+  transition:
+    background var(--quick),
+    border-color var(--quick);
+}
+
+.style:hover {
+  background: var(--hue-wash);
+}
+
+.style[aria-pressed="true"] {
+  border-color: var(--hue);
+  background: var(--hue-wash);
+}
+
+.style-picture {
+  display: grid;
+  place-items: center;
+  aspect-ratio: 4 / 3;
+  border-radius: 7px;
+  overflow: hidden;
+  background: var(--border);
+}
+
+.style-picture[data-waiting="true"] {
+  animation: style-wait 1.4s ease-in-out infinite alternate;
+}
+
+@keyframes style-wait {
+  to {
+    opacity: 0.45;
+  }
+}
+
+.style-picture canvas {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  animation: style-in var(--slow) var(--ease);
+}
+
+@keyframes style-in {
+  from {
+    opacity: 0;
+  }
+}
+
+.style-name {
+  display: flex;
+  gap: 4px;
+  font-size: 12px;
+  line-height: 16px;
+}
+
+.style-name .icon {
+  flex: none;
+  width: 14px;
+  height: 16px;
+  color: var(--hue);
+}
+
+.styles .square {
+  position: absolute;
+  top: 8px;
+  right: 8px;
+  min-width: 26px;
+  width: 26px;
+  min-height: 26px;
+  height: 26px;
+  padding: 0;
+  background: var(--surface);
+  opacity: 0;
+  transition: opacity var(--quick);
+}
+
+.styles li:hover .square,
+.styles .square:focus-visible,
+.styles .square[aria-expanded="true"] {
+  opacity: 1;
+}
+
+/* Photo modèle d'un report. */
+.models {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(60px, 1fr));
+  gap: 6px;
+}
+
+.models label {
+  position: relative;
+  aspect-ratio: 1;
+  border: 2px solid transparent;
+  border-radius: 9px;
+  overflow: hidden;
+}
+
+.models label:has(:checked) {
+  border-color: var(--hue);
+}
+
+.models label:focus-within {
+  outline: 2px solid var(--hue);
+  outline-offset: 1px;
+}
+
+.models input {
+  position: absolute;
+  opacity: 0;
+}
+
+.models img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}

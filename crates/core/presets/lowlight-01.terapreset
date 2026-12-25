@@ -1,0 +1,30 @@
+{
+ "schemaVersion": 1,
+ "id": "lowlight-01",
+ "version": 1,
+ "name": "Nuit naturelle",
+ "author": "TeraPhoto Studio",
+ "description": "Bruit réduit sans éclaircir la nuit à l'excès.",
+ "license": "TeraPhoto Studio",
+ "intent": "night",
+ "compatibleAppVersion": 1,
+ "parameters": {
+  "auto_exposure_max_ev": 0.5,
+  "contrast": 3,
+  "highlights": -8,
+  "shadows": 8,
+  "denoise_luma": 0.2,
+  "denoise_chroma": 0.35
+ },
+ "intensityInterpolatableKeys": [
+  "auto_exposure_max_ev",
+  "contrast",
+  "highlights",
+  "shadows",
+  "denoise_luma",
+  "denoise_chroma"
+ ],
+ "requiredCapabilities": [],
+ "policy": "inherit",
+ "createdAt": "2026-12-25T00:00:00Z"
+}

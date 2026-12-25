@@ -5,7 +5,7 @@ python -I tools/python/ui/parcours.py <programme.exe> <msedgedriver.exe> <dossie
 Essais : `une`, `lot:100`, `lot:500`, `coupure`, `annuler`, `fermer`, `deux`, `affichage`,
 `scenes` (moments importants, deux thèmes), `captures:fr` et `captures:en` (tailles d'écran), et ceux de la
 photothèque : `tri`, `doublons`, `introuvables`, `reglages`, `stockage`, `sauvegardes`, `ecrans`, `ancien`, `grand` ;
-et ceux de la retouche : `retouche`, `cadre`, `zones`, `pipette`, `brut`, `apercu`.
+et ceux de la retouche : `retouche`, `cadre`, `zones`, `pipette`, `brut`, `apercu`, `styles`.
 Images de synthèse seulement. Le bilan de chaque essai est ajouté à `bilan.json`.
 """
 
@@ -25,6 +25,7 @@ from phototheque import KNOWN
 from pilot import App, wait, windows
 from retouche import RETOUCH
 from scenery import SRGB, scene
+from styles import STYLES
 
 GPS = 0x8825
 
@@ -438,7 +439,7 @@ def main():
     work = Path(work).resolve()
     (work / "captures").mkdir(parents=True, exist_ok=True)
     known = {"une": one, "coupure": cut, "annuler": cancel, "fermer": closing, "arret": shutdown, "deux": twice}
-    known |= {"affichage": display, "scenes": scenes} | KNOWN | RETOUCH | PEOPLE
+    known |= {"affichage": display, "scenes": scenes} | KNOWN | RETOUCH | PEOPLE | STYLES
     made = {"lot": lambda n: batch(int(n)), "captures": lambda n: captures(n or "fr")}
     results = work / "bilan.json"
     failed = False

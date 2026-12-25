@@ -1,0 +1,26 @@
+{
+ "schemaVersion": 1,
+ "id": "studio-01",
+ "version": 1,
+ "name": "Studio lumineux",
+ "author": "TeraPhoto Studio",
+ "description": "Blancs tenus et ombres ouvertes, sans lisser la peau.",
+ "license": "TeraPhoto Studio",
+ "intent": "portrait",
+ "compatibleAppVersion": 1,
+ "parameters": {
+  "exposure_ev": 0.1,
+  "contrast": 6,
+  "highlights": -8,
+  "shadows": 8
+ },
+ "intensityInterpolatableKeys": [
+  "exposure_ev",
+  "contrast",
+  "highlights",
+  "shadows"
+ ],
+ "requiredCapabilities": [],
+ "policy": "inherit",
+ "createdAt": "2026-12-25T00:00:00Z"
+}

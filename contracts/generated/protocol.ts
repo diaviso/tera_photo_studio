@@ -512,13 +512,31 @@ export type ResampleKernel = ("lanczos3_clamped" | "area")
  * Opérations du moteur photo.
  */
 export type OperationName = ("image.probe" | "image.decode" | "image.thumbnail" | "image.reduce" | "develop.thumbnail" | "classic.resample" | "preview.render" | "image.sample" | "image.encode")
-export type PickerPurpose = ("import_files" | "import_folder" | "export_folder" | "search_folder" | "work_folder" | "backup_folder" | "colour_tables")
+export type PickerPurpose = ("import_files" | "import_folder" | "export_folder" | "search_folder" | "work_folder" | "backup_folder" | "colour_tables" | "styles")
 export type PixelFormat = "rgba8-srgb"
+export type PresetOrigin = ("builtin" | "user")
 /**
  * Raison d'une étape. `variant` : née en quittant le mode Documentaire, dont l'étape
  * reste telle quelle dans l'historique.
  */
 export type RecipeStepKind = ("edit" | "mode" | "variant")
+/**
+ * Partie d'une retouche à reporter sur d'autres photos.
+ */
+export type RecipePart = ("light" | "color" | "detail" | "effects" | "frame" | "masks")
+export type SpreadSource = ({
+intensity: Unit
+kind: "preset"
+presetId: Slug
+} | {
+assetId: AssetId
+kind: "photo"
+/**
+ * @minItems 1
+ * @maxItems 6
+ */
+parts: RecipePart[]
+})
 /**
  * Chemin relatif au dossier de travail d'un worker, séparé par `/`.
  */
@@ -2391,6 +2409,131 @@ requiredCapabilities: Slug[]
 schemaVersion: 1
 version: number
 }
+/**
+ * Essaie un style sur une photo, sans rien enregistrer.
+ */
+export interface PresetApplyRequest {
+adjustments: Adjustments2
+assetId: AssetId
+intensity: Unit
+presetId: Slug
+}
+/**
+ * Réglages non destructifs. Un champ absent est neutre.
+ */
+export interface Adjustments2 {
+auto_exposure_max_ev?: (AutoExposureEv | null)
+blacks?: (Percent | null)
+chromatic_aberration?: (boolean | null)
+contrast?: (Percent | null)
+crop?: (CropRect | null)
+curve_blue?: (Curve | null)
+curve_green?: (Curve | null)
+curve_luma?: (Curve | null)
+curve_red?: (Curve | null)
+deblock?: (Unit | null)
+deblur?: (Unit | null)
+dehaze?: (Unit | null)
+denoise_chroma?: (Unit | null)
+denoise_luma?: (Unit | null)
+exposure_ev?: (ExposureEv | null)
+flip_horizontal?: (boolean | null)
+grain?: (Grain | null)
+highlights?: (Percent | null)
+hot_pixels?: (boolean | null)
+hsl?: (Hsl | null)
+local_contrast?: (Percent | null)
+lut?: (LutUse | null)
+masks?: (Masks | null)
+monochrome?: (Monochrome | null)
+perspective?: (Perspective | null)
+rotation_deg?: (Degrees | null)
+saturation?: (Percent | null)
+shadows?: (Percent | null)
+sharpen_amount?: (Unit | null)
+sharpen_radius_px?: (RadiusPx | null)
+sharpen_threshold?: (Unit | null)
+split_tone?: (SplitTone | null)
+/**
+ * RAW seulement.
+ */
+temperature_kelvin?: (Kelvin | null)
+/**
+ * Images déjà développées : décalage relatif, neutre à 0.
+ */
+temperature_shift?: (Percent | null)
+tint?: (Percent | null)
+vibrance?: (Percent | null)
+vignette?: (Unit | null)
+whites?: (Percent | null)
+}
+export interface PresetApplyResponse {
+check: RecipeCheck
+/**
+ * Réglages du style qui ne vont pas à cette photo, laissés de côté.
+ * 
+ * @maxItems 64
+ */
+skipped: MessageKey[]
+}
+export interface PresetDeleteRequest {
+presetId: Slug
+}
+export interface PresetExportRequest {
+folderGrantId: GrantId
+presetId: Slug
+}
+export interface PresetExportResponse {
+fileName: DisplayText
+/**
+ * Le style se servait d'une table de couleurs importée : elle ne voyage pas avec lui.
+ */
+withoutTable: boolean
+}
+export interface PresetFavoriteRequest {
+favorite: boolean
+presetId: Slug
+}
+export interface PresetImportRequest {
+/**
+ * @minItems 1
+ * @maxItems 100
+ */
+grantIds: GrantId[]
+}
+export interface PresetImportResponse {
+/**
+ * @maxItems 100
+ */
+items: PresetItem[]
+/**
+ * @maxItems 100
+ */
+refused: JobReportItem[]
+}
+export interface PresetItem {
+favorite: boolean
+origin: PresetOrigin
+preset: Preset
+}
+export interface PresetListResponse {
+/**
+ * @maxItems 1000
+ */
+items: PresetItem[]
+}
+/**
+ * Garde la retouche d'une photo comme style. Ni le cadre ni les zones n'en font partie.
+ */
+export interface PresetSaveRequest {
+adjustments: Adjustments
+description: DisplayText
+name: ShortName
+/**
+ * Style personnel à remplacer. `null` : en créer un.
+ */
+presetId?: (Slug | null)
+}
 export interface PreviewAccepted {
 generation: number
 previewId: PreviewId
@@ -2757,6 +2900,32 @@ assetId: AssetId
 expectedRevisionId: RevisionId
 revisionId: RevisionId
 }
+/**
+ * Reporte la retouche enregistrée d'une photo, ou un style, sur d'autres photos.
+ */
+export interface RecipeSpreadRequest {
+/**
+ * @minItems 1
+ * @maxItems 10000
+ */
+assetIds: AssetId[]
+source: SpreadSource
+}
+export interface RecipeSpreadResponse {
+/**
+ * Pour revenir en arrière. `null` : rien n'a changé.
+ */
+changeId?: (ChangeId | null)
+changed: number
+/**
+ * Photos dont un réglage au moins a été ramené à sa borne.
+ */
+limited: number
+/**
+ * Photos laissées telles quelles : le mode Documentaire refuse cette retouche.
+ */
+refused: number
+}
 export interface RecipeValidateRequest {
 adjustments: Adjustments
 assetId: AssetId
@@ -2990,10 +3159,18 @@ export interface Commands {
   "recipe.commit": { request: RecipeCommitRequest; response: RecipeState };
   "recipe.history": { request: RecipeHistoryRequest; response: RecipeHistoryResponse };
   "recipe.restore": { request: RecipeRestoreRequest; response: RecipeState };
+  "recipe.spread": { request: RecipeSpreadRequest; response: RecipeSpreadResponse };
   "identity.setMode": { request: IdentitySetModeRequest; response: IdentitySetModeResponse };
   "preview.request": { request: PreviewRequest; response: PreviewAccepted };
   "preview.cancel": { request: PreviewCancelRequest; response: Empty };
   "compare.resolve": { request: CompareResolveRequest; response: CompareResolveResponse };
+  "preset.list": { request: Empty; response: PresetListResponse };
+  "preset.import": { request: PresetImportRequest; response: PresetImportResponse };
+  "preset.export": { request: PresetExportRequest; response: PresetExportResponse };
+  "preset.apply": { request: PresetApplyRequest; response: PresetApplyResponse };
+  "preset.favorite": { request: PresetFavoriteRequest; response: PresetListResponse };
+  "preset.save": { request: PresetSaveRequest; response: PresetListResponse };
+  "preset.delete": { request: PresetDeleteRequest; response: PresetListResponse };
   "profile.list": { request: Empty; response: ProfileListResponse };
   "profile.import": { request: ProfileImportRequest; response: ProfileImportResponse };
   "profile.remove": { request: ProfileRemoveRequest; response: ProfileListResponse };

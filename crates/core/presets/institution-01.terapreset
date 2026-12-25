@@ -1,0 +1,26 @@
+{
+ "schemaVersion": 1,
+ "id": "institution-01",
+ "version": 1,
+ "name": "Institutionnel",
+ "author": "TeraPhoto Studio",
+ "description": "Rendu sobre pour cérémonies et portraits officiels.",
+ "license": "TeraPhoto Studio",
+ "intent": "reportage",
+ "compatibleAppVersion": 1,
+ "parameters": {
+  "auto_exposure_max_ev": 0.5,
+  "contrast": 4,
+  "highlights": -10,
+  "shadows": 7
+ },
+ "intensityInterpolatableKeys": [
+  "auto_exposure_max_ev",
+  "contrast",
+  "highlights",
+  "shadows"
+ ],
+ "requiredCapabilities": [],
+ "policy": "inherit",
+ "createdAt": "2026-12-25T00:00:00Z"
+}

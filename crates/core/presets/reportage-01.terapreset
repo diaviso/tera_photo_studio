@@ -1,0 +1,28 @@
+{
+ "schemaVersion": 1,
+ "id": "reportage-01",
+ "version": 1,
+ "name": "Reportage net",
+ "author": "TeraPhoto Studio",
+ "description": "Image franche et lisible, ciels retenus.",
+ "license": "TeraPhoto Studio",
+ "intent": "reportage",
+ "compatibleAppVersion": 1,
+ "parameters": {
+  "exposure_ev": 0.1,
+  "contrast": 8,
+  "highlights": -12,
+  "shadows": 10,
+  "vibrance": 4
+ },
+ "intensityInterpolatableKeys": [
+  "exposure_ev",
+  "contrast",
+  "highlights",
+  "shadows",
+  "vibrance"
+ ],
+ "requiredCapabilities": [],
+ "policy": "inherit",
+ "createdAt": "2026-12-25T00:00:00Z"
+}

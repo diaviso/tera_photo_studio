@@ -833,6 +833,350 @@
    }
   ]
  },
+ "recipe.spread": {
+  "request": [
+   {
+    "source": {
+     "kind": "preset",
+     "presetId": "natural-01",
+     "intensity": 0.8
+    },
+    "assetIds": [
+     "00000000-0000-4000-8000-000000000001"
+    ]
+   },
+   {
+    "source": {
+     "kind": "photo",
+     "assetId": "00000000-0000-4000-8000-000000000001",
+     "parts": [
+      "light",
+      "color"
+     ]
+    },
+    "assetIds": [
+     "00000000-0000-4000-8000-000000000002"
+    ]
+   }
+  ],
+  "response": [
+   {
+    "changeId": "00000000-0000-4000-8000-000000000009",
+    "changed": 1,
+    "limited": 0,
+    "refused": 0
+   }
+  ]
+ },
+ "preset.list": {
+  "request": [
+   {}
+  ],
+  "response": [
+   {
+    "items": [
+     {
+      "preset": {
+       "schemaVersion": 1,
+       "id": "natural-01",
+       "version": 1,
+       "name": "Naturel fidèle",
+       "author": "TeraPhoto Studio",
+       "description": "Correction légère et fidèle, pour tout type de photo.",
+       "license": "TeraPhoto Studio",
+       "intent": "natural",
+       "compatibleAppVersion": 1,
+       "parameters": {
+        "auto_exposure_max_ev": 0.75,
+        "contrast": 5,
+        "highlights": -8,
+        "shadows": 8,
+        "sharpen_amount": 0.1
+       },
+       "intensityInterpolatableKeys": [
+        "auto_exposure_max_ev",
+        "contrast",
+        "highlights",
+        "shadows",
+        "sharpen_amount"
+       ],
+       "requiredCapabilities": [],
+       "policy": "inherit",
+       "createdAt": "2026-12-25T00:00:00Z"
+      },
+      "origin": "builtin",
+      "favorite": true
+     }
+    ]
+   }
+  ]
+ },
+ "preset.apply": {
+  "request": [
+   {
+    "assetId": "00000000-0000-4000-8000-000000000001",
+    "adjustments": {
+     "exposure_ev": 3.5,
+     "crop": {
+      "x": 0.1,
+      "y": 0,
+      "width": 0.8,
+      "height": 1
+     }
+    },
+    "presetId": "natural-01",
+    "intensity": 0.5
+   }
+  ],
+  "response": [
+   {
+    "check": {
+     "decision": {
+      "action": "use_conservative",
+      "reasonKeys": [
+       "guard.brought_back"
+      ]
+     },
+     "adjustments": {
+      "exposure_ev": 2
+     },
+     "changes": [
+      {
+       "key": "recipe.exposure_ev",
+       "asked": 3.5,
+       "kept": 2
+      }
+     ],
+     "size": {
+      "width": 3200,
+      "height": 3000
+     },
+     "frame": {
+      "width": 4000,
+      "height": 3000
+     },
+     "crop": {
+      "x": 0.1,
+      "y": 0,
+      "width": 0.8,
+      "height": 1
+     },
+     "cutsPeople": false
+    },
+    "skipped": [
+     "recipe.temperature_shift"
+    ]
+   }
+  ]
+ },
+ "preset.save": {
+  "request": [
+   {
+    "presetId": null,
+    "name": "Mes mariages",
+    "description": "Doux et chaud",
+    "adjustments": {
+     "contrast": 5
+    }
+   }
+  ],
+  "response": [
+   {
+    "items": [
+     {
+      "preset": {
+       "schemaVersion": 1,
+       "id": "natural-01",
+       "version": 1,
+       "name": "Naturel fidèle",
+       "author": "TeraPhoto Studio",
+       "description": "Correction légère et fidèle, pour tout type de photo.",
+       "license": "TeraPhoto Studio",
+       "intent": "natural",
+       "compatibleAppVersion": 1,
+       "parameters": {
+        "auto_exposure_max_ev": 0.75,
+        "contrast": 5,
+        "highlights": -8,
+        "shadows": 8,
+        "sharpen_amount": 0.1
+       },
+       "intensityInterpolatableKeys": [
+        "auto_exposure_max_ev",
+        "contrast",
+        "highlights",
+        "shadows",
+        "sharpen_amount"
+       ],
+       "requiredCapabilities": [],
+       "policy": "inherit",
+       "createdAt": "2026-12-25T00:00:00Z"
+      },
+      "origin": "builtin",
+      "favorite": true
+     }
+    ]
+   }
+  ]
+ },
+ "preset.favorite": {
+  "request": [
+   {
+    "presetId": "natural-01",
+    "favorite": true
+   }
+  ],
+  "response": [
+   {
+    "items": [
+     {
+      "preset": {
+       "schemaVersion": 1,
+       "id": "natural-01",
+       "version": 1,
+       "name": "Naturel fidèle",
+       "author": "TeraPhoto Studio",
+       "description": "Correction légère et fidèle, pour tout type de photo.",
+       "license": "TeraPhoto Studio",
+       "intent": "natural",
+       "compatibleAppVersion": 1,
+       "parameters": {
+        "auto_exposure_max_ev": 0.75,
+        "contrast": 5,
+        "highlights": -8,
+        "shadows": 8,
+        "sharpen_amount": 0.1
+       },
+       "intensityInterpolatableKeys": [
+        "auto_exposure_max_ev",
+        "contrast",
+        "highlights",
+        "shadows",
+        "sharpen_amount"
+       ],
+       "requiredCapabilities": [],
+       "policy": "inherit",
+       "createdAt": "2026-12-25T00:00:00Z"
+      },
+      "origin": "builtin",
+      "favorite": true
+     }
+    ]
+   }
+  ]
+ },
+ "preset.delete": {
+  "request": [
+   {
+    "presetId": "style-0a1b2c3d"
+   }
+  ],
+  "response": [
+   {
+    "items": [
+     {
+      "preset": {
+       "schemaVersion": 1,
+       "id": "natural-01",
+       "version": 1,
+       "name": "Naturel fidèle",
+       "author": "TeraPhoto Studio",
+       "description": "Correction légère et fidèle, pour tout type de photo.",
+       "license": "TeraPhoto Studio",
+       "intent": "natural",
+       "compatibleAppVersion": 1,
+       "parameters": {
+        "auto_exposure_max_ev": 0.75,
+        "contrast": 5,
+        "highlights": -8,
+        "shadows": 8,
+        "sharpen_amount": 0.1
+       },
+       "intensityInterpolatableKeys": [
+        "auto_exposure_max_ev",
+        "contrast",
+        "highlights",
+        "shadows",
+        "sharpen_amount"
+       ],
+       "requiredCapabilities": [],
+       "policy": "inherit",
+       "createdAt": "2026-12-25T00:00:00Z"
+      },
+      "origin": "builtin",
+      "favorite": true
+     }
+    ]
+   }
+  ]
+ },
+ "preset.import": {
+  "request": [
+   {
+    "grantIds": [
+     "00000000-0000-4000-8000-000000000008"
+    ]
+   }
+  ],
+  "response": [
+   {
+    "items": [
+     {
+      "preset": {
+       "schemaVersion": 1,
+       "id": "natural-01",
+       "version": 1,
+       "name": "Naturel fidèle",
+       "author": "TeraPhoto Studio",
+       "description": "Correction légère et fidèle, pour tout type de photo.",
+       "license": "TeraPhoto Studio",
+       "intent": "natural",
+       "compatibleAppVersion": 1,
+       "parameters": {
+        "auto_exposure_max_ev": 0.75,
+        "contrast": 5,
+        "highlights": -8,
+        "shadows": 8,
+        "sharpen_amount": 0.1
+       },
+       "intensityInterpolatableKeys": [
+        "auto_exposure_max_ev",
+        "contrast",
+        "highlights",
+        "shadows",
+        "sharpen_amount"
+       ],
+       "requiredCapabilities": [],
+       "policy": "inherit",
+       "createdAt": "2026-12-25T00:00:00Z"
+      },
+      "origin": "builtin",
+      "favorite": true
+     }
+    ],
+    "refused": [
+     {
+      "name": "abîmé.terapreset",
+      "reasonKey": "files.not_a_preset"
+     }
+    ]
+   }
+  ]
+ },
+ "preset.export": {
+  "request": [
+   {
+    "presetId": "natural-01",
+    "folderGrantId": "00000000-0000-4000-8000-000000000008"
+   }
+  ],
+  "response": [
+   {
+    "fileName": "Naturel fidèle.terapreset",
+    "withoutTable": false
+   }
+  ]
+ },
  "profile.list": {
   "request": [
    {}

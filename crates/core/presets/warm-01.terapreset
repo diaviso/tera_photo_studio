@@ -1,0 +1,28 @@
+{
+ "schemaVersion": 1,
+ "id": "warm-01",
+ "version": 1,
+ "name": "Portrait chaleur douce",
+ "author": "TeraPhoto Studio",
+ "description": "Lumière un peu plus chaude, contraste léger.",
+ "license": "TeraPhoto Studio",
+ "intent": "portrait",
+ "compatibleAppVersion": 1,
+ "parameters": {
+  "contrast": 3,
+  "highlights": -8,
+  "shadows": 8,
+  "temperature_shift": 6,
+  "saturation": 2
+ },
+ "intensityInterpolatableKeys": [
+  "contrast",
+  "highlights",
+  "shadows",
+  "temperature_shift",
+  "saturation"
+ ],
+ "requiredCapabilities": [],
+ "policy": "inherit",
+ "createdAt": "2026-12-25T00:00:00Z"
+}

@@ -167,8 +167,8 @@ impl Inner {
         self.transaction(|db| {
             let mut used =
                 db.prepare("SELECT 1 FROM revisions WHERE instr(recipe_json, ?1) > 0")?;
-            // Une photo déjà retouchée avec elle doit pouvoir être refaite.
-            let sql = if used.exists([&id])? {
+            // Une photo déjà retouchée avec elle doit pouvoir être refaite, un style resservir.
+            let sql = if used.exists([&id])? || crate::presets::uses_table(db, &id)? {
                 "UPDATE profiles SET removed_at = coalesce(removed_at, ?2) WHERE id = ?1"
             } else {
                 "DELETE FROM profiles WHERE id = ?1 AND ?2 > 0"

@@ -259,6 +259,12 @@
       "response": "RecipeState"
     },
     {
+      "name": "recipe.spread",
+      "phase": "P6",
+      "request": "RecipeSpreadRequest",
+      "response": "RecipeSpreadResponse"
+    },
+    {
       "name": "identity.setMode",
       "phase": "P4",
       "request": "IdentitySetModeRequest",
@@ -327,38 +333,44 @@
     {
       "name": "preset.list",
       "phase": "P6",
-      "request": null,
-      "response": null
+      "request": "Empty",
+      "response": "PresetListResponse"
     },
     {
       "name": "preset.import",
       "phase": "P6",
-      "request": null,
-      "response": null
+      "request": "PresetImportRequest",
+      "response": "PresetImportResponse"
     },
     {
       "name": "preset.export",
       "phase": "P6",
-      "request": null,
-      "response": null
+      "request": "PresetExportRequest",
+      "response": "PresetExportResponse"
     },
     {
       "name": "preset.apply",
       "phase": "P6",
-      "request": null,
-      "response": null
+      "request": "PresetApplyRequest",
+      "response": "PresetApplyResponse"
+    },
+    {
+      "name": "preset.favorite",
+      "phase": "P6",
+      "request": "PresetFavoriteRequest",
+      "response": "PresetListResponse"
     },
     {
       "name": "preset.save",
       "phase": "P6",
-      "request": null,
-      "response": null
+      "request": "PresetSaveRequest",
+      "response": "PresetListResponse"
     },
     {
       "name": "preset.delete",
       "phase": "P6",
-      "request": null,
-      "response": null
+      "request": "PresetDeleteRequest",
+      "response": "PresetListResponse"
     },
     {
       "name": "profile.list",

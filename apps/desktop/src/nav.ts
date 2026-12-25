@@ -33,6 +33,8 @@ export type Section =
   | "storage"
   | "export"
   | "backup"
+  | "services"
+  | "extensions"
   | "privacy"
   | "keyboard"
   | "about";

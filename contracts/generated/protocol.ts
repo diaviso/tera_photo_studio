@@ -292,12 +292,17 @@ export type ChangeId = string
  * Travail de la file.
  */
 export type JobId = string
+export type BenchmarkTask = ("develop" | "enlarge" | "learnt_processor" | "learnt_graphics")
 /**
  * Description facultative, sur une ligne. Peut être vide.
  */
 export type BlurbText = string
 export type MetricName = ("long_edge_px" | "noise_level" | "sharpness" | "compression_level" | "clipped_highlights" | "clipped_shadows" | "mean_luma" | "iso")
 export type CompareOp = ("lt" | "le" | "gt" | "ge")
+/**
+ * Mois du calendrier, en temps universel.
+ */
+export type CalendarMonth = string
 /**
  * Requête envoyée à un worker.
  */
@@ -322,7 +327,7 @@ export type TargetOs = "windows-x64"
 /**
  * Moteur de calcul (ADR-05).
  */
-export type Provider = ("cpu" | "directml" | "openvino" | "tensorrt_rtx")
+export type Provider2 = ("cpu" | "directml" | "openvino" | "tensorrt_rtx")
 export type ModelKind = ("super_resolution" | "denoise" | "restoration" | "inpainting" | "face_detection" | "person_detection" | "segmentation")
 /**
  * Droit établi par une preuve, ou inconnu.
@@ -344,14 +349,23 @@ export type CollectionKind = ("manual" | "smart")
  */
 export type CollisionPolicy = ("rename" | "skip" | "replace")
 /**
- * Ce que l'utilisateur dit d'une photo : personne n'y est, les zones montrées couvrent
- * tout le monde, ou rien, et l'avis de l'application revient.
+ * `reserved` : envoi en cours. `estimate` : fini, au prix annoncé. `actual` : montant donné
+ * par le service. `unknown` : personne ne sait encore ; compté au maximum.
  */
-export type CoverageAnswer = ("nobody" | "zones" | "forget")
+export type CostState = ("reserved" | "estimate" | "actual" | "unknown" | "released")
+/**
+ * Envoi d'une image à un service externe.
+ */
+export type RemoteTaskId = string
 /**
  * Position de lecture d'une liste, opaque pour l'interface.
  */
 export type Cursor = string
+/**
+ * Ce que l'utilisateur dit d'une photo : personne n'y est, les zones montrées couvrent
+ * tout le monde, ou rien, et l'avis de l'application revient.
+ */
+export type CoverageAnswer = ("nobody" | "zones" | "forget")
 /**
  * `expert` montre les mesures, empreintes et options avancées.
  */
@@ -424,7 +438,7 @@ payload: ModelStateChanged
 event: "storage.warning"
 payload: StorageWarning
 })
-export type JobPhase = ("prepare" | "decode" | "process" | "compose" | "check" | "encode" | "publish")
+export type JobPhase = (("prepare" | "wait" | "receive" | "decode" | "process" | "compose" | "check" | "encode" | "publish") | "send")
 /**
  * État d'un travail (doc 09).
  */
@@ -454,6 +468,11 @@ export type GuardId = string
  * Modèle de nom : texte et jetons `{stem}`, `{preset}`, `{width}`, `{height}`, `{index}`.
  */
 export type NameTemplate = string
+export type ExtensionPartKind = ("style" | "workflow" | "table")
+/**
+ * Chemin relatif au dossier de travail d'un worker, séparé par `/`.
+ */
+export type RelativePath = string
 export type GrantKind = ("file" | "folder")
 /**
  * Défaut d'un graphe. Les six derniers viennent de ce que l'application sait calculer.
@@ -472,9 +491,10 @@ export type GuardVerdict = ("PASS" | "REVIEW" | "REJECT")
  */
 export type ProtectedZone = ("whole" | "people" | "nobody")
 /**
- * `develop` : la photo retouchée, à sa taille.
+ * `develop` : la photo retouchée, à sa taille. `remote` : une photo confiée à un service
+ * externe.
  */
-export type JobKind = ("import" | "upscale" | "develop" | "export" | "analyze" | "relink" | "people" | "sheet")
+export type JobKind = ("import" | "upscale" | "develop" | "export" | "analyze" | "relink" | "people" | "sheet" | "remote" | "benchmark")
 export type LibraryLayout = ("grid" | "list")
 export type TileSize = ("small" | "medium" | "large")
 /**
@@ -485,7 +505,22 @@ export type LicenseLabel = (("non_commercial" | "uncertain") | "free")
  * Texte de licence complet.
  */
 export type LongText = string
+/**
+ * Serveur d'outils externe.
+ */
+export type McpServerId = string
+export type McpTransport = ({
+kind: "http"
+url: HttpsUrl
+} | {
+command: DisplayText
+kind: "stdio"
+})
 export type ModelSource = ("catalog" | "import")
+/**
+ * Pourquoi l'application s'est connectée.
+ */
+export type NetworkPurpose = ("price" | "send" | "follow" | "receive" | "cancel" | "search" | "cost" | "tools" | "call")
 export type Node = ({
 id: NodeId
 params: Empty
@@ -599,9 +634,31 @@ export type ResampleKernel = ("lanczos3_clamped" | "area")
  * Opérations du moteur photo.
  */
 export type OperationName = ("image.probe" | "image.decode" | "image.thumbnail" | "image.reduce" | "develop.thumbnail" | "classic.resample" | "enhance.hide" | "enhance.blend" | "preview.render" | "image.sample" | "image.encode")
-export type PickerPurpose = ("import_files" | "import_folder" | "export_folder" | "search_folder" | "work_folder" | "backup_folder" | "colour_tables" | "styles" | "workflows" | "model_file" | "watermark")
+export type PickerPurpose = ("import_files" | "import_folder" | "export_folder" | "search_folder" | "work_folder" | "backup_folder" | "colour_tables" | "styles" | "workflows" | "model_file" | "watermark" | "extension")
 export type PixelFormat = "rgba8-srgb"
 export type PresetOrigin = ("builtin" | "user")
+/**
+ * Unité facturée par le service. `other` : l'application ne sait pas en déduire un coût.
+ */
+export type PriceUnit = ("megapixel" | "image" | "other")
+export type ProviderChange = ({
+allowed: boolean
+kind: "online"
+} | {
+kind: "budget"
+monthlyMicros: number
+} | {
+kind: "key"
+providerId: Slug
+})
+/**
+ * `check` : demander au service ce qu'il a reçu. `abandon` : ne plus chercher.
+ */
+export type ReconcileAction = ("check" | "abandon")
+/**
+ * Où en est un envoi. `sending` : la demande part ; coupée là, elle devient `unknown`.
+ */
+export type RemoteState = ("ready" | "sending" | "sent" | "fetched" | "done" | "unknown" | "failed" | "cancelled")
 /**
  * Travaux visés par une demande : un seul, tout un lot, ou toute la file.
  */
@@ -646,10 +703,6 @@ kind: "match"
  * Ce que l'assistant a vu.
  */
 export type SuggestionKind = ("dark" | "pale" | "burnt" | "blocked" | "flat" | "tinted" | "noisy" | "soft" | "blurry" | "small")
-/**
- * Chemin relatif au dossier de travail d'un worker, séparé par `/`.
- */
-export type RelativePath = string
 export type SettingsSection = ("display" | "library" | "resources" | "export" | "backup")
 export type StepState = ("runs" | "skipped" | "unavailable" | "may_wait")
 export type WatermarkAnchor = ("top_left" | "top_right" | "bottom_left" | "bottom_right" | "center")
@@ -1470,6 +1523,41 @@ failed: number
 needsReview: number
 total: number
 }
+export interface BenchmarkPart {
+chip?: (DisplayText | null)
+/**
+ * `null` : non mesuré, et `reasonKey` dit pourquoi.
+ */
+elapsedMs?: (number | null)
+reasonKey?: (MessageKey | null)
+size: PixelSize
+task: BenchmarkTask
+}
+export interface BenchmarkRequest {
+/**
+ * Faux : relire seulement les mesures déjà faites.
+ */
+run: boolean
+}
+export interface BenchmarkResponse {
+/**
+ * Mesure lancée ou en cours.
+ */
+jobId?: (JobId | null)
+/**
+ * @maxItems 20
+ */
+runs: BenchmarkRun[]
+}
+export interface BenchmarkRun {
+appVersion: DisplayText
+at: Timestamp
+cpuName: DisplayText
+/**
+ * @maxItems 8
+ */
+parts: BenchmarkPart[]
+}
 /**
  * Agrandit la photo par la méthode classique, puis y ajoute, loin des personnes, le détail de
  * l'image apprise. Mêmes entrées que [`HideParams`], suivies de cette image.
@@ -1635,7 +1723,7 @@ os: TargetOs[]
  * @minItems 1
  * @maxItems 8
  */
-providers: Provider[]
+providers: Provider2[]
 runtimePack: string
 }
 export interface ModelLicenses {
@@ -1839,6 +1927,71 @@ export interface CompareResolveResponse {
  * @maxItems 4
  */
 items: CompareItem[]
+}
+export interface Consent {
+assetId: AssetId
+consentId: ConsentId
+createdAt: Timestamp
+endpoint: DisplayText
+expiresAt: Timestamp
+maxMicros: number
+/**
+ * Empreinte SHA-256, en hexadécimal minuscule.
+ */
+photoSha256: string
+planHash: Sha256Hex
+providerId: Slug
+recipeSha256: Sha256Hex
+revokedAt?: (Timestamp | null)
+usedAt?: (Timestamp | null)
+}
+export interface ConsentCreateRequest {
+planHash: Sha256Hex
+planId: PlanId
+}
+export interface ConsentCreateResponse {
+/**
+ * `null` : l'utilisateur a refusé.
+ */
+consent?: (Consent | null)
+}
+export interface ConsentListResponse {
+/**
+ * @maxItems 200
+ */
+items: Consent[]
+}
+export interface ConsentRevokeRequest {
+consentId: ConsentId
+}
+export interface CostLine {
+actualMicros?: (number | null)
+at: Timestamp
+estimateMicros?: (number | null)
+providerId: Slug
+reservedMicros: number
+state: CostState
+taskId: RemoteTaskId
+}
+export interface CostListRequest {
+cursor?: (Cursor | null)
+limit: number
+/**
+ * `null` : le mois en cours.
+ */
+month?: (CalendarMonth | null)
+}
+export interface CostListResponse {
+actualMicros: number
+estimatedMicros: number
+/**
+ * @maxItems 200
+ */
+items: CostLine[]
+month: CalendarMonth
+nextCursor?: (Cursor | null)
+reservedMicros: number
+unknownMicros: number
 }
 export interface CoverageConfirmRequest {
 /**
@@ -2264,6 +2417,82 @@ export interface ExportStartResponse {
 jobId: JobId
 total: number
 }
+export interface Extension {
+author: ShortName
+description: BlurbText
+disabled: boolean
+extensionId: Slug
+installedAt: Timestamp
+license: ShortName
+name: ShortName
+sha256: Sha256Hex
+styles: number
+tables: number
+version: number
+workflows: number
+}
+export interface ExtensionDisableRequest {
+disabled: boolean
+extensionId: Slug
+}
+export interface ExtensionInspectRequest {
+grantId: GrantId
+}
+export interface ExtensionInstallRequest {
+grantId: GrantId
+sha256: Sha256Hex
+}
+export interface ExtensionListResponse {
+/**
+ * @maxItems 100
+ */
+items: Extension[]
+}
+/**
+ * `manifest.json`, à la racine de l'archive. Un champ de plus, même « permissions », et le
+ * fichier est refusé.
+ */
+export interface ExtensionManifest {
+/**
+ * Nom donné par l'utilisateur : ni vide, ni bordé d'espaces.
+ */
+author: string
+compatibleAppVersion: number
+description: BlurbText
+extensionId: Slug
+license: ShortName
+name: ShortName
+/**
+ * @minItems 1
+ * @maxItems 100
+ */
+parts: ExtensionPart[]
+schemaVersion: 1
+version: number
+}
+/**
+ * Un fichier de l'extension, tel que son manifeste l'annonce.
+ */
+export interface ExtensionPart {
+kind: ExtensionPartKind
+path: RelativePath
+sha256: Sha256Hex
+sizeBytes: number
+}
+export interface ExtensionRemoveRequest {
+extensionId: Slug
+}
+export interface ExtensionReport {
+/**
+ * Version déjà installée.
+ */
+installedVersion?: (number | null)
+manifest: ExtensionManifest
+/**
+ * Empreinte SHA-256, en hexadécimal minuscule.
+ */
+sha256: string
+}
 export interface FolderNode {
 /**
  * Photos de ce dossier et de ses sous-dossiers.
@@ -2640,6 +2869,102 @@ red: number
 export interface MaskEditParams {
 adjustments: Adjustments
 }
+export interface McpCallRequest {
+/**
+ * Texte libre, sur plusieurs lignes. Peut être vide.
+ */
+arguments: string
+/**
+ * Suit une action de bout en bout.
+ */
+callId: string
+definitionSha256: Sha256Hex
+serverId: McpServerId
+toolId: string
+}
+export interface McpCallResponse {
+/**
+ * Mots du serveur, si la réponse en contient.
+ */
+comment?: (NoteText | null)
+/**
+ * Faux : l'utilisateur a refusé, rien n'est parti.
+ */
+sent: boolean
+/**
+ * Réglages proposés, contrôlés par le contrat. Rien n'est appliqué.
+ */
+suggestion?: (Adjustments | null)
+}
+export interface McpCancelRequest {
+callId: CorrelationId
+}
+export interface McpCancelResponse {
+cancelled: boolean
+}
+export interface McpDiscoverResponse {
+/**
+ * Le serveur en annonce davantage.
+ */
+more: boolean
+/**
+ * @maxItems 100
+ */
+tools: McpTool[]
+}
+/**
+ * Un outil, dans les mots du serveur : textes non fiables, à montrer comme tels.
+ */
+export interface McpTool {
+/**
+ * Texte libre, sur plusieurs lignes. Peut être vide.
+ */
+argumentsSchema: string
+/**
+ * Empreinte SHA-256, en hexadécimal minuscule.
+ */
+definitionSha256: string
+description: NoteText
+/**
+ * Pourquoi l'application ne l'appellera pas.
+ */
+refusedKey?: (MessageKey | null)
+title: DisplayText
+toolId: string
+}
+export interface McpListResponse {
+/**
+ * @maxItems 20
+ */
+items: McpServer[]
+}
+export interface McpServer {
+/**
+ * Texte affiché, sans caractère de contrôle.
+ */
+address: string
+hasToken: boolean
+name: ShortName
+registeredAt: Timestamp
+serverId: McpServerId
+}
+export interface McpRegisterRequest {
+name: ShortName
+transport: McpTransport
+/**
+ * Demander un jeton dans la boîte de Windows.
+ */
+withToken: boolean
+}
+export interface McpRegisterResponse {
+/**
+ * `null` : l'utilisateur a refusé.
+ */
+server?: (McpServer | null)
+}
+export interface McpServerRequest {
+serverId: McpServerId
+}
 /**
  * Catalogue signé par l'éditeur de l'application.
  */
@@ -2784,6 +3109,21 @@ reasonKey?: (MessageKey | null)
 }
 export interface ModelTaskRequest {
 taskId: ModelTaskId
+}
+/**
+ * Une connexion faite par l'application : jamais son contenu.
+ */
+export interface NetworkUse {
+at: Timestamp
+elapsedMs: number
+host: DisplayText
+purpose: NetworkPurpose
+receivedBytes: number
+sentBytes: number
+/**
+ * Réponse du site ; `null` : aucune.
+ */
+status?: (number | null)
 }
 export interface ProtectParams {
 policy: "inherit"
@@ -3357,7 +3697,10 @@ export interface ProvenanceLearnt {
  * Fraction entre 0 et 1.
  */
 alpha: number
-chip: Chip1
+/**
+ * Puce de cet ordinateur qui a calculé toute l'image ; `null` : service externe.
+ */
+chip?: (Chip | null)
 /**
  * Pourquoi le processeur a remplacé la puce graphique.
  */
@@ -3381,22 +3724,24 @@ scale: number
  * `null` : personne, ou trop peu de décor pour la mesurer.
  */
 seam?: (number | null)
-sha256: Sha256Hex
+/**
+ * Service externe qui a reçu une copie de l'image, sans ses informations.
+ */
+service?: (ProvenanceService | null)
+/**
+ * `null` : modèle d'un service externe, qui ne donne pas son empreinte.
+ */
+sha256?: (Sha256Hex | null)
 /**
  * Fraction entre 0 et 1.
  */
 strength: number
 version: DisplayText
 }
-/**
- * Puce qui a calculé toute l'image.
- */
-export interface Chip1 {
-kind: ChipKind
-/**
- * Fabricant, tel que Windows le donne.
- */
-maker?: (DisplayText | null)
+export interface ProvenanceService {
+endpoint: DisplayText
+name: DisplayText
+sentAt: Timestamp
 }
 export interface ProvenanceOperation {
 /**
@@ -3474,6 +3819,159 @@ width: number
 export interface ProvenanceStatement {
 en: DisplayText
 fr: DisplayText
+}
+export interface Provider {
+/**
+ * Dernier essai réussi de la clé.
+ */
+checkedAt?: (Timestamp | null)
+documentation: HttpsUrl
+/**
+ * Texte affiché, sans caractère de contrôle.
+ */
+endpoint: string
+/**
+ * Une clé est gardée par Windows. Sa valeur ne se relit jamais ici.
+ */
+hasKey: boolean
+/**
+ * Sites contactés, et aucun autre.
+ * 
+ * @maxItems 8
+ */
+hosts: DisplayText[]
+name: DisplayText
+price?: (ProviderPrice | null)
+providerId: Slug
+/**
+ * Vrai seulement après un premier résultat reçu et accepté sur cet ordinateur.
+ */
+qualified: boolean
+}
+export interface ProviderPrice {
+readAt: Timestamp
+/**
+ * Adresse HTTPS.
+ */
+source: string
+unit: PriceUnit
+unitMicros: number
+/**
+ * Texte affiché, sans caractère de contrôle.
+ */
+unitName: string
+}
+export interface ProviderConfigureRequest {
+change: ProviderChange
+}
+export interface ProviderConfigureResponse {
+/**
+ * Faux : l'utilisateur a refusé dans la boîte de Windows.
+ */
+applied: boolean
+services: ProviderListResponse
+}
+export interface ProviderListResponse {
+/**
+ * @maxItems 16
+ */
+items: Provider[]
+/**
+ * « Local uniquement » : aucun service externe ne peut être joint.
+ */
+localOnly: boolean
+/**
+ * Dépensé, réservé ou incertain ce mois-ci.
+ */
+monthUsedMicros: number
+monthlyBudgetMicros: number
+}
+/**
+ * Une photo à la fois : il n'existe pas d'envoi par lot.
+ */
+export interface ProviderEstimateRequest {
+assetId: AssetId
+dimension: DimensionSpec
+providerId: Slug
+strength: Unit
+}
+export interface ProviderEstimateResponse {
+/**
+ * `null` : coût inconnu. Tout le budget restant est alors réservé.
+ */
+estimateMicros?: (number | null)
+expiresAt: Timestamp
+leftMicros: number
+/**
+ * Somme réservée, jamais dépassée dans nos comptes.
+ */
+maxMicros: number
+outputSize: PixelSize
+planHash: Sha256Hex
+planId: PlanId
+price?: (ProviderPrice | null)
+sentSize: PixelSize9
+}
+/**
+ * Dimensions d'une image, en pixels.
+ */
+export interface PixelSize9 {
+height: number
+width: number
+}
+export interface ProviderLogResponse {
+/**
+ * @maxItems 200
+ */
+items: NetworkUse[]
+}
+export interface ProviderReconcileRequest {
+action: ReconcileAction
+taskId: RemoteTaskId
+}
+export interface ProviderRevokeRequest {
+providerId: Slug
+}
+export interface ProviderSubmitRequest {
+consentId: ConsentId
+planHash: Sha256Hex
+planId: PlanId
+}
+export interface ProviderSubmitResponse {
+jobId: JobId
+taskId: RemoteTaskId
+}
+export interface ProviderTasksRequest {
+/**
+ * `null` : tous les envois.
+ */
+assetId?: (AssetId | null)
+}
+export interface ProviderTasksResponse {
+/**
+ * @maxItems 200
+ */
+items: RemoteTask[]
+}
+export interface RemoteTask {
+artifact?: (ArtifactRef | null)
+assetId: AssetId
+cost: CostState
+costMicros: number
+createdAt: Timestamp
+endpoint: DisplayText
+jobId: JobId
+providerId: Slug
+/**
+ * Pourquoi il s'est arrêté.
+ */
+reasonKey?: (MessageKey | null)
+sentAt?: (Timestamp | null)
+state: RemoteState
+taskId: RemoteTaskId
+}
+export interface ProviderTestRequest {
+providerId: Slug
 }
 export interface QueueChangeRequest {
 expectedVersion: number
@@ -4166,6 +4664,7 @@ export const EVENT_CHANNEL = "tp:event";
 /** Commandes livrées à ce jour. Le nom Tauri remplace le point par `_`. */
 export interface Commands {
   "system.capabilities": { request: Empty; response: Capabilities };
+  "system.benchmark": { request: BenchmarkRequest; response: BenchmarkResponse };
   "picker.open": { request: PickerOpenRequest; response: PickerOpenResponse };
   "project.create": { request: ProjectCreateRequest; response: Project };
   "project.list": { request: ProjectListRequest; response: ProjectListResponse };
@@ -4264,6 +4763,30 @@ export interface Commands {
   "model.cancel": { request: ModelTaskRequest; response: ModelTask };
   "model.remove": { request: ModelRef; response: ModelInstalledResponse };
   "model.selfTest": { request: ModelRef; response: ModelSelfTestResponse };
+  "provider.list": { request: Empty; response: ProviderListResponse };
+  "provider.configure": { request: ProviderConfigureRequest; response: ProviderConfigureResponse };
+  "provider.test": { request: ProviderTestRequest; response: ProviderListResponse };
+  "provider.estimate": { request: ProviderEstimateRequest; response: ProviderEstimateResponse };
+  "provider.revoke": { request: ProviderRevokeRequest; response: ProviderListResponse };
+  "provider.submit": { request: ProviderSubmitRequest; response: ProviderSubmitResponse };
+  "provider.tasks": { request: ProviderTasksRequest; response: ProviderTasksResponse };
+  "provider.reconcile": { request: ProviderReconcileRequest; response: RemoteTask };
+  "provider.log": { request: Empty; response: ProviderLogResponse };
+  "consent.create": { request: ConsentCreateRequest; response: ConsentCreateResponse };
+  "consent.revoke": { request: ConsentRevokeRequest; response: ConsentListResponse };
+  "consent.list": { request: Empty; response: ConsentListResponse };
+  "cost.list": { request: CostListRequest; response: CostListResponse };
+  "extension.list": { request: Empty; response: ExtensionListResponse };
+  "extension.inspect": { request: ExtensionInspectRequest; response: ExtensionReport };
+  "extension.install": { request: ExtensionInstallRequest; response: ExtensionListResponse };
+  "extension.disable": { request: ExtensionDisableRequest; response: ExtensionListResponse };
+  "extension.remove": { request: ExtensionRemoveRequest; response: ExtensionListResponse };
+  "mcp.list": { request: Empty; response: McpListResponse };
+  "mcp.register": { request: McpRegisterRequest; response: McpRegisterResponse };
+  "mcp.unregister": { request: McpServerRequest; response: McpListResponse };
+  "mcp.discover": { request: McpServerRequest; response: McpDiscoverResponse };
+  "mcp.call": { request: McpCallRequest; response: McpCallResponse };
+  "mcp.cancel": { request: McpCancelRequest; response: McpCancelResponse };
   "settings.get": { request: Empty; response: Settings };
   "settings.update": { request: SettingsUpdateRequest; response: Settings };
   "settings.reset": { request: SettingsResetRequest; response: Settings };

@@ -27,6 +27,7 @@ use tp_protocol::model::{
     AllowedZone, InputColor, InputRange, ModelCapabilities, ModelKind, ModelLicenses,
 };
 
+pub use address::Address;
 pub use catalog::SignedCatalog;
 /// De quoi préparer et contrôler un catalogue hors de l'application.
 pub mod catalogue {

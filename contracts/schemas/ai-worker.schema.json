@@ -830,16 +830,27 @@
       "type": "string"
     },
     "JobPhase": {
-      "enum": [
-        "prepare",
-        "decode",
-        "process",
-        "compose",
-        "check",
-        "encode",
-        "publish"
-      ],
-      "type": "string"
+      "oneOf": [
+        {
+          "enum": [
+            "prepare",
+            "wait",
+            "receive",
+            "decode",
+            "process",
+            "compose",
+            "check",
+            "encode",
+            "publish"
+          ],
+          "type": "string"
+        },
+        {
+          "const": "send",
+          "description": "Vers un service externe, chez lui, puis de retour.",
+          "type": "string"
+        }
+      ]
     },
     "LoadParams": {
       "additionalProperties": false,

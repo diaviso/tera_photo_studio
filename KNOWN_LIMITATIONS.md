@@ -104,5 +104,15 @@ Version 0.7, 25 décembre 2026. Ce que l'application ne fait pas, ou fait à moi
 | Logo de 2048 pixels de côté au plus | un logo plus grand est réduit | - |
 | Planches-contact en JPEG et au format A4 seulement | un autre papier demande de les redimensionner ailleurs | - |
 
+## Services externes et extensions
+| Limite | Conséquence | Prévu |
+|---|---|---|
+| Aucun service n'a servi avec une vraie clé | affiché « non qualifié » ; prix, délais et résultats réels sont inconnus | essai avec la clé du titulaire, s'il le souhaite |
+| Photos sans personne, une à la fois, 24 mégapixels au plus | tout le reste s'agrandit sur l'ordinateur | - |
+| Le montant facturé demande une clé qui peut lire la facturation | sinon la dépense reste « estimée » | - |
+| Les fichiers reçus d'un service ne sont pas comptés dans « Stockage » | ils partent avec la photo, quand elle est supprimée du catalogue | - |
+| Serveurs d'outils : https et jeton fixe seulement | ni programme local, ni connexion par compte | - |
+| Une extension ne peut pas contenir un style qui demande une table de couleurs | installer la table et le style à part | - |
+
 ## Licences
 Au relevé de la version 0.1, 11 bibliothèques sur 266 ne fournissaient pas de fichier de licence dans leur paquet. Leur licence est connue et citée dans `licences-tierces.txt`, sans son texte. Le compte est à refaire avec l'installateur de la 0.3, qui ajoute LibRaw, libjpeg-turbo et zlib, textes compris. À compléter avant toute diffusion.

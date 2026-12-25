@@ -390,7 +390,11 @@ impl Inner {
         }
         let guard = self.guard(db, id)?;
         let around = guard.zone != ProtectedZone::Nobody;
-        let named = noted.learnt.as_ref().map(|l| (l.name.0.as_str(), around));
+        let named = noted.learnt.as_ref().map(|l| match &l.service {
+            Some(s) => format!("{}, {}", l.name.0, s.name.0),
+            None => l.name.0.clone(),
+        });
+        let named = named.as_deref().map(|name| (name, around));
         let statement = statement(&list, named);
         let learnt = |o: &ProvenanceOperation| matches!(o.class, Some(C | D | E));
         Ok(ProvenanceReport {

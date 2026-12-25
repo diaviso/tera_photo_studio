@@ -1,5 +1,16 @@
 # Journal des changements
 
+## Version 0.8 — en cours
+Brancher des services externes, si souhaité. Décisions : [ADR-21](ADR/ADR-21-services-externes-0.8.md).
+
+- L'application est « local uniquement » : rien ne sort tant que cet interrupteur n'est pas coupé.
+- Un premier service, fal.ai, peut agrandir une photo sans personne : votre clé gardée par Windows, un budget par mois, un accord pour chaque envoi. Il est écrit d'après sa documentation et n'a pas encore servi avec une vraie clé.
+- Un envoi dont on ignore s'il est arrivé n'est jamais répété sans vous.
+- Chaque connexion, chaque accord et chaque dépense se relit dans les réglages.
+- Extensions `.teraplug` : styles, enchaînements et tables de couleurs, sans aucun programme.
+- Serveurs d'outils MCP : ils peuvent suggérer des réglages, jamais les appliquer.
+- Vitesse de cet ordinateur, mesurée sur place.
+
 ## Version 0.7 — en essai (25 décembre 2026)
 Traiter un grand nombre de photos. Décisions : [ADR-23](ADR/ADR-23-lots-0.7.md). Limites : [KNOWN_LIMITATIONS.md](KNOWN_LIMITATIONS.md).
 

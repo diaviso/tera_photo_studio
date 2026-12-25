@@ -15,7 +15,7 @@ use tp_protocol::ai_worker::*;
 use tp_protocol::commands::EnhanceRequest;
 use tp_protocol::common::*;
 use tp_protocol::identity::ProtectedZone;
-use tp_protocol::provenance::{ProvenanceEngine, ProvenanceLearnt};
+use tp_protocol::provenance::{ProvenanceEngine, ProvenanceLearnt, ProvenanceService};
 use tp_protocol::worker::*;
 
 use crate::Inner;
@@ -89,7 +89,8 @@ struct Used {
     id: Slug,
     name: DisplayText,
     version: DisplayText,
-    sha256: String,
+    /// `None` : le service externe ne la donne pas.
+    sha256: Option<String>,
     scale: u32,
 }
 
@@ -99,7 +100,7 @@ impl Model {
             id: self.id.clone(),
             name: self.name.clone(),
             version: self.version.clone(),
-            sha256: self.file.sha256.clone(),
+            sha256: Some(self.file.sha256.clone()),
             scale: self.scale,
         }
     }
@@ -154,13 +155,19 @@ impl Noted {
         }
     }
 
-    /// De quoi refaire exactement la même image.
+    /// De quoi refaire exactement la même image, sur cet ordinateur.
     pub fn again(&self) -> Option<EnhanceRequest> {
-        self.learnt.as_ref().map(|l| EnhanceRequest {
+        let l = self.learnt.as_ref()?;
+        Some(EnhanceRequest {
             strength: l.strength,
-            processor_only: l.chip.kind == ChipKind::Processor,
+            processor_only: l.chip.as_ref()?.kind == ChipKind::Processor,
             model: (!OWN.iter().any(|m| m.id == l.model.0)).then(|| l.model.clone()),
         })
+    }
+
+    /// L'image vient d'un service externe : elle se refait à partir de ce qui a été reçu.
+    pub fn is_remote(&self) -> bool {
+        self.learnt.as_ref().is_some_and(|l| l.service.is_some())
     }
 }
 
@@ -187,11 +194,42 @@ pub struct Learnt {
     pub reader: Reader,
     sha256: String,
     model: Used,
-    chip: Chip,
+    /// `None` : calculée ailleurs.
+    chip: Option<Chip>,
     fallback: Option<MessageKey>,
+    service: Option<ProvenanceService>,
 }
 
 impl Learnt {
+    /// Image rendue par un service externe, décodée et mise à la taille ici.
+    pub fn received(
+        (reader, sha256): (Reader, String),
+        id: &Slug,
+        (name, version): (&str, &str),
+        scale: f64,
+        service: ProvenanceService,
+    ) -> Self {
+        Self {
+            reader,
+            sha256,
+            model: Used {
+                id: id.clone(),
+                name: DisplayText(name.into()),
+                version: DisplayText(version.into()),
+                sha256: None,
+                scale: (scale.round() as u32).max(1),
+            },
+            chip: None,
+            fallback: None,
+            service: Some(service),
+        }
+    }
+
+    /// Puce qui l'a calculée.
+    pub fn chip(&self) -> Option<&Chip> {
+        self.chip.as_ref()
+    }
+
     pub fn noted(
         &self,
         ask: &EnhanceRequest,
@@ -202,11 +240,12 @@ impl Learnt {
             model: self.model.id.clone(),
             name: self.model.name.clone(),
             version: self.model.version.clone(),
-            sha256: Sha256Hex(self.model.sha256.clone()),
+            sha256: self.model.sha256.clone().map(Sha256Hex),
             class: OperationClass::D,
             scale: self.model.scale,
             chip: self.chip.clone(),
             chip_fallback: self.fallback.clone(),
+            service: self.service.clone(),
             strength: ask.strength,
             alpha: Unit(choice.alpha().into()),
             seam: seam.map(f64::from),
@@ -267,7 +306,7 @@ impl Inner {
     }
 
     /// Ce modèle a-t-il l'air prêt ? Son empreinte n'est contrôlée qu'au moment de s'en servir.
-    fn has_model(&self, ask: &EnhanceRequest, from: PixelSize, to: PixelSize) -> bool {
+    pub fn has_model(&self, ask: &EnhanceRequest, from: PixelSize, to: PixelSize) -> bool {
         match &ask.model {
             Some(id) => self.can_enlarge(id),
             None => {
@@ -518,8 +557,9 @@ impl Inner {
             reader,
             sha256,
             model: reply.model,
-            chip: reply.chip,
+            chip: Some(reply.chip),
             fallback: lost.or(reply.fallback),
+            service: None,
         }))
     }
 

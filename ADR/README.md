@@ -30,3 +30,4 @@ Une ADR consigne une décision, sa raison et la manière de revenir en arrière.
 | [19](ADR-19-agrandissement-0.5.md) | Version 0.5 : agrandir avec un modèle appris | DÉCIDÉE |
 | [20](ADR-20-automatisation-0.6.md) | Version 0.6 : assistant, styles, scènes, enchaînements | DÉCIDÉE |
 | [23](ADR-23-lots-0.7.md) | Version 0.7 : grands lots, filigranes, planches-contact | DÉCIDÉE |
+| [21](ADR-21-services-externes-0.8.md) | Version 0.8 : services externes, extensions, serveurs d'outils | DÉCIDÉE · service à approuver, jamais essayé avec une vraie clé |

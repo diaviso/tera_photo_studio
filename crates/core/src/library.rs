@@ -63,7 +63,7 @@ impl Filter {
             ),
             LibraryView::Enlarged => self.and(
                 "EXISTS (SELECT 1 FROM jobs j WHERE j.asset_id = a.id
-                 AND j.kind = 'upscale' AND j.state = 'completed' AND j.artifact_id IS NOT NULL)",
+                 AND j.kind IN ('upscale', 'remote') AND j.state = 'completed' AND j.artifact_id IS NOT NULL)",
             ),
             LibraryView::Missing => self.and("a.source <> 'available'"),
         }
@@ -182,7 +182,7 @@ const ASSET: &str = "SELECT a.id, a.name, a.media_type, a.width, a.height, a.siz
     LEFT JOIN diagnostics d ON d.asset_id = a.id LEFT JOIN coverage c ON c.asset_id = a.id
     LEFT JOIN people p ON p.asset_id = a.id
     LEFT JOIN artifacts m ON m.id = (SELECT j.artifact_id
-    FROM jobs j WHERE j.asset_id = a.id AND j.kind = 'upscale' AND j.state = 'completed'
+    FROM jobs j WHERE j.asset_id = a.id AND j.kind IN ('upscale', 'remote') AND j.state = 'completed'
     AND j.artifact_id IS NOT NULL
     ORDER BY j.seq DESC LIMIT 1)";
 

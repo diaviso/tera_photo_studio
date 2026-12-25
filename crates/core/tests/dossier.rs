@@ -14,7 +14,7 @@ use std::process::Command;
 use std::time::{Duration, Instant};
 
 use common::*;
-use serde_json::{Value, json};
+use serde_json::json;
 use tp_core::{Config, Detector, Shipped, shipped_models};
 
 /// Au-delà, le processeur mettrait trop longtemps pour un essai.

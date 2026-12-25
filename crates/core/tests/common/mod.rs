@@ -9,7 +9,7 @@ use std::time::{Duration, Instant, SystemTime};
 
 use serde_json::{Value, json};
 use sha2::{Digest, Sha256};
-use tp_core::{Config, Core, Host, People, Question, Shipped, StartError};
+use tp_core::{Config, Core, Host, People, Question, Secret, Shipped, StartError};
 use tp_image_core::shield::Shield;
 use tp_protocol::commands::PickerPurpose;
 use tp_protocol::common::{CoverageState, Slug};
@@ -71,6 +71,8 @@ pub struct Screen {
     /// Boîtes de Windows affichées, et réponses à leur donner, dans l'ordre.
     pub questions: Mutex<Vec<String>>,
     pub answers: Mutex<Vec<bool>>,
+    /// Clés à coller dans la boîte de Windows, dans l'ordre.
+    pub secrets: Mutex<Vec<String>>,
     /// Tenu par un essai : la boîte reste affichée.
     pub hold: Mutex<()>,
 }
@@ -106,11 +108,42 @@ impl Host for Window {
                 bytes,
             } => format!("{} de {publisher}, {license}, {host}, {bytes}", name.fr.0),
             Question::ImportModel { file, bytes } => format!("{file} : importer, {bytes}"),
+            Question::AllowServices => "autoriser les services".to_owned(),
+            Question::Budget { micros } => format!("budget : {micros}"),
+            Question::SendPhoto {
+                photo,
+                service,
+                model,
+                sent,
+                made,
+                most,
+                ..
+            } => format!(
+                "{photo} : {service}, {model}, {} vers {}, {most}",
+                sent.width, made.width
+            ),
+            Question::RegisterServer {
+                name,
+                address,
+                token,
+            } => format!("{name} : ajouter {address}, {token}"),
+            Question::CallTool {
+                server,
+                tool,
+                arguments,
+            } => format!("{server} : {tool}, {arguments}"),
         });
         let _shown = self.0.hold.lock().unwrap();
         // Sans réponse prévue, la boîte est fermée.
         let mut answers = self.0.answers.lock().unwrap();
         !answers.is_empty() && answers.remove(0)
+    }
+    fn secret(&self, _: &str, _: Language) -> std::io::Result<Option<Secret>> {
+        let mut keys = self.0.secrets.lock().unwrap();
+        if keys.is_empty() {
+            return Ok(None);
+        }
+        Ok(Secret::new(&keys.remove(0)))
     }
 }
 
@@ -136,6 +169,7 @@ pub fn config(room: &Path) -> Config {
         detector: None,
         hub: None,
         upscalers: None,
+        outside: None,
         version: "0.1.0".into(),
         store_limit: None,
     }

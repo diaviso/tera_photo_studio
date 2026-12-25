@@ -44,14 +44,17 @@ dto! {
         model: Slug,
         name: DisplayText,
         version: DisplayText,
-        sha256: Sha256Hex,
+        /// `null` : modèle d'un service externe, qui ne donne pas son empreinte.
+        sha256: Option<Sha256Hex>,
         /// Classe du doc 19.
         class: OperationClass,
         /// Facteur propre du modèle ; la méthode classique amène ensuite à la taille voulue.
         #[schemars(range(min = 1, max = 8))]
         scale: u32,
-        /// Puce qui a calculé toute l'image.
-        chip: Chip,
+        /// Puce de cet ordinateur qui a calculé toute l'image ; `null` : service externe.
+        chip: Option<Chip>,
+        /// Service externe qui a reçu une copie de l'image, sans ses informations.
+        service: Option<ProvenanceService>,
         /// Pourquoi le processeur a remplacé la puce graphique.
         chip_fallback: Option<MessageKey>,
         /// Curseur de l'utilisateur.
@@ -64,6 +67,7 @@ dto! {
         /// Écart type du grain ajouté au décor, en valeurs perçues.
         grain: f64,
     }
+    ProvenanceService { name: DisplayText, endpoint: DisplayText, sent_at: Timestamp }
     ProvenanceGuard {
         policy_version: Slug,
         identity_mode: IdentityMode,

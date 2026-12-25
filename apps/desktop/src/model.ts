@@ -7,8 +7,11 @@ export interface Group {
   jobs: JobSummary[];
 }
 
+/** `needs_reconciliation` : terminé pour nous, incertain chez le service. */
+const OVER = ["completed", "needs_review", "cancelled", "failed", "needs_reconciliation"];
+
 export function isOver(job: JobSummary): boolean {
-  return ["completed", "needs_review", "cancelled", "failed"].includes(job.state);
+  return OVER.includes(job.state);
 }
 
 /** Un lot tient sur une carte ; un lot coupé par la pagination attend la suite. */
@@ -40,6 +43,8 @@ export const PHASES: Record<JobKind, JobPhase[]> = {
   relink: ["prepare", "check"],
   people: ["process"],
   sheet: ["decode", "encode", "publish"],
+  remote: ["send", "wait", "receive", "compose", "check"],
+  benchmark: ["process"],
 };
 
 /** Travaux qui portent sur des photos à compter, et non sur une seule. */
@@ -99,7 +104,7 @@ export function status(group: Group, steps: ReadonlyMap<string, JobProgress>): S
     skipped: single ? report.skipped : 0,
     cancelled: count("cancelled"),
     failed: single ? report.failed : count("failed"),
-    review: count("needs_review"),
+    review: count("needs_review") + count("needs_reconciliation"),
   };
 }
 

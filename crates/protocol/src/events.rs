@@ -19,6 +19,10 @@ pub const CHANNEL: &str = "tp:event";
 #[serde(rename_all = "snake_case")]
 pub enum JobPhase {
     Prepare,
+    /// Vers un service externe, chez lui, puis de retour.
+    Send,
+    Wait,
+    Receive,
     Decode,
     Process,
     Compose,

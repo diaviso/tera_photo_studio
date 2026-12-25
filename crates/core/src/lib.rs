@@ -7,6 +7,7 @@
 mod analyze;
 mod backup;
 mod batch_report;
+mod bench;
 mod cohorts;
 mod commands;
 mod coverage;
@@ -15,6 +16,7 @@ mod duplicates;
 mod engine;
 mod enhance;
 mod export;
+mod extensions;
 mod fault;
 mod finder;
 mod flow_run;
@@ -26,6 +28,7 @@ mod jobs;
 mod library;
 mod link;
 mod marks;
+mod mcp;
 mod mode;
 mod names;
 mod organize;
@@ -38,6 +41,7 @@ mod preview;
 mod profiles;
 mod provenance;
 mod recipe;
+mod services;
 mod settings;
 mod sheet;
 mod size;
@@ -80,6 +84,9 @@ pub trait Host: Send + Sync + 'static {
     /// Boîte de Windows, jamais la page (ADR-04). Vrai seulement si l'utilisateur accepte ;
     /// fermer la boîte est un refus.
     fn confirm(&self, question: &Question<'_>, language: Language) -> bool;
+    /// Boîte d'identification de Windows, où l'utilisateur colle la clé de ce service. La page
+    /// n'en voit rien. `None` : il a fermé la boîte.
+    fn secret(&self, service: &str, language: Language) -> std::io::Result<Option<Secret>>;
 }
 
 pub use db::SCHEMA;
@@ -89,6 +96,7 @@ pub use import::photo_extensions;
 pub use link::Shipped;
 pub use mode::Question;
 pub use people::People;
+pub use services::{Ask, Got, Lost, Outside, Secret, Vault, Wire};
 
 pub struct Config {
     /// Dossier de données de l'application.
@@ -103,6 +111,8 @@ pub struct Config {
     pub hub: Option<Hub>,
     /// Dossier des modèles d'agrandissement. Absent, ou sans le bon fichier : méthode classique.
     pub upscalers: Option<PathBuf>,
+    /// Réseau et coffre des services externes. Absents : ils n'existent pas, réglage ou non.
+    pub outside: Option<Outside>,
     pub version: String,
     /// Place accordée aux images de travail. `None` : selon le disque.
     pub store_limit: Option<u64>,
@@ -159,6 +169,8 @@ pub(crate) struct Inner {
     grants: Mutex<HashMap<GrantId, Granted>>,
     /// Drapeau d'annulation de chaque travail en cours.
     running: Mutex<HashMap<JobId, Arc<AtomicBool>>>,
+    /// Appels d’outils externes que l’écran peut annuler.
+    calls: Mutex<HashMap<CorrelationId, Arc<AtomicBool>>>,
     /// Images de travail utilisées en ce moment : jamais effacées.
     pinned: Mutex<HashMap<ArtifactId, u32>>,
     masks: people::Masks,
@@ -274,6 +286,7 @@ impl Core {
             db: Mutex::new(connection),
             grants: Mutex::default(),
             running: Mutex::default(),
+            calls: Mutex::default(),
             pinned: Mutex::default(),
             masks: people::Masks::default(),
             enhancer: Mutex::default(),

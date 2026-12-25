@@ -408,26 +408,26 @@ impl Inner {
         })?;
         fs::create_dir_all(self.folders.job(task.job))?;
         let (asset, sha256, size, revision, noted) = row;
+        let record = |db: &Connection, new: &str, _| {
+            if new != sha256 {
+                // Le moteur a changé depuis : ce n'est plus la même image.
+                return Err(Fault::new(
+                    ErrorCode::SourceChanged,
+                    "errors.result_outdated",
+                ));
+            }
+            db.execute("UPDATE artifacts SET stored = 1 WHERE id = ?1", [word(&id)])?;
+            Ok(())
+        };
+        let noted = noted.and_then(|n| Noted::read(&n));
+        if noted.as_ref().is_some_and(Noted::is_remote) {
+            // Refaite à partir de l'image reçue, gardée ici : rien ne repart.
+            return Ok(self.again_received(task, id, record)?.pin);
+        }
         // La même méthode, avec le même modèle et la même sorte de puce.
-        let ask = noted.and_then(|n| Noted::read(&n)?.again());
+        let ask = noted.and_then(|n| n.again());
         let photo = (asset, revision);
-        let made = self.enlarge(
-            task,
-            photo,
-            (size, ask.as_ref(), false),
-            id,
-            |db, new, _| {
-                if new != sha256 {
-                    // Le moteur a changé depuis : ce n'est plus la même image.
-                    return Err(Fault::new(
-                        ErrorCode::SourceChanged,
-                        "errors.result_outdated",
-                    ));
-                }
-                db.execute("UPDATE artifacts SET stored = 1 WHERE id = ?1", [word(&id)])?;
-                Ok(())
-            },
-        )?;
+        let made = self.enlarge(task, photo, (size, ask.as_ref(), false), id, record)?;
         // La même image, au bit près : le contrôle et l'avis déjà notés valent toujours.
         Ok(made.pin)
     }

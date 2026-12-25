@@ -7,10 +7,10 @@ use std::sync::Arc;
 
 use tauri::{AppHandle, Emitter, Manager};
 use tauri_plugin_dialog::{DialogExt, FilePath};
-use tp_core::{Host, Question};
+use tp_core::{Host, Question, Secret};
 use tp_platform::system;
 use tp_protocol::commands::PickerPurpose;
-use tp_protocol::common::IdentityMode;
+use tp_protocol::common::{IdentityMode, PixelSize};
 use tp_protocol::events::EventMessage;
 use tp_protocol::settings::Language;
 
@@ -74,6 +74,30 @@ fn weight(bytes: u64, french: bool) -> String {
         format!("{whole},{rest} Mo")
     } else {
         format!("{whole}.{rest} MB")
+    }
+}
+
+/// Somme en dollars, arrondie au centime supérieur.
+fn dollars(micros: u64, french: bool) -> String {
+    let cents = micros.div_ceil(10_000);
+    let (whole, rest) = (cents / 100, cents % 100);
+    if french {
+        format!("{whole},{rest:02} $ US")
+    } else {
+        format!("US${whole}.{rest:02}")
+    }
+}
+
+/// Adresse ou nom d'outil : coupé, il pourrait passer pour un autre. Il se montre entier.
+fn long(text: &str) -> String {
+    text.chars().filter(|c| c.is_ascii_graphic()).collect()
+}
+
+fn french(language: Language) -> bool {
+    match language {
+        Language::Auto => system::speaks_french(),
+        Language::Fr => true,
+        Language::En => false,
     }
 }
 
@@ -192,6 +216,137 @@ fn words(question: &Question<'_>, french: bool) -> (String, &'static str, &'stat
                 (text, "Import", "Do not import")
             }
         }
+        Question::AllowServices => {
+            if french {
+                let text = "Autoriser les services externes ?\n\nAujourd'hui, tout se calcule sur \
+                            cet ordinateur. Si vous acceptez, vous pourrez confier une photo à un \
+                            service payant, ou interroger un serveur d'outils. Rien ne part \
+                            maintenant : chaque envoi vous sera demandé à part.\n\nVous pourrez \
+                            revenir au « local uniquement » à tout moment.";
+                (text.to_owned(), "Autoriser", "Rester en local")
+            } else {
+                let text = "Allow external services?\n\nToday, everything is computed on this \
+                            computer. If you accept, you will be able to hand a photo to a paid \
+                            service, or query a tool server. Nothing leaves now: each sending \
+                            will be asked separately.\n\nYou can return to \"local only\" at any \
+                            time.";
+                (text.to_owned(), "Allow", "Stay local")
+            }
+        }
+        Question::Budget { micros } => {
+            let sum = dollars(*micros, french);
+            if french {
+                let text = format!(
+                    "Porter le budget des services externes à {sum} par mois ?\n\nL'application \
+                     refusera tout envoi qui le dépasserait. Elle ne remplace pas la limite que \
+                     vous pouvez fixer chez le service lui-même."
+                );
+                (text, "Fixer ce budget", "Ne rien changer")
+            } else {
+                let text = format!(
+                    "Set the external services budget to {sum} a month?\n\nThe application will \
+                     refuse any sending that would exceed it. It does not replace the limit you \
+                     can set with the service itself."
+                );
+                (text, "Set this budget", "Change nothing")
+            }
+        }
+        Question::SendPhoto {
+            photo,
+            service,
+            model,
+            version,
+            sent,
+            made,
+            estimate,
+            most,
+            minutes,
+        } => {
+            let photo = shown(photo);
+            let size = |s: &PixelSize| format!("{} × {}", s.width, s.height);
+            let (sent, made, most) = (size(sent), size(made), dollars(*most, french));
+            let about = estimate.map(|e| dollars(e, french));
+            if french {
+                let version = version.unwrap_or("non précisée par le service");
+                let about = about.map_or("Coût inconnu d'avance".into(), |e| {
+                    format!("Coût estimé : {e}")
+                });
+                let text = format!(
+                    "Envoyer « {photo} » à {service} ?\n\nUne copie développée ({sent}), sans date, \
+                     lieu ni nom, partira vers ce service hors de cet ordinateur. Modèle : {model}, \
+                     version {version}. Retour demandé : {made}.\n\n{about}, réservé au plus : \
+                     {most}. Accord valable {minutes} minutes, pour un seul envoi."
+                );
+                (text, "Envoyer et payer", "Ne pas envoyer")
+            } else {
+                let version = version.unwrap_or("not stated by the service");
+                let about = about.map_or("Cost unknown in advance".into(), |e| {
+                    format!("Estimated cost: {e}")
+                });
+                let text = format!(
+                    "Send \"{photo}\" to {service}?\n\nA developed copy ({sent}), without date, \
+                     place or name, will leave this computer for that service. Model: {model}, \
+                     version {version}. Requested result: {made}.\n\n{about}, at most {most} set \
+                     aside. Valid for {minutes} minutes and a single sending."
+                );
+                (text, "Send and pay", "Do not send")
+            }
+        }
+        Question::RegisterServer {
+            name,
+            address,
+            token,
+        } => {
+            let (name, address) = (shown(name), long(address));
+            if french {
+                let next = if *token {
+                    " Windows vous demandera ensuite son jeton d'accès."
+                } else {
+                    ""
+                };
+                let text = format!(
+                    "Ajouter le serveur d'outils « {name} » ?\n\nAdresse : {address}\n\nIl verra \
+                     l'adresse Internet de cet ordinateur et les textes que vous choisirez de lui \
+                     envoyer, jamais une photo. L'application ne peut pas vérifier à qui il \
+                     appartient.{next}"
+                );
+                (text, "Ajouter", "Ne pas ajouter")
+            } else {
+                let next = if *token {
+                    " Windows will then ask for its access token."
+                } else {
+                    ""
+                };
+                let text = format!(
+                    "Add the tool server \"{name}\"?\n\nAddress: {address}\n\nIt will see this \
+                     computer's Internet address and the text you choose to send, never a photo. \
+                     The application cannot check who owns it.{next}"
+                );
+                (text, "Add", "Do not add")
+            }
+        }
+        Question::CallTool {
+            server,
+            tool,
+            arguments,
+        } => {
+            let (server, tool) = (shown(server), long(tool));
+            if french {
+                let text = format!(
+                    "Appeler l'outil {tool} de « {server} » ?\n\nVoici exactement ce qui sera \
+                     envoyé :\n{arguments}\n\nLa réponse ne pourra être qu'une suggestion de \
+                     réglages. Rien ne sera appliqué sans vous."
+                );
+                (text, "Envoyer", "Ne pas envoyer")
+            } else {
+                let text = format!(
+                    "Call the tool {tool} of \"{server}\"?\n\nThis is exactly what will be \
+                     sent:\n{arguments}\n\nThe answer can only be a suggestion of settings. \
+                     Nothing will be applied without you."
+                );
+                (text, "Send", "Do not send")
+            }
+        }
     }
 }
 
@@ -239,6 +394,10 @@ impl Host for Window {
                 let kinds = ["png", "webp", "tif", "tiff", "jpg", "jpeg"];
                 one(dialog.add_filter("Logo", &kinds).blocking_pick_file())
             }
+            (PickerPurpose::Extension, _) => {
+                let dialog = dialog.add_filter("TeraPhoto (.teraplug)", &["teraplug"]);
+                one(dialog.blocking_pick_file())
+            }
             (PickerPurpose::ModelFile, _) => {
                 one(dialog.add_filter("ONNX", &["onnx"]).blocking_pick_file())
             }
@@ -268,14 +427,28 @@ impl Host for Window {
     }
 
     fn confirm(&self, asked: &Question<'_>, language: Language) -> bool {
-        let french = match language {
-            Language::Auto => system::speaks_french(),
-            Language::Fr => true,
-            Language::En => false,
-        };
-        let (text, yes, no) = words(asked, french);
+        let (text, yes, no) = words(asked, french(language));
         let window = self.app.get_webview_window("main");
         question::ask(window.as_ref(), crate::TITLE, &text, [yes, no])
+    }
+
+    fn secret(&self, service: &str, language: Language) -> std::io::Result<Option<Secret>> {
+        let service = shown(service);
+        let text = if french(language) {
+            format!(
+                "Collez la clé d'accès de {service} dans le champ du mot de passe. Windows la \
+                 garde chiffrée pour votre compte ; l'application ne l'affiche jamais."
+            )
+        } else {
+            format!(
+                "Paste the {service} access key in the password field. Windows keeps it encrypted \
+                 for your account; the application never shows it."
+            )
+        };
+        let window = self.app.get_webview_window("main");
+        let above = window.and_then(|w| w.hwnd().ok());
+        let above = above.map_or(0, |h| h.0 as isize);
+        tp_platform::secret::prompt(above, crate::TITLE, &text)
     }
 }
 
@@ -329,6 +502,28 @@ mod tests {
                         file: photo,
                         bytes: 1,
                     },
+                    Question::SendPhoto {
+                        photo,
+                        service: "fal.ai",
+                        model: "SeedVR2",
+                        version: None,
+                        sent: PixelSize {
+                            width: 3000,
+                            height: 2000,
+                        },
+                        made: PixelSize {
+                            width: 6000,
+                            height: 4000,
+                        },
+                        estimate: Some(24_000),
+                        most: 48_000,
+                        minutes: 15,
+                    },
+                    Question::RegisterServer {
+                        name: photo,
+                        address: "outils.example.com/mcp",
+                        token: true,
+                    },
                 ];
                 for question in questions {
                     let (text, yes, no) = words(&question, french);
@@ -336,6 +531,21 @@ mod tests {
                     assert!(text.len() < 700 && !text.contains('\u{202e}'));
                     assert!(!text.contains("  "), "{text}");
                 }
+            }
+        }
+        assert_eq!(dollars(24_001, true), "0,03 $ US");
+        assert_eq!(dollars(12_000_000, false), "US$12.00");
+        for french in [true, false] {
+            let call = Question::CallTool {
+                server: "Atelier",
+                tool: "suggest_recipe",
+                arguments: r#"{"mood":"doux"}"#,
+            };
+            assert!(words(&call, french).0.contains(r#"{"mood":"doux"}"#));
+            let budget = Question::Budget { micros: 5_000_000 };
+            for q in [budget, Question::AllowServices] {
+                let (text, yes, no) = words(&q, french);
+                assert!(!text.contains("  ") && yes != no);
             }
         }
         assert_eq!(shown(&long).chars().count(), 59);

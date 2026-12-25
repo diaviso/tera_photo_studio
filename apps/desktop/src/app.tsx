@@ -15,6 +15,7 @@ import { Library } from "./screens/library.tsx";
 import { Settings } from "./screens/settings.tsx";
 import { Studio } from "./screens/studio.tsx";
 import { Welcome } from "./screens/welcome.tsx";
+import { services } from "./services.ts";
 import { useSettings } from "./settings.ts";
 import { useStore } from "./store.ts";
 import { Button, Done, IconButton, PhotoName, Ring } from "./ui.tsx";
@@ -67,6 +68,7 @@ function Activity() {
 
 function Rail() {
   const t = useText();
+  const outward = useStore(services)?.localOnly === false;
   const current = useStore(screen);
   const running = useStore(jobs).filter((j) => !isOver(j)).length;
   return (
@@ -113,7 +115,7 @@ function Rail() {
       <Activity />
       <p className="local" title={t("settings.privacy")}>
         <Icon name="shield" />
-        <span>{t("activity.local")}</span>
+        <span>{t(outward ? "activity.outward" : "activity.local")}</span>
       </p>
     </nav>
   );

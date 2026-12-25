@@ -79,7 +79,8 @@
   --hue-wash: var(--import-wash);
 }
 
-[data-hue="upscale"] {
+[data-hue="upscale"],
+[data-hue="remote"] {
   --hue: var(--upscale);
   --hue-wash: var(--upscale-wash);
 }
@@ -93,7 +94,8 @@
 [data-hue="develop"],
 [data-hue="analyze"],
 [data-hue="people"],
-[data-hue="relink"] {
+[data-hue="relink"],
+[data-hue="benchmark"] {
   --hue: var(--sort);
   --hue-wash: var(--sort-wash);
 }
@@ -5894,5 +5896,37 @@ textarea.input {
 }
 
 .flow-sample li:not([data-state="completed"]) span {
+  color: var(--warning);
+}
+
+/* Services externes, extensions, mesures. */
+.facts .contents {
+  display: contents;
+}
+
+/* Adresse, empreinte ou texte reçu : se sélectionne, et ne déborde pas. */
+.chosen-text {
+  overflow-wrap: anywhere;
+  user-select: text;
+  white-space: pre-wrap;
+}
+
+.panel blockquote {
+  margin: 0;
+  padding: 8px 12px;
+  border-left: 3px solid var(--control);
+  color: var(--muted);
+}
+
+.panel textarea.input {
+  height: auto;
+  min-height: 72px;
+  font-family: ui-monospace, Consolas, monospace;
+  resize: vertical;
+}
+
+/* À regarder avant d'agir. */
+.pill.warn {
+  border-color: var(--warning);
   color: var(--warning);
 }

@@ -5,7 +5,7 @@ import { jobs, jobsRead, moreJobs, olderJobs, progress, putJob } from "../data.t
 import { codeKey, type Key, useText } from "../i18n.ts";
 import { Icon } from "../icons.tsx";
 import { counted, type Group, group, isOver, Pace, status } from "../model.ts";
-import { openPhoto, tab } from "../nav.ts";
+import { goSettings, openPhoto, tab } from "../nav.ts";
 import { fail } from "../notices.ts";
 import { ExportPanel } from "../panels/export.tsx";
 import { useStore } from "../store.ts";
@@ -24,7 +24,15 @@ const STATES: string[] = [
   "cancelled",
   "retry_wait",
   "failed",
+  "needs_reconciliation",
 ];
+
+/** Un envoi payant ne se relance pas : seul un ennui d'ici se rattrape. */
+const OURS = ["INTERNAL", "OUT_OF_SPACE", "ENGINE_UNAVAILABLE", "RATE_LIMIT"];
+const redoable = (j: JobSummary) =>
+  j.kind === "remote"
+    ? j.state === "failed" && OURS.includes(j.errorCode ?? "")
+    : j.state === "failed" || j.state === "cancelled";
 
 function stateKey(state: string): Key {
   return STATES.includes(state) ? (`state.${state}` as Key) : "state.other";
@@ -102,7 +110,7 @@ function Card(props: { group: Group; crowded: boolean; onExport: (ids: string[])
       ? active && pace.current.left(now.over, now.total, Date.now())
       : (step?.etaMs ?? null);
   const cancellable = list.filter((j) => !isOver(j) && j.state !== "cancel_requested");
-  const redo = list.filter((j) => j.state === "failed" || j.state === "cancelled");
+  const redo = list.filter(redoable);
   const failures = list.filter((j) => j.state === "failed");
   const results = list.flatMap((j) =>
     j.state === "completed" && j.artifact ? [j.artifact.artifactId] : [],
@@ -146,7 +154,15 @@ function Card(props: { group: Group; crowded: boolean; onExport: (ids: string[])
             data-bad={now.failed > 0}
             data-waiting={now.review > 0}
           >
-            <Icon name={now.failed > 0 ? "warning" : now.review > 0 ? "people" : kind} />
+            <Icon
+              name={
+                now.failed > 0 || first.state === "needs_reconciliation"
+                  ? "warning"
+                  : now.review > 0
+                    ? "people"
+                    : kind
+              }
+            />
           </span>
         )}
       </div>
@@ -199,9 +215,9 @@ function Card(props: { group: Group; crowded: boolean; onExport: (ids: string[])
               .join(" ")}
           />
         )}
-        {!batch && first.state === "failed" && !report?.items.length && (
-          <p className="problem">{t(codeKey(first.errorCode))}</p>
-        )}
+        {!batch &&
+          ["failed", "needs_reconciliation"].includes(first.state) &&
+          !report?.items.length && <p className="problem">{t(codeKey(first.errorCode))}</p>}
         {report && report.items.length > 0 && (
           <details>
             <summary>{t("jobs.notes", { n: report.items.length })}</summary>
@@ -276,6 +292,11 @@ function Card(props: { group: Group; crowded: boolean; onExport: (ids: string[])
           )}
           {!active && redo.length > 0 && (
             <Button onClick={() => changeAll("queue.retry", redo)}>{t("jobs.retry")}</Button>
+          )}
+          {first.state === "needs_reconciliation" && (
+            <Button id="job-look" icon="remote" onClick={() => goSettings("services")}>
+              {t("jobs.look_there")}
+            </Button>
           )}
           {waiting[0]?.assetId && (
             <Button

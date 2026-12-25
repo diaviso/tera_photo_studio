@@ -38,6 +38,36 @@ pub enum Question<'a> {
     },
     /// Se servir d'un modèle dont l'application ne connaît ni l'origine ni les droits.
     ImportModel { file: &'a str, bytes: u64 },
+    /// Quitter le « local uniquement ».
+    AllowServices,
+    /// Porter le budget du mois à cette somme, en millionièmes de dollar.
+    Budget { micros: u64 },
+    /// Envoyer une photo, une fois, à un service payant.
+    SendPhoto {
+        photo: &'a str,
+        service: &'a str,
+        model: &'a str,
+        /// `None` : le service ne la précise pas.
+        version: Option<&'a str>,
+        sent: PixelSize,
+        made: PixelSize,
+        /// `None` : personne ne sait d'avance ce que cela coûtera.
+        estimate: Option<u64>,
+        most: u64,
+        minutes: u32,
+    },
+    /// Se connecter à un serveur d'outils externe.
+    RegisterServer {
+        name: &'a str,
+        address: &'a str,
+        token: bool,
+    },
+    /// Appeler un outil externe avec exactement ces arguments.
+    CallTool {
+        server: &'a str,
+        tool: &'a str,
+        arguments: &'a str,
+    },
 }
 
 /// Force d'une protection, de la plus faible à la plus forte.

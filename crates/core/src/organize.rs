@@ -343,7 +343,7 @@ impl Inner {
     pub fn purge_assets(&self, r: &AssetIdsRequest) -> Result<ChangeReceipt> {
         let assets = list(&r.asset_ids);
         let artifacts = format!("(SELECT id FROM artifacts WHERE asset_id IN {IDS})");
-        let (files, masks) = self.transaction(|db| {
+        let (files, masks, received) = self.transaction(|db| {
             known(db, &r.asset_ids)?;
             let count = |sql: &str| -> Result<u32> {
                 let sql = format!("SELECT count(*) FROM {sql}");
@@ -366,7 +366,10 @@ impl Inner {
             masks.extend(list(
                 "SELECT mask_sha256 FROM coverage WHERE mask_sha256 IS NOT NULL AND asset_id",
             )?);
+            // Les dépenses restent au registre ; l'image reçue et le plan s'en vont.
+            let received = list("SELECT id FROM provider_tasks WHERE asset_id")?;
             for sql in [
+                format!("UPDATE provider_tasks SET body = '{{}}' WHERE asset_id IN {IDS}"),
                 format!("UPDATE exports SET guard_id = NULL WHERE artifact_id IN {artifacts}"),
                 format!(
                     "DELETE FROM reviews WHERE guard_id IN
@@ -396,9 +399,10 @@ impl Inner {
                 [],
             )?;
             places::prune_folders(db)?;
-            Ok((files, masks))
+            Ok((files, masks, received))
         })?;
         self.forget_masks(masks)?;
+        self.forget_received(received);
         // Une annulation pourrait citer des photos qui n'existent plus.
         lock(&self.undo).clear();
         for id in &r.asset_ids {

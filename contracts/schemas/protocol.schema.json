@@ -1739,6 +1739,128 @@
       ],
       "type": "object"
     },
+    "BenchmarkPart": {
+      "additionalProperties": false,
+      "properties": {
+        "chip": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/DisplayText"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "elapsedMs": {
+          "description": "`null` : non mesuré, et `reasonKey` dit pourquoi.",
+          "format": "uint64",
+          "minimum": 0,
+          "type": [
+            "integer",
+            "null"
+          ]
+        },
+        "reasonKey": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/MessageKey"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "size": {
+          "$ref": "#/$defs/PixelSize"
+        },
+        "task": {
+          "$ref": "#/$defs/BenchmarkTask"
+        }
+      },
+      "required": [
+        "task",
+        "size"
+      ],
+      "type": "object"
+    },
+    "BenchmarkRequest": {
+      "additionalProperties": false,
+      "properties": {
+        "run": {
+          "description": "Faux : relire seulement les mesures déjà faites.",
+          "type": "boolean"
+        }
+      },
+      "required": [
+        "run"
+      ],
+      "type": "object"
+    },
+    "BenchmarkResponse": {
+      "additionalProperties": false,
+      "properties": {
+        "jobId": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/JobId"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "description": "Mesure lancée ou en cours."
+        },
+        "runs": {
+          "items": {
+            "$ref": "#/$defs/BenchmarkRun"
+          },
+          "maxItems": 20,
+          "type": "array"
+        }
+      },
+      "required": [
+        "runs"
+      ],
+      "type": "object"
+    },
+    "BenchmarkRun": {
+      "additionalProperties": false,
+      "properties": {
+        "appVersion": {
+          "$ref": "#/$defs/DisplayText"
+        },
+        "at": {
+          "$ref": "#/$defs/Timestamp"
+        },
+        "cpuName": {
+          "$ref": "#/$defs/DisplayText"
+        },
+        "parts": {
+          "items": {
+            "$ref": "#/$defs/BenchmarkPart"
+          },
+          "maxItems": 8,
+          "type": "array"
+        }
+      },
+      "required": [
+        "at",
+        "appVersion",
+        "cpuName",
+        "parts"
+      ],
+      "type": "object"
+    },
+    "BenchmarkTask": {
+      "enum": [
+        "develop",
+        "enlarge",
+        "learnt_processor",
+        "learnt_graphics"
+      ],
+      "type": "string"
+    },
     "BitDepth": {
       "description": "Bits par canal.",
       "enum": [
@@ -1824,6 +1946,13 @@
         "timeoutMs"
       ],
       "type": "object"
+    },
+    "CalendarMonth": {
+      "description": "Mois du calendrier, en temps universel.",
+      "maxLength": 7,
+      "minLength": 7,
+      "pattern": "^\\d{4}-(?:0[1-9]|1[0-2])$",
+      "type": "string"
     },
     "CancelParams": {
       "additionalProperties": false,
@@ -2618,14 +2747,293 @@
       ],
       "type": "object"
     },
+    "Consent": {
+      "additionalProperties": false,
+      "properties": {
+        "assetId": {
+          "$ref": "#/$defs/AssetId"
+        },
+        "consentId": {
+          "$ref": "#/$defs/ConsentId"
+        },
+        "createdAt": {
+          "$ref": "#/$defs/Timestamp"
+        },
+        "endpoint": {
+          "$ref": "#/$defs/DisplayText"
+        },
+        "expiresAt": {
+          "$ref": "#/$defs/Timestamp"
+        },
+        "maxMicros": {
+          "format": "uint64",
+          "minimum": 0,
+          "type": "integer"
+        },
+        "photoSha256": {
+          "$ref": "#/$defs/Sha256Hex",
+          "description": "Empreinte de la photo d'origine et de sa retouche."
+        },
+        "planHash": {
+          "$ref": "#/$defs/Sha256Hex"
+        },
+        "providerId": {
+          "$ref": "#/$defs/Slug"
+        },
+        "recipeSha256": {
+          "$ref": "#/$defs/Sha256Hex"
+        },
+        "revokedAt": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/Timestamp"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "usedAt": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/Timestamp"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        }
+      },
+      "required": [
+        "consentId",
+        "planHash",
+        "providerId",
+        "endpoint",
+        "assetId",
+        "photoSha256",
+        "recipeSha256",
+        "maxMicros",
+        "createdAt",
+        "expiresAt"
+      ],
+      "type": "object"
+    },
+    "ConsentCreateRequest": {
+      "additionalProperties": false,
+      "properties": {
+        "planHash": {
+          "$ref": "#/$defs/Sha256Hex"
+        },
+        "planId": {
+          "$ref": "#/$defs/PlanId"
+        }
+      },
+      "required": [
+        "planId",
+        "planHash"
+      ],
+      "type": "object"
+    },
+    "ConsentCreateResponse": {
+      "additionalProperties": false,
+      "properties": {
+        "consent": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/Consent"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "description": "`null` : l'utilisateur a refusé."
+        }
+      },
+      "type": "object"
+    },
     "ConsentId": {
       "description": "Consentement accordé.",
       "pattern": "^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$",
       "type": "string"
     },
+    "ConsentListResponse": {
+      "additionalProperties": false,
+      "properties": {
+        "items": {
+          "items": {
+            "$ref": "#/$defs/Consent"
+          },
+          "maxItems": 200,
+          "type": "array"
+        }
+      },
+      "required": [
+        "items"
+      ],
+      "type": "object"
+    },
+    "ConsentRevokeRequest": {
+      "additionalProperties": false,
+      "properties": {
+        "consentId": {
+          "$ref": "#/$defs/ConsentId"
+        }
+      },
+      "required": [
+        "consentId"
+      ],
+      "type": "object"
+    },
     "CorrelationId": {
       "description": "Suit une action de bout en bout.",
       "pattern": "^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$",
+      "type": "string"
+    },
+    "CostLine": {
+      "additionalProperties": false,
+      "properties": {
+        "actualMicros": {
+          "format": "uint64",
+          "minimum": 0,
+          "type": [
+            "integer",
+            "null"
+          ]
+        },
+        "at": {
+          "$ref": "#/$defs/Timestamp"
+        },
+        "estimateMicros": {
+          "format": "uint64",
+          "minimum": 0,
+          "type": [
+            "integer",
+            "null"
+          ]
+        },
+        "providerId": {
+          "$ref": "#/$defs/Slug"
+        },
+        "reservedMicros": {
+          "format": "uint64",
+          "minimum": 0,
+          "type": "integer"
+        },
+        "state": {
+          "$ref": "#/$defs/CostState"
+        },
+        "taskId": {
+          "$ref": "#/$defs/RemoteTaskId"
+        }
+      },
+      "required": [
+        "taskId",
+        "providerId",
+        "state",
+        "reservedMicros",
+        "at"
+      ],
+      "type": "object"
+    },
+    "CostListRequest": {
+      "additionalProperties": false,
+      "properties": {
+        "cursor": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/Cursor"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "limit": {
+          "format": "uint32",
+          "maximum": 200,
+          "minimum": 1,
+          "type": "integer"
+        },
+        "month": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/CalendarMonth"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "description": "`null` : le mois en cours."
+        }
+      },
+      "required": [
+        "limit"
+      ],
+      "type": "object"
+    },
+    "CostListResponse": {
+      "additionalProperties": false,
+      "properties": {
+        "actualMicros": {
+          "format": "uint64",
+          "minimum": 0,
+          "type": "integer"
+        },
+        "estimatedMicros": {
+          "format": "uint64",
+          "minimum": 0,
+          "type": "integer"
+        },
+        "items": {
+          "items": {
+            "$ref": "#/$defs/CostLine"
+          },
+          "maxItems": 200,
+          "type": "array"
+        },
+        "month": {
+          "$ref": "#/$defs/CalendarMonth"
+        },
+        "nextCursor": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/Cursor"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "reservedMicros": {
+          "format": "uint64",
+          "minimum": 0,
+          "type": "integer"
+        },
+        "unknownMicros": {
+          "format": "uint64",
+          "minimum": 0,
+          "type": "integer"
+        }
+      },
+      "required": [
+        "month",
+        "estimatedMicros",
+        "reservedMicros",
+        "actualMicros",
+        "unknownMicros",
+        "items"
+      ],
+      "type": "object"
+    },
+    "CostState": {
+      "description": "`reserved` : envoi en cours. `estimate` : fini, au prix annoncé. `actual` : montant donné\npar le service. `unknown` : personne ne sait encore ; compté au maximum.",
+      "enum": [
+        "reserved",
+        "estimate",
+        "actual",
+        "unknown",
+        "released"
+      ],
       "type": "string"
     },
     "CoverageAnswer": {
@@ -4028,6 +4436,260 @@
       "minimum": -5.0,
       "type": "number"
     },
+    "Extension": {
+      "additionalProperties": false,
+      "properties": {
+        "author": {
+          "$ref": "#/$defs/ShortName"
+        },
+        "description": {
+          "$ref": "#/$defs/BlurbText"
+        },
+        "disabled": {
+          "type": "boolean"
+        },
+        "extensionId": {
+          "$ref": "#/$defs/Slug"
+        },
+        "installedAt": {
+          "$ref": "#/$defs/Timestamp"
+        },
+        "license": {
+          "$ref": "#/$defs/ShortName"
+        },
+        "name": {
+          "$ref": "#/$defs/ShortName"
+        },
+        "sha256": {
+          "$ref": "#/$defs/Sha256Hex"
+        },
+        "styles": {
+          "format": "uint32",
+          "minimum": 0,
+          "type": "integer"
+        },
+        "tables": {
+          "format": "uint32",
+          "minimum": 0,
+          "type": "integer"
+        },
+        "version": {
+          "format": "uint32",
+          "minimum": 0,
+          "type": "integer"
+        },
+        "workflows": {
+          "format": "uint32",
+          "minimum": 0,
+          "type": "integer"
+        }
+      },
+      "required": [
+        "extensionId",
+        "version",
+        "name",
+        "author",
+        "license",
+        "description",
+        "sha256",
+        "styles",
+        "workflows",
+        "tables",
+        "disabled",
+        "installedAt"
+      ],
+      "type": "object"
+    },
+    "ExtensionDisableRequest": {
+      "additionalProperties": false,
+      "properties": {
+        "disabled": {
+          "type": "boolean"
+        },
+        "extensionId": {
+          "$ref": "#/$defs/Slug"
+        }
+      },
+      "required": [
+        "extensionId",
+        "disabled"
+      ],
+      "type": "object"
+    },
+    "ExtensionInspectRequest": {
+      "additionalProperties": false,
+      "properties": {
+        "grantId": {
+          "$ref": "#/$defs/GrantId"
+        }
+      },
+      "required": [
+        "grantId"
+      ],
+      "type": "object"
+    },
+    "ExtensionInstallRequest": {
+      "additionalProperties": false,
+      "properties": {
+        "grantId": {
+          "$ref": "#/$defs/GrantId"
+        },
+        "sha256": {
+          "$ref": "#/$defs/Sha256Hex"
+        }
+      },
+      "required": [
+        "grantId",
+        "sha256"
+      ],
+      "type": "object"
+    },
+    "ExtensionListResponse": {
+      "additionalProperties": false,
+      "properties": {
+        "items": {
+          "items": {
+            "$ref": "#/$defs/Extension"
+          },
+          "maxItems": 100,
+          "type": "array"
+        }
+      },
+      "required": [
+        "items"
+      ],
+      "type": "object"
+    },
+    "ExtensionManifest": {
+      "additionalProperties": false,
+      "description": "`manifest.json`, à la racine de l'archive. Un champ de plus, même « permissions », et le\nfichier est refusé.",
+      "properties": {
+        "author": {
+          "$ref": "#/$defs/ShortName",
+          "description": "Déclaré par l'auteur ; rien ne le prouve."
+        },
+        "compatibleAppVersion": {
+          "format": "uint32",
+          "minimum": 1,
+          "type": "integer"
+        },
+        "description": {
+          "$ref": "#/$defs/BlurbText"
+        },
+        "extensionId": {
+          "$ref": "#/$defs/Slug"
+        },
+        "license": {
+          "$ref": "#/$defs/ShortName"
+        },
+        "name": {
+          "$ref": "#/$defs/ShortName"
+        },
+        "parts": {
+          "items": {
+            "$ref": "#/$defs/ExtensionPart"
+          },
+          "maxItems": 100,
+          "minItems": 1,
+          "type": "array"
+        },
+        "schemaVersion": {
+          "const": 1
+        },
+        "version": {
+          "format": "uint32",
+          "maximum": 1000000,
+          "minimum": 1,
+          "type": "integer"
+        }
+      },
+      "required": [
+        "schemaVersion",
+        "extensionId",
+        "version",
+        "name",
+        "author",
+        "license",
+        "description",
+        "compatibleAppVersion",
+        "parts"
+      ],
+      "type": "object"
+    },
+    "ExtensionPart": {
+      "additionalProperties": false,
+      "description": "Un fichier de l'extension, tel que son manifeste l'annonce.",
+      "properties": {
+        "kind": {
+          "$ref": "#/$defs/ExtensionPartKind"
+        },
+        "path": {
+          "$ref": "#/$defs/RelativePath"
+        },
+        "sha256": {
+          "$ref": "#/$defs/Sha256Hex"
+        },
+        "sizeBytes": {
+          "format": "uint64",
+          "maximum": 33554432,
+          "minimum": 1,
+          "type": "integer"
+        }
+      },
+      "required": [
+        "path",
+        "kind",
+        "sha256",
+        "sizeBytes"
+      ],
+      "type": "object"
+    },
+    "ExtensionPartKind": {
+      "enum": [
+        "style",
+        "workflow",
+        "table"
+      ],
+      "type": "string"
+    },
+    "ExtensionRemoveRequest": {
+      "additionalProperties": false,
+      "properties": {
+        "extensionId": {
+          "$ref": "#/$defs/Slug"
+        }
+      },
+      "required": [
+        "extensionId"
+      ],
+      "type": "object"
+    },
+    "ExtensionReport": {
+      "additionalProperties": false,
+      "properties": {
+        "installedVersion": {
+          "description": "Version déjà installée.",
+          "format": "uint32",
+          "minimum": 0,
+          "type": [
+            "integer",
+            "null"
+          ]
+        },
+        "manifest": {
+          "$ref": "#/$defs/ExtensionManifest"
+        },
+        "sha256": {
+          "$ref": "#/$defs/Sha256Hex",
+          "description": "Empreinte du fichier entier : l'installation n'accepte que celui-là."
+        }
+      },
+      "required": [
+        "sha256",
+        "manifest"
+      ],
+      "type": "object"
+    },
     "Fill": {
       "description": "Ce qui remplace une zone. La photo d'origine n'est jamais touchée (doc 19, classe E).",
       "oneOf": [
@@ -4803,7 +5465,7 @@
       "type": "string"
     },
     "JobKind": {
-      "description": "`develop` : la photo retouchée, à sa taille.",
+      "description": "`develop` : la photo retouchée, à sa taille. `remote` : une photo confiée à un service\nexterne.",
       "enum": [
         "import",
         "upscale",
@@ -4812,21 +5474,34 @@
         "analyze",
         "relink",
         "people",
-        "sheet"
+        "sheet",
+        "remote",
+        "benchmark"
       ],
       "type": "string"
     },
     "JobPhase": {
-      "enum": [
-        "prepare",
-        "decode",
-        "process",
-        "compose",
-        "check",
-        "encode",
-        "publish"
-      ],
-      "type": "string"
+      "oneOf": [
+        {
+          "enum": [
+            "prepare",
+            "wait",
+            "receive",
+            "decode",
+            "process",
+            "compose",
+            "check",
+            "encode",
+            "publish"
+          ],
+          "type": "string"
+        },
+        {
+          "const": "send",
+          "description": "Vers un service externe, chez lui, puis de retour.",
+          "type": "string"
+        }
+      ]
     },
     "JobProgress": {
       "additionalProperties": false,
@@ -5669,6 +6344,303 @@
       "minItems": 1,
       "type": "array"
     },
+    "McpCallRequest": {
+      "additionalProperties": false,
+      "properties": {
+        "arguments": {
+          "$ref": "#/$defs/NoteText",
+          "description": "Objet JSON, montré mot pour mot dans la boîte de Windows avant l'envoi."
+        },
+        "callId": {
+          "$ref": "#/$defs/CorrelationId",
+          "description": "Choisi par la fenêtre, pour pouvoir annuler pendant l'attente."
+        },
+        "definitionSha256": {
+          "$ref": "#/$defs/Sha256Hex"
+        },
+        "serverId": {
+          "$ref": "#/$defs/McpServerId"
+        },
+        "toolId": {
+          "maxLength": 128,
+          "minLength": 1,
+          "pattern": "^[A-Za-z0-9_./-]+$",
+          "type": "string"
+        }
+      },
+      "required": [
+        "callId",
+        "serverId",
+        "toolId",
+        "definitionSha256",
+        "arguments"
+      ],
+      "type": "object"
+    },
+    "McpCallResponse": {
+      "additionalProperties": false,
+      "properties": {
+        "comment": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/NoteText"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "description": "Mots du serveur, si la réponse en contient."
+        },
+        "sent": {
+          "description": "Faux : l'utilisateur a refusé, rien n'est parti.",
+          "type": "boolean"
+        },
+        "suggestion": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/Adjustments"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "description": "Réglages proposés, contrôlés par le contrat. Rien n'est appliqué."
+        }
+      },
+      "required": [
+        "sent"
+      ],
+      "type": "object"
+    },
+    "McpCancelRequest": {
+      "additionalProperties": false,
+      "properties": {
+        "callId": {
+          "$ref": "#/$defs/CorrelationId"
+        }
+      },
+      "required": [
+        "callId"
+      ],
+      "type": "object"
+    },
+    "McpCancelResponse": {
+      "additionalProperties": false,
+      "properties": {
+        "cancelled": {
+          "type": "boolean"
+        }
+      },
+      "required": [
+        "cancelled"
+      ],
+      "type": "object"
+    },
+    "McpDiscoverResponse": {
+      "additionalProperties": false,
+      "properties": {
+        "more": {
+          "description": "Le serveur en annonce davantage.",
+          "type": "boolean"
+        },
+        "tools": {
+          "items": {
+            "$ref": "#/$defs/McpTool"
+          },
+          "maxItems": 100,
+          "type": "array"
+        }
+      },
+      "required": [
+        "tools",
+        "more"
+      ],
+      "type": "object"
+    },
+    "McpListResponse": {
+      "additionalProperties": false,
+      "properties": {
+        "items": {
+          "items": {
+            "$ref": "#/$defs/McpServer"
+          },
+          "maxItems": 20,
+          "type": "array"
+        }
+      },
+      "required": [
+        "items"
+      ],
+      "type": "object"
+    },
+    "McpRegisterRequest": {
+      "additionalProperties": false,
+      "properties": {
+        "name": {
+          "$ref": "#/$defs/ShortName"
+        },
+        "transport": {
+          "$ref": "#/$defs/McpTransport"
+        },
+        "withToken": {
+          "description": "Demander un jeton dans la boîte de Windows.",
+          "type": "boolean"
+        }
+      },
+      "required": [
+        "name",
+        "transport",
+        "withToken"
+      ],
+      "type": "object"
+    },
+    "McpRegisterResponse": {
+      "additionalProperties": false,
+      "properties": {
+        "server": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/McpServer"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "description": "`null` : l'utilisateur a refusé."
+        }
+      },
+      "type": "object"
+    },
+    "McpServer": {
+      "additionalProperties": false,
+      "properties": {
+        "address": {
+          "$ref": "#/$defs/DisplayText",
+          "description": "Site et chemin contactés, sans la question."
+        },
+        "hasToken": {
+          "type": "boolean"
+        },
+        "name": {
+          "$ref": "#/$defs/ShortName"
+        },
+        "registeredAt": {
+          "$ref": "#/$defs/Timestamp"
+        },
+        "serverId": {
+          "$ref": "#/$defs/McpServerId"
+        }
+      },
+      "required": [
+        "serverId",
+        "name",
+        "address",
+        "hasToken",
+        "registeredAt"
+      ],
+      "type": "object"
+    },
+    "McpServerId": {
+      "description": "Serveur d'outils externe.",
+      "pattern": "^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$",
+      "type": "string"
+    },
+    "McpServerRequest": {
+      "additionalProperties": false,
+      "properties": {
+        "serverId": {
+          "$ref": "#/$defs/McpServerId"
+        }
+      },
+      "required": [
+        "serverId"
+      ],
+      "type": "object"
+    },
+    "McpTool": {
+      "additionalProperties": false,
+      "description": "Un outil, dans les mots du serveur : textes non fiables, à montrer comme tels.",
+      "properties": {
+        "argumentsSchema": {
+          "$ref": "#/$defs/NoteText",
+          "description": "Arguments attendus, en JSON Schema, tels que reçus."
+        },
+        "definitionSha256": {
+          "$ref": "#/$defs/Sha256Hex",
+          "description": "Empreinte de la description approuvée : si elle change, il faut la relire."
+        },
+        "description": {
+          "$ref": "#/$defs/NoteText"
+        },
+        "refusedKey": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/MessageKey"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "description": "Pourquoi l'application ne l'appellera pas."
+        },
+        "title": {
+          "$ref": "#/$defs/DisplayText"
+        },
+        "toolId": {
+          "maxLength": 128,
+          "minLength": 1,
+          "pattern": "^[A-Za-z0-9_./-]+$",
+          "type": "string"
+        }
+      },
+      "required": [
+        "toolId",
+        "definitionSha256",
+        "title",
+        "description",
+        "argumentsSchema"
+      ],
+      "type": "object"
+    },
+    "McpTransport": {
+      "oneOf": [
+        {
+          "additionalProperties": false,
+          "properties": {
+            "kind": {
+              "const": "http",
+              "type": "string"
+            },
+            "url": {
+              "$ref": "#/$defs/HttpsUrl"
+            }
+          },
+          "required": [
+            "kind",
+            "url"
+          ],
+          "type": "object"
+        },
+        {
+          "additionalProperties": false,
+          "description": "Programme lancé sur cet ordinateur : décrit pour pouvoir dire non, jamais lancé.",
+          "properties": {
+            "command": {
+              "$ref": "#/$defs/DisplayText"
+            },
+            "kind": {
+              "const": "stdio",
+              "type": "string"
+            }
+          },
+          "required": [
+            "kind",
+            "command"
+          ],
+          "type": "object"
+        }
+      ]
+    },
     "MediaType": {
       "description": "Type de média.",
       "maxLength": 64,
@@ -5942,7 +6914,7 @@
         },
         "providers": {
           "items": {
-            "$ref": "#/$defs/Provider"
+            "$ref": "#/$defs/Provider2"
           },
           "maxItems": 8,
           "minItems": 1,
@@ -6631,6 +7603,70 @@
       "minLength": 1,
       "pattern": "^(?:[^{}<>:\"/\\\\|?*\\u0000-\\u001f]|\\{(?:stem|preset|width|height|index)\\})+$",
       "type": "string"
+    },
+    "NetworkPurpose": {
+      "description": "Pourquoi l'application s'est connectée.",
+      "enum": [
+        "price",
+        "send",
+        "follow",
+        "receive",
+        "cancel",
+        "search",
+        "cost",
+        "tools",
+        "call"
+      ],
+      "type": "string"
+    },
+    "NetworkUse": {
+      "additionalProperties": false,
+      "description": "Une connexion faite par l'application : jamais son contenu.",
+      "properties": {
+        "at": {
+          "$ref": "#/$defs/Timestamp"
+        },
+        "elapsedMs": {
+          "format": "uint64",
+          "minimum": 0,
+          "type": "integer"
+        },
+        "host": {
+          "$ref": "#/$defs/DisplayText"
+        },
+        "purpose": {
+          "$ref": "#/$defs/NetworkPurpose"
+        },
+        "receivedBytes": {
+          "format": "uint64",
+          "minimum": 0,
+          "type": "integer"
+        },
+        "sentBytes": {
+          "format": "uint64",
+          "minimum": 0,
+          "type": "integer"
+        },
+        "status": {
+          "description": "Réponse du site ; `null` : aucune.",
+          "format": "uint32",
+          "maximum": 999,
+          "minimum": 100,
+          "type": [
+            "integer",
+            "null"
+          ]
+        }
+      },
+      "required": [
+        "at",
+        "host",
+        "purpose",
+        "sentBytes",
+        "receivedBytes",
+        "elapsedMs"
+      ],
+      "type": "object"
     },
     "Node": {
       "oneOf": [
@@ -7551,7 +8587,8 @@
         "styles",
         "workflows",
         "model_file",
-        "watermark"
+        "watermark",
+        "extension"
       ],
       "type": "string"
     },
@@ -8187,6 +9224,15 @@
       ],
       "type": "object"
     },
+    "PriceUnit": {
+      "description": "Unité facturée par le service. `other` : l'application ne sait pas en déduire un coût.",
+      "enum": [
+        "megapixel",
+        "image",
+        "other"
+      ],
+      "type": "string"
+    },
     "ProbeInfo": {
       "additionalProperties": false,
       "description": "Informations lues dans un fichier, avant tout décodage complet.",
@@ -8725,8 +9771,15 @@
           "description": "Part du détail appris réellement ajoutée."
         },
         "chip": {
-          "$ref": "#/$defs/Chip",
-          "description": "Puce qui a calculé toute l'image."
+          "anyOf": [
+            {
+              "$ref": "#/$defs/Chip"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "description": "Puce de cet ordinateur qui a calculé toute l'image ; `null` : service externe."
         },
         "chipFallback": {
           "anyOf": [
@@ -8769,8 +9822,27 @@
             "null"
           ]
         },
+        "service": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/ProvenanceService"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "description": "Service externe qui a reçu une copie de l'image, sans ses informations."
+        },
         "sha256": {
-          "$ref": "#/$defs/Sha256Hex"
+          "anyOf": [
+            {
+              "$ref": "#/$defs/Sha256Hex"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "description": "`null` : modèle d'un service externe, qui ne donne pas son empreinte."
         },
         "strength": {
           "$ref": "#/$defs/Unit",
@@ -8784,10 +9856,8 @@
         "model",
         "name",
         "version",
-        "sha256",
         "class",
         "scale",
-        "chip",
         "strength",
         "alpha",
         "grain"
@@ -8964,6 +10034,26 @@
       ],
       "type": "object"
     },
+    "ProvenanceService": {
+      "additionalProperties": false,
+      "properties": {
+        "endpoint": {
+          "$ref": "#/$defs/DisplayText"
+        },
+        "name": {
+          "$ref": "#/$defs/DisplayText"
+        },
+        "sentAt": {
+          "$ref": "#/$defs/Timestamp"
+        }
+      },
+      "required": [
+        "name",
+        "endpoint",
+        "sentAt"
+      ],
+      "type": "object"
+    },
     "ProvenanceStatement": {
       "additionalProperties": false,
       "description": "La même phrase, pour qui lit le fichier sans l'application.",
@@ -8982,6 +10072,71 @@
       "type": "object"
     },
     "Provider": {
+      "additionalProperties": false,
+      "properties": {
+        "checkedAt": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/Timestamp"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "description": "Dernier essai réussi de la clé."
+        },
+        "documentation": {
+          "$ref": "#/$defs/HttpsUrl"
+        },
+        "endpoint": {
+          "$ref": "#/$defs/DisplayText",
+          "description": "Modèle appelé, dans les mots du service."
+        },
+        "hasKey": {
+          "description": "Une clé est gardée par Windows. Sa valeur ne se relit jamais ici.",
+          "type": "boolean"
+        },
+        "hosts": {
+          "description": "Sites contactés, et aucun autre.",
+          "items": {
+            "$ref": "#/$defs/DisplayText"
+          },
+          "maxItems": 8,
+          "type": "array"
+        },
+        "name": {
+          "$ref": "#/$defs/DisplayText"
+        },
+        "price": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/ProviderPrice"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "providerId": {
+          "$ref": "#/$defs/Slug"
+        },
+        "qualified": {
+          "description": "Vrai seulement après un premier résultat reçu et accepté sur cet ordinateur.",
+          "type": "boolean"
+        }
+      },
+      "required": [
+        "providerId",
+        "name",
+        "endpoint",
+        "hosts",
+        "documentation",
+        "hasKey",
+        "qualified"
+      ],
+      "type": "object"
+    },
+    "Provider2": {
       "description": "Moteur de calcul (ADR-05).",
       "enum": [
         "cpu",
@@ -8990,6 +10145,375 @@
         "tensorrt_rtx"
       ],
       "type": "string"
+    },
+    "ProviderChange": {
+      "oneOf": [
+        {
+          "additionalProperties": false,
+          "description": "Autoriser les services externes demande une confirmation ; les couper, jamais.",
+          "properties": {
+            "allowed": {
+              "type": "boolean"
+            },
+            "kind": {
+              "const": "online",
+              "type": "string"
+            }
+          },
+          "required": [
+            "kind",
+            "allowed"
+          ],
+          "type": "object"
+        },
+        {
+          "additionalProperties": false,
+          "properties": {
+            "kind": {
+              "const": "budget",
+              "type": "string"
+            },
+            "monthlyMicros": {
+              "format": "uint64",
+              "maximum": 1000000000,
+              "minimum": 0,
+              "type": "integer"
+            }
+          },
+          "required": [
+            "kind",
+            "monthlyMicros"
+          ],
+          "type": "object"
+        },
+        {
+          "additionalProperties": false,
+          "description": "Ouvre la boîte de Windows où la clé se colle. Elle ne passe pas par cette page.",
+          "properties": {
+            "kind": {
+              "const": "key",
+              "type": "string"
+            },
+            "providerId": {
+              "$ref": "#/$defs/Slug"
+            }
+          },
+          "required": [
+            "kind",
+            "providerId"
+          ],
+          "type": "object"
+        }
+      ]
+    },
+    "ProviderConfigureRequest": {
+      "additionalProperties": false,
+      "properties": {
+        "change": {
+          "$ref": "#/$defs/ProviderChange"
+        }
+      },
+      "required": [
+        "change"
+      ],
+      "type": "object"
+    },
+    "ProviderConfigureResponse": {
+      "additionalProperties": false,
+      "properties": {
+        "applied": {
+          "description": "Faux : l'utilisateur a refusé dans la boîte de Windows.",
+          "type": "boolean"
+        },
+        "services": {
+          "$ref": "#/$defs/ProviderListResponse"
+        }
+      },
+      "required": [
+        "applied",
+        "services"
+      ],
+      "type": "object"
+    },
+    "ProviderEstimateRequest": {
+      "additionalProperties": false,
+      "description": "Une photo à la fois : il n'existe pas d'envoi par lot.",
+      "properties": {
+        "assetId": {
+          "$ref": "#/$defs/AssetId"
+        },
+        "dimension": {
+          "$ref": "#/$defs/DimensionSpec"
+        },
+        "providerId": {
+          "$ref": "#/$defs/Slug"
+        },
+        "strength": {
+          "$ref": "#/$defs/Unit"
+        }
+      },
+      "required": [
+        "providerId",
+        "assetId",
+        "dimension",
+        "strength"
+      ],
+      "type": "object"
+    },
+    "ProviderEstimateResponse": {
+      "additionalProperties": false,
+      "properties": {
+        "estimateMicros": {
+          "description": "`null` : coût inconnu. Tout le budget restant est alors réservé.",
+          "format": "uint64",
+          "minimum": 0,
+          "type": [
+            "integer",
+            "null"
+          ]
+        },
+        "expiresAt": {
+          "$ref": "#/$defs/Timestamp"
+        },
+        "leftMicros": {
+          "format": "uint64",
+          "minimum": 0,
+          "type": "integer"
+        },
+        "maxMicros": {
+          "description": "Somme réservée, jamais dépassée dans nos comptes.",
+          "format": "uint64",
+          "minimum": 0,
+          "type": "integer"
+        },
+        "outputSize": {
+          "$ref": "#/$defs/PixelSize"
+        },
+        "planHash": {
+          "$ref": "#/$defs/Sha256Hex"
+        },
+        "planId": {
+          "$ref": "#/$defs/PlanId"
+        },
+        "price": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/ProviderPrice"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "sentSize": {
+          "$ref": "#/$defs/PixelSize",
+          "description": "Taille de l'image qui partirait, et de celle qui reviendrait."
+        }
+      },
+      "required": [
+        "planId",
+        "planHash",
+        "sentSize",
+        "outputSize",
+        "maxMicros",
+        "leftMicros",
+        "expiresAt"
+      ],
+      "type": "object"
+    },
+    "ProviderListResponse": {
+      "additionalProperties": false,
+      "properties": {
+        "items": {
+          "items": {
+            "$ref": "#/$defs/Provider"
+          },
+          "maxItems": 16,
+          "type": "array"
+        },
+        "localOnly": {
+          "description": "« Local uniquement » : aucun service externe ne peut être joint.",
+          "type": "boolean"
+        },
+        "monthUsedMicros": {
+          "description": "Dépensé, réservé ou incertain ce mois-ci.",
+          "format": "uint64",
+          "maximum": 9007199254740991,
+          "minimum": 0,
+          "type": "integer"
+        },
+        "monthlyBudgetMicros": {
+          "format": "uint64",
+          "maximum": 1000000000,
+          "minimum": 0,
+          "type": "integer"
+        }
+      },
+      "required": [
+        "localOnly",
+        "monthlyBudgetMicros",
+        "monthUsedMicros",
+        "items"
+      ],
+      "type": "object"
+    },
+    "ProviderLogResponse": {
+      "additionalProperties": false,
+      "properties": {
+        "items": {
+          "items": {
+            "$ref": "#/$defs/NetworkUse"
+          },
+          "maxItems": 200,
+          "type": "array"
+        }
+      },
+      "required": [
+        "items"
+      ],
+      "type": "object"
+    },
+    "ProviderPrice": {
+      "additionalProperties": false,
+      "properties": {
+        "readAt": {
+          "$ref": "#/$defs/Timestamp"
+        },
+        "source": {
+          "$ref": "#/$defs/HttpsUrl",
+          "description": "Adresse d'où vient ce prix, et quand il a été lu."
+        },
+        "unit": {
+          "$ref": "#/$defs/PriceUnit"
+        },
+        "unitMicros": {
+          "format": "uint64",
+          "maximum": 9007199254740991,
+          "minimum": 0,
+          "type": "integer"
+        },
+        "unitName": {
+          "$ref": "#/$defs/DisplayText",
+          "description": "Unité, dans les mots du service."
+        }
+      },
+      "required": [
+        "unitMicros",
+        "unit",
+        "unitName",
+        "source",
+        "readAt"
+      ],
+      "type": "object"
+    },
+    "ProviderReconcileRequest": {
+      "additionalProperties": false,
+      "properties": {
+        "action": {
+          "$ref": "#/$defs/ReconcileAction"
+        },
+        "taskId": {
+          "$ref": "#/$defs/RemoteTaskId"
+        }
+      },
+      "required": [
+        "taskId",
+        "action"
+      ],
+      "type": "object"
+    },
+    "ProviderRevokeRequest": {
+      "additionalProperties": false,
+      "properties": {
+        "providerId": {
+          "$ref": "#/$defs/Slug"
+        }
+      },
+      "required": [
+        "providerId"
+      ],
+      "type": "object"
+    },
+    "ProviderSubmitRequest": {
+      "additionalProperties": false,
+      "properties": {
+        "consentId": {
+          "$ref": "#/$defs/ConsentId"
+        },
+        "planHash": {
+          "$ref": "#/$defs/Sha256Hex"
+        },
+        "planId": {
+          "$ref": "#/$defs/PlanId"
+        }
+      },
+      "required": [
+        "planId",
+        "planHash",
+        "consentId"
+      ],
+      "type": "object"
+    },
+    "ProviderSubmitResponse": {
+      "additionalProperties": false,
+      "properties": {
+        "jobId": {
+          "$ref": "#/$defs/JobId"
+        },
+        "taskId": {
+          "$ref": "#/$defs/RemoteTaskId"
+        }
+      },
+      "required": [
+        "taskId",
+        "jobId"
+      ],
+      "type": "object"
+    },
+    "ProviderTasksRequest": {
+      "additionalProperties": false,
+      "properties": {
+        "assetId": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/AssetId"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "description": "`null` : tous les envois."
+        }
+      },
+      "type": "object"
+    },
+    "ProviderTasksResponse": {
+      "additionalProperties": false,
+      "properties": {
+        "items": {
+          "items": {
+            "$ref": "#/$defs/RemoteTask"
+          },
+          "maxItems": 200,
+          "type": "array"
+        }
+      },
+      "required": [
+        "items"
+      ],
+      "type": "object"
+    },
+    "ProviderTestRequest": {
+      "additionalProperties": false,
+      "properties": {
+        "providerId": {
+          "$ref": "#/$defs/Slug"
+        }
+      },
+      "required": [
+        "providerId"
+      ],
+      "type": "object"
     },
     "QueueChangeRequest": {
       "additionalProperties": false,
@@ -9814,6 +11338,14 @@
       ],
       "type": "object"
     },
+    "ReconcileAction": {
+      "description": "`check` : demander au service ce qu'il a reçu. `abandon` : ne plus chercher.",
+      "enum": [
+        "check",
+        "abandon"
+      ],
+      "type": "string"
+    },
     "ReduceParams": {
       "additionalProperties": false,
       "description": "Lit toute l'image et l'écrit redressée au format de travail, réduite si elle dépasse\n`longEdge` : de quoi y chercher des personnes.",
@@ -9842,6 +11374,102 @@
       "maxLength": 200,
       "minLength": 1,
       "pattern": "^[A-Za-z0-9_][A-Za-z0-9_.-]*(?:/[A-Za-z0-9_][A-Za-z0-9_.-]*)*$",
+      "type": "string"
+    },
+    "RemoteState": {
+      "description": "Où en est un envoi. `sending` : la demande part ; coupée là, elle devient `unknown`.",
+      "enum": [
+        "ready",
+        "sending",
+        "sent",
+        "fetched",
+        "done",
+        "unknown",
+        "failed",
+        "cancelled"
+      ],
+      "type": "string"
+    },
+    "RemoteTask": {
+      "additionalProperties": false,
+      "properties": {
+        "artifact": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/ArtifactRef"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "assetId": {
+          "$ref": "#/$defs/AssetId"
+        },
+        "cost": {
+          "$ref": "#/$defs/CostState"
+        },
+        "costMicros": {
+          "format": "uint64",
+          "minimum": 0,
+          "type": "integer"
+        },
+        "createdAt": {
+          "$ref": "#/$defs/Timestamp"
+        },
+        "endpoint": {
+          "$ref": "#/$defs/DisplayText"
+        },
+        "jobId": {
+          "$ref": "#/$defs/JobId"
+        },
+        "providerId": {
+          "$ref": "#/$defs/Slug"
+        },
+        "reasonKey": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/MessageKey"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "description": "Pourquoi il s'est arrêté."
+        },
+        "sentAt": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/Timestamp"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "state": {
+          "$ref": "#/$defs/RemoteState"
+        },
+        "taskId": {
+          "$ref": "#/$defs/RemoteTaskId"
+        }
+      },
+      "required": [
+        "taskId",
+        "jobId",
+        "providerId",
+        "endpoint",
+        "assetId",
+        "state",
+        "cost",
+        "costMicros",
+        "createdAt"
+      ],
+      "type": "object"
+    },
+    "RemoteTaskId": {
+      "description": "Envoi d'une image à un service externe.",
+      "pattern": "^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$",
       "type": "string"
     },
     "RemoveParams": {

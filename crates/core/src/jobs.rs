@@ -117,7 +117,8 @@ pub fn insert(
 
 /// États où plus rien ne se calcule. Un résultat à vérifier attend l'utilisateur, pas
 /// l'ordinateur.
-pub const OVER: &str = "('completed', 'needs_review', 'cancelled', 'failed')";
+pub const OVER: &str =
+    "('completed', 'needs_review', 'needs_reconciliation', 'cancelled', 'failed')";
 
 impl Inner {
     pub fn wake(&self) {
@@ -143,6 +144,7 @@ impl Inner {
     /// Après une fermeture ou une panne : rien ne reste « en cours ».
     pub fn recover(&self) -> Result<()> {
         self.transaction(|db| {
+            Self::recover_remote(db)?;
             db.execute(
                 "UPDATE jobs SET state = 'cancelled', version = version + 1
                  WHERE state = 'cancel_requested'",
@@ -172,9 +174,14 @@ impl Inner {
 
     pub fn spawn_threads(self: &Arc<Self>) -> Vec<JoinHandle<()>> {
         // Importer des photos n'attend pas la fin d'un long lot.
-        let lanes: [(&str, &'static str); 3] = [
+        let lanes: [(&str, &'static str); 4] = [
             ("tp-import", "('import', 'relink', 'analyze')"),
-            ("tp-process", "('upscale', 'develop', 'export', 'sheet')"),
+            (
+                "tp-process",
+                "('upscale', 'develop', 'export', 'sheet', 'benchmark')",
+            ),
+            // Attendre un service externe ne retient pas les calculs d'ici.
+            ("tp-remote", "('remote')"),
             ("tp-people", "('people')"),
         ];
         let mut threads: Vec<_> = lanes
@@ -362,6 +369,8 @@ impl Inner {
                 JobKind::Upscale | JobKind::Develop => self.upscale(&mut task, job),
                 JobKind::Export => self.export(&mut task, job),
                 JobKind::Sheet => self.sheet(&mut task, job),
+                JobKind::Remote => self.remote(&mut task, job),
+                JobKind::Benchmark => self.benchmark(&mut task, job),
                 JobKind::Analyze => self.analyze(&mut task, job),
                 JobKind::Relink => self.relink(&mut task, job),
                 JobKind::People => self.search_all(&mut task, finder, job),
@@ -423,10 +432,13 @@ impl Inner {
             Some(e) if e.transient() && job.attempt < ATTEMPTS && job.kind != JobKind::Export => {
                 (JobState::RetryWait, 1000 << job.attempt)
             }
+            Some(e) if e.code == ErrorCode::RemoteUnknown => (JobState::NeedsReconciliation, 0),
             Some(_) => (JobState::Failed, 0),
         };
         let shown = match state {
-            JobState::Failed | JobState::RetryWait => error.map(|e| e.code),
+            JobState::Failed | JobState::RetryWait | JobState::NeedsReconciliation => {
+                error.map(|e| e.code)
+            }
             _ => None,
         };
         let version = self.db(|db| {
@@ -462,7 +474,7 @@ impl Inner {
             }));
         }
         // La photo rejoint les « agrandies ».
-        if state == JobState::Completed && job.kind == JobKind::Upscale {
+        if state == JobState::Completed && matches!(job.kind, JobKind::Upscale | JobKind::Remote) {
             self.touch();
         }
         Ok(())

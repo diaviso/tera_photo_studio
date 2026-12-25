@@ -25,7 +25,7 @@ Toutes vérifient permissions, existence, limites ; pagination `cursor,limit<=20
 | Commande | Entrée | Sortie |
 |---|---|---|
 | system.capabilities | {} | OS, runtimes, hardware, disk, locale |
-| system.benchmark | runtime/model fixture | run ID et report async |
+| system.benchmark | mesurer, ou relire seulement | travail lancé ; mesures faites sur cet ordinateur, puce ou raison d'une absence |
 | picker.open | purpose, types, multiple | grants/timebound handles |
 | project.create/list/update/archive | fields, cursor, expectedVersion | projet(s) |
 | asset.import | handles, projectId, recursive | import job |
@@ -72,12 +72,13 @@ Toutes vérifient permissions, existence, limites ; pagination `cursor,limit<=20
 | model.import | fichier ONNX accordé ; confirmation dans une boîte native | tâche ; classe D d'office |
 | model.pause/resume/cancel | tâche | tâche ; annuler efface ce qui est déjà reçu |
 | model.remove/selfTest | modèle, version | modèles restants ; résultat de l'essai |
-| provider.list/configure/test/estimate/revoke | typed config, secret via secure UI/core bridge | capability/status, no secret |
-| consent.create/revoke/list | planHash, scope, limits ; confirmation dans une boîte native | reference |
-| cost.list | période, provider, cursor | estimé, réservé, réel, inconnu |
-| extension.inspect/install/disable/remove | verified package grant, perms | status |
-| mcp.register/unregister | configuration validée, confirmation native | état du serveur |
-| mcp.discover/call/cancel | approved server, toolId, validated args, approvalRef | sanitized result |
+| provider.list/configure/test/estimate/revoke | interrupteur, budget ou clé ; la clé se donne dans une boîte native ; photo, taille et dosage | état sans secret ; prix lu et daté, coût estimé, réserve, plan |
+| provider.submit/tasks/reconcile/log | plan, empreinte et accord ; vérifier ou abandonner un envoi incertain | travail lancé ; envois, dépenses et connexions, sans contenu ni clé |
+| consent.create/revoke/list | plan et empreinte ; confirmation dans une boîte native | accord d'un seul envoi : service, modèle, empreintes, coût maximal, échéance |
+| cost.list | mois, cursor | estimé, réservé, réel, inconnu |
+| extension.list/inspect/install/disable/remove | fichier accordé, puis empreinte de ce qui a été montré | manifeste, contenu, état ; aucun droit |
+| mcp.list/register/unregister | nom, adresse https, jeton ou non ; confirmation native | état du serveur, sans jeton |
+| mcp.discover/call/cancel | serveur, outil, empreinte de sa description, arguments JSON ; confirmation native | outils tels que reçus ; suggestion de réglages validée, ou refus |
 | settings.get/update/reset | sections typées, remplacées en entier | réglages |
 | storage.get/move/clear | dossier accordé | place occupée ; images de travail déplacées ou effacées |
 | backup.create/list/verify/reveal | dossier accordé, copie | copie du catalogue, contrôle et simulation |

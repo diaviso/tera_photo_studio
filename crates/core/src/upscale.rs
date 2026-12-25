@@ -21,7 +21,7 @@ use tp_protocol::worker::*;
 
 use crate::Inner;
 use crate::db::{Word, word};
-use crate::enhance::{DOCUMENTARY, DRIFTED, LEARNT, NO_DOSE, Noted};
+use crate::enhance::{DOCUMENTARY, DRIFTED, LEARNT, Learnt, NO_DOSE, Noted};
 use crate::fault::{Fault, Result};
 use crate::guard::Judged;
 use crate::jobs::{Job, Outcome, insert};
@@ -77,6 +77,33 @@ pub struct Tally {
     heaviest: u64,
     refused: Vec<(&'static str, u32)>,
     pub enhanced: bool,
+}
+
+/// Ligne d'un résultat rangé : son numéro, sa photo, sa retouche et sa taille.
+pub struct Record(pub ArtifactId, pub AssetId, pub RevisionId, pub PixelSize);
+
+impl Record {
+    pub fn write(&self, db: &Connection, sha: &str, bytes: u64) -> Result<()> {
+        let Self(id, asset, revision, size) = self;
+        db.execute(
+            "INSERT INTO artifacts(id, asset_id, revision_id, kind, sha256, width, height,
+               size_bytes, stored, last_used, created_at)
+             VALUES (?1, ?2, ?3, 'master', ?4, ?5, ?6, ?7, 1, ?8, ?8)
+             ON CONFLICT(id) DO UPDATE SET sha256 = ?4, size_bytes = ?7, stored = 1,
+               last_used = ?8",
+            (
+                word(id),
+                word(asset),
+                word(revision),
+                sha,
+                size.width,
+                size.height,
+                bytes,
+                now_ms(),
+            ),
+        )?;
+        Ok(())
+    }
 }
 
 impl Tally {
@@ -327,26 +354,19 @@ impl Inner {
             let photo = (s.asset, s.revision);
             let wanted = (s.size, s.enhance.as_ref(), s.strict);
             self.enlarge(&mut task, photo, wanted, s.artifact, |db, sha, bytes| {
-                db.execute(
-                    "INSERT INTO artifacts(id, asset_id, revision_id, kind, sha256, width, height,
-                       size_bytes, stored, last_used, created_at)
-                     VALUES (?1, ?2, ?3, 'master', ?4, ?5, ?6, ?7, 1, ?8, ?8)
-                     ON CONFLICT(id) DO UPDATE SET sha256 = ?4, size_bytes = ?7,
-                       stored = 1, last_used = ?8",
-                    (
-                        word(&s.artifact),
-                        word(&s.asset),
-                        word(&s.revision),
-                        sha,
-                        s.size.width,
-                        s.size.height,
-                        bytes,
-                        now_ms(),
-                    ),
-                )?;
-                Ok(())
+                Record(s.artifact, s.asset, s.revision, s.size).write(db, sha, bytes)
             })?
         };
+        self.note_made(s.artifact, &made)?;
+        Ok(Outcome {
+            artifact: Some(s.artifact),
+            review: made.judged.doubt(),
+            kept: false,
+        })
+    }
+
+    /// Note l'avis du contrôle et la manière dont le résultat a été fait.
+    pub fn note_made(&self, artifact: ArtifactId, made: &Enlarged<'_>) -> Result<()> {
         self.transaction(|db| {
             // Ce que le rapport de provenance dira : noté maintenant, jamais redéduit.
             let sql = "UPDATE artifacts SET engine = ?2, people_json = ?3 WHERE id = ?1";
@@ -356,15 +376,11 @@ impl Inner {
                 .as_ref()
                 .map(serde_json::to_string)
                 .transpose()?;
-            db.execute(sql, (word(&s.artifact), noted, people))?;
+            db.execute(sql, (word(&artifact), noted, people))?;
             let (result, base) = (&made.pin.sha256, &made.base);
-            self.record_guard(db, (s.artifact, None), result, base, &made.judged)
+            self.record_guard(db, (artifact, None), result, base, &made.judged)
         })?;
-        Ok(Outcome {
-            artifact: Some(s.artifact),
-            review: made.judged.doubt(),
-            kept: false,
-        })
+        Ok(())
     }
 
     /// Taille de la photo retouchée par cette recette, et ses canaux.
@@ -394,15 +410,7 @@ impl Inner {
         let mut because = None;
         if let Some(ask) = ask {
             match self.enhance(task, &allowed, (&look, &base), (from, size), ask)? {
-                Ok((judged, noted, sha256)) => {
-                    return Ok(Enlarged {
-                        pin: self.keep(task, MASTER, id, sha256, record)?,
-                        base: base.sha256.clone(),
-                        people: allowed.people,
-                        judged,
-                        noted,
-                    });
-                }
+                Ok(kept) => return self.keep_enlarged(task, id, &base, allowed, kept, record),
                 Err(reason) if strict => {
                     return Err(Fault::new(ErrorCode::ModelUnavailable, reason));
                 }
@@ -474,11 +482,46 @@ impl Inner {
             None => look.clone(),
         };
         let table = self.trusted_table(&look)?;
-        let look = (&look, guarded);
-        let mut learnt = match self.learn(task, look, base, (from, size), ask)? {
-            Ok(learnt) => learnt,
-            Err(reason) => return Ok(Err(reason)),
-        };
+        match self.learn(task, (&look, guarded), base, (from, size), ask)? {
+            Ok(learnt) => {
+                let look = (&look, guarded, table);
+                self.settle_learnt(task, allowed, look, base, learnt, (size, ask))
+            }
+            Err(reason) => Ok(Err(reason)),
+        }
+    }
+
+    /// Range un résultat qui a passé le contrôle.
+    pub fn keep_enlarged(
+        &self,
+        task: &Task<'_>,
+        id: ArtifactId,
+        base: &Pin<'_>,
+        allowed: Allowed,
+        (judged, noted, sha256): (Judged, Noted, String),
+        record: impl FnOnce(&Connection, &str, u64) -> Result<()>,
+    ) -> Result<Enlarged<'_>> {
+        Ok(Enlarged {
+            pin: self.keep(task, MASTER, id, sha256, record)?,
+            base: base.sha256.clone(),
+            people: allowed.people,
+            judged,
+            noted,
+        })
+    }
+
+    /// Compose et contrôle une image de modèle, calculée ici ou reçue d'un service : la même
+    /// composition, la même garde.
+    pub fn settle_learnt(
+        &self,
+        task: &mut Task<'_>,
+        allowed: &Allowed,
+        (look, guarded, table): (&Look, bool, Option<Lut>),
+        base: &Pin<'_>,
+        mut learnt: Learnt,
+        (size, ask): (PixelSize, &EnhanceRequest),
+    ) -> Result<std::result::Result<(Judged, Noted, String), &'static str>> {
+        let look = (look, guarded);
         let folder = self.folders.job(task.job);
         let (result, choice) = self.compose(task, look, base, &learnt, (size, ask), MASTER)?;
         let (mut made, sha256) = self.receive(task, MASTER, &result, size)?;

@@ -9,8 +9,8 @@
     {
       "name": "system.benchmark",
       "phase": "P5",
-      "request": null,
-      "response": null
+      "request": "BenchmarkRequest",
+      "response": "BenchmarkResponse"
     },
     {
       "name": "picker.open",
@@ -603,110 +603,146 @@
     {
       "name": "provider.list",
       "phase": "P8",
-      "request": null,
-      "response": null
+      "request": "Empty",
+      "response": "ProviderListResponse"
     },
     {
       "name": "provider.configure",
       "phase": "P8",
-      "request": null,
-      "response": null
+      "request": "ProviderConfigureRequest",
+      "response": "ProviderConfigureResponse"
     },
     {
       "name": "provider.test",
       "phase": "P8",
-      "request": null,
-      "response": null
+      "request": "ProviderTestRequest",
+      "response": "ProviderListResponse"
     },
     {
       "name": "provider.estimate",
       "phase": "P8",
-      "request": null,
-      "response": null
+      "request": "ProviderEstimateRequest",
+      "response": "ProviderEstimateResponse"
     },
     {
       "name": "provider.revoke",
       "phase": "P8",
-      "request": null,
-      "response": null
+      "request": "ProviderRevokeRequest",
+      "response": "ProviderListResponse"
+    },
+    {
+      "name": "provider.submit",
+      "phase": "P8",
+      "request": "ProviderSubmitRequest",
+      "response": "ProviderSubmitResponse"
+    },
+    {
+      "name": "provider.tasks",
+      "phase": "P8",
+      "request": "ProviderTasksRequest",
+      "response": "ProviderTasksResponse"
+    },
+    {
+      "name": "provider.reconcile",
+      "phase": "P8",
+      "request": "ProviderReconcileRequest",
+      "response": "RemoteTask"
+    },
+    {
+      "name": "provider.log",
+      "phase": "P8",
+      "request": "Empty",
+      "response": "ProviderLogResponse"
     },
     {
       "name": "consent.create",
       "phase": "P5",
-      "request": null,
-      "response": null
+      "request": "ConsentCreateRequest",
+      "response": "ConsentCreateResponse"
     },
     {
       "name": "consent.revoke",
       "phase": "P5",
-      "request": null,
-      "response": null
+      "request": "ConsentRevokeRequest",
+      "response": "ConsentListResponse"
     },
     {
       "name": "consent.list",
       "phase": "P5",
-      "request": null,
-      "response": null
+      "request": "Empty",
+      "response": "ConsentListResponse"
     },
     {
       "name": "cost.list",
       "phase": "P8",
-      "request": null,
-      "response": null
+      "request": "CostListRequest",
+      "response": "CostListResponse"
+    },
+    {
+      "name": "extension.list",
+      "phase": "P8",
+      "request": "Empty",
+      "response": "ExtensionListResponse"
     },
     {
       "name": "extension.inspect",
       "phase": "P8",
-      "request": null,
-      "response": null
+      "request": "ExtensionInspectRequest",
+      "response": "ExtensionReport"
     },
     {
       "name": "extension.install",
       "phase": "P8",
-      "request": null,
-      "response": null
+      "request": "ExtensionInstallRequest",
+      "response": "ExtensionListResponse"
     },
     {
       "name": "extension.disable",
       "phase": "P8",
-      "request": null,
-      "response": null
+      "request": "ExtensionDisableRequest",
+      "response": "ExtensionListResponse"
     },
     {
       "name": "extension.remove",
       "phase": "P8",
-      "request": null,
-      "response": null
+      "request": "ExtensionRemoveRequest",
+      "response": "ExtensionListResponse"
+    },
+    {
+      "name": "mcp.list",
+      "phase": "P8",
+      "request": "Empty",
+      "response": "McpListResponse"
     },
     {
       "name": "mcp.register",
       "phase": "P8",
-      "request": null,
-      "response": null
+      "request": "McpRegisterRequest",
+      "response": "McpRegisterResponse"
     },
     {
       "name": "mcp.unregister",
       "phase": "P8",
-      "request": null,
-      "response": null
+      "request": "McpServerRequest",
+      "response": "McpListResponse"
     },
     {
       "name": "mcp.discover",
       "phase": "P8",
-      "request": null,
-      "response": null
+      "request": "McpServerRequest",
+      "response": "McpDiscoverResponse"
     },
     {
       "name": "mcp.call",
       "phase": "P8",
-      "request": null,
-      "response": null
+      "request": "McpCallRequest",
+      "response": "McpCallResponse"
     },
     {
       "name": "mcp.cancel",
       "phase": "P8",
-      "request": null,
-      "response": null
+      "request": "McpCancelRequest",
+      "response": "McpCancelResponse"
     },
     {
       "name": "settings.get",

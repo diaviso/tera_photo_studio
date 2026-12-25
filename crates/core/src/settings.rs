@@ -20,13 +20,13 @@ const VERSION: u32 = 1;
 const WORK_FOLDER: &str = "work_folder";
 const OLD_FOLDERS: &str = "old_work_folders";
 
-fn read<T: DeserializeOwned>(db: &Connection, key: &str) -> Option<T> {
+pub fn read<T: DeserializeOwned>(db: &Connection, key: &str) -> Option<T> {
     let sql = "SELECT value_json FROM settings WHERE key = ?1 AND schema_version = ?2";
     let row = db.query_row(sql, (key, VERSION), |r| r.get::<_, String>(0));
     serde_json::from_str(&row.optional().ok()??).ok()
 }
 
-fn write<T: Serialize>(db: &Connection, key: &str, value: &T) -> Result<()> {
+pub fn write<T: Serialize>(db: &Connection, key: &str, value: &T) -> Result<()> {
     db.execute(
         "INSERT INTO settings(key, value_json, schema_version, updated_at) VALUES (?1, ?2, ?3, ?4)
          ON CONFLICT(key) DO UPDATE SET value_json = ?2, schema_version = ?3, updated_at = ?4

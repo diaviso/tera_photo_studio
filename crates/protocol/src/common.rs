@@ -74,6 +74,10 @@ ids! {
     BackupId,
     /// Installation d'un modèle.
     ModelTaskId,
+    /// Envoi d'une image à un service externe.
+    RemoteTaskId,
+    /// Serveur d'outils externe.
+    McpServerId,
 }
 
 macro_rules! texts {
@@ -112,6 +116,8 @@ texts! {
     PhotoDate(19..=19, r"^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2}$"),
     /// Position de lecture d'une liste, opaque pour l'interface.
     Cursor(1..=256, "^[A-Za-z0-9_-]+$"),
+    /// Mois du calendrier, en temps universel.
+    CalendarMonth(7..=7, r"^\d{4}-(?:0[1-9]|1[0-2])$"),
     /// Type de média.
     MediaType(3..=64, "^[a-z]+/[a-z0-9.+-]+$"),
 }

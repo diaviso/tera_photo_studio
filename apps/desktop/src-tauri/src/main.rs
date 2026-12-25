@@ -18,7 +18,7 @@ use tauri::{
     WebviewWindowBuilder, WindowEvent, async_runtime, ipc,
 };
 use tauri_plugin_dialog::{DialogExt, MessageDialogButtons, MessageDialogKind};
-use tp_core::{Config, Core, Detector, Hub, Internet, Shipped, SignedCatalog, StartError};
+use tp_core::{Config, Core, Detector, Hub, Internet, Outside, Shipped, SignedCatalog, StartError};
 use tp_platform::system;
 
 use crate::shared::Shared;
@@ -141,6 +141,31 @@ commands! {
     watermark_import = "watermark.import",
     watermark_remove = "watermark.remove",
     sheet_start = "sheet.start",
+    system_benchmark = "system.benchmark",
+    provider_list = "provider.list",
+    provider_configure = "provider.configure",
+    provider_test = "provider.test",
+    provider_estimate = "provider.estimate",
+    provider_submit = "provider.submit",
+    provider_tasks = "provider.tasks",
+    provider_reconcile = "provider.reconcile",
+    provider_revoke = "provider.revoke",
+    provider_log = "provider.log",
+    consent_create = "consent.create",
+    consent_revoke = "consent.revoke",
+    consent_list = "consent.list",
+    cost_list = "cost.list",
+    extension_list = "extension.list",
+    extension_inspect = "extension.inspect",
+    extension_install = "extension.install",
+    extension_disable = "extension.disable",
+    extension_remove = "extension.remove",
+    mcp_list = "mcp.list",
+    mcp_register = "mcp.register",
+    mcp_unregister = "mcp.unregister",
+    mcp_discover = "mcp.discover",
+    mcp_call = "mcp.call",
+    mcp_cancel = "mcp.cancel",
     export_plan = "export.plan",
     export_start = "export.start",
     export_cancel = "export.cancel",
@@ -351,6 +376,8 @@ fn open_core(app: &AppHandle) -> Result<(), Box<dyn std::error::Error>> {
             web: Arc::new(Internet),
             limit: None,
         }),
+        // Présent, mais fermé : l'interrupteur « local uniquement » est actif à l'origine.
+        outside: Some(Outside::windows()),
         version: app.package_info().version.to_string(),
         store_limit: None,
     };

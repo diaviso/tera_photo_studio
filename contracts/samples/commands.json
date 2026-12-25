@@ -2685,6 +2685,810 @@
    }
   ]
  },
+ "system.benchmark": {
+  "request": [
+   {
+    "run": true
+   },
+   {
+    "run": false
+   }
+  ],
+  "response": [
+   {
+    "jobId": "00000000-0000-4000-8000-000000000004",
+    "runs": []
+   },
+   {
+    "jobId": null,
+    "runs": [
+     {
+      "at": "2026-12-24T10:40:00Z",
+      "appVersion": "0.8.0",
+      "cpuName": "Processeur d'exemple",
+      "parts": [
+       {
+        "task": "develop",
+        "size": {
+         "width": 3000,
+         "height": 2000
+        },
+        "elapsedMs": 420,
+        "chip": null,
+        "reasonKey": null
+       },
+       {
+        "task": "enlarge",
+        "size": {
+         "width": 6000,
+         "height": 4000
+        },
+        "elapsedMs": 1900,
+        "chip": null,
+        "reasonKey": null
+       },
+       {
+        "task": "learnt_processor",
+        "size": {
+         "width": 1920,
+         "height": 1280
+        },
+        "elapsedMs": 21000,
+        "chip": null,
+        "reasonKey": null
+       },
+       {
+        "task": "learnt_graphics",
+        "size": {
+         "width": 1920,
+         "height": 1280
+        },
+        "elapsedMs": null,
+        "chip": null,
+        "reasonKey": "bench.no_chip"
+       }
+      ]
+     }
+    ]
+   }
+  ]
+ },
+ "provider.list": {
+  "request": [
+   {}
+  ],
+  "response": [
+   {
+    "localOnly": true,
+    "monthlyBudgetMicros": 0,
+    "monthUsedMicros": 0,
+    "items": [
+     {
+      "providerId": "fal-ai",
+      "name": "fal.ai",
+      "endpoint": "fal-ai/seedvr/upscale/image",
+      "hosts": [
+       "queue.fal.run",
+       "api.fal.ai",
+       "*.fal.media"
+      ],
+      "documentation": "https://fal.ai/models/fal-ai/seedvr/upscale/image/api",
+      "hasKey": false,
+      "checkedAt": null,
+      "price": null,
+      "qualified": false
+     }
+    ]
+   },
+   {
+    "localOnly": false,
+    "monthlyBudgetMicros": 5000000,
+    "monthUsedMicros": 48000,
+    "items": [
+     {
+      "providerId": "fal-ai",
+      "name": "fal.ai",
+      "endpoint": "fal-ai/seedvr/upscale/image",
+      "hosts": [
+       "queue.fal.run",
+       "api.fal.ai",
+       "*.fal.media"
+      ],
+      "documentation": "https://fal.ai/models/fal-ai/seedvr/upscale/image/api",
+      "hasKey": true,
+      "checkedAt": "2026-12-24T10:10:00Z",
+      "price": {
+       "unitMicros": 1000,
+       "unit": "megapixel",
+       "unitName": "megapixels (USD)",
+       "source": "https://api.fal.ai/v1/models/pricing?endpoint_id=fal-ai%2Fseedvr%2Fupscale%2Fimage",
+       "readAt": "2026-12-24T10:10:00Z"
+      },
+      "qualified": false
+     }
+    ]
+   }
+  ]
+ },
+ "provider.configure": {
+  "request": [
+   {
+    "change": {
+     "kind": "online",
+     "allowed": true
+    }
+   },
+   {
+    "change": {
+     "kind": "budget",
+     "monthlyMicros": 5000000
+    }
+   },
+   {
+    "change": {
+     "kind": "key",
+     "providerId": "fal-ai"
+    }
+   }
+  ],
+  "response": [
+   {
+    "applied": true,
+    "services": {
+     "localOnly": false,
+     "monthlyBudgetMicros": 5000000,
+     "monthUsedMicros": 48000,
+     "items": [
+      {
+       "providerId": "fal-ai",
+       "name": "fal.ai",
+       "endpoint": "fal-ai/seedvr/upscale/image",
+       "hosts": [
+        "queue.fal.run",
+        "api.fal.ai",
+        "*.fal.media"
+       ],
+       "documentation": "https://fal.ai/models/fal-ai/seedvr/upscale/image/api",
+       "hasKey": true,
+       "checkedAt": "2026-12-24T10:10:00Z",
+       "price": {
+        "unitMicros": 1000,
+        "unit": "megapixel",
+        "unitName": "megapixels (USD)",
+        "source": "https://api.fal.ai/v1/models/pricing?endpoint_id=fal-ai%2Fseedvr%2Fupscale%2Fimage",
+        "readAt": "2026-12-24T10:10:00Z"
+       },
+       "qualified": false
+      }
+     ]
+    }
+   },
+   {
+    "applied": false,
+    "services": {
+     "localOnly": true,
+     "monthlyBudgetMicros": 0,
+     "monthUsedMicros": 0,
+     "items": [
+      {
+       "providerId": "fal-ai",
+       "name": "fal.ai",
+       "endpoint": "fal-ai/seedvr/upscale/image",
+       "hosts": [
+        "queue.fal.run",
+        "api.fal.ai",
+        "*.fal.media"
+       ],
+       "documentation": "https://fal.ai/models/fal-ai/seedvr/upscale/image/api",
+       "hasKey": false,
+       "checkedAt": null,
+       "price": null,
+       "qualified": false
+      }
+     ]
+    }
+   }
+  ]
+ },
+ "provider.test": {
+  "request": [
+   {
+    "providerId": "fal-ai"
+   }
+  ],
+  "response": [
+   {
+    "localOnly": false,
+    "monthlyBudgetMicros": 5000000,
+    "monthUsedMicros": 48000,
+    "items": [
+     {
+      "providerId": "fal-ai",
+      "name": "fal.ai",
+      "endpoint": "fal-ai/seedvr/upscale/image",
+      "hosts": [
+       "queue.fal.run",
+       "api.fal.ai",
+       "*.fal.media"
+      ],
+      "documentation": "https://fal.ai/models/fal-ai/seedvr/upscale/image/api",
+      "hasKey": true,
+      "checkedAt": "2026-12-24T10:10:00Z",
+      "price": {
+       "unitMicros": 1000,
+       "unit": "megapixel",
+       "unitName": "megapixels (USD)",
+       "source": "https://api.fal.ai/v1/models/pricing?endpoint_id=fal-ai%2Fseedvr%2Fupscale%2Fimage",
+       "readAt": "2026-12-24T10:10:00Z"
+      },
+      "qualified": false
+     }
+    ]
+   }
+  ]
+ },
+ "provider.estimate": {
+  "request": [
+   {
+    "providerId": "fal-ai",
+    "assetId": "00000000-0000-4000-8000-000000000001",
+    "dimension": {
+     "mode": "scale",
+     "factor": 2
+    },
+    "strength": 1.0
+   }
+  ],
+  "response": [
+   {
+    "planId": "00000000-0000-4000-8000-000000000040",
+    "planHash": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+    "sentSize": {
+     "width": 3000,
+     "height": 2000
+    },
+    "outputSize": {
+     "width": 6000,
+     "height": 4000
+    },
+    "price": {
+     "unitMicros": 1000,
+     "unit": "megapixel",
+     "unitName": "megapixels (USD)",
+     "source": "https://api.fal.ai/v1/models/pricing?endpoint_id=fal-ai%2Fseedvr%2Fupscale%2Fimage",
+     "readAt": "2026-12-24T10:10:00Z"
+    },
+    "estimateMicros": 24000,
+    "maxMicros": 48000,
+    "leftMicros": 4952000,
+    "expiresAt": "2026-12-24T10:30:00Z"
+   }
+  ]
+ },
+ "provider.submit": {
+  "request": [
+   {
+    "planId": "00000000-0000-4000-8000-000000000040",
+    "planHash": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+    "consentId": "00000000-0000-4000-8000-000000000041"
+   }
+  ],
+  "response": [
+   {
+    "taskId": "00000000-0000-4000-8000-000000000042",
+    "jobId": "00000000-0000-4000-8000-000000000004"
+   }
+  ]
+ },
+ "provider.tasks": {
+  "request": [
+   {
+    "assetId": null
+   },
+   {
+    "assetId": "00000000-0000-4000-8000-000000000001"
+   }
+  ],
+  "response": [
+   {
+    "items": [
+     {
+      "taskId": "00000000-0000-4000-8000-000000000042",
+      "jobId": "00000000-0000-4000-8000-000000000004",
+      "providerId": "fal-ai",
+      "endpoint": "fal-ai/seedvr/upscale/image",
+      "assetId": "00000000-0000-4000-8000-000000000001",
+      "state": "done",
+      "reasonKey": null,
+      "cost": "estimate",
+      "costMicros": 24000,
+      "artifact": {
+       "artifactId": "00000000-0000-4000-8000-000000000006",
+       "sha256": "dddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddd",
+       "size": {
+        "width": 6000,
+        "height": 4000
+       },
+       "revisionId": "00000000-0000-4000-8000-000000000003"
+      },
+      "createdAt": "2026-12-24T10:15:00Z",
+      "sentAt": "2026-12-24T10:15:10Z"
+     },
+     {
+      "taskId": "00000000-0000-4000-8000-000000000042",
+      "jobId": "00000000-0000-4000-8000-000000000004",
+      "providerId": "fal-ai",
+      "endpoint": "fal-ai/seedvr/upscale/image",
+      "assetId": "00000000-0000-4000-8000-000000000001",
+      "state": "unknown",
+      "reasonKey": "remote.unsure",
+      "cost": "unknown",
+      "costMicros": 48000,
+      "artifact": null,
+      "createdAt": "2026-12-24T10:15:00Z",
+      "sentAt": "2026-12-24T10:15:10Z"
+     }
+    ]
+   }
+  ]
+ },
+ "provider.reconcile": {
+  "request": [
+   {
+    "taskId": "00000000-0000-4000-8000-000000000042",
+    "action": "check"
+   },
+   {
+    "taskId": "00000000-0000-4000-8000-000000000042",
+    "action": "abandon"
+   }
+  ],
+  "response": [
+   {
+    "taskId": "00000000-0000-4000-8000-000000000042",
+    "jobId": "00000000-0000-4000-8000-000000000004",
+    "providerId": "fal-ai",
+    "endpoint": "fal-ai/seedvr/upscale/image",
+    "assetId": "00000000-0000-4000-8000-000000000001",
+    "state": "unknown",
+    "reasonKey": "remote.unsure",
+    "cost": "unknown",
+    "costMicros": 48000,
+    "artifact": null,
+    "createdAt": "2026-12-24T10:15:00Z",
+    "sentAt": "2026-12-24T10:15:10Z"
+   }
+  ]
+ },
+ "provider.revoke": {
+  "request": [
+   {
+    "providerId": "fal-ai"
+   }
+  ],
+  "response": [
+   {
+    "localOnly": true,
+    "monthlyBudgetMicros": 0,
+    "monthUsedMicros": 0,
+    "items": [
+     {
+      "providerId": "fal-ai",
+      "name": "fal.ai",
+      "endpoint": "fal-ai/seedvr/upscale/image",
+      "hosts": [
+       "queue.fal.run",
+       "api.fal.ai",
+       "*.fal.media"
+      ],
+      "documentation": "https://fal.ai/models/fal-ai/seedvr/upscale/image/api",
+      "hasKey": false,
+      "checkedAt": null,
+      "price": null,
+      "qualified": false
+     }
+    ]
+   }
+  ]
+ },
+ "provider.log": {
+  "request": [
+   {}
+  ],
+  "response": [
+   {
+    "items": [
+     {
+      "at": "2026-12-24T10:15:10Z",
+      "host": "queue.fal.run",
+      "purpose": "send",
+      "status": 200,
+      "sentBytes": 18000000,
+      "receivedBytes": 420,
+      "elapsedMs": 5200
+     },
+     {
+      "at": "2026-12-24T10:16:00Z",
+      "host": "queue.fal.run",
+      "purpose": "follow",
+      "status": null,
+      "sentBytes": 0,
+      "receivedBytes": 0,
+      "elapsedMs": 60000
+     }
+    ]
+   }
+  ]
+ },
+ "consent.create": {
+  "request": [
+   {
+    "planId": "00000000-0000-4000-8000-000000000040",
+    "planHash": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa"
+   }
+  ],
+  "response": [
+   {
+    "consent": {
+     "consentId": "00000000-0000-4000-8000-000000000041",
+     "planHash": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+     "providerId": "fal-ai",
+     "endpoint": "fal-ai/seedvr/upscale/image",
+     "assetId": "00000000-0000-4000-8000-000000000001",
+     "photoSha256": "bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb",
+     "recipeSha256": "cccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccc",
+     "maxMicros": 48000,
+     "createdAt": "2026-12-24T10:15:00Z",
+     "expiresAt": "2026-12-24T10:30:00Z",
+     "usedAt": null,
+     "revokedAt": null
+    }
+   },
+   {
+    "consent": null
+   }
+  ]
+ },
+ "consent.revoke": {
+  "request": [
+   {
+    "consentId": "00000000-0000-4000-8000-000000000041"
+   }
+  ],
+  "response": [
+   {
+    "items": [
+     {
+      "consentId": "00000000-0000-4000-8000-000000000041",
+      "planHash": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+      "providerId": "fal-ai",
+      "endpoint": "fal-ai/seedvr/upscale/image",
+      "assetId": "00000000-0000-4000-8000-000000000001",
+      "photoSha256": "bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb",
+      "recipeSha256": "cccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccc",
+      "maxMicros": 48000,
+      "createdAt": "2026-12-24T10:15:00Z",
+      "expiresAt": "2026-12-24T10:30:00Z",
+      "usedAt": null,
+      "revokedAt": "2026-12-24T10:16:00Z"
+     }
+    ]
+   }
+  ]
+ },
+ "consent.list": {
+  "request": [
+   {}
+  ],
+  "response": [
+   {
+    "items": [
+     {
+      "consentId": "00000000-0000-4000-8000-000000000041",
+      "planHash": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+      "providerId": "fal-ai",
+      "endpoint": "fal-ai/seedvr/upscale/image",
+      "assetId": "00000000-0000-4000-8000-000000000001",
+      "photoSha256": "bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb",
+      "recipeSha256": "cccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccc",
+      "maxMicros": 48000,
+      "createdAt": "2026-12-24T10:15:00Z",
+      "expiresAt": "2026-12-24T10:30:00Z",
+      "usedAt": "2026-12-24T10:15:10Z",
+      "revokedAt": null
+     }
+    ]
+   }
+  ]
+ },
+ "cost.list": {
+  "request": [
+   {
+    "month": "2026-12",
+    "cursor": null,
+    "limit": 50
+   },
+   {
+    "month": null,
+    "cursor": "12",
+    "limit": 50
+   }
+  ],
+  "response": [
+   {
+    "month": "2026-12",
+    "estimatedMicros": 24000,
+    "reservedMicros": 0,
+    "actualMicros": 0,
+    "unknownMicros": 48000,
+    "items": [
+     {
+      "taskId": "00000000-0000-4000-8000-000000000042",
+      "providerId": "fal-ai",
+      "state": "estimate",
+      "estimateMicros": 24000,
+      "reservedMicros": 48000,
+      "actualMicros": null,
+      "at": "2026-12-24T10:15:10Z"
+     }
+    ],
+    "nextCursor": null
+   }
+  ]
+ },
+ "extension.list": {
+  "request": [
+   {}
+  ],
+  "response": [
+   {
+    "items": [
+     {
+      "extensionId": "atelier-doux",
+      "version": 2,
+      "name": "Atelier doux",
+      "author": "Atelier",
+      "license": "CC0-1.0",
+      "description": "Deux styles et une table.",
+      "sha256": "eeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeee",
+      "styles": 1,
+      "workflows": 0,
+      "tables": 1,
+      "disabled": false,
+      "installedAt": "2026-12-24T10:20:00Z"
+     }
+    ]
+   }
+  ]
+ },
+ "extension.inspect": {
+  "request": [
+   {
+    "grantId": "00000000-0000-4000-8000-000000000002"
+   }
+  ],
+  "response": [
+   {
+    "sha256": "eeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeee",
+    "manifest": {
+     "schemaVersion": 1,
+     "extensionId": "atelier-doux",
+     "version": 2,
+     "name": "Atelier doux",
+     "author": "Atelier",
+     "license": "CC0-1.0",
+     "description": "Deux styles et une table.",
+     "compatibleAppVersion": 1,
+     "parts": [
+      {
+       "path": "styles/doux.terapreset",
+       "kind": "style",
+       "sha256": "1111111111111111111111111111111111111111111111111111111111111111",
+       "sizeBytes": 900
+      },
+      {
+       "path": "tables/doux.cube",
+       "kind": "table",
+       "sha256": "2222222222222222222222222222222222222222222222222222222222222222",
+       "sizeBytes": 180000
+      }
+     ]
+    },
+    "installedVersion": 1
+   }
+  ]
+ },
+ "extension.install": {
+  "request": [
+   {
+    "grantId": "00000000-0000-4000-8000-000000000002",
+    "sha256": "eeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeee"
+   }
+  ],
+  "response": [
+   {
+    "items": [
+     {
+      "extensionId": "atelier-doux",
+      "version": 2,
+      "name": "Atelier doux",
+      "author": "Atelier",
+      "license": "CC0-1.0",
+      "description": "Deux styles et une table.",
+      "sha256": "eeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeee",
+      "styles": 1,
+      "workflows": 0,
+      "tables": 1,
+      "disabled": false,
+      "installedAt": "2026-12-24T10:20:00Z"
+     }
+    ]
+   }
+  ]
+ },
+ "extension.disable": {
+  "request": [
+   {
+    "extensionId": "atelier-doux",
+    "disabled": true
+   }
+  ],
+  "response": [
+   {
+    "items": [
+     {
+      "extensionId": "atelier-doux",
+      "version": 2,
+      "name": "Atelier doux",
+      "author": "Atelier",
+      "license": "CC0-1.0",
+      "description": "Deux styles et une table.",
+      "sha256": "eeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeee",
+      "styles": 1,
+      "workflows": 0,
+      "tables": 1,
+      "disabled": true,
+      "installedAt": "2026-12-24T10:20:00Z"
+     }
+    ]
+   }
+  ]
+ },
+ "extension.remove": {
+  "request": [
+   {
+    "extensionId": "atelier-doux"
+   }
+  ],
+  "response": [
+   {
+    "items": []
+   }
+  ]
+ },
+ "mcp.list": {
+  "request": [
+   {}
+  ],
+  "response": [
+   {
+    "items": [
+     {
+      "serverId": "00000000-0000-4000-8000-000000000043",
+      "name": "Atelier",
+      "address": "outils.example.com/mcp",
+      "hasToken": true,
+      "registeredAt": "2026-12-24T10:20:00Z"
+     }
+    ]
+   }
+  ]
+ },
+ "mcp.register": {
+  "request": [
+   {
+    "name": "Atelier",
+    "transport": {
+     "kind": "http",
+     "url": "https://outils.example.com/mcp"
+    },
+    "withToken": true
+   },
+   {
+    "name": "Local",
+    "transport": {
+     "kind": "stdio",
+     "command": "outil.exe"
+    },
+    "withToken": false
+   }
+  ],
+  "response": [
+   {
+    "server": {
+     "serverId": "00000000-0000-4000-8000-000000000043",
+     "name": "Atelier",
+     "address": "outils.example.com/mcp",
+     "hasToken": true,
+     "registeredAt": "2026-12-24T10:20:00Z"
+    }
+   },
+   {
+    "server": null
+   }
+  ]
+ },
+ "mcp.unregister": {
+  "request": [
+   {
+    "serverId": "00000000-0000-4000-8000-000000000043"
+   }
+  ],
+  "response": [
+   {
+    "items": []
+   }
+  ]
+ },
+ "mcp.discover": {
+  "request": [
+   {
+    "serverId": "00000000-0000-4000-8000-000000000043"
+   }
+  ],
+  "response": [
+   {
+    "tools": [
+     {
+      "toolId": "suggest_recipe",
+      "definitionSha256": "ffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffff",
+      "title": "Suggest a recipe",
+      "description": "Returns adjustments for a mood.",
+      "argumentsSchema": "{\"type\":\"object\"}",
+      "refusedKey": null
+     }
+    ],
+    "more": false
+   }
+  ]
+ },
+ "mcp.call": {
+  "request": [
+   {
+    "callId": "00000000-0000-4000-8000-000000000044",
+    "serverId": "00000000-0000-4000-8000-000000000043",
+    "toolId": "suggest_recipe",
+    "definitionSha256": "ffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffff",
+    "arguments": "{\"mood\":\"doux\"}"
+   }
+  ],
+  "response": [
+   {
+    "sent": true,
+    "suggestion": {
+     "contrast": -5
+    },
+    "comment": "Contraste adouci."
+   },
+   {
+    "sent": false,
+    "suggestion": null,
+    "comment": null
+   }
+  ]
+ },
+ "mcp.cancel": {
+  "request": [
+   {
+    "callId": "00000000-0000-4000-8000-000000000044"
+   }
+  ],
+  "response": [
+   {
+    "cancelled": true
+   }
+  ]
+ },
  "export.plan": {
   "request": [
    {
@@ -4632,7 +5436,8 @@
      "strength": 0.8,
      "alpha": 0.56,
      "seam": 1.12,
-     "grain": 0.004
+     "grain": 0.004,
+     "service": null
     },
     "classicBecause": null
    }

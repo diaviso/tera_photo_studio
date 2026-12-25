@@ -48,7 +48,7 @@ const SHIPPED: [&str; 16] = [
     include_str!("../presets/render-press-01.terapreset"),
 ];
 const EXTENSION: &str = "terapreset";
-const MAX_FILE: usize = 256 << 10;
+pub const MAX_FILE: usize = 256 << 10;
 const MAX_PERSONAL: u32 = 500;
 /// Version des réglages que cette application sait lire.
 const READS_UP_TO: u32 = 1;
@@ -185,7 +185,7 @@ pub fn copy(
 }
 
 /// Un style, sans rien de propre à une photo.
-fn parse(file: &str) -> Result<Preset> {
+pub fn parse(file: &str) -> Result<Preset> {
     let preset: Preset = decode(file).map_err(|_| NOT_A_PRESET)?;
     if preset.compatible_app_version > READS_UP_TO {
         return Err(Fault::invalid("files.preset_too_new"));
@@ -218,7 +218,7 @@ pub fn find(db: &Connection, id: &Slug) -> Result<Preset> {
     }
 }
 
-fn store(db: &Connection, preset: &Preset) -> Result<()> {
+pub fn store(db: &Connection, preset: &Preset) -> Result<()> {
     let count: u32 = db.query_row(
         "SELECT count(*) FROM presets WHERE id <> ?1",
         [&preset.id.0],
@@ -254,7 +254,8 @@ fn list(db: &Connection) -> Result<PresetListResponse> {
         .iter()
         .map(|p| item(p.clone(), PresetOrigin::Builtin))
         .collect();
-    let mut q = db.prepare("SELECT preset_json FROM presets ORDER BY created_at, id")?;
+    let mut q =
+        db.prepare("SELECT preset_json FROM presets WHERE hidden = 0 ORDER BY created_at, id")?;
     for json in q.query_map([], |r| r.get::<_, String>(0))? {
         items.push(item(serde_json::from_str(&json?)?, PresetOrigin::User));
     }

@@ -14,6 +14,7 @@ import { isOver, status } from "./model.ts";
 import { go, opened, screen } from "./nav.ts";
 import { fail, toast } from "./notices.ts";
 import { openMemory, previewFailed, previewReady } from "./preview.ts";
+import { reloadServices, sentAt } from "./services.ts";
 import { settings } from "./settings.ts";
 import { value } from "./store.ts";
 
@@ -115,6 +116,10 @@ export async function refreshJob(jobId: string): Promise<void> {
     const before = jobs.get().find((j) => j.jobId === jobId);
     putJob(job);
     const ended = isOver(job) && !(before && isOver(before));
+    if (ended && job.kind === "remote") {
+      sentAt.update((n) => n + 1);
+      void reloadServices().catch(fail);
+    }
     if (ended && job.kind === "import") announceImport(job);
     else if (ended && job.kind === "analyze") announceAnalysis(job);
     else if (ended && job.kind === "people") announcePeople(job);
@@ -174,7 +179,15 @@ const FAILED: Partial<Record<JobKind, Key>> = { develop: "toast.develop_failed" 
 function announceEnd(job: JobSummary): void {
   const t = current();
   const here = screen.get();
-  if (here === "jobs" || watched.has(job.jobId)) return;
+  // La mesure s'affiche là où elle a été demandée.
+  if (job.kind === "benchmark" || here === "jobs" || watched.has(job.jobId)) return;
+  if (job.kind === "remote") {
+    const lost = job.state === "needs_reconciliation";
+    if (lost) toast(t("toast.remote_unknown"), "bad", see);
+    else if (job.state === "failed") toast(t("toast.remote_failed"), "bad", see);
+    else toast(t("toast.remote_done"), "good");
+    return;
+  }
   const mates = job.batchId ? jobs.get().filter((j) => j.batchId === job.batchId) : [job];
   if (!mates.every(isOver)) return;
   const now = status({ id: job.jobId, jobs: mates }, new Map());
@@ -262,6 +275,7 @@ function receive(message: EventMessage): void {
 export async function start(): Promise<void> {
   onEvent(receive);
   void openMemory();
+  void reloadServices().catch(fail);
   // Un autre tri, choisi ici ou dans les réglages : la liste se relit.
   let sorted = JSON.stringify([settings.get().library.sort, settings.get().library.descending]);
   settings.subscribe(() => {

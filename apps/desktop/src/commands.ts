@@ -77,6 +77,8 @@ export const SECTIONS: [Section, IconName][] = [
   ["storage", "storage"],
   ["export", "export"],
   ["backup", "backup"],
+  ["services", "remote"],
+  ["extensions", "album"],
   ["privacy", "shield"],
   ["keyboard", "keyboard"],
   ["about", "info"],

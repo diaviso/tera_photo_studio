@@ -2,6 +2,7 @@
 
 pub mod files;
 pub mod sandbox;
+pub mod secret;
 pub mod system;
 pub mod text;
 pub mod web;

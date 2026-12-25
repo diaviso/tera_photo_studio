@@ -12,6 +12,7 @@ import { CropFrame, CropPanel } from "../panels/crop.tsx";
 import { EnlargePanel } from "../panels/enlarge.tsx";
 import { ExportPanel } from "../panels/export.tsx";
 import { GuardCard } from "../panels/guard.tsx";
+import { OutsidePanel } from "../panels/outside.tsx";
 import { PeopleFrame, PeoplePanel } from "../panels/people.tsx";
 import { RepairFrame, RepairPanel } from "../panels/repair.tsx";
 import { RetouchBar, RetouchPanel } from "../panels/retouch.tsx";
@@ -349,6 +350,7 @@ function Open({ assetId }: { assetId: string }) {
           {shown === "enlarge" && (
             <>
               {s && <EnlargePanel assetIds={[assetId]} size={s.check.size} />}
+              {s && <OutsidePanel assetId={assetId} />}
               <Panel title={t("studio.results")} id="results" icon="result">
                 {enlarged.length === 0 && <p className="note">{t("studio.no_result")}</p>}
                 {enlarged.length > 0 && (

@@ -12,14 +12,17 @@ use crate::adjustments::Adjustments;
 use crate::cohort::*;
 use crate::common::*;
 use crate::decode::{Contract, ContractError, Problem, decode};
+use crate::extension::*;
 use crate::flow::*;
 use crate::hub::*;
 use crate::identity::*;
 use crate::library::*;
 use crate::marks::*;
+use crate::mcp::*;
 use crate::preset::*;
 use crate::provenance::*;
 use crate::recipe::*;
+use crate::services::*;
 use crate::settings::*;
 use crate::suggest::*;
 use crate::workflow::WorkflowRef;
@@ -28,7 +31,7 @@ words! {
     PickerPurpose {
         ImportFiles, ImportFolder, ExportFolder, SearchFolder, WorkFolder, BackupFolder, ColourTables,
         Styles, Workflows,
-        ModelFile, Watermark,
+        ModelFile, Watermark, Extension,
     }
     GrantKind { File, Folder }
     AssetStatus { Available, Missing, Changed }
@@ -42,8 +45,9 @@ words! {
     /// Fichier déjà présent à destination. Un original n'est jamais remplacé.
     CollisionPolicy { Rename, Skip, Replace }
     GpuVendor { Nvidia, Intel, Amd, Other }
-    /// `develop` : la photo retouchée, à sa taille.
-    JobKind { Import, Upscale, Develop, Export, Analyze, Relink, People, Sheet }
+    /// `develop` : la photo retouchée, à sa taille. `remote` : une photo confiée à un service
+    /// externe.
+    JobKind { Import, Upscale, Develop, Export, Analyze, Relink, People, Sheet, Remote, Benchmark }
 }
 
 dto! {
@@ -700,4 +704,29 @@ commands! {
     "model.cancel": ModelTaskRequest => ModelTask;
     "model.remove": ModelRef => ModelInstalledResponse;
     "model.selfTest": ModelRef => ModelSelfTestResponse;
+    "system.benchmark": BenchmarkRequest => BenchmarkResponse;
+    "provider.list": Empty => ProviderListResponse;
+    "provider.configure": ProviderConfigureRequest => ProviderConfigureResponse;
+    "provider.test": ProviderTestRequest => ProviderListResponse;
+    "provider.estimate": ProviderEstimateRequest => ProviderEstimateResponse;
+    "provider.submit": ProviderSubmitRequest => ProviderSubmitResponse;
+    "provider.tasks": ProviderTasksRequest => ProviderTasksResponse;
+    "provider.reconcile": ProviderReconcileRequest => RemoteTask;
+    "provider.revoke": ProviderRevokeRequest => ProviderListResponse;
+    "provider.log": Empty => ProviderLogResponse;
+    "consent.create": ConsentCreateRequest => ConsentCreateResponse;
+    "consent.revoke": ConsentRevokeRequest => ConsentListResponse;
+    "consent.list": Empty => ConsentListResponse;
+    "cost.list": CostListRequest => CostListResponse;
+    "extension.list": Empty => ExtensionListResponse;
+    "extension.inspect": ExtensionInspectRequest => ExtensionReport;
+    "extension.install": ExtensionInstallRequest => ExtensionListResponse;
+    "extension.disable": ExtensionDisableRequest => ExtensionListResponse;
+    "extension.remove": ExtensionRemoveRequest => ExtensionListResponse;
+    "mcp.list": Empty => McpListResponse;
+    "mcp.register": McpRegisterRequest => McpRegisterResponse;
+    "mcp.unregister": McpServerRequest => McpListResponse;
+    "mcp.discover": McpServerRequest => McpDiscoverResponse;
+    "mcp.call": McpCallRequest => McpCallResponse;
+    "mcp.cancel": McpCancelRequest => McpCancelResponse;
 }

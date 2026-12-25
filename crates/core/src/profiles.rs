@@ -48,6 +48,16 @@ pub struct Look {
 }
 
 impl Look {
+    /// Développement sans table ni masque : une image de mesure.
+    pub fn plain(development: Development) -> Self {
+        Self {
+            development,
+            mode: IdentityMode::Strict,
+            table: None,
+            mask: None,
+        }
+    }
+
     /// Ajoute le masque des personnes, même quand la recette vaut partout.
     pub fn with_mask(mut self, mask: (String, String)) -> Self {
         self.mask = Some(mask);
@@ -96,6 +106,47 @@ pub fn known(db: &Connection, a: &Adjustments) -> Result<()> {
     }
 }
 
+/// Range une table lue dans un fichier ou une extension. Vrai : elle n'était pas proposée avant.
+pub fn add_table(db: &Connection, name: &str, data: &[u8]) -> Result<(Profile, bool)> {
+    if data.len() > MAX_BYTES {
+        return Err(Fault::invalid("files.too_large"));
+    }
+    let refused = Fault::invalid("files.not_a_lut");
+    let table = std::str::from_utf8(data).map_err(|_| refused.clone())?;
+    let lut = Lut::parse(table).map_err(|_| refused)?;
+    let sha = hex(&Sha256::digest(data));
+    let known = "SELECT 1 FROM profiles WHERE sha256 = ?1 AND removed_at IS NULL";
+    let new = !db.prepare(known)?.exists([&sha])?;
+    // La même table, importée deux fois ou retirée puis reprise, reste une seule.
+    db.execute(
+        "INSERT INTO profiles(id, name, sha256, skin_shift, data, imported_at)
+         VALUES (?1, ?2, ?3, ?4, ?5, ?6)
+         ON CONFLICT(sha256) DO UPDATE SET removed_at = NULL, name = ?2",
+        rusqlite::params![
+            word(&ColorProfileId::random()),
+            name,
+            sha,
+            skin_shift(&lut),
+            data,
+            now_ms(),
+        ],
+    )?;
+    let sql = format!("{PROFILE} WHERE sha256 = ?1");
+    Ok((db.query_row(&sql, [&sha], profile)?, new))
+}
+
+/// Retire une table. Zéro : elle est inconnue.
+pub fn drop_table(db: &Connection, id: &str) -> Result<usize> {
+    let mut used = db.prepare("SELECT 1 FROM revisions WHERE instr(recipe_json, ?1) > 0")?;
+    // Une photo déjà retouchée avec elle doit pouvoir être refaite, un style resservir.
+    let sql = if used.exists([id])? || crate::presets::uses_table(db, id)? {
+        "UPDATE profiles SET removed_at = coalesce(removed_at, ?2) WHERE id = ?1"
+    } else {
+        "DELETE FROM profiles WHERE id = ?1 AND ?2 > 0"
+    };
+    Ok(db.execute(sql, (id, now_ms()))?)
+}
+
 fn title(path: &Path) -> String {
     let stem = path.file_stem().unwrap_or_default().to_string_lossy();
     let clean: String = stem.chars().filter(|c| !c.is_control()).take(120).collect();
@@ -142,49 +193,14 @@ impl Inner {
         let mut data = Vec::new();
         let limit = MAX_BYTES as u64 + 1;
         File::open(path)?.take(limit).read_to_end(&mut data)?;
-        if data.len() > MAX_BYTES {
-            return Err(Fault::invalid("files.too_large"));
-        }
-        let refused = Fault::invalid("files.not_a_lut");
-        let table = std::str::from_utf8(&data).map_err(|_| refused.clone())?;
-        let lut = Lut::parse(table).map_err(|_| refused)?;
-        let sha = hex(&Sha256::digest(&data));
-        self.transaction(|db| {
-            // La même table, importée deux fois ou retirée puis reprise, reste une seule.
-            db.execute(
-                "INSERT INTO profiles(id, name, sha256, skin_shift, data, imported_at)
-                 VALUES (?1, ?2, ?3, ?4, ?5, ?6)
-                 ON CONFLICT(sha256) DO UPDATE SET removed_at = NULL, name = ?2",
-                rusqlite::params![
-                    word(&ColorProfileId::random()),
-                    title(path),
-                    sha,
-                    skin_shift(&lut),
-                    data,
-                    now_ms(),
-                ],
-            )?;
-            let sql = format!("{PROFILE} WHERE sha256 = ?1");
-            Ok(db.query_row(&sql, [&sha], profile)?)
-        })
+        self.transaction(|db| Ok(add_table(db, &title(path), &data)?.0))
     }
 
     pub fn remove_profile(&self, r: &ProfileRemoveRequest) -> Result<ProfileListResponse> {
         let id = word(&r.profile_id);
-        self.transaction(|db| {
-            let mut used =
-                db.prepare("SELECT 1 FROM revisions WHERE instr(recipe_json, ?1) > 0")?;
-            // Une photo déjà retouchée avec elle doit pouvoir être refaite, un style resservir.
-            let sql = if used.exists([&id])? || crate::presets::uses_table(db, &id)? {
-                "UPDATE profiles SET removed_at = coalesce(removed_at, ?2) WHERE id = ?1"
-            } else {
-                "DELETE FROM profiles WHERE id = ?1 AND ?2 > 0"
-            };
-            if db.execute(sql, (&id, now_ms()))? == 0 {
-                return Err(Fault::missing("errors.profile_unknown"));
-            }
-            Ok(())
-        })?;
+        if self.transaction(|db| drop_table(db, &id))? == 0 {
+            return Err(Fault::missing("errors.profile_unknown"));
+        }
         self.list_profiles()
     }
 

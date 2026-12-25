@@ -34,7 +34,7 @@ use crate::time::now_ms;
 use crate::upscale::digest;
 
 const EXTENSION: &str = "teraflow";
-const MAX_FILE: usize = 512 << 10;
+pub const MAX_FILE: usize = 512 << 10;
 const MAX_PERSONAL: u32 = 200;
 const READS_UP_TO: u32 = 1;
 
@@ -496,6 +496,31 @@ fn store(db: &Connection, name: &str, description: &str, w: &Workflow) -> Result
     Ok((id.clone(), version))
 }
 
+/// Un enchaînement lu dans un fichier : toujours un nouveau, un fichier ne remplace pas le vôtre.
+pub fn add_file(db: &Connection, data: &str) -> Result<Slug> {
+    let file: WorkflowFile = decode(data).map_err(|_| NOT_ONE)?;
+    if file.compatible_app_version > READS_UP_TO {
+        return Err(Fault::invalid("files.preset_too_new"));
+    }
+    let mut w = file.workflow;
+    w.workflow_id = own_id();
+    runnable(&w)?;
+    let name: String = file.name.0.chars().take(80).collect();
+    Ok(save(db, name.trim(), &file.description.0, &w)?.0)
+}
+
+/// Le range si les styles qu'il cite existent.
+fn save(db: &Connection, name: &str, description: &str, w: &Workflow) -> Result<(Slug, u32)> {
+    for n in &w.nodes {
+        if let Node::Color { params, .. } = n
+            && let Some(preset) = &params.preset
+        {
+            find(db, preset)?;
+        }
+    }
+    store(db, name, description, w)
+}
+
 fn own_id() -> Slug {
     let id = word(&JobId::random());
     Slug(format!("mine-{}", id.get(..13).unwrap_or(&id)))
@@ -688,14 +713,7 @@ impl Inner {
             if !db.prepare(sql)?.exists([&w.workflow_id.0])? {
                 w.workflow_id = own_id();
             }
-            for n in &w.nodes {
-                if let Node::Color { params, .. } = n
-                    && let Some(preset) = &params.preset
-                {
-                    find(db, preset)?;
-                }
-            }
-            let (workflow_id, version) = store(db, r.name.0.trim(), &r.description.0, &w)?;
+            let (workflow_id, version) = save(db, r.name.0.trim(), &r.description.0, &w)?;
             Ok(WorkflowSaveResponse {
                 workflow_id,
                 version,
@@ -751,20 +769,7 @@ impl Inner {
         if data.len() > MAX_FILE {
             return Err(Fault::invalid("files.too_large"));
         }
-        let file: WorkflowFile = decode(&data).map_err(|_| NOT_ONE)?;
-        if file.compatible_app_version > READS_UP_TO {
-            return Err(Fault::invalid("files.preset_too_new"));
-        }
-        // Toujours un nouvel enchaînement : un fichier ne remplace jamais le vôtre.
-        let mut workflow = file.workflow;
-        workflow.workflow_id = own_id();
-        let name: String = file.name.0.chars().take(80).collect();
-        let saved = self.save_workflow(&WorkflowSaveRequest {
-            name: ShortName(name),
-            description: file.description,
-            workflow,
-        })?;
-        Ok(saved.workflow_id)
+        self.transaction(|db| add_file(db, &data))
     }
 
     pub fn export_workflow(&self, r: &WorkflowExportRequest) -> Result<WorkflowExportResponse> {

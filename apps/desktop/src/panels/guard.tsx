@@ -205,7 +205,12 @@ export function Provenance(props: { artifactId?: string; exportId?: string }) {
                 <dd>
                   {report.learnt.name}
                   {` · ${t("provenance.learnt_part", { n: Math.round(report.learnt.alpha * 100) })}`}
-                  {` · ${report.learnt.chip.maker ?? t("provenance.processor")}`}
+                  {report.learnt.service
+                    ? ` · ${t("provenance.by_service", {
+                        name: report.learnt.service.name,
+                        date: t.date(report.learnt.service.sentAt),
+                      })}`
+                    : ` · ${report.learnt.chip?.maker ?? t("provenance.processor")}`}
                 </dd>
               </>
             )}

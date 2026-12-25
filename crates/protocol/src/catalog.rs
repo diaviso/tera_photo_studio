@@ -110,14 +110,20 @@ pub const COMMANDS: &[(&str, u8)] = &[
     ("provider.test", 8),
     ("provider.estimate", 8),
     ("provider.revoke", 8),
+    ("provider.submit", 8),
+    ("provider.tasks", 8),
+    ("provider.reconcile", 8),
+    ("provider.log", 8),
     ("consent.create", 5),
     ("consent.revoke", 5),
     ("consent.list", 5),
     ("cost.list", 8),
+    ("extension.list", 8),
     ("extension.inspect", 8),
     ("extension.install", 8),
     ("extension.disable", 8),
     ("extension.remove", 8),
+    ("mcp.list", 8),
     ("mcp.register", 8),
     ("mcp.unregister", 8),
     ("mcp.discover", 8),
@@ -140,12 +146,7 @@ pub const COMMANDS: &[(&str, u8)] = &[
 ];
 
 /// Phases dont les contrats sont écrits, sauf [`TO_COME`].
-pub const DEFINED: [u8; 7] = [1, 2, 3, 4, 5, 6, 7];
+pub const DEFINED: [u8; 8] = [1, 2, 3, 4, 5, 6, 7, 8];
 
 /// Commandes de ces phases dont le contrat reste à écrire : elles sont encore refusées.
-pub const TO_COME: &[&str] = &[
-    "system.benchmark",
-    "consent.create",
-    "consent.revoke",
-    "consent.list",
-];
+pub const TO_COME: &[&str] = &[];

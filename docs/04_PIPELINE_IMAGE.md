@@ -6,10 +6,10 @@ Les sources ne sont jamais modifiées. Tout résultat est un candidat jusqu'au c
 ## Import et formats
 | Entrée | Traitement | Conditions |
 |---|---|---|
-| JPEG/JPG, PNG, WebP | décodage validé, EXIF/orientation/ICC, alpha préservé si disponible | limites dimensions, pixel bomb, profils anormaux |
-| TIFF | 8/16 bits, RGB/grayscale, ICC ; multipage sélectif si codec validé | pas de prise en charge CMYK, HDR, pages multiples annoncée sans tests |
-| RAW (CR2/CR3, NEF, ARW, RAF, DNG, ORF, RW2...) | LibRaw, identifier appareil et variantes, demosaic, WB, black/white levels | liste réelle dérivée du build ; erreurs RAW non pris en charge |
-| HEIF/HEIC | codec de Windows (WIC) si présent | format courant des iPhone ; UI détecte l'absence et explique comment l'ajouter |
+| JPEG/JPG, PNG, WebP | décodage validé, EXIF/orientation/ICC, alpha préservé si disponible | limites dimensions, pixel bomb, profils anormaux ; WebP animé refusé |
+| TIFF | 8/16 bits, RGB/grayscale, ICC ; première page seulement | plans séparés, CMYK, palette et nombres décimaux refusés ; les autres pages sont ignorées sans avertissement |
+| RAW (CR2/CR3, NEF, ARW, RAF, DNG, ORF, RW2...) | LibRaw, identifier appareil et variantes, demosaic, WB, black/white levels | liste réelle dérivée du build ; appareil absent de la liste refusé, sauf DNG ([ADR-03](../ADR/ADR-03-formats.md)) |
+| HEIF/HEIC, **pas encore fait** | codec de Windows (WIC) si présent | format courant des iPhone ; UI détecte l'absence et explique comment l'ajouter |
 | AVIF | module codec optionnel testé/licencié | ne pas prétendre support universel |
 | PSD/PSB ou formats propriétaires | import composite uniquement si codec validé et droits | pas d'édition de calques ni de compatibilité ATN intégrale |
 
@@ -17,7 +17,7 @@ Normaliser l'orientation EXIF une seule fois ; coordonnées de masque dans espac
 
 ## Chaîne normative
 1. Probe et métadonnées, consentement/politique, decode sécurisé, orientation.
-2. RAW : black level, correction pixels chauds, white balance, demosaic, correction optique validée, profil caméra. Denoise RAW seulement si moteur conçu pour ce domaine.
+2. RAW : black level, correction pixels chauds, white balance, demosaic, correction optique validée, profil caméra. Denoise RAW seulement si moteur conçu pour ce domaine. En 0.3, LibRaw retire le noir, applique la balance notée par l'appareil, dématrice (AHD, ou plus simple pour une vignette) et rend du sRGB linéaire 16 bits, sans éclaircir ; pixels chauds et aberration se corrigent ensuite, comme pour toute photo.
 3. Convertir vers l'espace de travail : sRGB linéaire non borné, float32 ([ADR-02](../ADR/ADR-02-couleur.md)). Intermédiaires float32 pour calcul local, TIFF 16 bits ou format IPC lossless avec ICC ; ne pas réduire à 8 bits inutilement. Exception mesurée : l'agrandissement classique se calcule sur la courbe sRGB étendue ([ADR-14](../ADR/ADR-14-version-0.1.md)).
 4. Détecter sujets/visages via pack approuvé ; ambiguïté => restrictions. Masques, référence protégée. Calculer géométrie/crop avec transform unique documentée.
 5. Diagnostic : histogramme, pixels écrêtés, bruit approximatif, flou, compression, résolution, portrait, cohorte. Confiance et limites.
@@ -26,6 +26,15 @@ Normaliser l'orientation EXIF une seule fois ; coordonnées de masque dans espac
 8. Upscale/résolution sur candidat extérieur aux zones protégées ; baseline déterministe du visage et cheveux ; détail IA dosé et grain accordé pour éviter tout effet de collage ([ADR-06](../ADR/ADR-06-composition.md)).
 9. Netteté adaptée à destination (clamp/edge protection), composition sûre, contrôle QC, rapport. Aucun traitement spatial après composition qui altère la zone protégée, à part encodage validé ou opération globale autorisée reproduite sur référence.
 10. Produire chaque rendu demandé (taille, cadrage, filigrane) depuis le maître, avec sa propre référence et son propre contrôle ; transformer vers espace export via ICC ; dithering contrôlé pour 8 bits, encode et vérifier fichier relu, dimensions, masques et politique ; atomiquement publier.
+
+### Ordre livré en 0.3
+1. **Détail**, sur les pixels de la photo : points brillants isolés, aberration chromatique, voile, carrés du JPEG, bruit, contraste local, défloutage, netteté.
+2. **Cadre** : rotation, miroir, perspective et recadrage en une seule transformation. Sans redressement ni perspective, les pixels sont recopiés.
+3. **Lumière et couleur** : balance et exposition, contraste et tons avec la courbe de lumière, courbes rouge, verte et bleue, puis saturation, vibrance et mélangeur.
+4. **Zones**, puis noir et blanc, virage partiel, table de couleurs, vignette, grain.
+5. **Agrandissement** ou réduction, puis export.
+
+La netteté passe donc avant l'agrandissement ; elle n'est pas encore adaptée à la destination (étape 9). L'aperçu, le moteur et le contrôle exécutent le même code. L'aperçu l'applique à une réduction de la photo : netteté, bruit et flou se jugent à 100 % ([ADR-16](../ADR/ADR-16-retouche-0.3.md)).
 
 Preview et export suivent même recipe et algorithmes ; preview peut être réduit et indiqué, jamais présenté comme sortie finale. Invalidation par revision+scale+viewport+color profile+mask hash+model version. Cache LRU et génération ID pour ignorer résultats obsolètes.
 
@@ -41,12 +50,12 @@ Long côté 2K=2048, 4K=3840, 8K=7680, 16K=15360 pour presets photographiques de
 | Comparer | variantes indépendantes, sélectionner sans fusion automatique |
 
 ## Opérations et paramètres de base (domaines à calibrer)
-exposure_ev [-5,5], temperature_kelvin [2000,15000] pour RAW, temperature_shift [-100,100] relatif pour les images déjà développées, jamais les deux ; tint [-100,100] normalisé ; contrast/highlights/shadows/whites/blacks/saturation/vibrance [-100,100] ; curve points [0,1] triés x unique ; HSL 8 secteurs Hue [-180,180] sat/luma [-100,100] ; sharpen amount [0,1], radius_px [.3,4], threshold [0,1] ; denoise luma/chroma [0,1] ; deblock [0,1] ; deblur [0,1] ; hot_pixels et chromatic_aberration oui/non ; monochrome (poids rouge, vert, bleu [-2,2]) ; lut (profil et dosage [0,1]) ; crop rect normalisé, rotation [-180,180], perspective bornée par inverse valide ; vignette [0,1] et grain optionnel seed ; mask feather [0,1] ; local_contrast [-100,100] ; dehaze [0,1] ; split_tone (teinte 0–360 et saturation 0–100 pour ombres et hautes lumières, balance [-100,100]) ; auto_exposure_max_ev [0,2]. Les noms de paramètres s'écrivent en snake_case dans les recettes et presets ; les domaines ci-dessus sont appliqués par les contrats ([doc 11](11_CONTRATS_TECHNIQUES.md)). Masques locaux et perspective s'y ajoutent en P3. Bornes réduites selon le mode : [doc 19](19_MATRICE_OPERATIONS.md). Clamping UI et backend ; unités explicites, valeurs neutres, preview + tests. Calibration de paramètres par opérations réelles ; pas de slider placebo.
+exposure_ev [-5,5], temperature_kelvin [2000,15000] pour RAW, temperature_shift [-100,100] relatif pour les images déjà développées, jamais les deux ; tint [-100,100] normalisé ; contrast/highlights/shadows/whites/blacks/saturation/vibrance [-100,100] ; curve points [0,1] triés x unique, 2 à 32 points ; HSL 8 secteurs Hue [-180,180] sat/luma [-100,100] ; sharpen amount [0,1], radius_px [.3,4], threshold [0,1] ; denoise luma/chroma [0,1] ; deblock [0,1] ; deblur [0,1] ; hot_pixels et chromatic_aberration oui/non ; monochrome (poids rouge, vert, bleu [-2,2]) ; lut (profil et dosage [0,1]) ; crop rect normalisé, rotation [-180,180], perspective verticale et horizontale [-100,100] ; vignette [0,1] et grain optionnel seed ; mask feather [0,1] ; local_contrast [-100,100] ; dehaze [0,1] ; split_tone (teinte 0–360 et saturation 0–100 pour ombres et hautes lumières, balance [-100,100]) ; auto_exposure_max_ev [0,2]. Les noms de paramètres s'écrivent en snake_case dans les recettes et presets ; les domaines ci-dessus sont appliqués par les contrats ([doc 11](11_CONTRATS_TECHNIQUES.md)). Zones : 1 à 16 par photo, au pinceau, en dégradé ou en ovale ; chacune règle exposition, contraste, hautes lumières, ombres, température relative, teinte et saturation. Bornes réduites selon le mode : [doc 19](19_MATRICE_OPERATIONS.md). Clamping UI et backend ; unités explicites, valeurs neutres, preview + tests. Calibration de paramètres par opérations réelles ; pas de slider placebo.
 
 Corrections avancées : histogramme RGB/luma selon profil de visualisation ; balance pipette selon point neutre défini, zones écrêtées exclues ; moiré/aberration optique par profil ou réglage manuel testés ; correction hot pixels par algorithme local et non sur visage protégé si risque. Nettoyage manuel clonage/healing source autorisée, segmentation assistée, inpainting optionnel avec review. Portrait Pro uniquement photométrique et texture limitée, pas liquify, morphing ou smoothing extrême.
 
 ## Color management et écrans
-Tester la gestion ICC de bout en bout sous WebView2 ; si gestion native divergente, fournir preview transformée dans sRGB avec déclaration « aperçu sRGB » et soft proof estimatif. Aucun écran n'est supposé calibré. Ne pas appliquer LUT sRGB en linéaire sans conversion ; LUT domaine, interpolation trilineaire/tetrahedral documentée. Débordement gamut : alerte et rendering intent choisi. Préserver alpha (prémultiplication/déprémultiplication maîtrisée), transparence, lignes droites. TIFF 16-bit : vérification read-back sur valeurs test ; JPEG seulement 8 bits standard, ne jamais afficher 16 bits JPEG.
+Tester la gestion ICC de bout en bout sous WebView2 ; si gestion native divergente, fournir preview transformée dans sRGB avec déclaration « aperçu sRGB » et soft proof estimatif. Aucun écran n'est supposé calibré. Ne pas appliquer LUT sRGB en linéaire sans conversion ; LUT : appliquée aux valeurs sRGB encodées, interpolation tétraédrique ([doc 10](10_PRESETS_ET_COLORIMETRIE.md)). Débordement gamut : alerte et rendering intent choisi. Préserver alpha (prémultiplication/déprémultiplication maîtrisée), transparence, lignes droites. TIFF 16-bit : vérification read-back sur valeurs test ; JPEG seulement 8 bits standard, ne jamais afficher 16 bits JPEG.
 
 ## QC
 Vérifier résultat décodable, taille, ICC, orientation, alpha, non corruption, non clipping excédentaire, halos/ringing, incohérence tuilage, absence d'artefacts visage. Mesures PSNR/SSIM seulement avec vérité terrain alignée ; perceptual/local sans référence = indicateurs, pas certification. Rejet si erreur dure. Candidate review si confidence inconnue. Export provenance opérations (versions, seed, dimensions, guard verdict) sans identifiants biométriques.

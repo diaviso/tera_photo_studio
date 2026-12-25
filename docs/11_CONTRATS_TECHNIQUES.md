@@ -15,9 +15,10 @@ Le choix est expliqué dans l'[ADR-13](../ADR/ADR-13-contrats.md). `scripts/gene
 
 - **Entrée unique** : une donnée externe est lue par `decode`, qui contrôle la taille (1 Mio), le JSON, le schéma, puis les règles qu'un schéma n'exprime pas. Une erreur indique l'endroit et la règle, jamais la valeur reçue.
 - **Réponses** : `{protocolVersion, correlationId, ok:true, data}` ou `{protocolVersion, correlationId, ok:false, error}`. L'erreur porte un code fermé, une clé de texte traduit et `retryable`.
-- **Commandes définies** : celles des versions 0.1 et 0.2. Les autres reçoivent leur contrat au début de la phase qui les livre ; d'ici là, elles sont refusées. La liste avec les phases est dans [commands.json](../contracts/schemas/commands.json).
+- **Commandes définies** : celles des versions 0.1 à 0.3. Les autres reçoivent leur contrat au début de la phase qui les livre ; d'ici là, elles sont refusées. La liste avec les phases est dans [commands.json](../contracts/schemas/commands.json).
 - **Mode de protection** : aucune commande de recette, de preset ou de workflow ne le contient. Il est hérité et ne change que par `identity.setMode`.
-- **Rendu** : outre la taille et le format, il porte la qualité (JPEG et WebP seulement), l'espace couleur et le sort des informations de prise de vue. Sans choix, la position GPS est retirée.
+- **Rendu** : outre la taille et le format, il porte la qualité (JPEG et WebP seulement), l'espace couleur et le sort des informations de prise de vue. Sans choix, la position GPS est retirée. Le cœur n'écrit le WebP que sans perte : une demande de WebP avec une qualité est refusée.
+- **Retouche** : `recipe.validate` rend les réglages ramenés à une borne, avec la valeur demandée et la valeur gardée. `recipe.commit` exige la révision attendue, sinon `errors.changed_meanwhile` ; une recette identique ne crée rien. `recipe.restore` crée une nouvelle révision. Avec `coverage.confirm`, dire qu'une personne peut être présente efface la déclaration ; la réponse compte les retouches ramenées aux bornes.
 
 ## Catalogue commandes obligatoires
 Toutes vérifient permissions, existence, limites ; pagination `cursor,limit<=200`, ou par rang pour la grille de photos ([ADR-15](../ADR/ADR-15-phototheque-0.2.md)), filtres typed. Écriture prend expected revision/version quand nécessaire.

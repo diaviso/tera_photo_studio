@@ -24,7 +24,7 @@ def becomes(app, look, seconds=15):
 def imported(app, source):
     app.press("o", "ctrl", "shift")
     app.choose(source, folder=True)
-    wait("photos", lambda: app.js("return document.querySelectorAll('.tile').length") == 3, 60)
+    wait("photos", lambda: app.js("return document.querySelectorAll('.tile').length") == 4, 60)
     idle(app, 200)
 
 
@@ -71,24 +71,15 @@ def people(start, work, report):
         # Dès deux personnes, l'utilisateur vérifie. Têtes couvertes, coins libres.
         show(app, "1-deux")
         becomes(app, "doubt")
-        app.click('[data-id="confirm-zones"]')
-        becomes(app, "zones")
-        heads = [(0.30, 0.36), (0.656, 0.375)]
-        assert all(veiled(app, *h) for h in heads), "une tête n'est pas couverte"
-        assert not veiled(app, 0.02, 0.97) and not veiled(app, 0.98, 0.03), "le voile couvre toute la photo"
-        app.screenshot(work / "captures/personnes.png")
-        problems = overflow(app)
-        assert not problems, problems
-
         # Entrée, dans la boîte de Windows, garde la protection.
         app.click('[data-id="confirm-nobody"]')
         app.accept_default()
         time.sleep(0.8)
-        assert state(app) == "zones", "la touche Entrée a levé la protection"
+        assert state(app) == "doubt", "la touche Entrée a levé la protection"
         app.click('[data-id="confirm-nobody"]')
         app.answer(KEEP)
         time.sleep(0.8)
-        assert state(app) == "zones"
+        assert state(app) == "doubt"
         app.click('[data-id="confirm-nobody"]')
         app.answer(NOBODY)
         becomes(app, "nobody")
@@ -97,6 +88,12 @@ def people(start, work, report):
         becomes(app, "doubt")
         app.click('[data-id="confirm-zones"]')
         becomes(app, "zones")
+        heads = [(0.30, 0.36), (0.656, 0.375)]
+        assert all(veiled(app, *h) for h in heads), "une tête n'est pas couverte"
+        assert not veiled(app, 0.02, 0.97) and not veiled(app, 0.98, 0.03), "le voile couvre toute la photo"
+        app.screenshot(work / "captures/personnes.png")
+        problems = overflow(app)
+        assert not problems, problems
 
         # Une tête de plus s'enregistre d'elle-même.
         spot = (0.88, 0.2)

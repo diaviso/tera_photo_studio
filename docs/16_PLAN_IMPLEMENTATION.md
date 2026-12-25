@@ -147,7 +147,7 @@ Version 0.4.0 en essai depuis le 25-12-2026. Preuves dans l'[ADR-12](../ADR/ADR-
 | T25 | bon sans IA : Documentaire refuse tout changement de contenu, sa sortie est confirmée dans Windows ; à rejouer en P5 avec l'IA |
 | T27 | bon : originaux identiques, aucune connexion sur la version installée |
 | T31 | bon : tous les écrans, 4 tailles, 2 thèmes, 2 langues, 200 % ; aucun débordement |
-| T33 | en partie : trouver, protéger, confirmer d'un coup ; les lots de 500 sont en P7 |
+| T33 | en partie : trouver, protéger, confirmer d'un coup ; 500 images calculées importées et regardées en 10 min 20 s, agrandies en 3 min 51 s, exportées en 5 min 30 s ; l'assistant de lot est en P7 |
 | T34 | en partie : un résultat « à vérifier » ne sort jamais sans avis |
 
 | Reliquat | Statut | Ce qu'il faut |

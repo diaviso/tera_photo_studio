@@ -12,7 +12,7 @@ use tp_people::coverage::{Evidence, is_clear};
 use tp_people::faces::{Abnormal, Tensor};
 use tp_people::found::Found;
 use tp_people::picture::Picture;
-use tp_people::search::{Analysis, Networks};
+use tp_people::search::{Analysis, Networks, outputs, responds};
 use tp_people::{analyse, check, confirmed, nobody};
 use tp_protocol::ai_worker::ModelRole::{self, FacesBlazeface, FacesYunet, HeadParts, Persons};
 use tp_protocol::ai_worker::{LoadState, ModelStatus};
@@ -306,6 +306,9 @@ impl Networks for Fake {
             Persons => yolox(&input),
             HeadParts => parts(&input),
         };
+        // Comme le vrai moteur : les autres sorties, dont les repères, ne sont jamais lues.
+        out.retain(|t| outputs(role).contains(&t.name.as_str()));
+        assert_eq!(out.len(), outputs(role).len());
         if let Some((_, after, fault)) = self.fault.filter(|f| f.0 == role) {
             self.calls += 1;
             if self.calls > after {
@@ -550,6 +553,23 @@ fn any_broken_model_keeps_the_whole_photo_protected() {
         (Uncertain, true)
     );
     assert!(is_protected(&scene, &out.shield, whole));
+}
+
+#[test]
+fn a_model_is_tried_before_the_first_photo() {
+    for role in FULL {
+        assert!(responds(role, &mut fake(&FULL)), "{role:?}");
+        for fault in [
+            Fault::Refuses,
+            Fault::NotANumber,
+            Fault::WrongShape,
+            Fault::Silent,
+        ] {
+            let mut fake = fake(&FULL);
+            fake.fault = Some((role, 0, fault));
+            assert!(!responds(role, &mut fake), "{role:?}");
+        }
+    }
 }
 
 /// Les cheveux reconnus sont suivis ; le reste de l'enveloppe large redevient libre.

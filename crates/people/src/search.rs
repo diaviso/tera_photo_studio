@@ -28,6 +28,48 @@ pub trait Networks {
     -> std::result::Result<Vec<Tensor>, Abnormal>;
 }
 
+/// Sorties utiles d'un modèle, par leur nom. Les repères du visage que YuNet rend aussi n'y
+/// sont pas : ils ne sortent jamais de la bibliothèque de calcul.
+pub fn outputs(role: ModelRole) -> &'static [&'static str] {
+    match role {
+        ModelRole::FacesYunet => &[
+            "cls_8", "cls_16", "cls_32", "obj_8", "obj_16", "obj_32", "bbox_8", "bbox_16",
+            "bbox_32",
+        ],
+        ModelRole::FacesBlazeface => &["reshaped_classifier_face_4", "reshaped_regressor_face_4"],
+        ModelRole::Persons => &["output"],
+        ModelRole::HeadParts => &["Identity"],
+    }
+}
+
+/// Ce modèle répond-il, et de façon lisible ? Essayé sur une image grise, avant toute photo.
+pub fn responds(role: ModelRole, networks: &mut dyn Networks) -> bool {
+    let Ok(grey) = Picture::new(256, 256, vec![128; 256 * 256 * 3]) else {
+        return false;
+    };
+    let (size, whole) = (grey.size(), grey.whole());
+    let mut read = |input: Tensor, sound: &dyn Fn(&[Tensor]) -> bool| {
+        networks.run(role, input).is_ok_and(|out| sound(&out))
+    };
+    if let Some(d) = detector(role) {
+        let side = d.window().0.min(whole.width);
+        let view = Window {
+            width: side,
+            height: side,
+            ..whole
+        };
+        return read(d.input(&grey, view), &|out| d.read(size, view, out).is_ok());
+    }
+    if role == persons::ROLE {
+        let input = persons::input(&grey, whole, true);
+        return read(input, &|out| persons::read(size, whole, out).is_ok());
+    }
+    Found::new(0.25, 0.25, 0.5, 0.5, 1.0).is_some_and(|face| {
+        let look = Look::new(face, size, 1.0);
+        read(look.input(&grey), &|out| look.read(out).is_ok())
+    })
+}
+
 /// Résultat d'une analyse. Éphémère : ni catalogue, ni journal.
 pub struct Analysis {
     pub verdict: Verdict,

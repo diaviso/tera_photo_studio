@@ -198,9 +198,9 @@ export const fr = {
   "code.INTERNAL": "Le moteur photo s'est arrêté de façon inattendue.",
   "code.other": "Le travail n'a pas pu aboutir.",
 
-  "library.empty": "Vos photos, en plus grand",
+  "library.empty": "Toutes vos photos, en ordre et en grand",
   "library.empty_text":
-    "L'agrandissement se fait sur votre ordinateur. Aucun visage, aucun détail n'est inventé.",
+    "Triez, rangez, agrandissez, sur votre ordinateur. Aucun visage, aucun détail n'est inventé.",
   "library.none": "Choisissez une photo",
   "library.none_text":
     "Un clic la sélectionne, un double-clic l'ouvre. Cochez-en plusieurs pour les trier ou les agrandir ensemble.",
@@ -215,6 +215,9 @@ export const fr = {
   "welcome.or": "JPEG ou PNG, une par une ou par dossier",
   "welcome.steps": "Comment ça marche",
   "welcome.import_text": "Les originaux restent à leur place. Ils ne sont jamais modifiés.",
+  "welcome.sort": "Trier",
+  "welcome.sort_text":
+    "Étoiles, albums, recherche. Les photos floues et les doublons sont signalés.",
   "welcome.enlarge_text": "Jusqu'à 8 fois, ou en 4K, 8K, 16K. Chaque pixel est contrôlé.",
   "welcome.export_text": "En JPEG ou PNG. La position GPS est retirée, sauf avis contraire.",
   "activity.idle": "Tout est à jour",
@@ -511,6 +514,9 @@ export const fr = {
   "settings.reset": "Remettre les valeurs d'origine",
   "settings.reset_done": "Valeurs d'origine remises",
   "settings.look": "Apparence et langue",
+  "settings.black": "Noir",
+  "settings.grey": "Gris",
+  "settings.white": "Blanc",
   "settings.backdrop": "Fond derrière la photo",
   "settings.detail": "Niveau de détail",
   "settings.simple": "Simple",

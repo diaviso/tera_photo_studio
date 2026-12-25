@@ -198,8 +198,9 @@ export const en: Record<Key, string> = {
   "code.INTERNAL": "The photo engine stopped unexpectedly.",
   "code.other": "The job could not be completed.",
 
-  "library.empty": "Your photos, larger",
-  "library.empty_text": "Enlarging happens on your computer. No face and no detail is made up.",
+  "library.empty": "All your photos, sorted and larger",
+  "library.empty_text":
+    "Sort, organise and enlarge on your own computer. No face and no detail is made up.",
   "library.none": "Choose a photo",
   "library.none_text":
     "Click to select, double-click to open. Tick several to sort or enlarge them together.",
@@ -214,6 +215,8 @@ export const en: Record<Key, string> = {
   "welcome.or": "JPEG or PNG, one by one or a whole folder",
   "welcome.steps": "How it works",
   "welcome.import_text": "Originals stay where they are. They are never modified.",
+  "welcome.sort": "Sort",
+  "welcome.sort_text": "Stars, albums, search. Blurry photos and duplicates are pointed out.",
   "welcome.enlarge_text": "Up to 8 times, or to 4K, 8K, 16K. Every pixel is checked.",
   "welcome.export_text": "As JPEG or PNG. The GPS position is removed unless you say otherwise.",
   "activity.idle": "All up to date",
@@ -506,6 +509,9 @@ export const en: Record<Key, string> = {
   "settings.reset": "Restore the original values",
   "settings.reset_done": "Original values restored",
   "settings.look": "Appearance and language",
+  "settings.black": "Black",
+  "settings.grey": "Grey",
+  "settings.white": "White",
   "settings.backdrop": "Backdrop behind the photo",
   "settings.detail": "Level of detail",
   "settings.simple": "Simple",

@@ -22,13 +22,14 @@ import {
 import { isOver, status } from "../model.ts";
 import { kept } from "../nav.ts";
 import { useStore } from "../store.ts";
-import { Bar, Button, Empty, IconButton } from "../ui.tsx";
+import { Bar, Button, Empty, type Hue, IconButton } from "../ui.tsx";
 
 /** `null` : selon la place disponible. */
 const browsing = kept<boolean | null>("browsing", null);
 
-const STEPS: { hue: "import" | "upscale" | "export"; icon: IconName; title: Key; text: Key }[] = [
+const STEPS: { hue: Hue; icon: IconName; title: Key; text: Key }[] = [
   { hue: "import", icon: "import", title: "welcome.import", text: "welcome.import_text" },
+  { hue: "sort", icon: "star", title: "welcome.sort", text: "welcome.sort_text" },
   { hue: "upscale", icon: "upscale", title: "enlarge.title", text: "welcome.enlarge_text" },
   { hue: "export", icon: "export", title: "export.title", text: "welcome.export_text" },
 ];

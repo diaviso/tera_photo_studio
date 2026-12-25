@@ -1372,9 +1372,9 @@ input[type="range"]:hover::-webkit-slider-thumb {
 
 .how {
   display: grid;
-  grid-template-columns: repeat(3, minmax(0, 1fr));
+  grid-template-columns: repeat(auto-fit, minmax(190px, 1fr));
   gap: 12px;
-  width: min(820px, 100%);
+  width: min(980px, 100%);
 }
 
 .how li {

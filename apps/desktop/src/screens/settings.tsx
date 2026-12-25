@@ -146,9 +146,9 @@ function Display() {
           value={backdrop}
           onChange={(backdrop) => change("display", { backdrop })}
           options={[
-            { value: "black", label: t("studio.black") },
-            { value: "grey", label: t("studio.grey") },
-            { value: "white", label: t("studio.white") },
+            { value: "black", label: t("settings.black") },
+            { value: "grey", label: t("settings.grey") },
+            { value: "white", label: t("settings.white") },
           ]}
         />
         <Segments<Everything["display"]["detail"]>

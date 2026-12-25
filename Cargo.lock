@@ -3534,7 +3534,7 @@ dependencies = [
 
 [[package]]
 name = "teraphoto-studio"
-version = "0.1.0"
+version = "0.2.0-essai.1"
 dependencies = [
  "serde_json",
  "sha2",
@@ -3753,7 +3753,7 @@ checksum = "8df9b6e13f2d32c91b9bd719c00d1958837bc7dec474d94952798cc8e69eeec3"
 
 [[package]]
 name = "tp-core"
-version = "0.1.0"
+version = "0.2.0-essai.1"
 dependencies = [
  "png",
  "rusqlite",
@@ -3769,7 +3769,7 @@ dependencies = [
 
 [[package]]
 name = "tp-export-guard"
-version = "0.1.0"
+version = "0.2.0-essai.1"
 dependencies = [
  "rayon",
  "tp-image-core",
@@ -3777,7 +3777,7 @@ dependencies = [
 
 [[package]]
 name = "tp-image-core"
-version = "0.1.0"
+version = "0.2.0-essai.1"
 dependencies = [
  "bytemuck",
  "rayon",
@@ -3786,7 +3786,7 @@ dependencies = [
 
 [[package]]
 name = "tp-image-worker"
-version = "0.1.0"
+version = "0.2.0-essai.1"
 dependencies = [
  "image",
  "lcms2",
@@ -3803,14 +3803,14 @@ dependencies = [
 
 [[package]]
 name = "tp-platform"
-version = "0.1.0"
+version = "0.2.0-essai.1"
 dependencies = [
  "windows",
 ]
 
 [[package]]
 name = "tp-protocol"
-version = "0.1.0"
+version = "0.2.0-essai.1"
 dependencies = [
  "jsonschema",
  "schemars 1.2.3",

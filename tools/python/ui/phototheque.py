@@ -63,6 +63,13 @@ def look_for(app, text, n):
     return found
 
 
+def column(app):
+    """Montre la colonne de gauche, repliée sur une petite fenêtre."""
+    if app.js("return getComputedStyle(document.querySelector('.browse')).display === 'none'"):
+        app.click('[data-id="browse-toggle"]')
+        time.sleep(0.3)
+
+
 def clear(app):
     app.click('[data-id="clear-filters"]')
 
@@ -414,6 +421,37 @@ def backups(start, work, report):
         report["abimee"] = app.text('[data-id="backup-verified"]')
 
 
+def older(start, work, report):
+    """Ouvre un vrai catalogue de la version 0.1, laissé par son essai `fermer` : 30 photos, 30 agrandissements."""
+    kept = work / "catalogue-0.1"
+    assert kept.is_dir(), f"copier d'abord ici le dossier de données d'un essai de la version 0.1 : {kept}"
+    data = work / "donnees/ancien"
+    shutil.rmtree(data, ignore_errors=True)
+    shutil.copytree(kept, data)
+    with start(data) as app:
+        report["ouverture_s"] = app.started_in
+        app.resize(1440, 900)
+        # Les anciennes photos sont analysées sans rien demander.
+        idle(app, 60)
+        expect(app, Toutes_les_photos=30, Agrandies=30, Retenues=0)
+        shown(app, 30)
+        app.click(tile(1))
+        app.press("5")
+        app.press("p")
+        expect(app, Retenues=1)
+        app.click('[data-id="open-studio"]')
+        ready(app)
+        assert app.exists('[data-id="export"]'), "l'agrandissement de la version 0.1 ne se propose plus à l'export"
+        app.click('[data-id="nav-settings"]')
+        app.click('[data-id="section-library"]')
+        wait("photos analysées", lambda: "0 photo n'est pas" in app.text(".settings"))
+        app.click('[data-id="section-backup"]')
+        wait("sauvegarde d'avant la mise à jour", lambda: "Avant une mise à jour" in app.text('[data-id="backup-item"]'))
+        report["sauvegarde"] = app.text('[data-id="backup-item"]').replace("\n", " ")
+    with start(data) as app:
+        expect(app, Toutes_les_photos=30, Agrandies=30, Retenues=1)
+
+
 def large(start, work, report):
     """Dix mille photos : ouverture, recherche, défilement. L'import n'a lieu que la première fois."""
     source = many(work / "sources/dix-mille", 10_000)
@@ -474,7 +512,76 @@ def large(start, work, report):
     assert max(ms for ms, _ in searches.values()) < 300 + 140, searches
 
 
+SECTIONS = ("display", "library", "storage", "export", "backup", "privacy", "keyboard", "about")
+
+
+def screens(start, work, report):
+    """Tous les écrans de la photothèque, du plus petit au plus grand, dans les deux langues."""
+    source = library(work / "sources/phototheque")
+    data = fresh(work, "ecrans")
+    folder = work / "captures/ecrans"
+    shutil.rmtree(folder, ignore_errors=True)
+    folder.mkdir(parents=True)
+    problems = []
+
+    def tour(app, name):
+        def shoot(what):
+            time.sleep(0.35)
+            app.screenshot(folder / f"{name}-{what}.png")
+            problems.extend(f"{name}-{what} : {p}" for p in overflow(app))
+
+        app.click('[data-id="nav-library"]')
+        column(app)
+        shoot("colonne")
+        for kind in ("similar", "series", "copies"):
+            column(app)
+            app.click(f'[data-id="group-{kind}"]')
+            shoot(kind)
+        app.click('[data-id="group-series"]')
+        app.click('[data-id="compare-group"]')
+        wait("comparaison", lambda: app.exists('.survey-photo[data-ready="true"]'))
+        shoot("comparer")
+        app.click('[data-id="survey-close"]')
+        column(app)
+        app.click('[data-id="view-to_check"]')
+        app.click('[data-id="filter"]')
+        app.click('[data-id="filter-blurry"]')
+        app.click('.tile, .line[role="option"]')
+        shoot("filtres")
+        app.click('input[value="list"]')
+        shoot("liste")
+        app.click('input[value="grid"]')
+        clear(app)
+        app.click('[data-id="filter"]')
+        app.press("k", "ctrl")
+        shoot("palette")
+        app.press("escape")
+        app.click('[data-id="nav-help"]')
+        shoot("aide")
+        for section in SECTIONS:
+            app.click('[data-id="nav-settings"]')
+            app.click(f'[data-id="section-{section}"]')
+            shoot(f"reglages-{section}")
+
+    for scale, sizes in ((None, [(1024, 600), (1280, 720), (1920, 1080)]), (2, [(860, 500)])):
+        with start(data, scale=scale) as app:
+            if scale is None:
+                import_folder(app, source, DIFFERENT, 60)
+            for n, size in enumerate(sizes):
+                app.resize(*size)
+                app.click('[data-id="nav-settings"]')
+                app.click('[data-id="section-display"]')
+                app.click(f'input[value="{("en", "fr")[n % 2]}"]')
+                app.click(f'input[value="{("light", "dark")[n % 2]}"]')
+                tour(app, f"{size[0]}x{size[1]}{'-200' if scale else ''}")
+    report["captures"] = len(list(folder.iterdir()))
+    report["debordements"] = problems
+    assert not problems, problems
+
+
 KNOWN = {
+    "ecrans": screens,
+    "ancien": older,
     "tri": sorting,
     "doublons": twins,
     "introuvables": lost,

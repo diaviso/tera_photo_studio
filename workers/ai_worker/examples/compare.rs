@@ -27,10 +27,10 @@ use tp_protocol::ai_worker::*;
 use tp_protocol::common::*;
 
 const MODELS: [(ModelRole, &str); 4] = [
-    (FacesYunet, "yunet/face_detection_yunet_2026may.onnx"),
-    (FacesBlazeface, "blazeface-onnx/model.onnx"),
-    (Persons, "yolox/object_detection_yolox_2022nov.onnx"),
-    (HeadParts, "multiclasse-onnx/model.onnx"),
+    (FacesYunet, "face_detection_yunet_2026may.onnx"),
+    (FacesBlazeface, "blaze_face_full_range.onnx"),
+    (Persons, "object_detection_yolox_2022nov.onnx"),
+    (HeadParts, "selfie_multiclass_256x256.onnx"),
 ];
 
 const SETS: [(&str, &[ModelRole]); 3] = [

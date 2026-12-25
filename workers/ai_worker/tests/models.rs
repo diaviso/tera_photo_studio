@@ -3,7 +3,8 @@
 //! deux variables.
 //!
 //! - `TP_AI_MODELS` : dossier des modèles, rangés comme dans `common::MODELS` ;
-//! - `TP_AI_RUNTIME` : dossier d'`onnxruntime.dll`.
+//! - `TP_AI_RUNTIME` : dossier d'`onnxruntime.dll` ;
+//! - `TP_AI_PHOTOS` : vraies photos sans personne, au format de travail, pour un seul essai.
 #![allow(clippy::unwrap_used, clippy::expect_used, clippy::panic)]
 
 mod common;
@@ -18,6 +19,7 @@ use common::{MODELS, People, Worker, folder, load_params, local};
 use paint::{Portrait, face, scene};
 use tp_ai_worker::Engine;
 use tp_image_core::mask::Shade;
+use tp_image_core::raster::{Reader, Rows};
 use tp_people::confirmed;
 use tp_people::found::Found;
 use tp_people::outline::Look;
@@ -409,6 +411,36 @@ fn an_empty_landscape_has_nobody() {
         (out.state, out.reasons.len()),
         (CoverageState::NoneFound, 0)
     );
+}
+
+/// De vraies photos où il n'y a personne : combien sont dites incertaines pour rien ?
+#[test]
+#[ignore = "demande les vrais modèles"]
+fn real_photos_without_anybody() {
+    for (name, roles) in [("yunet", &YUNET[..]), ("blaze", &BLAZEFACE)] {
+        let mut w = engine(&format!("nobody-{name}"), roles);
+        let mut nobody = 0;
+        let files = fs::read_dir(place("TP_AI_PHOTOS")).unwrap();
+        let mut files: Vec<PathBuf> = files.map(|e| e.unwrap().path()).collect();
+        files.sort();
+        for (i, path) in files.iter().enumerate() {
+            fs::copy(path, w.dir.join("photo.tpr")).unwrap();
+            let size = Reader::open(path).unwrap().info();
+            let out = w.run("photo.tpr", (size.width, size.height)).unwrap();
+            let clear = out.faces.iter().filter(|f| f.score >= 0.8).count();
+            println!(
+                "{name}, photo {i} : {:?}, {clear} nets, {} douteux, {} personnes, {:?}, {} ms",
+                out.state,
+                out.faces.len() - clear,
+                out.persons.len(),
+                out.reasons,
+                w.wall_ms
+            );
+            assert_ne!(out.state, CoverageState::Reliable);
+            nobody += usize::from(out.state == CoverageState::NoneFound);
+        }
+        println!("{name} : {nobody} sur {} sans personne", files.len());
+    }
 }
 
 /// Quelqu'un de dos parmi des gens de face : la photo est incertaine, et sa tête est dans les

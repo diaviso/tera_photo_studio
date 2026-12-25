@@ -19,18 +19,12 @@ use tp_protocol::ai_worker::*;
 use tp_protocol::common::*;
 use tp_protocol::worker::*;
 
-/// Rôle et fichier de chaque modèle.
+/// Rôle et fichier de chaque modèle, comme les range `scripts/modeles.ps1`.
 pub const MODELS: [(ModelRole, &str); 4] = [
-    (
-        ModelRole::FacesYunet,
-        "yunet/face_detection_yunet_2026may.onnx",
-    ),
-    (ModelRole::FacesBlazeface, "blazeface-onnx/model.onnx"),
-    (
-        ModelRole::Persons,
-        "yolox/object_detection_yolox_2022nov.onnx",
-    ),
-    (ModelRole::HeadParts, "multiclasse-onnx/model.onnx"),
+    (ModelRole::FacesYunet, "face_detection_yunet_2026may.onnx"),
+    (ModelRole::FacesBlazeface, "blaze_face_full_range.onnx"),
+    (ModelRole::Persons, "object_detection_yolox_2022nov.onnx"),
+    (ModelRole::HeadParts, "selfie_multiclass_256x256.onnx"),
 ];
 /// ONNX Runtime 1.24.4, variante DirectML.
 pub const RUNTIME: &str = "e7eedec6a6f26dc39dc948276a75ef6d2bee3fff944d874ceed0bbd3b97bff40";

@@ -240,7 +240,11 @@ impl Upscaler {
         let to = Info::new(target.width, target.height, 3, from.space)?;
         while let Some(device) = self.devices.first_mut() {
             let scale = device.network.scale();
-            let cut = Cut::new(from.width, scale, device.side, self.margin);
+            let cut = match device.chip.kind {
+                ChipKind::Processor => Cut::new(from.width, scale, device.side, self.margin),
+                // Son modèle est ouvert pour cette taille seulement.
+                _ => Cut::square(device.side, self.margin),
+            };
             let mut writer = Writer::create(output, shape(to)?)?;
             let done = enlarge(
                 source,

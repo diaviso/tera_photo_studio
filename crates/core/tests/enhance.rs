@@ -516,3 +516,30 @@ fn how_far_the_model_goes() {
         }
     }
 }
+
+/// Durée de toute la chaîne, contrôle compris, à côté de la méthode classique.
+#[test]
+#[ignore = "mesure"]
+fn time_of_the_whole_way() {
+    let room = room("appris-duree");
+    let Some((config, _alone)) = real(&room) else {
+        return;
+    };
+    let photo = room.join("photos/grande.png");
+    picture(&photo, 4242, 2828, 3);
+    let app = try_open(config).unwrap();
+    app.import(vec![photo]);
+    app.settle();
+    let asset = app.assets().remove(0);
+    app.nobody(&asset["assetId"], true);
+    let started = Instant::now();
+    app.enlarge(&asset, 2);
+    let classic = started.elapsed();
+    let started = Instant::now();
+    let result = id(&app.learn(&asset, 8484, full()).0);
+    println!(
+        "MESURE 12 Mpx ×2 : classique {classic:?}, avec le modèle {:?}, {}",
+        started.elapsed(),
+        app.report(&result)["learnt"]["chip"]
+    );
+}

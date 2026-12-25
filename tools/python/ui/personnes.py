@@ -120,6 +120,14 @@ def people(start, work, report):
         saved(app)
         assert not app.text('[data-id="cuts"]')
 
+        # Au clavier, la photo suivante prend la place de l'ancienne, zones comprises.
+        tab(app, "people")
+        app.press("pageup")
+        becomes(app, "doubt")
+        app.press("pagedown")
+        becomes(app, "zones")
+        assert veiled(app, *spot)
+
         # Une foule met en doute : tout reste protégé jusqu'à la réponse.
         show(app, "2-foule")
         becomes(app, "doubt")

@@ -49,6 +49,7 @@ KEYS = {
     "delete": "\ue017",
     "end": "\ue010",
     "home": "\ue011",
+    "pageup": "\ue00e",
     "pagedown": "\ue00f",
 }
 MODIFIERS = {"ctrl": "\ue009", "shift": "\ue008"}
@@ -281,6 +282,14 @@ class App:
         box = self.dialog()
         buttons = {window_text(b).replace("&", ""): b for b in children(box, "Button")}
         USER32.PostMessageW(buttons[label], BM_CLICK, 0, 0)
+
+    def nobody(self):
+        """Dit « il n'y a personne » ; si l'application croit voir quelqu'un, le confirme aussi dans Windows."""
+        self.click('[data-id="nobody"]')
+        wait("réponse", lambda: windows(self.pid, "#32770") or not self.exists('[data-id="nobody"]'), 10)
+        if windows(self.pid, "#32770"):
+            self.answer("Il n'y a personne")
+        wait("protection levée", lambda: not self.exists('[data-id="nobody"]'), 10)
 
     def accept_default(self):
         """Appuie sur Entrée dans une question de Windows : le bouton proposé d'office répond."""

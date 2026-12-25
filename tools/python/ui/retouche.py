@@ -161,7 +161,7 @@ def editing(start, work, report):
         saved(app)
         assert level(app, "dial-exposure_ev") == 0.8, "réglages collés"
         # Copiés d'une photo sans personne, les réglages trop forts sont réduits, et l'écran dit lesquels.
-        app.click('[data-id="nobody"]')
+        app.nobody()
         time.sleep(0.6)
         dial(app, "dial-contrast", "90")
         assert level(app, "dial-contrast") == 90, "« personne » n'ouvre plus le contraste"
@@ -260,7 +260,7 @@ def areas(start, work, report):
         assert not app.exists('[data-id="zone-linear"]'), "zones offertes sur une photo protégée"
         high, low = (0.3, 0.12, 0.7, 0.3), (0.3, 0.75, 0.7, 0.9)
         plain = [light(app, high), light(app, low)]
-        app.click('[data-id="nobody"]')
+        app.nobody()
         app.click('[data-id="zone-linear"]')
         dial(app, "local-exposure_ev", "-1,5")
         dark = [light(app, high), light(app, low)]
@@ -352,7 +352,7 @@ def picker(start, work, report):
         app.press("z", "ctrl")
         saved(app)
         assert level(app, "dial-temperature_shift") == 0, "Ctrl+Z doit défaire la pipette d'un coup"
-        app.click('[data-id="nobody"]')
+        app.nobody()
         time.sleep(0.6)
         # Au clavier : la loupe part du milieu de la photo.
         app.press("b")

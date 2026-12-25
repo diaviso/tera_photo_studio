@@ -106,7 +106,7 @@ Version 0.2 en essai depuis le 25-12-2026. Preuves dans l'[ADR-15](../ADR/ADR-15
 | Compte Windows standard, ordinateur déconnecté, disque plein, dossier réseau | BLOCKED | inchangé depuis P1 |
 
 ## Bilan de P3
-Version 0.3 en essai depuis le 25-12-2026. Preuves dans l'[ADR-16](../ADR/ADR-16-retouche-0.3.md) et l'[ADR-03](../ADR/ADR-03-formats.md), limites dans [KNOWN_LIMITATIONS.md](../KNOWN_LIMITATIONS.md).
+Version 0.3.0 en essai depuis le 25-12-2026. Installateur : 18 points sur 18 (installation, ouverture, réinstallation, désinstallation, données gardées). Preuves dans l'[ADR-16](../ADR/ADR-16-retouche-0.3.md) et l'[ADR-03](../ADR/ADR-03-formats.md), limites dans [KNOWN_LIMITATIONS.md](../KNOWN_LIMITATIONS.md).
 
 | Test, sur ce qui existe | Résultat |
 |---|---|
@@ -118,7 +118,7 @@ Version 0.3 en essai depuis le 25-12-2026. Preuves dans l'[ADR-16](../ADR/ADR-16
 | T10 | bon pour les tables de couleurs et la balance des blancs ; pas de profil ICC importé |
 | T11 | bon : volet, côte à côte, avant et après d'une touche, zoom, taille réelle, clavier |
 | T19 | bon pour JPEG, PNG, TIFF et WebP : fichiers relus, couleurs, GPS, informations ; un RAW exporté en TIFF 16 bits depuis la fenêtre ; disque plein non essayé |
-| T27 | en partie : originaux identiques après retouche, cadrage, RAW et export ; l'absence de connexion n'a pas été mesurée de nouveau |
+| T27 | bon : originaux identiques après retouche, cadrage, RAW et export ; aucune connexion en 25 secondes sur la version installée |
 | T30 | en partie : recette refaite à l'identique, catalogues de la 0.1 et de la 0.2 repris, recette dépassée refusée ; pas d'essai propre à l'aperçu dépassé, que le code écarte |
 | T31 | bon : tous les écrans et les six onglets du Studio, 4 tailles, 2 thèmes, 2 langues, 200 % ; aucun débordement |
 | T35 | objectif tenu sur cet ordinateur rapide (24 fils), avec l'image allégée du geste : 95 % des images en 57 à 106 ms selon le curseur, 158 ms au pire ; l'image complète et un ordinateur modeste restent à mesurer |

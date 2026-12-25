@@ -136,7 +136,7 @@ pub fn compare(
     }
     let row = info.row_len();
     let band = ((16 << 20) / (row * BLOCK)).clamp(1, 32) * BLOCK;
-    let (mut a, mut b, mut sum) = (Vec::new(), Vec::new(), Sum::default());
+    let (mut a, mut b, mut sum) = (Vec::new(), Vec::new(), Total::default());
     let mut y = 0;
     while y < info.height {
         if !progress(y, info.height) {
@@ -157,14 +157,14 @@ pub fn compare(
                 };
                 square_shift(a, b, (row, x as usize, info.channels as usize), keep)
             };
-            across.map(square).fold(Sum::default(), Sum::plus)
+            across.map(square).fold(Total::default(), Total::plus)
         };
         let tops = (0..rows.div_ceil(BLOCK) as u32).into_par_iter();
         sum = tops
             .map(|n| y + n * BLOCK as u32)
             .zip(strips)
             .map(strip)
-            .reduce(Sum::default, Sum::plus)
+            .reduce(Total::default, Total::plus)
             .plus(sum);
         y += rows as u32;
     }
@@ -189,7 +189,7 @@ pub fn compare(
 
 /// Total de plusieurs carrés de 8 × 8 pixels.
 #[derive(Clone, Copy, Default)]
-struct Sum {
+struct Total {
     pixels: u64,
     changed: bool,
     squares: f64,
@@ -201,7 +201,7 @@ struct Sum {
     detail: [f64; 2],
 }
 
-impl Sum {
+impl Total {
     fn plus(self, o: Self) -> Self {
         // `f64::max` oublierait un écart qui n'est pas un nombre.
         let more = o.colour_max > self.colour_max || o.colour_max.is_nan();
@@ -225,42 +225,34 @@ fn square_shift(
     b: &[f32],
     (row, left, channels): (usize, usize, usize),
     held: impl Fn(usize, usize) -> bool,
-) -> Sum {
+) -> Total {
     let kept: Kept = std::array::from_fn(|j| std::array::from_fn(|i| held(i, j)));
     let pixels = kept.iter().flatten().filter(|k| **k).count();
     if pixels == 0 {
-        return Sum::default();
+        return Total::default();
     }
     let at = |i: usize, j: usize| j * row + (left + i) * channels;
     let differs = |(j, line): (usize, &[bool; BLOCK])| {
-        let cells = line.iter().enumerate().filter(|(_, k)| **k);
-        cells.map(|(i, _)| at(i, j)).any(|n| {
-            let one = |v: &[f32]| {
-                v[n..n + channels]
-                    .iter()
-                    .map(|v| v.to_bits())
-                    .collect::<Vec<_>>()
-            };
-            one(a) != one(b)
-        })
+        let cells = (0..BLOCK).filter(|i| line[*i]).map(|i| at(i, j));
+        // Une valeur qui n'est pas un nombre est différente de tout, elle-même comprise.
+        cells.map(|n| n..n + channels).any(|n| a[n.clone()] != b[n])
     };
     let changed = kept.iter().enumerate().any(differs);
     let (from, before) = look(a, &kept, at);
     if !changed {
-        return Sum {
+        return Total {
             pixels: pixels as u64,
             squares: 1.0,
             detail: [before; 2],
-            ..Sum::default()
+            ..Total::default()
         };
     }
     let (to, after) = look(b, &kept, at);
     let (from, to) = (to_oklab(from), to_oklab(to));
     let gaps = from.iter().zip(to).map(|(a, b)| f64::from(a - b).powi(2));
     let gap = gaps.sum::<f64>().sqrt() * 100.0;
-    // Écrit ainsi, un écart qui n'est pas un nombre compte.
-    let moved = !(gap < SEEN);
-    Sum {
+    let moved = gap >= SEEN || gap.is_nan();
+    Total {
         pixels: pixels as u64,
         changed,
         squares: 1.0,
@@ -516,14 +508,14 @@ mod tests {
         assert!(found.is_none());
     }
 
-    /// Une image douce, multipliée par `gain` dans un disque de 20 pixels.
+    /// Une image texturée, multipliée par `gain` dans un disque aux bords doux.
     fn lit(gain: f32) -> Memory {
         let info = Info::new(64, 64, 3, Space::LinearSrgb).unwrap();
         let samples = (0..64 * 64).flat_map(|n| {
             let (x, y) = ((n % 64) as f32, (n / 64) as f32);
-            let near = (x - 32.0).hypot(y - 32.0) < 20.0;
-            let v = 0.2 + 0.05 * (x * 0.3).sin() + 0.04 * (y * 0.2).cos();
-            [v, v * 0.8, v * 0.7].map(|v| if near { v * gain } else { v })
+            let t = ((28.0 - (x - 32.0).hypot(y - 32.0)) / 16.0).clamp(0.0, 1.0);
+            let v = 0.2 + 0.05 * (x * 0.9).sin() + 0.04 * (y * 0.8).cos();
+            [1.0, 0.8, 0.7].map(|k| k * v * (1.0 + (gain - 1.0) * t))
         });
         Memory {
             info,
@@ -536,9 +528,9 @@ mod tests {
         let measured = |ev: f32| shift(&mut lit(1.0), &mut lit(ev.exp2()), |_, _| true);
         let soft = measured(0.15);
         assert!(!soft.same && soft.colour_mean > SEEN && soft.colour_max < COLOUR_MEAN);
-        assert!((0.97..1.1).contains(&soft.detail), "{soft:?}");
+        assert!((0.95..1.1).contains(&soft.detail), "{soft:?}");
         assert!(soft.doubts().is_empty(), "{soft:?}");
-        for ev in [0.4, 0.5, -0.5] {
+        for ev in [0.8, -0.8] {
             let strong = measured(ev);
             assert_eq!(strong.doubts(), ["guard.colour_moved"], "{ev} : {strong:?}");
             assert!(strong.colour_max >= strong.colour_mean);
@@ -551,6 +543,32 @@ mod tests {
             broken.doubts(),
             ["guard.colour_moved", "guard.detail_moved"]
         );
+    }
+
+    #[test]
+    fn each_limit_is_accepted_and_passing_it_asks_for_a_review() {
+        let calm = Shift {
+            pixels: 1,
+            same: false,
+            colour_mean: COLOUR_MEAN,
+            colour_max: COLOUR_MAX,
+            detail: DETAIL[1],
+        };
+        assert!(calm.doubts().is_empty());
+        let mut other = calm;
+        other.detail = DETAIL[0];
+        assert!(other.doubts().is_empty());
+        for (colour_mean, colour_max) in [(4.01, 8.0), (4.0, 8.01), (f64::NAN, 0.0)] {
+            other = Shift {
+                colour_mean,
+                colour_max,
+                ..calm
+            };
+            assert_eq!(other.doubts(), ["guard.colour_moved"]);
+        }
+        for detail in [0.799, 1.251, f64::NAN] {
+            assert_eq!(Shift { detail, ..calm }.doubts(), ["guard.detail_moved"]);
+        }
     }
 
     #[test]

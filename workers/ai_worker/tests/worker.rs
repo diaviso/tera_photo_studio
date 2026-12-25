@@ -5,9 +5,8 @@ mod common;
 
 use std::fs;
 
-use common::{MODELS, Worker, load_params};
-use sha2::{Digest, Sha256};
-use tp_image_core::raster::{Info, Space, Writer, hex};
+use common::{MODELS, Worker, load_params, sha256};
+use tp_image_core::raster::{Info, Space, Writer};
 use tp_protocol::ai_worker::*;
 use tp_protocol::common::*;
 use tp_protocol::worker::*;
@@ -42,7 +41,7 @@ fn says_hello_and_checks_itself() {
     };
     assert_eq!(operations, [AiOperationName::PeopleDetect]);
     let program = fs::read(common::PROGRAM).unwrap();
-    assert_eq!(build_hash.0, hex(&Sha256::digest(&program)));
+    assert_eq!(build_hash.0, sha256(&program));
     w.write(&AiCommand::SelfTest {
         jsonrpc,
         id,
@@ -99,9 +98,9 @@ fn missing_foreign_and_broken_files_are_told_apart() {
     tried("foreign", &|_| (), true, LoadState::Refused);
     // Le cœur demande ces faux fichiers : la bibliothèque est ouverte, en vain.
     let broken = |p: &mut LoadParams| {
-        let sha256 = Sha256Hex(hex(&Sha256::digest(OTHER)));
-        p.runtime.sha256 = sha256.clone();
-        p.models.iter_mut().for_each(|m| m.sha256 = sha256.clone());
+        let other = Sha256Hex(sha256(OTHER));
+        p.runtime.sha256 = other.clone();
+        p.models.iter_mut().for_each(|m| m.sha256 = other.clone());
     };
     tried("broken", &broken, true, LoadState::Failed);
 }

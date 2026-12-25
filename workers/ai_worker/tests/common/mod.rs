@@ -71,8 +71,12 @@ pub fn folder(name: &str) -> PathBuf {
     dir
 }
 
+pub fn sha256(bytes: &[u8]) -> String {
+    hex(&Sha256::digest(bytes))
+}
+
 /// Ce que rend une analyse, une fois accepté par le contrôle du cœur.
-#[derive(Debug, PartialEq)]
+#[derive(Clone, Debug, PartialEq)]
 pub struct People {
     pub state: CoverageState,
     pub reasons: Vec<String>,
@@ -225,7 +229,7 @@ impl Worker {
         };
         self.wall_ms = metrics.wall_us / 1000;
         let bytes = fs::read(self.dir.join(file.path.as_str())).unwrap();
-        assert_eq!(hex(&Sha256::digest(&bytes)), file.sha256.0);
+        assert_eq!(sha256(&bytes), file.sha256.0);
         let shield = Shield::decode(&bytes).unwrap();
         assert_eq!(shield.size(), (file.size.width, file.size.height));
         let found = |zones: &[FoundZone]| zones.iter().map(Found::from).collect::<Vec<_>>();

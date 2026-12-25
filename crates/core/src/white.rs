@@ -57,17 +57,17 @@ impl Inner {
         self.preview_wake.notify_all();
         let spot = self.wait(&answer)?;
         if spot.covered < 0.5 {
-            return Err(Fault::invalid("white.outside"));
+            return Err(Fault::invalid("errors.white_outside"));
         }
         if spot.burnt > BURNT {
-            return Err(Fault::invalid("white.burnt"));
+            return Err(Fault::invalid("errors.white_burnt"));
         }
         let [red, green, blue] = spot.colour;
         if 0.2126 * red + 0.7152 * green + 0.0722 * blue < DARK {
-            return Err(Fault::invalid("white.dark"));
+            return Err(Fault::invalid("errors.white_dark"));
         }
         let found = neutral(spot.colour.map(|v| v as f32), rules.shot_kelvin);
-        let found = found.ok_or(Fault::invalid("white.dark"))?;
+        let found = found.ok_or(Fault::invalid("errors.white_dark"))?;
         Ok(RecipePickWhiteResponse {
             temperature_kelvin: found.kelvin.map(Kelvin),
             temperature_shift: found.shift.map(Percent),

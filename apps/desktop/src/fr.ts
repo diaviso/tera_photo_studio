@@ -713,6 +713,9 @@ export const fr = {
   "errors.nothing_imported": "Aucun fichier n'a pu être importé.",
   "errors.out_of_space": "Plus assez de place sur le disque.",
   "errors.own_folder": "Ce dossier appartient à l'application. Choisissez-en un autre.",
+  "errors.white_burnt":
+  "errors.white_dark": "Cet endroit est trop sombre pour juger sa couleur. Choisissez un gris plus clair.",
+  "errors.white_outside": "Cet endroit est en dehors de la photo.",
   "errors.photo_unknown": "Cette photo n'est plus dans la bibliothèque.",
   "errors.plan_unknown": "Ces réglages ont expiré. Réessayez.",
   "errors.result_outdated":
@@ -856,15 +859,15 @@ export const fr = {
   "recipe.masks": "Zones",
   "recipe.other": "Autre réglage",
   "white.pick": "Choisir un gris dans la photo",
-  "white.pick_help": "Cliquez sur un endroit qui devrait être gris ou blanc : la température et la teinte se règlent seules",
+  "white.pick_help":
+    "Cliquez sur un endroit qui devrait être gris ou blanc : la température et la teinte se règlent seules",
   "white.cancel": "Ranger la pipette",
-  "white.lens": "Pipette. Flèches pour viser, Maj pour aller plus vite, Entrée pour choisir, Échap pour annuler.",
+  "white.lens":
+    "Pipette. Flèches pour viser, Maj pour aller plus vite, Entrée pour choisir, Échap pour annuler.",
   "white.hint": "Cliquez sur un endroit qui devrait être gris ou blanc. Échap pour annuler.",
   "white.busy": "Lecture de la couleur…",
   "white.partial": "Correction au maximum : cet endroit reste un peu coloré.",
-  "white.burnt": "Cet endroit est trop clair : sa couleur est perdue. Choisissez un gris moins lumineux.",
-  "white.dark": "Cet endroit est trop sombre pour juger sa couleur. Choisissez un gris plus clair.",
-  "white.outside": "Cet endroit est en dehors de la photo.",
+    "Cet endroit est trop clair : sa couleur est perdue. Choisissez un gris moins lumineux.",
   "recipe.locked": "Indisponible tant qu'une personne peut être sur la photo.",
   "recipe.changed": "Modifié",
   "recipe.reset_one": "Remettre à zéro\u00a0: {name}",

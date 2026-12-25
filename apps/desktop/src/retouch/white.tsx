@@ -180,7 +180,8 @@ export function WhitePicker({ place }: { place: Place }) {
       };
     });
   };
-  const style = at && ({ left: at.x, top: at.y, "--spot": `${radius * POWER * 2}px` } as CSSProperties);
+  const style =
+    at && ({ left: at.x, top: at.y, "--spot": `${radius * POWER * 2}px` } as CSSProperties);
   return (
     <div ref={root} className="picker" data-busy={busy} data-id="white-picker">
       <button
@@ -194,7 +195,7 @@ export function WhitePicker({ place }: { place: Place }) {
         onKeyDown={onKey}
         onClick={() => void take(at ?? { x: left + wide / 2, y: top + high / 2 })}
       >
-        <canvas ref={lens} aria-hidden="true" />
+        <canvas ref={lens} />
         <i />
       </button>
       <p className="hint" role="status">

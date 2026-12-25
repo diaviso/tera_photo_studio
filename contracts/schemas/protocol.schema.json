@@ -5273,6 +5273,23 @@
           "additionalProperties": false,
           "properties": {
             "operation": {
+              "const": "image.sample",
+              "type": "string"
+            },
+            "params": {
+              "$ref": "#/$defs/SampleParams"
+            }
+          },
+          "required": [
+            "operation",
+            "params"
+          ],
+          "type": "object"
+        },
+        {
+          "additionalProperties": false,
+          "properties": {
+            "operation": {
               "const": "image.encode",
               "type": "string"
             },
@@ -5308,6 +5325,7 @@
         "develop.thumbnail",
         "classic.resample",
         "preview.render",
+        "image.sample",
         "image.encode"
       ],
       "type": "string"
@@ -5622,6 +5640,37 @@
       "required": [
         "messageKey",
         "count"
+      ],
+      "type": "object"
+    },
+    "PointedAt": {
+      "additionalProperties": false,
+      "description": "Endroit de l'image montrée que l'utilisateur désigne.",
+      "properties": {
+        "radius": {
+          "description": "Rayon regardé, en fraction du grand côté.",
+          "format": "double",
+          "maximum": 0.1,
+          "minimum": 0.0,
+          "type": "number"
+        },
+        "uncropped": {
+          "description": "L'image montrée est toute la photo tournée, sans recadrage.",
+          "type": "boolean"
+        },
+        "x": {
+          "$ref": "#/$defs/Unit",
+          "description": "En fractions de l'image montrée."
+        },
+        "y": {
+          "$ref": "#/$defs/Unit"
+        }
+      },
+      "required": [
+        "x",
+        "y",
+        "radius",
+        "uncropped"
       ],
       "type": "object"
     },
@@ -6628,6 +6677,66 @@
       ],
       "type": "object"
     },
+    "RecipePickWhiteRequest": {
+      "additionalProperties": false,
+      "description": "Règle la balance des blancs pour que cet endroit devienne gris.",
+      "properties": {
+        "adjustments": {
+          "$ref": "#/$defs/Adjustments"
+        },
+        "assetId": {
+          "$ref": "#/$defs/AssetId"
+        },
+        "point": {
+          "$ref": "#/$defs/PointedAt"
+        }
+      },
+      "required": [
+        "assetId",
+        "adjustments",
+        "point"
+      ],
+      "type": "object"
+    },
+    "RecipePickWhiteResponse": {
+      "additionalProperties": false,
+      "properties": {
+        "complete": {
+          "description": "Faux si les réglages ne vont pas assez loin pour rendre l'endroit tout à fait gris.",
+          "type": "boolean"
+        },
+        "temperatureKelvin": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/Kelvin"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "description": "Fichiers RAW : lumière à choisir. Sinon `null`."
+        },
+        "temperatureShift": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/Percent"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "description": "Photos déjà développées : écart de température. Sinon `null`."
+        },
+        "tint": {
+          "$ref": "#/$defs/Percent"
+        }
+      },
+      "required": [
+        "tint",
+        "complete"
+      ],
+      "type": "object"
+    },
     "RecipeRestoreRequest": {
       "additionalProperties": false,
       "properties": {
@@ -7065,6 +7174,24 @@
         }
       ],
       "description": "Valeur simple, sans chemin ni donnée personnelle."
+    },
+    "SampleParams": {
+      "additionalProperties": false,
+      "description": "Lit la couleur de la photo autour d'un point, avant tout réglage de couleur.",
+      "properties": {
+        "adjustments": {
+          "$ref": "#/$defs/Adjustments",
+          "description": "Seul le cadrage compte : il dit où tombe le point dans la photo."
+        },
+        "point": {
+          "$ref": "#/$defs/PointedAt"
+        }
+      },
+      "required": [
+        "adjustments",
+        "point"
+      ],
+      "type": "object"
     },
     "ScaleFactor": {
       "description": "Facteur d'agrandissement proposé.",
@@ -8115,6 +8242,44 @@
             "measured",
             "metrics",
             "warningKeys"
+          ],
+          "type": "object"
+        },
+        {
+          "additionalProperties": false,
+          "description": "Couleur moyenne d'un endroit de la photo, en sRGB linéaire.",
+          "properties": {
+            "burnt": {
+              "$ref": "#/$defs/Unit",
+              "description": "Part des pixels au maximum : leur teinte est perdue."
+            },
+            "colour": {
+              "items": {
+                "format": "double",
+                "type": "number"
+              },
+              "maxItems": 3,
+              "minItems": 3,
+              "type": "array"
+            },
+            "covered": {
+              "$ref": "#/$defs/Unit",
+              "description": "Part de l'endroit qui montre la photo."
+            },
+            "kind": {
+              "const": "sample",
+              "type": "string"
+            },
+            "metrics": {
+              "$ref": "#/$defs/WorkerMetrics"
+            }
+          },
+          "required": [
+            "kind",
+            "colour",
+            "burnt",
+            "covered",
+            "metrics"
           ],
           "type": "object"
         },

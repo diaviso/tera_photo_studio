@@ -40,7 +40,7 @@ Chaque puce est essayée sur une tuile et comparée au processeur avant de servi
 
 Sur la puce Intel de cet ordinateur, ouvrir le modèle ne se terminait jamais. La cause est la « fusion du graphe » de DirectML : sans elle, la puce répond en moins d'une seconde. Elle est donc désactivée partout ; sur NVIDIA, 30 tuiles passent de 1,16 à 1,19 seconde.
 
-`DirectML.dll` n'est pas encore dans l'installateur. Sans elle, rien ne dit que la puce graphique servira.
+`DirectML.dll` 1.15.4 est livrée avec l'application. Celle de Windows, plus ancienne, n'est jamais employée.
 
 ### 6. Grandes photos et facteurs quelconques
 La photo est lue par rangées de tuiles ; aucune des deux images n'est entière en mémoire. Un facteur qui n'est ni 2 ni 4 passe par le modèle juste au-dessus, puis par un redimensionnement classique. Au-delà de 4, la méthode classique finit.

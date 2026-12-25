@@ -44,7 +44,7 @@ Les explications détaillées sont dans le dossier [ADR](ADR/README.md).
 | Le pays et le nom de l'éditeur | Avant la version 0.5 | Obtenir le certificat qui évite l'avertissement de Windows à l'installation |
 | Des portraits variés : teints clairs et foncés, tresses, barbes, lunettes, tous âges | Dès que possible | Sans eux, la protection des visages ne peut pas être validée honnêtement |
 | Quelques fichiers RAW de vos appareils | Dès que possible | Vérifier qu'ils sont bien lus : j'en ai essayé dix modèles avec succès, mais trois appareils très récents sont refusés |
-| Me dire si vous utilisez des photos d'iPhone (HEIC) | Dès que possible | La 0.4 ne les lit pas. Windows a besoin de deux extensions Microsoft, dont une à environ 1 €, et ce travail reste à faire |
+| Me dire si vous utilisez des photos d'iPhone (HEIC) | Dès que possible | La 0.6 ne les lit pas. Windows a besoin de deux extensions Microsoft, dont une à environ 1 €, et ce travail reste à faire |
 
 Pour toute photo de personne, il faut un accord écrit, donné par un parent pour un enfant. Les photos restent sur votre ordinateur et n'entrent jamais dans le dépôt de code.
 
@@ -60,26 +60,26 @@ Pour toute photo de personne, il faut un accord écrit, donné par un parent pou
 - **69 images de test**, toutes fabriquées par calcul, servent à vérifier chaque version.
 - **Un contrôle automatique** passe avant chaque enregistrement du travail. Il refuse aussi les mots de passe, les photos et les données personnelles.
 
-## La version 0.4 à essayer
-Elle remplace la 0.3 et reprend vos photos, vos albums, vos étoiles et vos retouches. Une copie de votre ancien catalogue est faite avant.
+## La version 0.6 à essayer
+Elle remplace la 0.4 et reprend vos photos, vos albums, vos étoiles et vos retouches. Une copie de votre ancien catalogue est faite avant. Elle réunit les étapes 0.5 et 0.6.
 
 1. Lancez l'installateur. Windows affiche « Éditeur inconnu » : c'est normal tant que l'application n'est pas signée.
-2. Ouvrez un portrait dans le Studio, onglet « Personnes ». La tête et les cheveux doivent être colorés. Si une tête manque, entourez-la.
-3. Posez un « Dégradé » dans l'onglet « Zones », en travers de la personne : le décor change, pas sa tête.
-4. Dans « Personnes », passez en mode Pro. Windows demande votre accord, car la protection baisse. Éclaircissez un peu la photo, puis agrandissez-la : si le visage s'écarte trop de l'original, l'application vous demande votre avis avant de laisser sortir le fichier.
-5. Passez en mode Documentaire : tout ce qui change le contenu de la photo est refusé.
-6. Dans la bibliothèque, ouvrez la vue « Sans personne » : confirmez vos paysages d'un seul coup.
-7. À l'export, demandez le rapport : il dit ce qui a été fait à la photo.
+2. Ouvrez un paysage dans le Studio, onglet « Agrandir ». Activez « Ajouter du détail avec l'IA », agrandissez deux fois, puis comparez avec la photo d'origine.
+3. Refaites-le avec un portrait bien délimité dans l'onglet « Personnes » : l'IA travaille le décor, jamais la personne.
+4. Onglet « Réparer » : passez sur une poussière ou une rayure.
+5. Ouvrez l'assistant : il propose des réglages et dit ce qu'il a mesuré. Rien ne change sans votre clic.
+6. Essayez un style et réglez sa force.
+7. Écran « Automatiser » : choisissez un enchaînement, essayez-le sur une photo, puis lancez-le sur quelques-unes.
 
 Chaque réglage s'enregistre tout seul, dans le catalogue. Le fichier d'origine ne change jamais.
 
 ### Ce qu'il faut regarder
-- **Les têtes oubliées.** C'est le plus important. L'application n'a jamais été essayée sur de vrais visages, seulement sur des personnes dessinées. Regardez surtout les enfants, les coiffures, les voiles, les profils et les personnes de dos.
-- **Les photos à plusieurs.** Dès deux personnes, l'application préfère douter : elle protège alors toute la photo et vous montre pourquoi.
-- **Les paysages où elle croit voir quelqu'un.** Dites-moi lesquels.
-- **Les avis demandés en mode Pro.** Trop souvent, ou pas assez ? Les limites sont réglées sans vrai visage.
+- **Le détail ajouté.** L'IA peut inventer une texture qui n'existait pas. Est-il naturel dans le feuillage, les murs, les tissus ?
+- **La limite entre la personne et le décor.** Elle ne doit pas se voir.
+- **Les têtes oubliées.** Vérifiez les zones colorées dans l'onglet « Personnes ». Regardez surtout les enfants, les coiffures, les voiles, les profils et les personnes de dos.
+- **Les propositions de l'assistant.** Sont-elles justes ? Trop fortes ?
 
-Aucune IA ne modifie encore vos photos : elle sert seulement à trouver les personnes. L'IA qui améliore l'image arrive en 0.5. Ce qui manque est écrit dans les [limites connues](KNOWN_LIMITATIONS.md).
+Le catalogue de modèles en ligne reste fermé tant que sa clé de signature n'existe pas. Ce qui manque est écrit dans les [limites connues](KNOWN_LIMITATIONS.md).
 
 ### Vos sauvegardes
 L'application copie son catalogue chaque jour où vous l'ouvrez : étoiles, albums, étiquettes, notes et retouches. **Elle ne copie pas vos photos.** Un disque peut tomber en panne sans prévenir : gardez vos photos sur deux disques, et demandez de temps en temps une sauvegarde sur le second (Réglages, Sauvegardes, « Sauvegarder dans un dossier »).

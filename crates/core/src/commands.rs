@@ -162,6 +162,7 @@ impl Inner {
             }
             "guard.get" => out(self.guard_report(&read(q)?)?),
             "guard.review" => out(self.review_guard(&read(q)?)?),
+            "provenance.get" => out(self.provenance(&read(q)?)?),
             "export.plan" => out(self.plan_export(&read(q)?)?),
             "export.start" => out(self.start_export(&read(q)?)?),
             "export.cancel" => {

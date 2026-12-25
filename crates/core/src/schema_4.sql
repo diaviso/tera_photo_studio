@@ -27,6 +27,8 @@ CREATE INDEX reviews_guard ON reviews(guard_id);
 
 -- Moteur qui a calculé ce résultat (JSON) : nom, version, empreinte. Vide avant la 0.4.
 ALTER TABLE artifacts ADD COLUMN engine TEXT;
+-- Recette suivie sur les personnes délimitées, quand elle était plus douce (JSON).
+ALTER TABLE artifacts ADD COLUMN people_json TEXT;
 
 -- Rapport de provenance demandé à côté du fichier.
 ALTER TABLE exports ADD COLUMN provenance INTEGER NOT NULL DEFAULT 0;

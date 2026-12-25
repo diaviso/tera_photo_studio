@@ -6,6 +6,7 @@
 use rayon::prelude::*;
 use tp_protocol::adjustments::{Mask, MaskShape, Position, Stroke};
 
+use crate::Result;
 use crate::shield::Shield;
 use crate::tone::Rgb;
 
@@ -13,6 +14,9 @@ use crate::tone::Rgb;
 const EDGE: f32 = 2048.0;
 /// Le même, pour une simple estimation.
 const SKETCH: f32 = 256.0;
+/// Jusqu'où un pixel rendu va chercher ses voisins, en pixels de la photo : trois pour
+/// l'agrandissement, trois pour une rotation.
+const REACH: f64 = 6.0;
 
 enum Shape {
     /// Carte calculée une fois, puis interpolée.
@@ -56,6 +60,32 @@ pub fn mixed(held: f32, around: impl FnOnce() -> Rgb, people: impl FnOnce() -> R
     }
     let (a, b) = (around(), people());
     std::array::from_fn(|i| a[i] + (b[i] - a[i]) * held)
+}
+
+/// Carte dont les zones débordent de ce que l'agrandissement et la rotation mélangent. Un
+/// point protégé le reste alors jusque dans le résultat ; la pente vers le décor recule
+/// d'autant. `width` et `height` : taille de la photo.
+pub fn widened(shield: &Shield, width: u32, height: u32) -> Result<Shield> {
+    let cell = f64::from(width.max(height).max(1)) / f64::from(Shield::EDGE);
+    // Une cellule de plus : la force d'un point se lit entre quatre cellules.
+    let reach = (REACH / cell).ceil() as usize + 1;
+    let (w, h) = shield.size();
+    let across = spread(shield.cells(), w as usize, reach);
+    Shield::new(w, h, spread(&across, h as usize, reach))
+}
+
+/// Plus grande valeur à `reach` cellules au plus, le long de chaque ligne. Rend la carte
+/// couchée : la seconde fois, elle se redresse.
+fn spread(cells: &[u8], width: usize, reach: usize) -> Vec<u8> {
+    let height = cells.len() / width;
+    let mut out = vec![0; cells.len()];
+    for (y, row) in cells.chunks_exact(width).enumerate() {
+        for x in 0..width {
+            let near = &row[x.saturating_sub(reach)..(x + reach + 1).min(width)];
+            out[x * height + y] = near.iter().fold(0, |a, b| a.max(*b));
+        }
+    }
+    out
 }
 
 impl Shade {
@@ -291,5 +321,37 @@ mod tests {
         let oval = shade(shape, false);
         assert!(oval.at(0.5, 0.5) > 0.99 && oval.at(0.5, 0.85) > 0.0);
         assert_eq!(oval.at(0.65, 0.5), 0.0);
+    }
+
+    #[test]
+    fn widened_zones_cover_what_neighbours_reach() {
+        // Une photo de 512 sur 256 : deux cellules par pixel, donc treize cellules.
+        let (w, h) = Shield::size_for(512, 256).unwrap();
+        let mut cells = vec![0u8; (w * h) as usize];
+        let at = |x: u32, y: u32| (y * w + x) as usize;
+        (cells[at(500, 200)], cells[at(600, 200)], cells[at(0, 0)]) = (255, 90, 255);
+        let wide = widened(&Shield::new(w, h, cells).unwrap(), 512, 256).unwrap();
+        assert!(
+            !wide.is_complete(),
+            "seul le cœur décide qu'une carte suffit"
+        );
+        for (x, y, value) in [
+            (500, 200, 255),
+            (487, 187, 255),
+            (513, 213, 255),
+            (514, 200, 0),
+            (500, 214, 0),
+            (600, 213, 90),
+            (13, 13, 255),
+            (14, 0, 0),
+        ] {
+            assert_eq!(wide.cells()[at(x, y)], value, "({x}, {y})");
+        }
+        // À six pixels de là, dans toutes les directions, tout est encore protégé.
+        let shade = Shade::guard(&wide.completed());
+        for (dx, dy) in [(6.0, 0.0), (-6.0, 6.0), (0.0, -6.0), (6.0, 6.0)] {
+            let (x, y) = (500.5 / 2.0 + dx, 200.5 / 2.0 + dy);
+            assert_eq!(shade.at(x / 512.0, y / 256.0), 1.0, "({dx}, {dy})");
+        }
     }
 }

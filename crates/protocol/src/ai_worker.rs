@@ -64,6 +64,18 @@ words! {
         /// Le chargement a échoué.
         Failed,
     }
+
+    /// Où l'utilisateur veut que le modèle calcule.
+    ChipChoice {
+        /// La puce graphique la plus rapide, sinon le processeur.
+        Auto,
+        Processor,
+    }
+
+    ChipKind {
+        Graphics,
+        Processor,
+    }
 }
 
 dto! {
@@ -98,6 +110,42 @@ dto! {
         state: LoadState,
     }
 
+    /// Modèle d'agrandissement, contrôlé par le cœur et de nouveau par le moteur.
+    UpscalerFile {
+        path: LocalPath,
+        sha256: Sha256Hex,
+        /// Pixels rendus pour un pixel lu, de chaque côté.
+        #[schemars(range(min = 1, max = 8))]
+        scale: u32,
+        /// Pixels que le modèle regarde autour d'un point.
+        #[schemars(range(min = 0, max = 128))]
+        look: u32,
+    }
+
+    /// Prépare un modèle d'agrandissement, une seule fois par moteur. Un moteur ainsi préparé
+    /// ne cherche pas de personnes.
+    PrepareParams {
+        runtime: RuntimeFile,
+        model: UpscalerFile,
+        chip: ChipChoice,
+        /// Fils de calcul du processeur.
+        #[schemars(range(min = 1, max = 16))]
+        threads: u32,
+    }
+
+    /// Puce qui a réellement calculé.
+    Chip {
+        kind: ChipKind,
+        /// Fabricant, tel que Windows le donne.
+        maker: Option<DisplayText>,
+    }
+
+    /// Agrandit une photo d'où les personnes ont déjà été retirées.
+    EnlargeParams {
+        /// Taille exacte du résultat, calculée par le cœur.
+        target: PixelSize,
+    }
+
     PeopleParams {
         /// Marge autour des têtes, en part de leur taille.
         #[schemars(range(min = 0.12, max = 2.0))]
@@ -108,10 +156,11 @@ dto! {
         protocol_version: ProtocolV1,
         job_id: JobId,
         step: AiOperation,
-        /// Photo entière, redressée, non recadrée, au format de travail, et réduite à
-        /// 4096 pixels au plus.
+        /// Recherche des personnes : photo entière, redressée, non recadrée, au format de
+        /// travail, réduite à 4096 pixels au plus. Agrandissement : photo développée, sans les
+        /// personnes, préparée par le moteur photo.
         input: WorkerInput,
-        /// Masque à écrire.
+        /// Masque ou image à écrire.
         output: RelativePath,
         budget: Budget,
     }
@@ -145,6 +194,8 @@ dto! {
 pub enum AiOperationName {
     #[serde(rename = "people.detect")]
     PeopleDetect,
+    #[serde(rename = "image.enlarge")]
+    ImageEnlarge,
 }
 
 #[derive(Clone, Debug, PartialEq, Serialize, Deserialize, JsonSchema)]
@@ -152,6 +203,8 @@ pub enum AiOperationName {
 pub enum AiOperation {
     #[serde(rename = "people.detect")]
     PeopleDetect(PeopleParams),
+    #[serde(rename = "image.enlarge")]
+    ImageEnlarge(EnlargeParams),
 }
 
 /// Du cœur vers le moteur.
@@ -175,6 +228,12 @@ pub enum AiCommand {
         jsonrpc: JsonRpc2,
         id: RequestId,
         params: Box<LoadParams>,
+    },
+    #[serde(rename = "prepare")]
+    Prepare {
+        jsonrpc: JsonRpc2,
+        id: RequestId,
+        params: Box<PrepareParams>,
     },
     #[serde(rename = "run")]
     Run {
@@ -218,6 +277,27 @@ pub enum AiResult {
         runtime: LoadState,
         #[schemars(length(min = 1, max = 4))]
         models: Vec<ModelStatus>,
+    },
+    /// Le modèle est prêt sur cette puce, ou ne l'est pas du tout.
+    Prepared {
+        runtime: LoadState,
+        model: LoadState,
+        chip: Option<Chip>,
+        /// Pourquoi le processeur remplace la puce graphique, en clé de texte.
+        fallback: Option<MessageKey>,
+    },
+    /// Image apprise écrite, jamais à moitié.
+    Enlarged {
+        path: RelativePath,
+        /// Déclarée par le moteur, recalculée par le cœur.
+        sha256: Sha256Hex,
+        size: PixelSize,
+        /// Puce qui a calculé toute l'image.
+        chip: Chip,
+        fallback: Option<MessageKey>,
+        #[schemars(range(min = 1))]
+        tiles: u32,
+        metrics: WorkerMetrics,
     },
     People {
         /// Jamais `CONFIRMED` : seul l'utilisateur confirme.
@@ -286,6 +366,16 @@ impl Contract for AiCommand {
                     out.push(Problem::new("/params/models", "rôle nommé deux fois"));
                 }
             }
+            Self::Prepare { params, .. } => {
+                for (at, path) in [
+                    ("/params/runtime/path", &params.runtime.path),
+                    ("/params/model/path", &params.model.path),
+                ] {
+                    if !path.is_plain() {
+                        out.push(Problem::new(at, "chemin détourné"));
+                    }
+                }
+            }
             Self::Run { params, .. } if params.output == params.input.path => {
                 let m = "un moteur ne réécrit pas son entrée";
                 out.push(Problem::new("/params/output", m));
@@ -332,6 +422,15 @@ impl Contract for AiMessage {
                 ..
             }) if repeated(models.iter().map(|m| m.role)) => {
                 out.push(Problem::new("/result/models", "rôle nommé deux fois"));
+            }
+            Self::Success(AiSuccess {
+                result: AiResult::Prepared { model, chip, .. },
+                ..
+            }) if (*model == LoadState::Ready) != chip.is_some() => {
+                out.push(Problem::new(
+                    "/result/chip",
+                    "puce sans modèle prêt, ou l'inverse",
+                ));
             }
             Self::Notification(WorkerNotification::Progress { params, .. })
                 if params.done > params.total =>

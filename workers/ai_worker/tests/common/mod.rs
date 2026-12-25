@@ -188,12 +188,46 @@ impl Worker {
         }
     }
 
+    /// `(état du modèle, puce, raison du repli)`.
+    pub fn prepare(&mut self, params: PrepareParams) -> (LoadState, Option<Chip>, Option<String>) {
+        self.write(&AiCommand::Prepare {
+            jsonrpc: JsonRpc2,
+            id: RequestId::random(),
+            params: Box::new(params),
+        });
+        match self.answer() {
+            Ok(AiResult::Prepared {
+                model,
+                chip,
+                fallback,
+                ..
+            }) => (model, chip, fallback.map(|f| f.0)),
+            r => panic!("{r:?}"),
+        }
+    }
+
     pub fn command(input: &str, output: &str) -> (RequestId, AiCommand) {
+        let step = AiOperation::PeopleDetect(PeopleParams { margin: MIN_MARGIN });
+        Self::order(step, input, output)
+    }
+
+    /// Demande d'agrandissement.
+    pub fn enlarge(
+        input: &str,
+        output: &str,
+        (width, height): (u32, u32),
+    ) -> (RequestId, AiCommand) {
+        let target = PixelSize { width, height };
+        let step = AiOperation::ImageEnlarge(EnlargeParams { target });
+        Self::order(step, input, output)
+    }
+
+    fn order(step: AiOperation, input: &str, output: &str) -> (RequestId, AiCommand) {
         let id = RequestId::random();
         let params = AiRunParams {
             protocol_version: ProtocolV1,
             job_id: JobId::random(),
-            step: AiOperation::PeopleDetect(PeopleParams { margin: MIN_MARGIN }),
+            step,
             input: WorkerInput {
                 path: relative(input),
                 sha256: Sha256Hex("0".repeat(64)),

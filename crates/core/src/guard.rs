@@ -2,13 +2,15 @@
 //! exacte, et l'avis de l'utilisateur quand le mode en demande un.
 
 use rusqlite::{Connection, OptionalExtension};
-use tp_export_guard::{COLOUR_MAX, COLOUR_MEAN, DETAIL, Shift};
+use tp_enhance::blend::{Measured, TARGET};
+use tp_export_guard::{COLOUR_MAX, COLOUR_MEAN, DETAIL, DRIFT_MEAN, Shift};
 use tp_protocol::adjustments::Adjustments;
 use tp_protocol::common::*;
 use tp_protocol::identity::*;
 
 use crate::Inner;
 use crate::db::{Word, word};
+use crate::enhance::Noted;
 use crate::fault::{Fault, Result};
 use crate::mode::Question;
 use crate::people::Allowed;
@@ -79,6 +81,35 @@ impl Judged {
         }
     }
 
+    /// Un modèle appris a servi : ce qui a été mesuré autour des personnes.
+    pub fn with_learnt(mut self, m: &Measured) -> Self {
+        if self.verdict != GuardVerdict::Reject {
+            self.reasons.push(match self.rules.zone() {
+                ProtectedZone::Nobody => "guard.learnt_everywhere",
+                _ => "guard.learnt_around",
+            });
+        }
+        let measure = |key: &str, value: f32, [min, max]: [f64; 2]| GuardMeasure {
+            key: MessageKey(key.into()),
+            value: value.into(),
+            min,
+            max,
+        };
+        let (low, high) = (f64::from(*TARGET.start()), f64::from(*TARGET.end()));
+        let seam = m.seam.map(|s| measure("guard.seam", s, [low, high]));
+        self.measures.extend(seam);
+        let limit = [0.0, f64::from(DRIFT_MEAN)];
+        self.measures
+            .push(measure("guard.learnt_drift", m.drift.mean, limit));
+        self
+    }
+
+    /// Un modèle appris était demandé, et la méthode classique l'a remplacé.
+    pub fn because(mut self, reason: Option<&'static str>) -> Self {
+        self.reasons.extend(reason);
+        self
+    }
+
     pub fn refusal(&self) -> Option<&'static str> {
         let refused = self.verdict == GuardVerdict::Reject;
         self.reasons.first().copied().filter(|_| refused)
@@ -101,14 +132,15 @@ pub struct Exportable {
 const RESULT: &str = "SELECT a.width, a.height, p.name, a.asset_id, a.revision_id,
       g.verdict, g.zone, g.mask_sha256,
       (SELECT accepted FROM reviews WHERE guard_id = g.id AND artifact_hash = a.sha256
-       ORDER BY seq DESC LIMIT 1)
+       ORDER BY seq DESC LIMIT 1), a.engine
     FROM artifacts a JOIN assets p ON p.id = a.asset_id
     LEFT JOIN guards g ON g.seq = (SELECT max(seq) FROM guards
       WHERE artifact_id = a.id AND export_id IS NULL AND artifact_hash = a.sha256)
     WHERE a.id = ?1 AND a.kind = 'master'";
 
 const REPORT: &str = "SELECT g.id, g.artifact_hash, g.policy_version, g.mode, g.coverage, g.zone,
-      g.mask_sha256, g.verdict, g.reasons, g.drift, g.checked_at, v.accepted, v.reviewed_at
+      g.mask_sha256, g.verdict, g.reasons, g.drift, g.checked_at, v.accepted, v.reviewed_at,
+      (SELECT engine FROM artifacts WHERE id = g.artifact_id)
     FROM guards g LEFT JOIN reviews v ON v.seq = (SELECT max(seq) FROM reviews
       WHERE guard_id = g.id AND artifact_hash = g.artifact_hash)
     WHERE g.artifact_id = ?1 AND g.export_id IS NULL ORDER BY g.seq DESC LIMIT 1";
@@ -144,6 +176,11 @@ fn reviewed(db: &Connection, r: &GuardReviewRequest) -> Result<Reviewed> {
         return Err(Fault::invalid("errors.no_review"));
     }
     Ok(found)
+}
+
+/// Le résultat noté ainsi porte un détail appris.
+fn learnt(engine: Option<String>) -> bool {
+    engine.is_some_and(|e| Noted::read(&e).is_some_and(|n| n.learnt.is_some()))
 }
 
 impl Inner {
@@ -208,7 +245,7 @@ impl Inner {
                 coverage: row.get::<_, Word<_>>(4)?.0,
                 zone: row.get::<_, Word<_>>(5)?.0,
                 mask_sha256: row.get::<_, Option<_>>(6)?.map(Sha256Hex),
-                classic_only: true,
+                classic_only: !learnt(row.get(13)?),
                 verdict,
                 action,
                 reason_keys: reasons,
@@ -257,9 +294,18 @@ impl Inner {
             let zone = r.get::<_, Option<Word<ProtectedZone>>>(6)?.map(|w| w.0);
             let then: (_, Option<String>) = (zone, r.get(7)?);
             let review: Option<bool> = r.get(8)?;
-            Ok((r.get::<_, String>(2)?, size, photo, verdict, then, review))
+            let learnt = learnt(r.get(9)?);
+            Ok((
+                r.get::<_, String>(2)?,
+                size,
+                photo,
+                verdict,
+                then,
+                review,
+                learnt,
+            ))
         });
-        let (name, size, (asset, revision), verdict, then, review) = row
+        let (name, size, (asset, revision), verdict, then, review, learnt) = row
             .optional()?
             .ok_or(Fault::missing("errors.result_unknown"))?;
         let fault = |code, key| Err(Fault::new(code, key));
@@ -275,7 +321,8 @@ impl Inner {
             _ => return Err(REFUSED),
         }
         let allowed = self.permitted(db, asset, revision)?;
-        // Une retouche locale n'a été contrôlée que pour les personnes connues ce jour-là.
+        // Une retouche locale ou un détail appris n'ont été contrôlés que pour les personnes
+        // connues ce jour-là.
         let mask = allowed.mask.as_ref().map(|m| m.stored.as_str());
         let covered = match allowed.rules.zone() {
             ProtectedZone::Nobody => true,
@@ -285,7 +332,7 @@ impl Inner {
                 whole || (mask.is_some() && then.1.as_deref() == mask)
             }
         };
-        if allowed.is_local() && !covered {
+        if (allowed.is_local() || learnt) && !covered {
             return fault(ErrorCode::GuardRejected, "errors.people_changed");
         }
         Ok(Exportable {

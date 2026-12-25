@@ -39,6 +39,7 @@ const SKIN: [[u8; 3]; 10] = [
 
 /// Recette prête à être envoyée au moteur, avec les fichiers qui l'accompagnent : leur nom et
 /// leur empreinte, vus du moteur.
+#[derive(Clone)]
 pub struct Look {
     pub development: Development,
     pub mode: IdentityMode,
@@ -47,6 +48,12 @@ pub struct Look {
 }
 
 impl Look {
+    /// Ajoute le masque des personnes, même quand la recette vaut partout.
+    pub fn with_mask(mut self, mask: (String, String)) -> Self {
+        self.mask = Some(mask);
+        self
+    }
+
     /// Entrées du moteur pour cette photo, dans l'ordre du contrat.
     pub fn inputs(&self, photo: (String, String)) -> Vec<(String, String)> {
         let files = [Some(photo), self.table.clone(), self.mask.clone()];

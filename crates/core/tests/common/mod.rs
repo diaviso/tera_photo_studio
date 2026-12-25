@@ -126,6 +126,7 @@ pub fn config(room: &Path) -> Config {
         worker: Shipped { path, sha256: sha },
         raw: raw_reader().map(|(path, sha256)| Shipped { path, sha256 }),
         detector: None,
+        upscalers: None,
         version: "0.1.0".into(),
         store_limit: None,
     }

@@ -12,6 +12,7 @@ rusqlite = { version = "0.44.0", features = ["backup", "bundled", "fallible_uint
 serde.workspace = true
 serde_json.workspace = true
 sha2.workspace = true
+tp-enhance.workspace = true
 tp-export-guard.workspace = true
 tp-image-core.workspace = true
 tp-people.workspace = true

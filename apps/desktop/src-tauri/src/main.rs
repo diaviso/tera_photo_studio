@@ -280,8 +280,11 @@ fn open_core(app: &AppHandle) -> Result<(), Box<dyn std::error::Error>> {
         path: program.with_file_name(name),
         sha256: sha256.into(),
     };
+    let data = data_folder(app)?;
     let config = Config {
-        data: data_folder(app)?,
+        // Rien n'y est livré : le gestionnaire de modèles, ou l'utilisateur, l'y met.
+        upscalers: Some(data.join("models")),
+        data,
         worker: shipped(ENGINE),
         raw: Some(shipped(RAW)),
         detector: Some(Detector {

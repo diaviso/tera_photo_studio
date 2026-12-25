@@ -29,6 +29,10 @@ pub enum OperationName {
     DevelopThumbnail,
     #[serde(rename = "classic.resample")]
     ClassicResample,
+    #[serde(rename = "enhance.hide")]
+    EnhanceHide,
+    #[serde(rename = "enhance.blend")]
+    EnhanceBlend,
     #[serde(rename = "preview.render")]
     PreviewRender,
     #[serde(rename = "image.sample")]
@@ -61,6 +65,10 @@ pub enum Operation {
     DevelopThumbnail(Box<DevelopThumbnailParams>),
     #[serde(rename = "classic.resample")]
     ClassicResample(Box<ResampleParams>),
+    #[serde(rename = "enhance.hide")]
+    EnhanceHide(Box<HideParams>),
+    #[serde(rename = "enhance.blend")]
+    EnhanceBlend(Box<BlendParams>),
     #[serde(rename = "preview.render")]
     PreviewRender(Box<PreviewParams>),
     #[serde(rename = "image.sample")]
@@ -123,6 +131,46 @@ pub struct ResampleParams {
     /// Taille exacte, calculée par le cœur.
     pub target: PixelSize,
     pub kernel: ResampleKernel,
+}
+
+/// Développe la photo à sa taille, sans les personnes : ce que le moteur d'analyse a le droit
+/// de voir avant d'agrandir. Entrées : celles d'une recette ; le masque en fait partie si
+/// `guarded` ou `development.people` est présent.
+#[derive(Clone, Debug, PartialEq, Serialize, Deserialize, JsonSchema)]
+#[serde(rename_all = "camelCase", deny_unknown_fields)]
+pub struct HideParams {
+    pub development: Development,
+    /// Le masque délimite des personnes à protéger. Faux : l'utilisateur a confirmé qu'il n'y
+    /// a personne.
+    pub guarded: bool,
+}
+
+/// Agrandit la photo par la méthode classique, puis y ajoute, loin des personnes, le détail de
+/// l'image apprise. Mêmes entrées que [`HideParams`], suivies de cette image.
+#[derive(Clone, Debug, PartialEq, Serialize, Deserialize, JsonSchema)]
+#[serde(rename_all = "camelCase", deny_unknown_fields)]
+pub struct BlendParams {
+    pub development: Development,
+    pub guarded: bool,
+    pub target: PixelSize,
+    /// Curseur de l'utilisateur : multiplie le dosage.
+    pub strength: Unit,
+}
+
+/// Dosage retenu par le moteur photo. Le cœur le rejoue avant de l'accepter.
+#[derive(Clone, Copy, Debug, PartialEq, Serialize, Deserialize, JsonSchema)]
+#[serde(rename_all = "camelCase", deny_unknown_fields)]
+pub struct Dose {
+    /// Vingtièmes du dosage le plus fort admis. Zéro : le résultat est la référence classique.
+    #[schemars(range(max = 20))]
+    pub step: u32,
+    /// Écart type du grain ajouté au décor, en valeurs perçues.
+    #[schemars(range(min = 0.0, max = 1.0))]
+    pub grain: f64,
+    /// Netteté du décor juste autour des personnes, rapportée à la référence. `null` : personne,
+    /// ou trop peu de décor pour la mesurer.
+    #[schemars(range(min = 0.0, max = 1_000_000.0))]
+    pub seam: Option<f64>,
 }
 
 /// Vignette JPEG de la photo retouchée, à partir de la photo décodée.
@@ -341,6 +389,14 @@ pub enum WorkerResult {
         #[schemars(length(max = 32))]
         warning_keys: Vec<MessageKey>,
     },
+    /// Agrandissement composé, avec son dosage.
+    Blended {
+        path: RelativePath,
+        sha256: Sha256Hex,
+        size: PixelSize,
+        dose: Dose,
+        metrics: WorkerMetrics,
+    },
     /// Vignette écrite, et mesures faites pendant la même lecture.
     Thumbnail {
         path: RelativePath,
@@ -481,6 +537,14 @@ impl Contract for WorkerCommand {
                 true
             }
             Operation::ClassicResample(p) => {
+                out.extend(p.development.problems());
+                true
+            }
+            Operation::EnhanceHide(p) => {
+                out.extend(p.development.problems());
+                true
+            }
+            Operation::EnhanceBlend(p) => {
                 out.extend(p.development.problems());
                 true
             }

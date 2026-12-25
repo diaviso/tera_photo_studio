@@ -29,7 +29,7 @@ fn says_hello_and_checks_itself() {
         },
     });
     assert!(
-        matches!(w.answer(), Ok(WorkerResult::Hello { operations, .. }) if operations.len() == 9)
+        matches!(w.answer(), Ok(WorkerResult::Hello { operations, .. }) if operations.len() == 11)
     );
     w.write(&WorkerCommand::SelfTest {
         jsonrpc,
@@ -624,5 +624,147 @@ fn a_mask_keeps_people_out_of_the_local_work() {
         let here = (info.height * 3 / 8 * info.width + info.width * 3 / 8) as usize * 4;
         assert_eq!(both[here..here + 40], held[here..here + 40]);
         assert_eq!(both == held, mask == "open.mask");
+    }
+}
+
+/// Agrandissement par un modèle appris : ce qu'il a le droit de voir, puis ce qu'il a le droit
+/// de changer.
+#[test]
+fn a_learnt_image_never_sees_nor_touches_people() {
+    let mut w = Worker::new("learnt");
+    let (info, _) = w.open("quality/truth.png");
+    w.decode("in.bin", "a.tpr", false).unwrap();
+    let (width, height) = Shield::size_for(info.width, info.height).unwrap();
+    let inside = |x: u32, y: u32| {
+        (width / 4..width / 2).contains(&x) && (height / 4..height / 2).contains(&y)
+    };
+    let cells = (0..width * height).map(|i| u8::from(inside(i % width, i / width)) * 255);
+    let map = Shield::new(width, height, cells.collect()).unwrap();
+    fs::write(w.dir.join("people.mask"), map.completed().encode()).unwrap();
+
+    let samples = |w: &Worker, name: &str| {
+        let mut r = Reader::open(&w.dir.join(name)).unwrap();
+        let mut v = vec![0.0f32; r.info().row_len() * r.info().height as usize];
+        r.read(0, &mut v).unwrap();
+        (r.info(), v)
+    };
+    let write = |w: &Worker, name: &str, info: Info, v: &[f32]| {
+        let mut out = Writer::create(&w.dir.join(name), info).unwrap();
+        out.write(v).unwrap();
+        out.finish().unwrap();
+    };
+    let person = |x: u32, y: u32, (w, h): (u32, u32)| {
+        let (u, v) = (f64::from(x) / f64::from(w), f64::from(y) / f64::from(h));
+        (0.26..0.49).contains(&u) && (0.26..0.49).contains(&v)
+    };
+
+    // Deux photos qui ne diffèrent que sur la personne : le modèle reçoit la même image.
+    let (work, mut other) = samples(&w, "a.tpr");
+    let n = work.channels as usize;
+    for (i, v) in other.iter_mut().enumerate() {
+        let (x, y) = ((i / n) as u32 % work.width, (i / n) as u32 / work.width);
+        if person(x, y, (work.width, work.height)) {
+            *v = 0.9 - *v * 0.5;
+        }
+    }
+    write(&w, "b.tpr", work, &other);
+    let plain = Development {
+        adjustments: Adjustments::default(),
+        people: None,
+        shot_kelvin: None,
+    };
+    let hide = |guarded| {
+        Operation::EnhanceHide(Box::new(HideParams {
+            development: plain.clone(),
+            guarded,
+        }))
+    };
+    let mut hidden = |photo: &str, out: &str| {
+        w.run(hide(true), &[photo, "people.mask"], Some(out))
+            .unwrap();
+        samples(&w, out)
+    };
+    let (one, two) = (hidden("a.tpr", "ha.tpr"), hidden("b.tpr", "hb.tpr"));
+    assert_eq!(one.0.channels, 3);
+    assert!(one == two, "le modèle verrait la personne");
+    w.run(hide(false), &["b.tpr"], Some("hc.tpr")).unwrap();
+    assert!(
+        samples(&w, "hc.tpr") != one,
+        "sans personne, rien n'est caché"
+    );
+    let refused = w.run(hide(true), &["a.tpr"], Some("no.tpr"));
+    assert_eq!(refused, Err(ErrorCode::InvalidInput), "masque absent");
+    let refused = w.run(hide(false), &["a.tpr", "people.mask"], Some("no.tpr"));
+    assert_eq!(refused, Err(ErrorCode::InvalidInput), "masque en trop");
+
+    // La méthode classique, puis des images apprises plus ou moins folles.
+    let target = PixelSize {
+        width: info.width * 2,
+        height: info.height * 2,
+    };
+    let step = Operation::ClassicResample(Box::new(ResampleParams {
+        development: plain.clone(),
+        target,
+        kernel: ResampleKernel::Lanczos3Clamped,
+    }));
+    let Ok(WorkerResult::File { sha256: truth, .. }) = w.run(step, &["a.tpr"], Some("c.tpr"))
+    else {
+        panic!("méthode classique");
+    };
+    let (large, classic) = samples(&w, "c.tpr");
+    let shape = Info::new(target.width, target.height, 3, large.space).unwrap();
+    let colours = |f: &dyn Fn(usize, f32) -> f32| {
+        let pixels = classic.chunks_exact(large.channels as usize);
+        let values = pixels.flat_map(|p| p[..3].to_vec()).enumerate();
+        values.map(|(i, v)| f(i, v)).collect::<Vec<f32>>()
+    };
+    let noise = |i: usize| (i.wrapping_mul(2_654_435_761) >> 7) % 97;
+    let learnt = [
+        (
+            "fidèle",
+            colours(&|i, v| (v + noise(i / 3) as f32 * 4e-4).max(0.0)),
+        ),
+        ("noire", colours(&|_, _| 0.0)),
+        ("folle", colours(&|i, _| noise(i) as f32 / 97.0)),
+        ("démesurée", colours(&|_, _| 1e30)),
+    ];
+    for (name, image) in &learnt {
+        write(&w, "l.tpr", shape, image);
+        let blend = Operation::EnhanceBlend(Box::new(BlendParams {
+            development: plain.clone(),
+            guarded: true,
+            target,
+            strength: Unit(1.0),
+        }));
+        let inputs = ["a.tpr", "people.mask", "l.tpr"];
+        let Ok(WorkerResult::Blended {
+            sha256, dose, size, ..
+        }) = w.run(blend, &inputs, Some("o.tpr"))
+        else {
+            panic!("{name}");
+        };
+        assert_eq!(size, target);
+        let (_, made) = samples(&w, "o.tpr");
+        let n = large.channels as usize;
+        let mut moved = 0;
+        for (i, (a, b)) in made.chunks(n).zip(classic.chunks(n)).enumerate() {
+            let (x, y) = (i as u32 % target.width, i as u32 / target.width);
+            if person(x, y, (target.width, target.height)) {
+                let same = a.iter().zip(b).all(|(a, b)| a.to_bits() == b.to_bits());
+                assert!(same, "{name} : ({x}, {y}) sur la personne");
+            } else {
+                moved += u32::from(a != b);
+            }
+        }
+        println!("{name} : {dose:?}, {moved} pixels changés");
+        if dose.step == 0 {
+            assert_eq!(
+                sha256, truth,
+                "{name} : dosage nul, donc la méthode classique"
+            );
+        }
+        assert!(*name != "fidèle" || (dose.step > 0 && moved > 1000));
+        fs::remove_file(w.dir.join("l.tpr")).unwrap();
+        fs::remove_file(w.dir.join("o.tpr")).unwrap();
     }
 }

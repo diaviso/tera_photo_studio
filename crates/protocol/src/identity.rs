@@ -59,7 +59,8 @@ dto! {
         zone: ProtectedZone,
         /// Carte des personnes telle que le détecteur l'a rendue, si elle a servi.
         mask_sha256: Option<Sha256Hex>,
-        /// Aucune IA n'a touché l'image (ADR-12).
+        /// Aucune IA n'a touché l'image. Sinon, elle n'a touché que ce qui entoure les personnes
+        /// (ADR-06 et ADR-12).
         classic_only: bool,
         verdict: GuardVerdict,
         action: PolicyAction,

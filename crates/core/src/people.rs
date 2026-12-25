@@ -102,6 +102,11 @@ pub struct Mask {
 pub type Known = (Rules, Option<Arc<Mask>>);
 
 impl Mask {
+    /// Zones prêtées au moteur, débord compris : le contrôle se sert des mêmes.
+    pub fn guarded(&self) -> Option<Shield> {
+        Shield::decode(&self.lent).ok()
+    }
+
     /// Une cellule entièrement protégée se trouve à cet endroit de la photo.
     fn holds(&self, [x, y]: [f64; 2]) -> bool {
         let (width, height) = self.seen.size();

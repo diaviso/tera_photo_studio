@@ -113,7 +113,7 @@ pub fn shipped_models() -> Vec<(ModelRole, String)> {
     all.map(|(role, name)| (role, name.into())).into()
 }
 
-fn local(path: &Path) -> LocalPath {
+pub fn local(path: &Path) -> LocalPath {
     let text = path.to_string_lossy();
     LocalPath(text.trim_start_matches(r"\\?\").replace('/', r"\"))
 }

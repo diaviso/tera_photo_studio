@@ -50,7 +50,7 @@ pub struct Engine {
 
 /// Lit un fichier que personne ne peut modifier ni remplacer tant qu'il reste ouvert, et
 /// compare son empreinte.
-fn checked(path: &Path, sha256: &str) -> Result<(File, Vec<u8>), LoadState> {
+pub fn checked(path: &Path, sha256: &str) -> Result<(File, Vec<u8>), LoadState> {
     let read = || -> io::Result<(File, Vec<u8>)> {
         // 1 : les autres programmes peuvent seulement le lire.
         let file = OpenOptions::new().read(true).share_mode(1).open(path)?;
@@ -67,12 +67,12 @@ fn checked(path: &Path, sha256: &str) -> Result<(File, Vec<u8>), LoadState> {
 }
 
 /// La bibliothèque de calcul peut paniquer : c'est alors une panne comme une autre.
-fn calm<T>(work: impl FnOnce() -> Option<T>) -> Option<T> {
+pub fn calm<T>(work: impl FnOnce() -> Option<T>) -> Option<T> {
     catch_unwind(AssertUnwindSafe(work)).ok().flatten()
 }
 
 /// Ouvre la bibliothèque de calcul à cet endroit précis, jamais ailleurs.
-fn open_runtime(path: &Path) -> Option<Environment> {
+pub fn open_runtime(path: &Path) -> Option<Environment> {
     // Ses messages peuvent contenir des chemins : ils ne vont nulle part.
     let silent = |_: LogLevel, _: &str, _: &str, _: &str, _: &str| {};
     calm(|| {
@@ -158,7 +158,7 @@ impl Engine {
     }
 }
 
-fn loaded(done: bool) -> LoadState {
+pub fn loaded(done: bool) -> LoadState {
     if done {
         LoadState::Ready
     } else {

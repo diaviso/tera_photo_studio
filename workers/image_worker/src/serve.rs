@@ -97,7 +97,7 @@ fn hello() -> Result<WorkerResult> {
     Ok(WorkerResult::Hello {
         protocol_version: ProtocolV1,
         build_hash: Sha256Hex(ops::hash(&std::env::current_exe()?)?),
-        runtime_id: Slug("image-core-5".into()),
+        runtime_id: Slug("image-core-6".into()),
         operations: vec![
             OperationName::ImageProbe,
             OperationName::ImageDecode,
@@ -105,6 +105,8 @@ fn hello() -> Result<WorkerResult> {
             OperationName::ImageReduce,
             OperationName::DevelopThumbnail,
             OperationName::ClassicResample,
+            OperationName::EnhanceHide,
+            OperationName::EnhanceBlend,
             OperationName::PreviewRender,
             OperationName::ImageSample,
             OperationName::ImageEncode,
@@ -117,7 +119,12 @@ fn named(input: &WorkerInput) -> Named<'_> {
 }
 
 /// Fichiers d'une recette, dans l'ordre du contrat. Aucun ne manque, aucun n'est en trop.
-fn extras<'a>(d: &Development, inputs: &'a [WorkerInput]) -> Result<Extras<Named<'a>>> {
+/// `guarded` : le masque est demandé même si la recette vaut partout.
+fn extras<'a>(
+    d: &Development,
+    guarded: bool,
+    inputs: &'a [WorkerInput],
+) -> Result<Extras<Named<'a>>> {
     let mut rest = inputs.iter().skip(1).map(named);
     let mut next = |wanted: bool| match wanted {
         true => rest.next().map(Some).ok_or(damaged("entrée absente")),
@@ -125,7 +132,7 @@ fn extras<'a>(d: &Development, inputs: &'a [WorkerInput]) -> Result<Extras<Named
     };
     let found = Extras {
         lut: next(d.adjustments.lut.is_some())?,
-        mask: next(d.people.is_some())?,
+        mask: next(guarded || d.people.is_some())?,
     };
     if rest.next().is_some() {
         return Err(damaged("entrée en trop"));
@@ -133,8 +140,12 @@ fn extras<'a>(d: &Development, inputs: &'a [WorkerInput]) -> Result<Extras<Named
     Ok(found)
 }
 
-fn paths<'a>(d: &Development, inputs: &'a [WorkerInput]) -> Result<Extras<&'a Path>> {
-    let found = extras(d, inputs)?;
+fn paths<'a>(
+    d: &Development,
+    guarded: bool,
+    inputs: &'a [WorkerInput],
+) -> Result<Extras<&'a Path>> {
+    let found = extras(d, guarded, inputs)?;
     Ok(Extras {
         lut: found.lut.map(|n| n.1),
         mask: found.mask.map(|n| n.1),
@@ -194,7 +205,9 @@ impl<W: Write> Service<W> {
             | Operation::ImageDecode(_)
             | Operation::ImageThumbnail(_)
             | Operation::ImageReduce(_) => JobPhase::Decode,
+            Operation::EnhanceBlend(_) => JobPhase::Compose,
             Operation::ClassicResample(_)
+            | Operation::EnhanceHide(_)
             | Operation::DevelopThumbnail(_)
             | Operation::PreviewRender(_)
             | Operation::ImageSample(_) => JobPhase::Process,
@@ -242,7 +255,7 @@ impl<W: Write> Service<W> {
             wall_us: started.elapsed().as_micros() as u64,
             peak_ram_bytes: None,
         };
-        let mut measured = None;
+        let (mut measured, mut dosed) = (None, None);
         let produced = match (&p.step, output) {
             (Operation::ImageProbe(_), _) => {
                 return Ok(WorkerResult::Probe {
@@ -253,7 +266,7 @@ impl<W: Write> Service<W> {
             (Operation::PreviewRender(v), _) => {
                 let image = p.inputs.first().map(named);
                 let image = image.ok_or(damaged("aucune entrée"))?;
-                let extras = extras(&v.development, &p.inputs)?;
+                let extras = extras(&v.development, false, &p.inputs)?;
                 *pixels = self.viewer.render(image, extras, v, &mut tick)?;
                 return Ok(WorkerResult::PreviewFrame {
                     generation: v.generation,
@@ -288,11 +301,24 @@ impl<W: Write> Service<W> {
                 ops::cleaned(o, ops::reduce(input, o, *r, &mut tick))?
             }
             (Operation::ClassicResample(r), Some(o)) => {
-                let extras = paths(&r.development, &p.inputs)?;
+                let extras = paths(&r.development, false, &p.inputs)?;
                 ops::cleaned(o, ops::resample(input, extras, o, r, &mut tick))?
             }
+            (Operation::EnhanceHide(h), Some(o)) => {
+                let extras = paths(&h.development, h.guarded, &p.inputs)?;
+                ops::cleaned(o, ops::hide_people(input, extras, o, h, &mut tick))?
+            }
+            (Operation::EnhanceBlend(b), Some(o)) => {
+                let (learnt, rest) = p.inputs.split_last().ok_or(damaged("aucune entrée"))?;
+                let extras = paths(&b.development, b.guarded, rest)?;
+                let learnt = Path::new(learnt.path.as_str());
+                let made = ops::blend(input, extras, learnt, o, b, &mut tick);
+                let (r, dose) = ops::cleaned(o, made)?;
+                dosed = Some(dose);
+                r
+            }
             (Operation::DevelopThumbnail(t), Some(o)) => {
-                let extras = paths(&t.development, &p.inputs)?;
+                let extras = paths(&t.development, false, &p.inputs)?;
                 ops::cleaned(o, ops::develop_thumbnail(input, extras, o, t, &mut tick))?
             }
             (Operation::ImageEncode(e), Some(o)) => {
@@ -309,6 +335,15 @@ impl<W: Write> Service<W> {
         }
         let path = p.output.clone().ok_or(damaged("sortie absente"))?;
         let sha256 = Sha256Hex(sha256);
+        if let Some(dose) = dosed {
+            return Ok(WorkerResult::Blended {
+                path,
+                sha256,
+                size,
+                dose,
+                metrics: metrics(),
+            });
+        }
         let warning_keys = warnings.into_iter().map(|w| MessageKey(w.into())).collect();
         Ok(match measured {
             Some(measured) => WorkerResult::Thumbnail {

@@ -281,6 +281,115 @@
     "protocolVersion": 1,
     "jobId": "00000000-0000-4000-8000-000000000004",
     "step": {
+     "operation": "enhance.hide",
+     "params": {
+      "development": {
+       "adjustments": {
+        "exposure_ev": 0.5,
+        "temperature_kelvin": 5000,
+        "sharpen_amount": 0.2
+       },
+       "people": {
+        "exposure_ev": 0.5,
+        "temperature_kelvin": 5000
+       },
+       "shotKelvin": 5200
+      },
+      "guarded": true
+     }
+    },
+    "inputs": [
+     {
+      "path": "inputs/source.jpg",
+      "sha256": "0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef"
+     },
+     {
+      "path": "masks/people.mask",
+      "sha256": "0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef"
+     }
+    ],
+    "output": "jobs/hidden.tpr",
+    "expected": {
+     "width": 3840,
+     "height": 2880
+    },
+    "budget": {
+     "maxRamBytes": 2147483648,
+     "timeoutMs": 120000
+    },
+    "policy": {
+     "mode": "STRICT",
+     "denyGenerative": true
+    }
+   }
+  },
+  {
+   "jsonrpc": "2.0",
+   "id": "00000000-0000-4000-8000-000000000009",
+   "method": "run",
+   "params": {
+    "protocolVersion": 1,
+    "jobId": "00000000-0000-4000-8000-000000000004",
+    "step": {
+     "operation": "enhance.blend",
+     "params": {
+      "development": {
+       "adjustments": {
+        "exposure_ev": 0.5,
+        "temperature_kelvin": 5000,
+        "sharpen_amount": 0.2
+       },
+       "people": {
+        "exposure_ev": 0.5,
+        "temperature_kelvin": 5000
+       },
+       "shotKelvin": 5200
+      },
+      "guarded": true,
+      "target": {
+       "width": 3840,
+       "height": 2880
+      },
+      "strength": 0.8
+     }
+    },
+    "inputs": [
+     {
+      "path": "inputs/source.jpg",
+      "sha256": "0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef"
+     },
+     {
+      "path": "masks/people.mask",
+      "sha256": "0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef"
+     },
+     {
+      "path": "jobs/learnt.tpr",
+      "sha256": "0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef"
+     }
+    ],
+    "output": "outputs/candidate.tiles",
+    "expected": {
+     "width": 3840,
+     "height": 2880
+    },
+    "budget": {
+     "maxRamBytes": 2147483648,
+     "timeoutMs": 120000
+    },
+    "policy": {
+     "mode": "STRICT",
+     "denyGenerative": true
+    }
+   }
+  },
+  {
+   "jsonrpc": "2.0",
+   "id": "00000000-0000-4000-8000-000000000009",
+   "method": "run",
+   "params": {
+    "protocolVersion": 1,
+    "jobId": "00000000-0000-4000-8000-000000000004",
+    "step": {
      "operation": "preview.render",
      "params": {
       "development": {
@@ -542,6 +651,8 @@
      "image.reduce",
      "image.decode",
      "classic.resample",
+     "enhance.hide",
+     "enhance.blend",
      "develop.thumbnail",
      "preview.render",
      "image.sample",
@@ -618,6 +729,28 @@
      "peakRamBytes": null
     },
     "warningKeys": []
+   }
+  },
+  {
+   "jsonrpc": "2.0",
+   "id": "00000000-0000-4000-8000-000000000009",
+   "result": {
+    "kind": "blended",
+    "path": "outputs/candidate.tiles",
+    "sha256": "0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef",
+    "size": {
+     "width": 3840,
+     "height": 2880
+    },
+    "metrics": {
+     "wallUs": 24000,
+     "peakRamBytes": null
+    },
+    "dose": {
+     "step": 16,
+     "grain": 0.004,
+     "seam": 1.12
+    }
    }
   },
   {

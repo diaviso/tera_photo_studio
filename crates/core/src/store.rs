@@ -16,6 +16,7 @@ use tp_protocol::worker::*;
 
 use crate::db::{Word, word};
 use crate::engine::{Engine, Request, SHARE_READ};
+use crate::enhance::Noted;
 use crate::fault::{Fault, Result};
 use crate::size::{MAX_PIXELS, pixels, work_bytes};
 use crate::time::now_ms;
@@ -137,7 +138,7 @@ pub fn open_locked(path: &std::path::Path) -> Result<File> {
 /// La réponse du moteur doit décrire le fichier que le cœur a lu lui-même.
 pub fn as_told(result: &WorkerResult, sha256: &str, size: PixelSize) -> Result<()> {
     let honest = matches!(result, WorkerResult::File { sha256: s, size: z, .. }
-        if s.0 == sha256 && *z == size);
+        | WorkerResult::Blended { sha256: s, size: z, .. } if s.0 == sha256 && *z == size);
     if honest { Ok(()) } else { Err(Fault::ENGINE) }
 }
 
@@ -251,10 +252,16 @@ impl Inner {
         result: &WorkerResult,
         size: PixelSize,
     ) -> Result<(Reader, String)> {
+        let (reader, sha256) = self.reread(task, name, size)?;
+        as_told(result, &sha256, size)?;
+        Ok((reader, sha256))
+    }
+
+    /// Ouvre une image du travail, de cette taille, et calcule son empreinte.
+    pub fn reread(&self, task: &Task<'_>, name: &str, size: PixelSize) -> Result<(Reader, String)> {
         let path = self.folders.job(task.job).join(name);
         let mut reader = Reader::from_file(open_locked(&path)?)?;
         let (sha256, info) = (reader.sha256()?, reader.info());
-        as_told(result, &sha256, size)?;
         if (info.width, info.height) != (size.width, size.height) {
             return Err(Fault::ENGINE);
         }
@@ -380,7 +387,7 @@ impl Inner {
         if let Some(pin) = self.stored(id)? {
             return Ok(pin);
         }
-        let sql = "SELECT asset_id, sha256, width, height, revision_id FROM artifacts
+        let sql = "SELECT asset_id, sha256, width, height, revision_id, engine FROM artifacts
                    WHERE id = ?1 AND kind = 'master'";
         let row = self.db(|db| {
             let row = db.query_row(sql, [word(&id)], |r| {
@@ -393,14 +400,18 @@ impl Inner {
                     r.get::<_, String>(1)?,
                     size,
                     r.get::<_, Word<RevisionId>>(4)?.0,
+                    r.get::<_, Option<String>>(5)?,
                 ))
             });
             row.optional()?
                 .ok_or(Fault::missing("errors.result_unknown"))
         })?;
         fs::create_dir_all(self.folders.job(task.job))?;
-        let (asset, sha256, size, revision) = row;
-        let made = self.enlarge(task, (asset, revision), size, id, |db, new, _| {
+        let (asset, sha256, size, revision, noted) = row;
+        // La même méthode, avec le même modèle et la même sorte de puce.
+        let ask = noted.and_then(|n| Noted::read(&n)?.again());
+        let photo = (asset, revision);
+        let made = self.enlarge(task, photo, (size, ask.as_ref()), id, |db, new, _| {
             if new != sha256 {
                 // Le moteur a changé depuis : ce n'est plus la même image.
                 return Err(Fault::new(

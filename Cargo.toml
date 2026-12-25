@@ -3,6 +3,7 @@ resolver = "3"
 members = [
     "apps/desktop/src-tauri",
     "crates/core",
+    "crates/enhance",
     "crates/export_guard",
     "crates/image_core",
     "crates/people",
@@ -23,6 +24,7 @@ license = "LicenseRef-TeraPhoto-Proprietaire"
 
 [workspace.dependencies]
 tp-core = { path = "crates/core" }
+tp-enhance = { path = "crates/enhance" }
 tp-export-guard = { path = "crates/export_guard" }
 tp-image-core = { path = "crates/image_core" }
 tp-people = { path = "crates/people" }

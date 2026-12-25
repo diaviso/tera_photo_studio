@@ -3,6 +3,7 @@
 use schemars::{JsonSchema, Schema, SchemaGenerator};
 use serde_json::{Value, json};
 
+use crate::ai_worker::AiExchange;
 use crate::commands::{CommandContract, describe};
 use crate::common::ApiFailure;
 use crate::events::{CHANNEL, EventMessage};
@@ -66,6 +67,10 @@ pub fn files() -> Vec<(&'static str, String)> {
         (
             "model-manifest.schema.json",
             standalone::<ModelManifest>("model-manifest"),
+        ),
+        (
+            "ai-worker.schema.json",
+            standalone::<AiExchange>("ai-worker"),
         ),
     ]
 }

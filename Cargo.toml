@@ -5,9 +5,11 @@ members = [
     "crates/core",
     "crates/export_guard",
     "crates/image_core",
+    "crates/people",
     "crates/platform",
     "crates/protocol",
     "crates/raw",
+    "workers/ai_worker",
     "workers/image_worker",
 ]
 exclude = ["tools/essais_p0", ".local", "archives"]
@@ -23,6 +25,7 @@ license = "LicenseRef-TeraPhoto-Proprietaire"
 tp-core = { path = "crates/core" }
 tp-export-guard = { path = "crates/export_guard" }
 tp-image-core = { path = "crates/image_core" }
+tp-people = { path = "crates/people" }
 tp-platform = { path = "crates/platform" }
 tp-protocol = { path = "crates/protocol" }
 tp-raw = { path = "crates/raw" }

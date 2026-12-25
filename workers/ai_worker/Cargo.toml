@@ -1,0 +1,32 @@
+[package]
+name = "tp-ai-worker"
+description = "Moteur d'analyse isolé : cherche les personnes d'une photo et dessine ce qu'il faut protéger"
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+publish.workspace = true
+license.workspace = true
+
+[lib]
+name = "tp_ai_worker"
+
+[[bin]]
+name = "tp-ai-engine"
+path = "src/main.rs"
+
+[dependencies]
+# ONNX Runtime est ouvert par son chemin, jamais lié ni téléchargé à la compilation.
+ort = { version = "=2.0.0-rc.15", default-features = false, features = ["api-24", "load-dynamic", "std"] }
+rayon.workspace = true
+serde_json.workspace = true
+sha2.workspace = true
+tp-image-core.workspace = true
+tp-people.workspace = true
+tp-protocol.workspace = true
+
+[dev-dependencies]
+image = { version = "0.25.10", default-features = false, features = ["jpeg", "png"] }
+tp-platform.workspace = true
+
+[lints]
+workspace = true

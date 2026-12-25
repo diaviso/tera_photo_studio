@@ -1,0 +1,19 @@
+[package]
+name = "tp-people"
+description = "Où sont les personnes d'une photo, à quel point on en est sûr, et ce qu'il faut protéger"
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+publish.workspace = true
+license.workspace = true
+
+[dependencies]
+rayon.workspace = true
+tp-image-core.workspace = true
+tp-protocol.workspace = true
+
+[dev-dependencies]
+serde_json.workspace = true
+
+[lints]
+workspace = true

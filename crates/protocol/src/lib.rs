@@ -11,6 +11,7 @@
 mod macros;
 
 pub mod adjustments;
+pub mod ai_worker;
 pub mod catalog;
 pub mod commands;
 pub mod common;

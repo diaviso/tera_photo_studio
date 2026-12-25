@@ -17,6 +17,11 @@ Le délai d'obtention du certificat est à anticiper : lancer la démarche au pl
 ## Résultat de E1 (24-12-2026)
 Installateur NSIS de 2,4 Mo, construit puis installé sans élévation, sur le compte courant : 4,2 s, puis 2,2 s pour la mise à jour. Démarrage en moins d'une seconde, WebView2 déjà présent. Restent à tester : un compte Windows standard distinct, un ordinateur déconnecté, la désinstallation.
 
+## Bibliothèques de Microsoft (0.4)
+Un PC neuf n'a pas toujours les bibliothèques Visual C++. Jusqu'à la 0.3, `tp-photo-engine.exe` en avait besoin sans le dire : l'application pouvait s'ouvrir sans rien pouvoir traiter. Depuis la 0.4, nos programmes les contiennent, et les quatre fichiers dont ONNX Runtime a besoin sont livrés à côté de lui. `tools/python/checks/imports.py` arrête la fabrication si un programme en demande une autre.
+
+Leur diffusion demande une licence Visual Studio (doc 18). Rien n'est diffusé d'ici là.
+
 ## Preuve attendue
 P1 : installation non signée sur un compte standard. P9 : mise à jour falsifiée refusée, retour à la version précédente.
 

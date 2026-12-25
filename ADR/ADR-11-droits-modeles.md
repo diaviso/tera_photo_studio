@@ -46,6 +46,8 @@ Ses modèles servent surtout au texte ; aucun modèle d'agrandissement de photos
 | Remplissage | LaMa, OpenCV Zoo | Apache-2.0 | candidat sérieux |
 | Agrandissement | Real-ESRGAN, SwinIR | BSD-3, Apache-2.0 pour le code | **non réglé** : entraînés sur des images réservées à la recherche. Demande aux auteurs ou modèle maison |
 
+**Mise à jour du 25-12-2026.** Visages : BlazeFace grand champ (Apache-2.0) remplace YuNet, voir l'ADR-12. Cheveux et peau : la fiche de Google confirme Apache-2.0 ; les deux modèles sont convertis ici, depuis les fichiers d'origine, par une méthode que chacun peut refaire (`tools/models/LISEZMOI.md`). Agrandissement : PULSE (MIT, poids compris) est la première piste pour la 0.5.
+
 La licence déclarée d'un modèle ne dit rien de ses images d'entraînement. Ce point reste à examiner pour chaque ligne avant la 1.0.
 
 ## Conséquences

@@ -43,13 +43,16 @@ export function direct(p: People): boolean {
 
 export async function openPeople(assetId: string): Promise<void> {
   opening = assetId;
+  if (people.get()?.assetId !== assetId) people.set(null);
   await read(assetId);
 }
 
 export async function closePeople(): Promise<void> {
-  await save();
+  const leaving = opening;
   opening = null;
-  people.set(null);
+  await save();
+  // Entre-temps, la photo suivante a pu s'ouvrir : ne pas la refermer.
+  if (opening === null && people.get()?.assetId === leaving) people.set(null);
 }
 
 async function read(assetId: string): Promise<void> {

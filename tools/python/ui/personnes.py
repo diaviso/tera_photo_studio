@@ -25,7 +25,7 @@ def imported(app, source):
     app.press("o", "ctrl", "shift")
     app.choose(source, folder=True)
     wait("photos", lambda: app.js("return document.querySelectorAll('.tile').length") == 3, 60)
-    idle(app, 90)
+    idle(app, 200)
 
 
 def show(app, name, panel="people"):
@@ -119,6 +119,14 @@ def people(start, work, report):
         app.click('[data-id="crop-reset"]')
         saved(app)
         assert not app.text('[data-id="cuts"]')
+
+        # Au clavier, la photo suivante prend la place de l'ancienne, zones comprises.
+        tab(app, "people")
+        app.press("pageup")
+        becomes(app, "doubt")
+        app.press("pagedown")
+        becomes(app, "zones")
+        assert veiled(app, *spot)
 
         # Une foule met en doute : tout reste protégé jusqu'à la réponse.
         show(app, "2-foule")

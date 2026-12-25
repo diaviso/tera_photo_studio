@@ -1,6 +1,19 @@
 # Journal des changements
 
-## Version 0.4 — en préparation
+## Version 0.4 — en essai (25 décembre 2026)
+Voir la protection des visages à l'œuvre. Décisions : [ADR-12](ADR/ADR-12-couverture.md) et [ADR-17](ADR/ADR-17-modes-0.4.md).
+
+### Personnes
+- À l'import, l'application cherche les personnes sur cet ordinateur, avec trois petits modèles d'IA gratuits, livrés avec elle. Elle repère des têtes ; elle ne reconnaît personne et ne garde aucun visage.
+- Tête, cheveux et marge sont protégés ; le reste de la photo s'ouvre à la retouche. Au moindre doute, ou si la recherche tombe en panne, toute la photo reste protégée.
+- Onglet Personnes : zones colorées sur la photo, tête oubliée à entourer, réponse à donner en cas de doute.
+- Le cadre prévient quand il coupe une tête.
+- Bibliothèque : une vue rassemble les photos sans personne, à confirmer d'un coup.
+- Pipette : cliquer sur un gris pour régler la balance des blancs.
+- Raison exacte d'une photo refusée, et avertissement pour un TIFF de plusieurs pages.
+- Corrigé : quand le moteur photo ne pouvait pas démarrer, l'import disait toutes les photos illisibles. Il s'arrête désormais avec la vraie raison, et l'application répare seule la cause connue.
+- Corrigé : certains TIFF courants étaient refusés ; sur un PC neuf, le moteur photo de la 0.3 pouvait ne pas démarrer, faute d'une bibliothèque de Microsoft.
+
 ### Modes, contrôle et provenance
 Décisions et mesures : [ADR-17](ADR/ADR-17-modes-0.4.md). Limites : [KNOWN_LIMITATIONS.md](KNOWN_LIMITATIONS.md).
 

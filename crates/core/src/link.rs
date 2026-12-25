@@ -28,7 +28,6 @@ pub const START_LIMIT: Duration = Duration::from_secs(20);
 const CANCEL_LIMIT: Duration = Duration::from_secs(5);
 
 const TIMEOUT: Fault = Fault::new(ErrorCode::Timeout, "errors.engine_timeout");
-const BLOCKED: Fault = Fault::new(ErrorCode::Internal, "errors.engine_blocked");
 
 pub fn hash_file(file: &mut File) -> std::io::Result<String> {
     let mut hash = Sha256::new();
@@ -146,9 +145,8 @@ impl<M> Drop for Live<M> {
 impl<M: Answers> Live<M> {
     /// Lance le moteur et vérifie que c'est bien lui, en état de marche.
     pub fn start(s: Start<'_>) -> Result<Self> {
-        let damaged = Fault::new(ErrorCode::Internal, "errors.engine_replaced");
         let mut held = s.held;
-        held.push(s.program.hold().ok_or(damaged)?);
+        held.push(s.program.hold().ok_or(Fault::REPLACED)?);
         // Une autre copie de l'application peut préparer l'isolation au même moment et
         // défaire ce droit : le redonner à chaque essai, et insister un peu avant de renoncer.
         // Dans Program Files, il existe déjà.
@@ -161,10 +159,13 @@ impl<M: Answers> Live<M> {
                 .spawn(program, s.arguments, s.folder, s.max_memory, s.quiet);
             match started {
                 Ok(started) => break started,
-                Err(_) if tries < 10 => tries += 1,
-                Err(_) => return Err(BLOCKED),
+                Err(_) if tries < 20 => tries += 1,
+                Err(_) => return Err(Fault::BLOCKED),
             }
             thread::sleep(Duration::from_millis(100));
+            if tries == 10 {
+                let _ = s.sandbox.repair();
+            }
         };
         let Pipes {
             to_worker,
@@ -188,14 +189,11 @@ impl<M: Answers> Live<M> {
                 build_hash: Sha256Hex(s.program.sha256.clone()),
             },
         };
-        let result = live.short(id, &hello, START_LIMIT)?.ok_or(BLOCKED)?;
+        let result = live.short(id, &hello, START_LIMIT)?.ok_or(Fault::BLOCKED)?;
         live.runtime = match M::hello(result) {
             Some((hash, runtime)) if hash.0 == s.program.sha256 => runtime,
             _ => {
-                return Err(Fault::new(
-                    ErrorCode::ProtocolMismatch,
-                    "errors.engine_replaced",
-                ));
+                return Err(Fault::REPLACED);
             }
         };
         let id = RequestId::random();

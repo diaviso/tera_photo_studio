@@ -1,6 +1,6 @@
 # Limites connues
 
-Version 0.3, 25 décembre 2026. Ce que l'application ne fait pas, ou fait à moitié. Les fonctions des étapes suivantes sont dans le [plan](docs/16_PLAN_IMPLEMENTATION.md).
+Version 0.4, 25 décembre 2026. Ce que l'application ne fait pas, ou fait à moitié. Les fonctions des étapes suivantes sont dans le [plan](docs/16_PLAN_IMPLEMENTATION.md).
 
 ## Installation
 | Limite | Conséquence | Prévu |
@@ -19,28 +19,28 @@ Version 0.3, 25 décembre 2026. Ce que l'application ne fait pas, ou fait à moi
 | RAW d'appareils trop récents pour LibRaw 0.22.2 : Canon EOS R6 Mark III, Fujifilm X-T30 III, Sony ILCE-7M5 | refusés avec un message plutôt qu'ouverts avec de fausses couleurs | quand LibRaw les reconnaîtra |
 | Dix modèles d'appareils RAW essayés ; aucun fichier Canon CR3 ni Fujifilm RAF d'un appareil reconnu | un autre appareil peut mal s'ouvrir | vos propres fichiers RAW |
 | Couleurs des RAW non comparées à une mire, ni au logiciel de la marque | l'image peut paraître plus neutre que le JPEG de l'appareil, dont le style n'est pas repris | P6 |
-| TIFF de plusieurs pages | seule la première est lue, sans avertissement | avertissement en P4 |
-| JPEG et TIFF d'imprimerie (CMJN), TIFF à plans séparés ou à palette, WebP animé | refusés ; le message dit « Format pas encore pris en charge », sans la raison exacte | raison exacte en P4, lecture du CMJN en P6 |
+| TIFF de plusieurs pages | seule la première page est lue ; le bilan de l'import le dit | - |
+| JPEG et TIFF d'imprimerie (CMJN), TIFF à plans séparés ou à palette, WebP animé | refusés, avec leur raison | lecture du CMJN en P6 |
 | Légendes et droits enregistrés en IPTC ou XMP | ni lus, ni recopiés dans le fichier exporté | P7 |
 | Fichier de 1 Go au plus, résultat de 250 millions de pixels au plus | au-delà, la photo n'est pas traitée et la raison est affichée | P5 |
 
 ## Retouche
 | Limite | Conséquence | Prévu |
 |---|---|---|
-| Aucun visage n'est détecté | toute photo est traitée comme si quelqu'un y était : lumière et couleur restent modérées ; netteté, défloutage, contraste local, voile, grain et zones sont fermés | P4 |
-| « Il n'y a personne sur cette photo » n'est pas vérifié | si c'est une erreur, un visage peut être retouché sans limite ; « Remettre la protection » l'annule | P4 |
-| La protection des visages est encore une limite de prudence | l'éclairage et le teint changent avec le reste de la photo, dans ces limites, et la réduction du bruit peut adoucir la peau | P4 |
-| Un curseur limité ne dit pas pourquoi il s'arrête | le bandeau « Protection des visages » l'explique, une fois pour tous les réglages | P4 |
+| La recherche des personnes n'a jamais été essayée sur de vrais visages | elle l'a été sur des personnes dessinées et sur dix vraies photos sans personne. Regarder les zones colorées dans l'onglet Personnes, surtout pour les enfants, les coiffures, les voiles, les profils et les personnes de dos | avec les portraits autorisés du titulaire |
+| Elle peut oublier une personne | l'ajouter à la main dans l'onglet Personnes ; une photo où rien n'est trouvé reste protégée en entier tant qu'on n'a pas confirmé | - |
+| Elle peut voir quelqu'un là où il n'y a personne | la photo reste protégée en entier ; « Il n'y a personne » le corrige, photo par photo | P5 |
+| « Il n'y a personne sur cette photo » lève toute protection | si l'application a cru voir quelqu'un, Windows demande confirmation ; si elle n'a rien vu, la réponse suffit. « Revenir à l'avis de l'application » l'annule | - |
+| La tête, les cheveux et une marge sont protégés, pas les mains ni le corps | en Strict, seules la lumière et la couleur y changent, dans des limites ; un tatouage ou une main peut recevoir la retouche du décor | P5 |
 | Netteté, bruit et flou se jugent à 100 % | sur la photo entière, réduite à l'écran, leur effet se voit mal | - |
 | Vitesse des curseurs mesurée sur un seul ordinateur, rapide (24 fils) | sur une photo de 24 millions de pixels : 13 à 20 images par seconde, presque toujours en 0,11 seconde ou moins, 0,16 au pire. Un ordinateur modeste sera plus lent, comme une photo où tous les réglages et la réduction du bruit servent à la fois | mesure sur un ordinateur modeste avant P9 |
 | La photo affichée est allégée pendant qu'un curseur bouge | elle est un peu moins fine, sans que l'écran le dise ; l'image complète est calculée 0,16 seconde après le dernier mouvement | - |
 | Le défloutage ne rattrape qu'un flou léger et régulier | une photo bougée ou mal mise au point reste floue | - |
 | Seul l'effet de la réduction du bruit est mesuré par un essai | netteté, défloutage, voile, carrés du JPEG, points brillants et franges colorées s'appliquent, sans preuve chiffrée qu'ils améliorent la photo : juger à 100 % avant d'exporter | P5 |
 | La netteté se calcule avant l'agrandissement | elle n'est pas adaptée à la taille du fichier final | P5 |
+| Seules les têtes sont surveillées par l'alerte du cadre | un bras, un chien ou un bâtiment coupé n'est pas signalé | - |
 | Ni moiré, ni déformation d'objectif corrigés | seules les franges colorées le sont | P5 pour le moiré |
-| Pas de pipette pour la balance des blancs | régler la température et la teinte à l'œil | P4 |
-| Zones placées à la main seulement | le sujet et le ciel ne sont pas trouvés tout seuls ; la zone n'est pas coloriée sur la photo | P5 |
-| Le cadre peut couper un sujet sans prévenir | regarder les bords avant d'exporter | P4 |
+| Zones placées à la main seulement | le sujet et le ciel ne sont pas trouvés tout seuls ; une zone de retouche n'est pas coloriée sur la photo | P5 |
 | Une seule retouche par photo | pas de variantes ; l'historique permet de revenir à une étape | P6 |
 | Copier prend tous les réglages, sauf le cadre et les zones | on ne choisit pas lesquels coller ; ceux qui dépassent les limites y sont ramenés, et l'écran dit lesquels | P6 |
 | Tables de couleurs `.cube` seulement | pas de profil ICC d'imprimante, pas d'aperçu avant impression ; une table faite pour la vidéo « log » donne de fausses couleurs | P6 |

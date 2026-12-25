@@ -19,7 +19,8 @@ def import_folder(app, folder, count, seconds):
     app.choose(folder, folder=True)
     app.click('[data-id="nav-library"]')
     wait("import", lambda: (app.text('[data-id="photo-count"]') or "").startswith(str(count)), seconds)
-    idle(app, seconds)
+    # La recherche des personnes suit l'import : une seconde par photo au pire.
+    idle(app, seconds + 2 * count)
 
 
 def enlarge_all(app):

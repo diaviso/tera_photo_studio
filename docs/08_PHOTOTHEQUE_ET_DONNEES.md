@@ -20,10 +20,11 @@ La version 0.4 utilise le **schéma 4**. Les fichiers `schema_1.sql` à `schema_
 | tags/asset_tags | tag id, name unique dans le catalogue ; mapping composite |
 | diagnostics | asset_id PK, version des mesures, netteté, lumière, zones bouchées et brûlées, empreinte visuelle, couleurs, signalements, created_at |
 | dismissed | groupes de photos que l'utilisateur a dit ne pas être des doublons |
-| coverage | asset_id PK, state CONFIRMED/RELIABLE/NONE_FOUND/UNCERTAIN, nobody (l'utilisateur a dit qu'il n'y a personne), confirmed_at nullable ; sans ligne, l'état est UNCERTAIN. Versions des détecteurs : P4 |
+| coverage | ce que l'**utilisateur** a dit : asset_id PK, state, nobody (il n'y a personne), confirmed_at, mask_sha256 nullable (zones retenues), added (têtes montrées à la main, en fractions de la photo) ; sans ligne, l'état vient de `people` |
+| people | ce que l'**application** a trouvé : asset_id PK, state RELIABLE/NONE_FOUND/UNCERTAIN, reasons, detector (version de la recherche et empreintes des modèles), mask_sha256 nullable, found_at. Ni visage découpé, ni points du visage, ni empreinte faciale |
 | cohorts | id, project_id, reference_asset_id nullable, method_version, created_at |
 | cohort_assets | cohort_id, asset_id, distance ; PK composite |
-| masks | prévue en P4 pour les zones détectées ; les zones retouchées à la main sont dans la recette : id, asset_id, revision_id nullable, artifact_id, coordinate_space, transform_hash, kind, content_hash |
+| masks | pas de table : chaque masque de personnes est un fichier `catalog/masks/<empreinte>.mask`, nommé par son contenu et effacé dès que plus rien ne le cite. Les zones retouchées à la main sont dans la recette |
 | revisions | id, asset_id, parent_id nullable, recipe_json (réglages, cadre et zones ; 256 Kio au plus), recipe_hash, policy_mode, kind (edit/mode/variant), created_at ; une ligne ne change plus une fois écrite |
 | artifacts | id, asset_id, revision_id, kind (baseline/candidate/master/rendition/preview), parent_artifact_id nullable, rendition_spec_json nullable, relative_path, sha256, width,height,format,icc_hash, size_bytes, status, last_used ; pour la provenance : engine (nom, version, empreinte) et people_json (recette suivie sur les personnes), vides avant la 0.4 |
 | models | id, release, manifest_hash, path, license_state, runtime_id, state ; unique(id,release) |

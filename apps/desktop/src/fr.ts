@@ -695,7 +695,7 @@ export const fr = {
   "errors.disk": "Le disque a refusé une lecture ou une écriture.",
   "errors.display": "L'image n'a pas pu être transmise à l'écran.",
   "errors.engine_blocked":
-    "Windows ou un antivirus bloque le moteur photo. Autorisez TeraPhoto Studio, puis réessayez.",
+    "Le moteur photo ne démarre pas. Fermez puis rouvrez l'application ; si cela continue, un antivirus le bloque peut-être.",
   "errors.engine_failed": "Le moteur photo n'a pas pu traiter cette image.",
   "errors.engine_replaced":
     "Le moteur photo n'est pas celui livré avec l'application. Réinstallez TeraPhoto Studio.",
@@ -1013,6 +1013,8 @@ export const fr = {
   "toast.review_first": "Ce résultat attend votre avis avant l'export.",
   "toast.review_some": "{n} photos attendent votre avis avant l'export.",
   "toast.review_some_one": "{n} photo attend votre avis avant l'export.",
+  "code.ENGINE_UNAVAILABLE":
+    "Un moteur de l'application ne démarre pas. Fermez puis rouvrez l'application. Si cela continue, un antivirus le bloque peut-être, ou il faut la réinstaller.",
   "code.MODEL_UNAVAILABLE":
     "La recherche des personnes ne démarre pas\u00a0: un de ses fichiers est absent ou abîmé. Réinstallez l'application. En attendant, toutes les photos restent protégées.",
   "errors.finder_damaged":

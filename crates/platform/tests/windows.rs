@@ -95,6 +95,25 @@ impl Probe {
     }
 }
 
+/// Sans identité dans Windows, rien ne démarre ; la refaire suffit, sans redonner les droits.
+#[test]
+fn a_lost_identity_is_repaired() {
+    const NAME: &str = "TeraPhoto.Studio.Test.Repair";
+    let dir = folder("repair");
+    let program = dir.join("probe.exe");
+    fs::copy(std::env::current_exe().unwrap(), &program).unwrap();
+    let sandbox = Sandbox::open(NAME).unwrap();
+    sandbox.grant(&program, Access::RunFile).unwrap();
+    sandbox.grant(&dir, Access::WriteFolder).unwrap();
+    let start = || sandbox.spawn(&program, &["--list"], &dir, 512 << 20, false);
+    assert!(start().is_ok());
+    Sandbox::remove(NAME).unwrap();
+    assert!(start().is_err(), "Windows a changé : réparation inutile ?");
+    sandbox.repair().unwrap();
+    assert!(start().is_ok());
+    Sandbox::remove(NAME).unwrap();
+}
+
 #[test]
 fn an_isolated_worker_reaches_only_its_folder() {
     let dir = folder("sandbox");

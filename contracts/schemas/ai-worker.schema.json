@@ -459,6 +459,7 @@
         "SOURCE_CHANGED",
         "FORMAT_UNSUPPORTED",
         "MODEL_UNAVAILABLE",
+        "ENGINE_UNAVAILABLE",
         "LICENSE_BLOCKED",
         "GPU_OOM",
         "OUT_OF_SPACE",

@@ -37,7 +37,9 @@ Toutes vérifient permissions, existence, limites ; pagination `cursor,limit<=20
 | asset.analyze | ids, vide pour toutes | travail : netteté, lumière, ressemblance |
 | library.overview/undo | projet ; numéro de changement | compteurs, dossiers, albums, étiquettes |
 | collection.create/update/remove | nom, critères, expectedVersion | album manuel ou dynamique |
-| coverage.get/confirm | assetIds ; « personne sur ces photos », oui ou non | états de couverture, nombre de retouches ramenées aux bornes |
+| coverage.get/zones | assetIds ; assetId | états, raisons d'un doute, photo déjà regardée ou non ; carte des zones protégées en 256 niveaux et têtes ajoutées |
+| coverage.search | assetIds, vide pour toutes celles qui restent | travail : recherche des personnes |
+| coverage.confirm | assetIds, réponse `zones`, `nobody` ou `forget`, têtes ajoutées | états, photos acceptées, photos laissées, retouches ramenées aux bornes ; boîte native si l'application a vu quelqu'un ; en groupe, ces photos-là sont laissées |
 | duplicates.list/dismiss | projet, nature, rang ; ids | groupes proposés ; « ce ne sont pas des doublons » |
 | cohort.list/split/merge/setReference | projectId, ids, expectedVersion | cohortes |
 | recipe.get/validate/commit/history/restore | photo, réglages, révision attendue | recette, bornes permises, ce qui a été ramené à une borne, cadre et taille obtenus ; les zones retouchées font partie des réglages |

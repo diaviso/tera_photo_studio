@@ -219,9 +219,7 @@ impl Inner {
                     }
                 }
                 Ok(Imported::Known) => report.skipped += 1,
-                Err(e) if e == Fault::CANCELLED => return Err(e),
-                // Sans place, les fichiers suivants échoueraient aussi.
-                Err(e) if e == Fault::SPACE => return Err(e),
+                Err(e) if e.stops_all() => return Err(e),
                 Err(e) => {
                     let key = match e.key {
                         "errors.file_missing" => "files.missing",

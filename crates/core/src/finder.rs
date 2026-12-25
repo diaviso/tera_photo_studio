@@ -440,7 +440,7 @@ impl Inner {
             };
             match refused {
                 None => report.succeeded += 1,
-                Some(e) if [Fault::CANCELLED, Fault::SPACE, DAMAGED].contains(&e) => {
+                Some(e) if e.stops_all() || e == DAMAGED => {
                     return Err(e);
                 }
                 Some(e) => {

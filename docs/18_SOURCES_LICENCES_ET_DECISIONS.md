@@ -58,6 +58,17 @@ Références primaires consultées le 23 décembre 2026 pour décisions principa
 | Méthodes publiées, programmées dans `crates/image_core` et `crates/raw` | OKLab (Björn Ottosson, domaine public), adaptation de Bradford, températures de Krystek (1985) et McCamy (1992), courbes de Fritsch et Carlson, filtre guidé (He, Sun et Tang), défloutage de Richardson et Lucy |
 | Échelle de teintes de peau Monk, publiée par Google | dix couleurs de référence pour mesurer l'effet d'une table ; licence à relire avant toute diffusion |
 
+### Ajouté par la version 0.4, relevé du 25-12-2026
+| Source | Usage et licence |
+|---|---|
+| [ONNX Runtime 1.24.4, paquet DirectML](https://www.nuget.org/packages/Microsoft.ML.OnnxRuntime.DirectML/1.24.4) | fait tourner les modèles sur le processeur ; MIT, textes joints à l'installateur. DirectML.dll n'est pas livrée. Aucun envoi de données vu dans cette version ; ne pas prendre la 1.31.0 ou plus sans relire sa collecte |
+| [BlazeFace, grand champ](https://huggingface.co/litert-community/MediaPipe-FaceDetector-BlazeFace-Full-Range) | visages ; Apache-2.0. Fichier d'origine converti ici en ONNX par `tools/models/convert.py`, sans changer les poids ; écart mesuré par `compare.py` |
+| [MediaPipe, segmentation multiclasse](https://huggingface.co/litert-community/MediaPipe-ImageSegmenter-Selfie-Multiclass) | cheveux et peau ; Apache-2.0. Converti de la même façon |
+| [YOLOX, OpenCV Zoo](https://github.com/opencv/opencv_zoo/tree/main/models/object_detection_yolox) | personnes entières ; Apache-2.0 |
+| Bibliothèques Visual C++ de Microsoft (`msvcp140`, `msvcp140_1`, `vcruntime140`, `vcruntime140_1`) | exigées par ONNX Runtime et livrées à côté du programme. **À régler avant toute diffusion** : les conditions des Build Tools demandent une licence d'un produit Visual Studio ; l'édition Community est gratuite, sous conditions que le titulaire doit lire et accepter lui-même |
+
+Les images qui ont servi à entraîner ces modèles ne sont pas toutes connues : la licence des poids est claire, l'origine des images reste à examiner avant la 1.0 (ADR-11).
+
 ## Documentation à qualifier en P0, puis P8 pour les fournisseurs (pas attestée intégralement ici)
 [Tauri](https://v2.tauri.app/), [SQLite](https://sqlite.org/), [Little CMS](https://www.littlecms.com/), [OpenCV](https://docs.opencv.org/) (tests), [fal](https://docs.fal.ai/), [Stability](https://platform.stability.ai/), [Microsoft Credential Management](https://learn.microsoft.com/windows/win32/secauthn/credentials-management). Docs exactes, prix/rétention, droits, endpoints, auth avant intégration. LaMa, détecteur de personnes, segmentation tête/cheveux, codecs et ICC : trouver sources officielles et confirmer licences.
 

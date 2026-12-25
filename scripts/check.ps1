@@ -25,8 +25,8 @@ $controles = @(
   @{ Groupe = 'depot'; Nom = 'Images de test conformes'; Rapide = $true; Outil = $python; Args = @('-I', 'tools/python/checks/fixtures.py') }
   @{ Groupe = 'depot'; Nom = 'Secrets et données personnelles'; Rapide = $true; Outil = $python; Args = @('-I', 'tools/python/checks/leaks.py') }
   @{ Groupe = 'depot'; Nom = 'Secrets, historique compris'; Outil = $python; Args = @('-I', 'tools/python/checks/leaks.py', '--history') }
-  @{ Groupe = 'python'; Nom = 'Outils Python : analyse'; Rapide = $true; Outil = $python; Args = @('-I', '-m', 'ruff', 'check', '--no-cache', '--quiet', 'tools/python') }
-  @{ Groupe = 'python'; Nom = 'Outils Python : format'; Rapide = $true; Outil = $python; Args = @('-I', '-m', 'ruff', 'format', '--no-cache', '--check', '--quiet', 'tools/python') }
+  @{ Groupe = 'python'; Nom = 'Outils Python : analyse'; Rapide = $true; Outil = $python; Args = @('-I', '-m', 'ruff', 'check', '--no-cache', '--quiet', 'tools/python', 'tools/models') }
+  @{ Groupe = 'python'; Nom = 'Outils Python : format'; Rapide = $true; Outil = $python; Args = @('-I', '-m', 'ruff', 'format', '--no-cache', '--check', '--quiet', 'tools/python', 'tools/models') }
   @{ Groupe = 'python'; Nom = 'Contrôles éprouvés sur des erreurs'; Outil = $python; Args = @('-I', 'tools/python/checks/selftest.py') }
   @{ Groupe = 'images'; Nom = 'Images de test refaites à l''identique'; Outil = $python; Args = @('-I', 'tools/python/fixtures/generate.py', '--check') }
   @{ Groupe = 'images'; Nom = 'Images de test relues'; Outil = $python; Args = @('-I', 'tools/python/fixtures/verify.py') }

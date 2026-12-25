@@ -1,6 +1,6 @@
 # Registre de réalisation
 
-Mis à jour à chaque phase. La version 0.1 entame huit fonctions, toutes `PARTIAL` : aucune n'est complète avant les phases indiquées. Le code des essais P0, dans `tools/essais_p0/`, est jetable.
+Mis à jour à chaque phase. Les versions 0.1 et 0.2 entament treize fonctions, toutes `PARTIAL` : aucune ne passe tous ses tests avant les phases indiquées. Le code des essais P0, dans `tools/essais_p0/`, est jetable.
 
 - `PARTIAL` : une étape est livrée et testée. `VERIFIED` : tous les tests liés sont passés en entier. `BLOCKED` : le motif est écrit.
 - **Livrée en** : phase où la fonction est complète. **Vérifiable en** : phase où son dernier test lié peut passer en entier. T27 et T31, qui portent sur toutes les fonctions, s'ajoutent en P10.
@@ -29,10 +29,10 @@ Mis à jour à chaque phase. La version 0.1 entame huit fonctions, toutes `PARTI
 ## Fonctions
 | ID | Fonction | Entamée en | Livrée en | Vérifiable en | Tests | Statut | Implémentation | Preuve | Blocage |
 |---|---|---|---|---|---|---|---|---|---|
-| F01 | Bienvenue, tutoriel court, choix stockage, détection GPU/RAM/disque | P1 | P2 | P9 | T01 | PARTIAL | `screens/library.tsx`, `screens/settings.tsx` : accueil, langue, thème, matériel affiché ; pas de tutoriel ni de choix du stockage | essai `scenes` | - |
-| F02 | Import dossiers/fichiers, glisser-déposer, import récursif contrôlé | P1 | P3 | P9 | T02, T26 | PARTIAL | `crates/core/src/import.rs` : JPEG et PNG, par fichier, dossier et sous-dossiers ou dépôt dans la fenêtre | `hostile_files_never_stop_an_import`, `moved_changed_and_missing_originals`, essais `une`, `lot:500` | - |
-| F03 | Photothèque, projets/collections, filtres, recherche, notes, étoiles, flags | P2 | P2 | P7 | T02, T29 | NOT_STARTED | - | - | - |
-| F04 | Tri intelligent : doublons, flou, exposition, scènes proches | P2 | P6 | P6 | T02, T10 | NOT_STARTED | - | - | - |
+| F01 | Bienvenue, tutoriel court, choix stockage, détection GPU/RAM/disque | P1 | P2 | P9 | T01 | PARTIAL | `screens/welcome.tsx`, `screens/settings.tsx` : accueil en trois pages, matériel, langue, place et dossier de travail | essais `scenes`, `ecrans`, `stockage` | - |
+| F02 | Import dossiers/fichiers, glisser-déposer, import récursif contrôlé | P1 | P3 | P9 | T02, T26 | PARTIAL | `crates/core/src/import.rs` : JPEG et PNG, par fichier, dossier et sous-dossiers ou dépôt dans la fenêtre | `hostile_files_never_stop_an_import`, `moved_originals_are_found_by_content_only`, essais `une`, `tri`, `lot:500` | - |
+| F03 | Photothèque, projets/collections, filtres, recherche, notes, étoiles, flags | P2 | P2 | P7 | T02, T29 | PARTIAL | `crates/core/src/library.rs`, `organize.rs` : projets, albums, albums dynamiques, étiquettes, notes, étoiles, choix, recherche, filtres, retrait, annulation | `everything_can_be_arranged_found_and_undone`, `a_catalogue_of_ten_thousand_from_the_first_version`, essai `tri` | - |
+| F04 | Tri intelligent : doublons, flou, exposition, scènes proches | P2 | P6 | P6 | T02, T10 | PARTIAL | `workers/image_worker/src/measure.rs`, `crates/core/src/duplicates.rs` : flou, lumière, copies, ressemblances, rafales ; pas de scènes proches | `the_order_within_a_second_changes_nothing`, essai `doublons` | - |
 | F05 | Développement RAW/dématriçage et métadonnées EXIF/IPTC/XMP | P3 | P3 | P3 | T03 | NOT_STARTED | - | - | - |
 | F06 | Retouche manuelle globale : lumière, contraste, WB, couleur, courbes, HSL, détail,… | P3 | P3 | P3 | T04, T30, T35 | NOT_STARTED | - | - | - |
 | F07 | Masques manuels, sujet/portrait/ciel (si moteur), zones, pinceau, feather, exclusion | P3 | P5 | P5 | T05, T09 | NOT_STARTED | - | - | - |
@@ -53,9 +53,9 @@ Mis à jour à chaque phase. La version 0.1 entame huit fonctions, toutes `PARTI
 | F22 | Plugins déclaratifs, MCP optionnels, import de workflow | P8 | P8 | P8 | T18 | NOT_STARTED | - | - | - |
 | F23 | Export multi-profils JPEG/PNG/TIFF/WebP, profondeur/qualité/ICC/EXIF, nommage | P1 | P7 | P9 | T19, T26, T34 | PARTIAL | `crates/core/src/export.rs` : JPEG et PNG 8 ou 16 bits, qualité, couleurs, informations, noms sans écrasement | `publishing_never_replaces_a_file`, essais `une`, `lot:500` | - |
 | F24 | Historique non destructif, variantes, snapshots, copie sélective | P1 | P3 | P3 | T04, T30 | PARTIAL | `crates/core/src/upscale.rs` : révisions enregistrées et résultats successifs par photo | `evicted_results_are_recomputed_identically` | - |
-| F25 | Paramètres complets : interface, cache, mémoire, GPU, stockage, confidentialité, clavier,… | P2 | P9 | P9 | T20 | NOT_STARTED | - | - | - |
-| F26 | Sauvegarde/restauration catalogue + recettes, relocalisation sources | P2 | P9 | P9 | T20, T26 | NOT_STARTED | - | - | - |
-| F27 | Recherche commandes, aide locale, raccourcis, bascule simple/expert, FR/EN | P2 | P9 | P9 | T01, T21 | NOT_STARTED | - | - | - |
+| F25 | Paramètres complets : interface, cache, mémoire, GPU, stockage, confidentialité, clavier,… | P2 | P9 | P9 | T20 | PARTIAL | `screens/settings.tsx`, `crates/core/src/settings.rs` : affichage, bibliothèque, stockage, export, sauvegardes, remise à zéro par section | `settings_last_and_come_back_one_by_one`, essais `reglages`, `stockage` | - |
+| F26 | Sauvegarde/restauration catalogue + recettes, relocalisation sources | P2 | P9 | P9 | T20, T26 | PARTIAL | `crates/core/src/backup.rs`, `analyze.rs` : sauvegarde, vérification, originaux retrouvés par contenu ; restauration à la main | `killed_while_saving`, `a_backup_put_back_by_hand_finds_its_thumbnails`, essais `sauvegardes`, `introuvables` | - |
+| F27 | Recherche commandes, aide locale, raccourcis, bascule simple/expert, FR/EN | P2 | P9 | P9 | T01, T21 | PARTIAL | `palette.tsx`, `screens/help.tsx` : recherche d'actions, aide, raccourcis, simple ou expert, français et anglais | essais `ecrans`, `scenes` | - |
 | F28 | Installation Windows, MAJ signées, désinstallation et export diagnostics | P1 | P9 | P9 | T22 | PARTIAL | `scripts/build.ps1` : installateur sans droits administrateur, non signé | `scripts/install-test.ps1` : 18 points | - |
 | F29 | Provenance export : dimensions, opérations, moteur/version, mode identité et synthèse | P4 | P4 | P4 | T23 | NOT_STARTED | - | - | - |
 | F30 | Benchmark local, facturation usage (sans vente imposée), journal de jobs | P7 | P8 | P8 | T14, T24 | NOT_STARTED | - | - | - |

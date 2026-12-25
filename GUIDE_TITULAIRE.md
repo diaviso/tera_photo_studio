@@ -59,14 +59,33 @@ Pour toute photo de personne, il faut un accord écrit, donné par un parent pou
 - **64 images de test**, toutes fabriquées par calcul, servent à vérifier chaque version.
 - **Un contrôle automatique** passe avant chaque enregistrement du travail. Il refuse aussi les mots de passe, les photos et les données personnelles.
 
-## La version 0.1 est prête à essayer
-1. Lancez l'installateur. Windows affiche « Éditeur inconnu » : c'est normal tant que l'application n'est pas signée.
-2. Déposez quelques photos JPEG ou PNG dans la fenêtre.
-3. Ouvrez-en une, choisissez une taille, cliquez sur « Agrandir ».
-4. Déplacez le volet pour comparer, puis exportez.
-5. Essayez aussi un dossier entier : sélectionnez tout et agrandissez en une fois.
+## La version 0.2 à essayer
+Elle remplace la 0.1 et reprend ses photos. Une copie de votre ancien catalogue est faite avant.
 
-Cette version agrandit sans IA : l'image est plus grande et nette, sans détail nouveau. L'IA arrive en 0.5. Ce qui manque est écrit dans les [limites connues](KNOWN_LIMITATIONS.md).
+1. Lancez l'installateur. Windows affiche « Éditeur inconnu » : c'est normal tant que l'application n'est pas signée.
+2. Importez un dossier entier, avec ses sous-dossiers.
+3. Choisissez une photo, puis tapez `1` à `5` pour les étoiles, `P` pour la retenir, `X` pour l'écarter. Les flèches passent à la suivante.
+4. Créez un album dans la colonne de gauche et glissez-y des photos.
+5. Ouvrez « À vérifier », puis « Ressemblantes » et « Rafales » : l'application signale, vous décidez.
+6. Cherchez un nom, une étiquette ou une note avec `Ctrl+F`. Cherchez une action avec `Ctrl+K`.
+7. Retirez une photo avec `Suppr`, puis annulez avec `Ctrl+Z`. Le fichier d'origine ne bouge jamais.
+
+L'agrandissement et l'export de la 0.1 sont toujours là, dans le Studio. L'IA arrive en 0.5. Ce qui manque est écrit dans les [limites connues](KNOWN_LIMITATIONS.md).
+
+### Vos sauvegardes
+L'application copie son catalogue chaque jour où vous l'ouvrez : étoiles, albums, étiquettes, notes. **Elle ne copie pas vos photos.** Un disque peut tomber en panne sans prévenir : gardez vos photos sur deux disques, et demandez de temps en temps une sauvegarde sur le second (Réglages, Sauvegardes, « Sauvegarder dans un dossier »).
+
+### Remettre une sauvegarde en place
+Un assistant viendra en 0.9. D'ici là, à la main :
+
+1. Dans Réglages, Sauvegardes, cliquez sur « Vérifier » : la sauvegarde doit être saine.
+2. Fermez TeraPhoto Studio.
+3. Dans l'Explorateur, collez `%LOCALAPPDATA%\TeraPhotoStudio` dans la barre d'adresse.
+4. Renommez le dossier `catalog` en `catalog ancien`, puis créez un dossier vide nommé `catalog`.
+5. Ouvrez `backups`, puis le dossier de la date voulue. Copiez son fichier `catalog.sqlite` dans le nouveau dossier `catalog`.
+6. Ouvrez TeraPhoto Studio. Les vignettes se refont en quelques instants.
+
+Gardez `catalog ancien` tant que vous n'avez pas vérifié que tout est revenu.
 
 ## Ce qui pourra coûter de l'argent
 - Un certificat de signature, pour la version 1.0.

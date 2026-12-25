@@ -1,6 +1,6 @@
 //! Mesures de tri et recherche des originaux déplacés : deux travaux de fond.
 
-use std::collections::HashMap;
+use std::collections::{HashMap, HashSet};
 use std::fs::{self, File};
 use std::io::Read;
 use std::path::{Path, PathBuf};
@@ -151,8 +151,36 @@ impl Inner {
         })
     }
 
+    /// Une sauvegarde remise en place ne contient pas les vignettes : ces photos seront
+    /// mesurées de nouveau, vignette comprise. Celles qui n'ont pas pu l'être restent ainsi.
+    fn forget_lost_thumbs(&self) -> Result<()> {
+        let sql = "SELECT a.id FROM assets a JOIN diagnostics d ON d.asset_id = a.id
+                   WHERE a.removed_at IS NULL AND a.source = 'available'
+                   AND d.brightness IS NOT NULL";
+        // Le catalogue d'abord : une photo importée entre-temps a déjà écrit sa vignette.
+        let mut lost: Vec<AssetId> = self.db(|db| {
+            let mut q = db.prepare(sql)?;
+            let rows = q.query_map([], |r| Ok(r.get::<_, Word<_>>(0)?.0))?;
+            Ok(rows.collect::<rusqlite::Result<_>>()?)
+        })?;
+        let there: HashSet<PathBuf> = fs::read_dir(&self.folders.thumbs)?
+            .filter_map(|e| Some(e.ok()?.path()))
+            .collect();
+        lost.retain(|id| !there.contains(&self.folders.thumb(*id)));
+        if lost.is_empty() {
+            return Ok(());
+        }
+        self.transaction(|db| {
+            let sql = "DELETE FROM diagnostics
+                       WHERE asset_id IN (SELECT value FROM json_each(?1))";
+            db.execute(sql, [list(&lost)])?;
+            Ok(())
+        })
+    }
+
     /// Au démarrage : mesure ce qui ne l'est pas, sans retarder le reste.
     pub fn analyze_leftovers(&self) -> Result<()> {
+        self.forget_lost_thumbs()?;
         let sql = "SELECT count(*) FROM jobs WHERE kind = 'analyze'
                    AND state NOT IN ('completed', 'cancelled', 'failed')";
         let planned: u32 = self.db(|db| Ok(db.query_row(sql, [], |r| r.get(0))?))?;

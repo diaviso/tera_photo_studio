@@ -530,6 +530,42 @@ fn work_images_move_and_empty() {
     assert_eq!(names(&other), ["à moi.txt"]);
 }
 
+/// Sauvegarde remise en place à la main, comme l'explique le guide : tout revient, vignettes comprises.
+#[test]
+fn a_backup_put_back_by_hand_finds_its_thumbnails() {
+    let (room, app) = library("remise");
+    app.settle();
+    let photo = json!({"assetIds": app.ids(&["photo 1.png"])});
+    app.ok(
+        "asset.annotate",
+        json!({"assetIds": photo["assetIds"], "rating": 4, "flag": null, "note": null}),
+    );
+    app.ok("backup.create", json!({"destinationGrantId": null}));
+    let id = photo["assetIds"][0].as_str().unwrap().to_owned();
+    let thumb = app.core.thumbnail(&id).unwrap();
+    drop(app);
+
+    let copies = room.join("data/backups");
+    let copy = copies.join(&names(&copies)[0]).join("catalog.sqlite");
+    fs::rename(room.join("data/catalog"), room.join("data/catalog ancien")).unwrap();
+    fs::create_dir(room.join("data/catalog")).unwrap();
+    fs::copy(copy, catalog(&room)).unwrap();
+
+    let app = open(&room);
+    let started = Instant::now();
+    while app.core.thumbnail(&id).is_none() {
+        assert!(
+            started.elapsed() < Duration::from_secs(30),
+            "vignette perdue"
+        );
+        std::thread::sleep(Duration::from_millis(10));
+    }
+    app.settle();
+    assert_eq!(app.core.thumbnail(&id).unwrap(), thumb);
+    assert_eq!(app.found(json!({"minRating": 4})), ["photo 1.png"]);
+    assert_eq!(app.assets().len(), 5);
+}
+
 #[test]
 fn backups_are_checked_and_compared() {
     let (room, app) = library("sauvegardes");

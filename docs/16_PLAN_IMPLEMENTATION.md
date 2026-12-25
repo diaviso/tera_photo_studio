@@ -88,6 +88,24 @@ Version 0.1 livrée le 24-12-2026. Preuves dans l'[ADR-14](../ADR/ADR-14-version
 
 P2 peut commencer : ces deux points ne touchent pas la photothèque. Ils restent exigés avant de donner l'application à quelqu'un d'autre.
 
+## Bilan de P2
+Version 0.2 en essai depuis le 25-12-2026. Preuves dans l'[ADR-15](../ADR/ADR-15-phototheque-0.2.md), limites dans [KNOWN_LIMITATIONS.md](../KNOWN_LIMITATIONS.md).
+
+| Test, sur ce qui existe | Résultat |
+|---|---|
+| T01 | bon : accueil en trois pages, français et anglais, réglages conservés |
+| T02 | bon : 100 fichiers, noms en toutes écritures, copies, ressemblances, étiquettes, recherche, originaux intacts |
+| T20 | bon pour les réglages, la sauvegarde, la migration et les originaux retrouvés ; restauration à la main seulement |
+| T21 | en partie : textes longs, 860 à 1920 points de large, 150 et 200 %, clavier ; lecteur d'écran non essayé |
+| T27 | bon : originaux identiques après tri, retrait et effacement ; aucune connexion réseau |
+| T29 | en partie : le cœur répond en moins de 300 ms sur 10 003 photos ; mesure dans la fenêtre à refaire |
+| T31 | bon : 68 captures, 4 tailles, 2 thèmes, 2 langues ; un texte coupé, corrigé |
+
+| Reliquat | Statut | Ce qu'il faut |
+|---|---|---|
+| Dix mille photos dans la vraie fenêtre | BLOCKED | l'outil de pilotage, resté sur le disque en panne le 25-12-2026 |
+| Compte Windows standard, ordinateur déconnecté, disque plein, dossier réseau | BLOCKED | inchangé depuis P1 |
+
 ## Sous-tâches de chaque phase
 1. Fixer schémas et migrations avant l'interface.
 2. Implémenter l'action entière : chargement, vide, succès, échec, bloqué, hors ligne, annulation.

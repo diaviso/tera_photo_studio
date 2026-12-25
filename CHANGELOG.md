@@ -1,5 +1,20 @@
 # Journal des changements
 
+## Version 0.2 — en essai (0.2.0-essai.1, 25 décembre 2026)
+Gérer une vraie photothèque. Décisions : [ADR-15](ADR/ADR-15-phototheque-0.2.md). Limites : [KNOWN_LIMITATIONS.md](KNOWN_LIMITATIONS.md).
+
+- Trier : étoiles, « retenue » ou « écartée », notes, étiquettes, au clavier ou à la souris, une photo ou une sélection.
+- Ranger : projets, albums, glisser-déposer, albums dynamiques qui se remplissent seuls, arborescence des dossiers d'origine.
+- Retrouver : recherche sans se soucier des accents, filtres combinés, tri, grille ou liste, trois tailles de vignettes.
+- Repérer, sans IA et sans rien effacer : photos peut-être floues, trop sombres ou trop claires, copies exactes, photos ressemblantes, rafales ; comparaison de quatre photos côte à côte.
+- Retirer une photo de la bibliothèque, la remettre, ou effacer sa fiche ; le fichier d'origine n'est jamais touché. Annuler avec Ctrl+Z.
+- Retrouver les originaux déplacés, par leur contenu et jamais par leur seul nom.
+- Sauvegarder le catalogue chaque jour d'utilisation, avant chaque mise à jour et à la demande ; vérifier une sauvegarde.
+- Régler : affichage, bibliothèque, place et dossier des images de travail, export habituel, sauvegardes. Chaque section se remet seule à ses valeurs d'origine.
+- Accueil en trois pages, aide, liste des raccourcis, recherche d'une action avec Ctrl+K.
+- Un catalogue de la version 0.1 s'ouvre directement ; une copie en est faite avant.
+- Corrigé en cours d'étape : le nombre de rafales dépendait de l'ordre d'import ; le clavier ne répondait plus après un retrait ; une sauvegarde remise en place revenait sans ses vignettes.
+
 ## Version 0.1 — 24 décembre 2026
 Première version installable, non signée. Limites : [KNOWN_LIMITATIONS.md](KNOWN_LIMITATIONS.md).
 

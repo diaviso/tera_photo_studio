@@ -42,7 +42,7 @@ Ils étaient dans la mémoire de l'affichage, hors de toute sauvegarde. Ils sont
 - Copie par l'API de sauvegarde de SQLite, contrôlée, puis publiée d'un seul geste. Une copie inachevée est ignorée et effacée au démarrage suivant.
 - Une par jour d'utilisation, sauf s'il en existe déjà une ce jour-là, une avant chaque migration, et à la demande, au besoin sur un autre disque. Sept copies automatiques gardées ; les copies demandées ne s'effacent pas seules.
 - La migration travaille sur une copie contrôlée avant de prendre la place du catalogue.
-- La sauvegarde contient le catalogue, pas les photos ni les vignettes : celles-ci se recalculent.
+- La sauvegarde contient le catalogue, pas les photos ni les vignettes. Au démarrage, une photo mesurée dont la vignette manque est mesurée de nouveau : la grille se remplit seule après une remise en place.
 - L'assistant de restauration reste en P9. D'ici là, « Vérifier » dit si une copie est saine et ce qu'elle contient, et le guide explique la remise en place à la main.
 
 ### 12. Images de travail
@@ -54,6 +54,14 @@ Leur place maximale se règle, leur dossier aussi. Changer de dossier rouvre le 
 
 ## Preuve attendue
 T02 complet ; T01, T20, T21 et T29 en partie ; coupure forcée pendant une migration et pendant une sauvegarde ; catalogue 0.1 réel ouvert par la 0.2 ; 10 000 photos au catalogue.
+
+## Preuve obtenue le 25-12-2026
+- Catalogue laissé par la vraie version 0.1 (30 photos, 30 agrandissements) : ouvert, analysé, sauvegardé avant, rien de perdu.
+- Catalogue calculé de 10 003 photos : chaque recherche, tri ou compteur sous 300 ms ; 10 000 photos notées puis remises d'un coup.
+- Processus tué pendant la migration et pendant la copie : le catalogue reste toujours lisible et complet.
+- Sauvegarde remise en place à la main : photos, étoiles et vignettes revenues.
+- Import : environ 45 petites photos par seconde sur le disque système.
+- Reste à faire : ouverture, recherche et défilement de 10 000 photos mesurés dans la fenêtre.
 
 ## Retour arrière
 La version 0.1 refuse un catalogue 0.2 et ne l'abîme pas. La copie faite avant la migration se remet en place à la main.

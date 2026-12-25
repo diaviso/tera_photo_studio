@@ -79,7 +79,7 @@ lines.push(
   "// @ts-expect-error événement inconnu",
   'export const no_4: P.EventBody["event"] = "job.finished";',
   "// @ts-expect-error commande pas encore livrée",
-  'export const no_5: P.CommandName = "project.create";',
+  'export const no_5: P.CommandName = "model.install";',
   "",
 );
 const files = {

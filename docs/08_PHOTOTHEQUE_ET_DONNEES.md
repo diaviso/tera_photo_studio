@@ -7,14 +7,16 @@ Installer en per-user, AppData Local via APIs système : TeraPhotoStudio/{catalo
 Foreign keys ON à chaque connexion, WAL + busy_timeout, writer sérialisé/core, migrations versionnées transactives, indexes adaptés, checks. Dates UTC ISO ou epoch millis cohérent ; local pour affichage. IDs UUID, JSON canonique validé schema. SHA256 content hash, path case-insensitive Windows pour comparaisons de destination ; ne pas utiliser chemin seul comme identité. Pas de DB écriture par worker.
 | Table | Champs principaux et contraintes |
 |---|---|
-| projects | id PK, name, root_hint, created_at, archived_at |
-| assets | id PK, content_sha256, size_bytes, media_type, width,height,orientation,icc_hash, exif_json borné, imported_at ; index hash |
-| asset_locations | id PK, asset_id FK, canonical_path, volume/file_identity si disponible, mtime, status, last_verified ; unique(path) selon stratégie Windows |
-| project_assets | project_id FK, asset_id FK, added_at, rating 0..5, flag, notes ; PK composite |
-| collections | id,project_id,name,kind,filter_json nullable |
+| projects | id PK, name, note, version, created_at, updated_at, archived_at |
+| assets | id PK, content_sha256, size_bytes, media_type, width,height,orientation,icc_hash, exif_json borné, imported_at ; index hash ; étoiles 0..5, choix, note, appareil, date de prise de vue, état de l'original, retirée le ([ADR-15](../ADR/ADR-15-phototheque-0.2.md)) |
+| folders | id PK, parent, path, name : arborescence des originaux |
+| asset_locations | id PK, asset_id FK, folder FK, canonical_path, volume/file_identity si disponible, mtime, status, last_verified ; unique(path) selon stratégie Windows |
+| project_assets | project_id FK, asset_id FK, added_at ; PK composite |
+| collections | id, project_id nullable, name, kind manual/smart, query_json nullable, version, removed_at |
 | collection_assets | collection_id,asset_id ; PK composite |
-| tags/asset_tags | tag id/name project ; mapping composite |
-| diagnostics | id, asset_id, analyzer_version, metrics_json, confidence_json, created_at |
+| tags/asset_tags | tag id, name unique dans le catalogue ; mapping composite |
+| diagnostics | asset_id PK, version des mesures, netteté, lumière, zones bouchées et brûlées, empreinte visuelle, couleurs, signalements, created_at |
+| dismissed | groupes de photos que l'utilisateur a dit ne pas être des doublons |
 | coverage | asset_id PK, state CONFIRMED/RELIABLE/NONE_FOUND/UNCERTAIN, detector_versions_json, confirmed_at nullable, confirmation_kind (single/group) |
 | cohorts | id, project_id, reference_asset_id nullable, method_version, created_at |
 | cohort_assets | cohort_id, asset_id, distance ; PK composite |
@@ -45,7 +47,7 @@ Foreign keys ON à chaque connexion, WAL + busy_timeout, writer sérialisé/core
 | audit_events | id,correlation_id,kind,subject_id nullable,redacted_payload_json,created_at |
 | migrations | version PK, applied_at, checksum |
 
-Index jobs(state,priority,created_at), artifacts(asset_id,revision_id,kind), project_assets(project_id,rating), diagnostics(asset_id, created_at), exports(job_id,state), job_steps(job_id,state), cost_ledger(provider_id,created_at), audit(created_at). FTS5 optionnelle pour noms, tags, notes avec test lib ; aucune recherche faciale. Éviter cascade destructive : références et recettes conservées, retrait explicite soft, garbage collector vérifie références et leases.
+Index jobs(state,priority,created_at), artifacts(asset_id,revision_id,kind), project_assets(asset_id), collection_assets(asset_id), asset_tags(tag_id), exports(job_id,state), job_steps(job_id,state), cost_ledger(provider_id,created_at), audit(created_at). Recherche par texte simplifié (sans accents ni majuscules) dans une colonne : moins de 300 ms sur 10 000 photos, FTS5 inutile ; aucune recherche faciale. Éviter cascade destructive : références et recettes conservées, retrait explicite soft, garbage collector vérifie références et leases.
 
 ## Invariants
 Asset physique source immuable, asset peut être dans plusieurs projets. Identique hash n'écrase jamais l'autre emplacement. Déduplication perceptuelle seulement suggestion. Recipe revisions immutable, parent chain, undo/redo sélectionne révision ou nouvelle branche. Snapshot de lot référence graph+assets+versions ; ne dépend pas du preset courant. Seul un artefact `rendition` dont le guard est PASS est exportable. `guards` et `reviews` match exact artifact hash; toute modification invalide. Un guard par rendu : deux tailles exportées donnent deux lignes dans `guards`. DB export transaction + publication filesystem : états PREPARING/READY_TO_PUBLISH/PUBLISHED/FAILED ; journal permet reconciler en cas crash après rename. Aucun double output par idem key ; en cas destination existante prompt ou nouveau nom, jamais overwrite source.

@@ -47,6 +47,8 @@ L'export prépare d'abord l'image à sa taille, retouches comprises, avec le mê
 ### 10. L'aperçu applique la même recette à une photo réduite
 La photo est réduite de moitié en moitié, une fois ; la recette s'applique ensuite, avec le même code, à la réduction juste au-dessus de la taille de l'écran. En vue réduite, les défauts d'un pixel et les carrés du JPEG n'existent plus : ces réglages n'y sont pas calculés. Netteté, bruit et flou se jugent à 100 %.
 
+Pendant un geste, la fenêtre demande une image allégée : un pixel par point de page, soit 2,25 fois moins sur un écran réglé à 150 %, et 800 000 au plus. L'image complète la remplace 0,16 seconde après le dernier changement. C'est le repli prévu pour l'expérience E2 dans le [plan](../docs/16_PLAN_IMPLEMENTATION.md). L'écran ne signale pas cette courte attente.
+
 ## Conséquences
 - La recette ouvre la voie aux modèles de réglages (P6) et au traitement par lots (P7).
 - La 0.4 remplacera la déclaration « personne » par une détection, avec confirmation.
@@ -57,12 +59,29 @@ T03, T04, T05, T11, T30 et T35 ; aperçu sous 150 ms au 95ᵉ centile sur une ph
 ## Preuve obtenue le 25-12-2026
 - Essais automatiques, tous bons : calcul d'image 39, cœur 18, application 10, photothèque 9, retouche 5, contrats 13, contrôle d'export 2, moteur photo 12, formats 4, RAW 4, liaison LibRaw 3, interface 13.
 - 13 vrais fichiers RAW : 10 lus, 3 refusés comme prévu, car leurs appareils manquent à la liste de LibRaw 0.22.2 ([ADR-03](ADR-03-formats.md)).
-- Dans la vraie fenêtre : recadrage, zones, et un RAW de Nikon D2Xs éclairci puis exporté en TIFF de 4312 × 2868.
-- Calcul seul de l'aperçu, photo de 24 millions de pixels, fenêtre de 1512 × 1008 : exposition 38 ms, ombres 57 ms, saturation 62 ms ; tous les réglages avec débruitage : 253 ms.
+- Dans la vraie fenêtre, tous bons :
+  - `retouche` : réglages, annulation et reprise, contraste ramené à sa borne, réglages copiés sur une autre photo, tout retrouvé après fermeture, export en JPEG, PNG, TIFF et WebP qui montrent la même photo ;
+  - `cadre` : quart de tour, cadre tiré à la souris, carré exact de 916 × 916 après redressement ;
+  - `zones` : fermées tant qu'une personne peut être là, puis dégradé et pinceau, puis fermées de nouveau ;
+  - `brut` : un RAW de Nikon D2Xs éclairci puis exporté en TIFF de 4312 × 2868 ;
+  - les six onglets du Studio à quatre tailles de fenêtre et à 200 %, en français et en anglais : aucun texte ne déborde.
+- Dans la vraie fenêtre, ces TIFF étaient en 8 bits. L'export en 16 bits est prouvé par les essais automatiques seulement.
+- Calcul seul de l'aperçu complet, photo de 24 millions de pixels, fenêtre de 1512 × 1008 : exposition 38 ms, ombres 57 ms, saturation 62 ms ; tous les réglages avec débruitage : 253 ms.
+
+### Vitesse de l'aperçu pendant un geste (T35)
+Du mouvement du curseur à la photo redessinée. Photo de 24 mégapixels, fenêtre de 1440 × 900 sur un écran réglé à 150 %, 25 mouvements par curseur, image allégée.
+
+| Curseur | Médiane | 95 % des images | Pire image | Images par seconde |
+|---|---|---|---|---|
+| Exposition | 42 ms | 57 ms ou moins | 149 ms | 19,7 |
+| Ombres | 54 ms | 97 ms ou moins | 158 ms | 16,7 |
+| Saturation | 77 ms | 106 ms ou moins | 143 ms | 13,3 |
+
+L'objectif, 150 ms pour 95 % des images, est tenu ; une image des ombres l'a dépassé. Mesuré sur un seul ordinateur, rapide (24 fils) : un ordinateur plus modeste sera plus lent. Le temps de l'image complète, après le geste, n'a pas été mesuré dans la fenêtre.
 
 ## Reste à prouver
-- Essai complet `retouche` dans la vraie fenêtre : non prouvé pour l'instant, à rejouer.
-- Vitesse de l'aperçu mesurée dans la vraie fenêtre (T35, objectif 150 ms) : non prouvé pour l'instant, à rejouer.
+- T35 sur un ordinateur modeste, et avec tous les réglages à la fois : là, le calcul complet dépasse déjà l'objectif.
+- Export en 16 bits depuis la fenêtre.
 - HEIC, CR3 et RAF d'appareils reconnus : voir l'[ADR-03](ADR-03-formats.md).
 
 ## Retour arrière

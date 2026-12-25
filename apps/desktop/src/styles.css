@@ -1,6 +1,8 @@
 /* Jetons du document 02 « Spectral » : une couleur par action, un fond neutre autour des photos. */
 :root {
   color-scheme: dark;
+  /* Marge de côté des panneaux. */
+  --edge: 16px;
   --canvas: #0b0e13;
   --surface: #141920;
   --elevated: #1b232d;
@@ -694,7 +696,7 @@ textarea {
   display: flex;
   flex-direction: column;
   gap: 10px;
-  padding: 14px 16px;
+  padding: 14px var(--edge);
   border-bottom: 1px solid var(--border);
 }
 
@@ -718,7 +720,7 @@ textarea {
   flex-direction: column;
   align-items: stretch;
   gap: 14px;
-  padding: 0 16px;
+  padding: 0 var(--edge);
 }
 
 .panel h2 {
@@ -3961,7 +3963,7 @@ textarea.input {
 .groups {
   display: flex;
   flex-direction: column;
-  margin: 0 -16px;
+  margin: 0 calc(-1 * var(--edge));
 }
 
 .group-box {
@@ -4295,7 +4297,7 @@ textarea.input {
 }
 
 .side .panel > .group-box {
-  margin: -14px -16px 0;
+  margin: -14px calc(-1 * var(--edge)) 0;
   border-top: 0;
 }
 
@@ -4703,6 +4705,10 @@ textarea.input {
 
 /* Petite fenêtre, ou grand agrandissement de l'écran : un panneau à la fois. */
 @media (max-width: 1180px) {
+  :root {
+    --edge: 12px;
+  }
+
   #root {
     grid-template-columns: 84px minmax(0, 1fr);
   }
@@ -4727,14 +4733,6 @@ textarea.input {
 
   .settings {
     grid-template-columns: 196px minmax(0, 1fr);
-  }
-
-  .side-head {
-    padding: 14px 12px 12px;
-  }
-
-  .panel {
-    padding: 0 12px;
   }
 
   .side-head .segments .icon,

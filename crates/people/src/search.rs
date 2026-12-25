@@ -1,0 +1,284 @@
+//! Toute l'analyse d'une photo : fenêtres, modèles, décision, masque. Puis ce que le cœur en
+//! contrôle, et ce que l'utilisateur confirme.
+
+use tp_image_core::shield::Shield;
+use tp_image_core::{Error, Result};
+use tp_protocol::ai_worker::{LoadState, MAX_ZONES, ModelRole, ModelStatus};
+use tp_protocol::common::CoverageState;
+use tp_protocol::events::JobPhase;
+
+use crate::cover::{Ellipse, Zones, draw, least};
+use crate::coverage::{Evidence, Verdict, counted, judge};
+use crate::faces::{Abnormal, FaceDetector, Tensor, detector};
+use crate::found::Found;
+use crate::outline::{self, Look, Outline};
+use crate::persons;
+use crate::picture::{Picture, Window, finest, windows};
+
+/// Têtes dont on cherche le contour, les plus grandes d'abord. Au-delà, c'est une foule :
+/// les suivantes gardent une enveloppe large.
+const MOST_OUTLINES: usize = 16;
+
+/// Ce qui exécute les modèles : le moteur isolé, ou un faux dans les essais.
+pub trait Networks {
+    /// Modèles demandés, prêts ou non.
+    fn models(&self) -> Vec<ModelStatus>;
+    /// Une exécution. `Err` : le modèle est en panne.
+    fn run(&mut self, role: ModelRole, input: Tensor)
+    -> std::result::Result<Vec<Tensor>, Abnormal>;
+}
+
+/// Résultat d'une analyse. Éphémère : ni catalogue, ni journal.
+pub struct Analysis {
+    pub verdict: Verdict,
+    pub faces: Vec<Found>,
+    pub persons: Vec<Found>,
+    /// État de chaque modèle après cette photo.
+    pub models: Vec<ModelStatus>,
+    /// Carte telle que calculée. Le cœur la complète, ou non, dans [`check`].
+    pub shield: Shield,
+}
+
+/// Rend `true` pour continuer. Reçoit l'étape, ce qui est fait et le total.
+pub type Tick<'a> = &'a mut dyn FnMut(JobPhase, u32, u32) -> bool;
+
+struct Run<'a, 'b> {
+    networks: &'a mut dyn Networks,
+    models: Vec<ModelStatus>,
+    tick: Tick<'b>,
+    done: u32,
+    total: u32,
+}
+
+impl Run<'_, '_> {
+    fn is_ready(&self, role: ModelRole) -> bool {
+        let ready = |m: &ModelStatus| m.role == role && m.state == LoadState::Ready;
+        self.models.iter().any(ready)
+    }
+
+    fn step(&mut self, phase: JobPhase) -> Result<()> {
+        self.done += 1;
+        if (self.tick)(phase, self.done.min(self.total), self.total) {
+            Ok(())
+        } else {
+            Err(Error::Cancelled)
+        }
+    }
+
+    /// Exécute un modèle et lit sa réponse. Une panne ou une réponse insensée le retire pour
+    /// cette photo ; ce qu'il avait déjà trouvé reste protégé.
+    fn ask<T>(
+        &mut self,
+        role: ModelRole,
+        input: Tensor,
+        read: impl FnOnce(&[Tensor]) -> std::result::Result<T, Abnormal>,
+    ) -> Option<T> {
+        let answer = self.networks.run(role, input).and_then(|out| read(&out));
+        if answer.is_err() {
+            for m in self.models.iter_mut().filter(|m| m.role == role) {
+                m.state = LoadState::Failed;
+            }
+        }
+        answer.ok()
+    }
+}
+
+/// Fenêtres d'un détecteur : (échelle, fenêtre). Il s'arrête à l'échelle où toute la photo
+/// tient dans la moitié d'une fenêtre : un visage qui remplit la photo y reste lisible.
+fn plan(d: &dyn FaceDetector, levels: &[Picture]) -> Vec<(usize, Window)> {
+    let (side, shared) = d.window();
+    let small = |p: &Picture| p.size().0.max(p.size().1) <= side / 2;
+    let last = levels.iter().position(small).unwrap_or(levels.len());
+    let places = |(i, p): (usize, &Picture)| {
+        let (width, height) = p.size();
+        windows(width, height, side, shared)
+            .into_iter()
+            .map(move |w| (i, w))
+    };
+    levels
+        .iter()
+        .enumerate()
+        .take(last + 1)
+        .flat_map(places)
+        .collect()
+}
+
+/// Cherche les personnes d'une photo entière, redressée et non recadrée.
+pub fn analyse(
+    photo: Picture,
+    networks: &mut dyn Networks,
+    margin: f64,
+    tick: Tick<'_>,
+) -> Result<Analysis> {
+    let size = photo.size();
+    let levels = photo.levels();
+    // La photo reçue suit parfois sa version agrandie.
+    let photo = &levels[(finest(size.0, size.1) - 1) as usize];
+    let mut run = Run {
+        models: networks.models(),
+        networks,
+        tick,
+        done: 0,
+        total: 0,
+    };
+
+    let ready: Vec<&dyn FaceDetector> =
+        run.models.iter().filter_map(|m| detector(m.role)).collect();
+    let ready = ready.into_iter().filter(|d| run.is_ready(d.role()));
+    let plans: Vec<_> = ready.map(|d| (d, plan(d, &levels))).collect();
+    let mut views = Vec::new();
+    if run.is_ready(persons::ROLE) {
+        for view in persons::views(size.0, size.1) {
+            views.extend(persons::ORDERS.map(|order| (view, order)));
+        }
+    }
+    run.total = (plans.iter().map(|(_, p)| p.len()).sum::<usize>() + views.len()) as u32;
+
+    let mut seen: Vec<Found> = Vec::new();
+    for (d, plan) in plans {
+        for (level, from) in plan {
+            if run.is_ready(d.role()) {
+                let level = &levels[level];
+                let read = |out: &[Tensor]| d.read(level.size(), from, out);
+                seen.extend(
+                    run.ask(d.role(), d.input(level, from), read)
+                        .unwrap_or_default(),
+                );
+            }
+            run.step(JobPhase::Process)?;
+        }
+    }
+    let mut people: Vec<(Window, Found)> = Vec::new();
+    for (view, order) in views {
+        if run.is_ready(persons::ROLE) {
+            let read = |out: &[Tensor]| persons::read(size, view, out);
+            let input = persons::input(photo, view, order);
+            let found = run.ask(persons::ROLE, input, read).unwrap_or_default();
+            people.extend(found.into_iter().map(|f| (view, f)));
+        }
+        run.step(JobPhase::Process)?;
+    }
+
+    let mut faces = counted(&seen, size);
+    let mut people = persons::gathered(&people, size);
+    faces.truncate(MAX_ZONES);
+    people.truncate(MAX_ZONES);
+    let verdict = judge(&Evidence {
+        size,
+        faces: &faces,
+        persons: &people,
+        models: &run.models,
+    });
+
+    let outlines = outlines(&mut run, photo, &faces)?;
+    let zones = Zones {
+        faces: &seen,
+        outlines: &outlines,
+        faceless: &verdict.faceless,
+        added: &[],
+    };
+    Ok(Analysis {
+        faces,
+        persons: people,
+        models: run.models,
+        shield: draw(size, &zones, margin)?,
+        verdict,
+    })
+}
+
+/// Contours des plus grandes têtes. Ceux qui manquent laissent une enveloppe large.
+fn outlines(run: &mut Run<'_, '_>, photo: &Picture, faces: &[Found]) -> Result<Vec<Outline>> {
+    let size = photo.size();
+    let tall = |f: &Found| f.height * f64::from(size.1);
+    let mut heads: Vec<&Found> = faces
+        .iter()
+        .filter(|f| tall(f) >= outline::SMALLEST)
+        .collect();
+    heads.sort_by(|a, b| tall(b).total_cmp(&tall(a)));
+    heads.truncate(MOST_OUTLINES);
+    if !run.is_ready(outline::ROLE) {
+        heads.clear();
+    }
+    // Le masque lui-même est la dernière étape.
+    (run.done, run.total) = (0, heads.len() as u32 + 1);
+    let mut out = Vec::new();
+    for face in heads {
+        for zoom in outline::ZOOMS {
+            if !run.is_ready(outline::ROLE) {
+                break;
+            }
+            let look = Look::new(*face, size, zoom);
+            let answer = run.ask(outline::ROLE, look.input(photo), |out| look.read(out));
+            let Some((Some(found), cut)) = answer else {
+                break;
+            };
+            out.push(found);
+            if !cut {
+                break;
+            }
+        }
+        run.step(JobPhase::Compose)?;
+    }
+    run.step(JobPhase::Compose)?;
+    Ok(out)
+}
+
+/// Contrôle du cœur, qui ne croit pas le moteur : l'état annoncé est refait à partir des
+/// zones, et la carte couvre au moins chaque tête annoncée, marge comprise.
+///
+/// Rend la décision et la carte à garder : complète, donc suffisante, seulement si la photo
+/// est `Reliable`. Sinon elle protège toute la photo jusqu'à [`confirmed`] ou [`nobody`].
+pub fn check(
+    evidence: &Evidence<'_>,
+    margin: f64,
+    state: CoverageState,
+    shield: Shield,
+) -> Result<(Verdict, Shield)> {
+    let verdict = judge(evidence);
+    if verdict.state != state {
+        return Err(Error::Invalid("état contredit par les zones"));
+    }
+    if shield.is_complete() {
+        return Err(Error::Invalid("carte complétée par le moteur"));
+    }
+    let least = least(evidence.size, evidence.faces, &verdict.faceless, margin)?;
+    let covered = least.size() == shield.size()
+        && shield
+            .cells()
+            .iter()
+            .zip(least.cells())
+            .all(|(a, b)| a >= b);
+    if !covered {
+        return Err(Error::Invalid("carte plus petite que les têtes"));
+    }
+    let reliable = state == CoverageState::Reliable;
+    let shield = if reliable { shield.completed() } else { shield };
+    Ok((verdict, shield))
+}
+
+/// Zones confirmées par l'utilisateur : celles que le moteur a trouvées, toujours gardées, et
+/// celles qu'il ajoute. L'état devient `Confirmed`.
+pub fn confirmed(
+    found: &Shield,
+    size: (u32, u32),
+    added: &[Ellipse],
+    margin: f64,
+) -> Result<Shield> {
+    let zones = Zones {
+        added,
+        ..Zones::default()
+    };
+    let mut out = draw(size, &zones, margin)?;
+    out.join(found)?;
+    Ok(out.completed())
+}
+
+/// Masque d'une photo où l'utilisateur confirme qu'il n'y a personne. Refusé dès qu'un
+/// détecteur a vu quelqu'un : il reste alors à confirmer les zones.
+pub fn nobody(evidence: &Evidence<'_>) -> Result<Shield> {
+    if evidence.faces.is_empty() && evidence.persons.is_empty() {
+        Ok(draw(evidence.size, &Zones::default(), 0.0)?.completed())
+    } else {
+        Err(Error::Invalid("quelqu'un a été vu sur cette photo"))
+    }
+}

@@ -5,8 +5,9 @@
 
 use tp_protocol::ai_worker::ModelRole;
 
+use crate::coverage::MAX_RATIO;
 use crate::faces::{Abnormal, Tensor, output, placed, share};
-use crate::found::Found;
+use crate::found::{Found, distinct};
 use crate::picture::{Feed, Picture, Window, windows};
 
 /// Confiance à partir de laquelle une personne compte.
@@ -23,11 +24,12 @@ const CELLS: usize = 80 * 80 + 40 * 40 + 20 * 20;
 const COLUMNS: usize = 85;
 
 /// Parties à regarder : la photo entière et, si elle est très allongée, des carrés le long
-/// de son grand côté. Une personne y garde une taille ordinaire.
+/// de son grand côté. Une personne y garde une taille ordinaire. Un ruban, toujours
+/// incertain, n'est pas découpé : il lui faudrait des milliers de carrés.
 pub fn views(width: u32, height: u32) -> Vec<Window> {
-    let mut all = windows(width, height, width.max(height), 0);
-    let short = width.min(height);
-    if width.max(height) >= 2 * short {
+    let (long, short) = (width.max(height), width.min(height));
+    let mut all = windows(width, height, long, 0);
+    if (2 * short..=MAX_RATIO * short).contains(&long) {
         all.extend(windows(width, height, short, short / 2));
     }
     all
@@ -92,6 +94,31 @@ pub fn read(photo: (u32, u32), from: Window, outputs: &[Tensor]) -> Result<Vec<F
     Ok(found)
 }
 
+/// Personnes distinctes de toutes les vues. Un corps coupé par le bord d'une vue ne compte
+/// pas s'il fait partie d'une personne vue entière ; sinon, il compte.
+pub fn gathered(seen: &[(Window, Found)], photo: (u32, u32)) -> Vec<Found> {
+    let cut = |(view, f): &&(Window, Found)| {
+        let sides = |from: f64, length: f64, start: u32, side: u32, all: u32| {
+            let (from, to) = (from * f64::from(all), (from + length) * f64::from(all));
+            let edge = 0.02 * f64::from(side);
+            (start > 0 && from <= f64::from(start) + edge)
+                || (start + side < all && to >= f64::from(start + side) - edge)
+        };
+        sides(f.x, f.width, view.x, view.width, photo.0)
+            || sides(f.y, f.height, view.y, view.height, photo.1)
+    };
+    let (pieces, whole): (Vec<_>, Vec<_>) = seen.iter().partition(cut);
+    let only = |list: Vec<&(Window, Found)>| {
+        let list: Vec<Found> = list.into_iter().map(|(_, f)| *f).collect();
+        distinct(&list, SAME)
+    };
+    let mut out = only(whole);
+    let mut pieces = only(pieces);
+    pieces.retain(|p| !out.iter().any(|w| p.inside(w) >= 0.9));
+    out.extend(pieces);
+    out
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;
@@ -140,6 +167,8 @@ mod tests {
         );
         assert_eq!(long[7].x, 3000);
         assert_eq!(views(1, 1).len(), 1);
+        assert_eq!(views(4096, 1).len(), 1);
+        assert_eq!(views(512, 4096).len(), 1 + 15);
         let photo = Picture::new(400, 100, vec![7; 120_000]).unwrap();
         for w in views(400, 100) {
             let t = input(&photo, w, true);
@@ -149,6 +178,31 @@ mod tests {
             let last = t.values[640 * 640 - 1];
             assert_eq!(last, if w.width == 400 { 114.0 } else { 7.0 });
         }
+    }
+
+    #[test]
+    fn a_body_cut_by_a_view_is_not_another_person() {
+        let size = (4000, 1000);
+        let square = |x| Window {
+            x,
+            y: 0,
+            width: 1000,
+            height: 1000,
+        };
+        let body = |x: f64, w: f64| Found::new(x / 4000.0, 0.2, w / 4000.0, 0.7, 0.9).unwrap();
+        // Entière dans la vue de 500 à 1500, coupée par celle qui finit à 1000.
+        let whole = (square(500), body(900.0, 300.0));
+        let piece = (square(0), body(905.0, 95.0));
+        assert_eq!(gathered(&[piece, whole], size), [whole.1]);
+        // Sans la personne entière, le morceau compte.
+        assert_eq!(gathered(&[piece], size), [piece.1]);
+        // Un enfant devant un adulte n'est pas un morceau d'adulte.
+        let child = (square(500), body(1000.0, 100.0));
+        assert_eq!(gathered(&[child, whole], size).len(), 2);
+        // Coupée par le bord de la photo, pas par celui d'une vue.
+        let edge = (square(3000), body(3900.0, 100.0));
+        let behind = (square(3000), body(3700.0, 300.0));
+        assert_eq!(gathered(&[edge, behind], size).len(), 2);
     }
 
     #[test]

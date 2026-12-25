@@ -4,7 +4,7 @@ use tp_protocol::ai_worker::{LoadState, ModelRole, ModelStatus};
 use tp_protocol::common::CoverageState;
 
 use crate::faces::{CLEAR, detector};
-use crate::found::Found;
+use crate::found::{Found, distinct};
 use crate::persons;
 use crate::picture::finest;
 
@@ -18,10 +18,12 @@ const SMALLEST: f64 = 10.0;
 const FACE_SHARE: f64 = 0.05;
 /// Deux visages nets qui se recouvrent autant ne comptent que pour une personne.
 const SAME_HEAD: f64 = 0.4;
+/// Ressemblance à partir de laquelle deux détections sont le même visage.
+const SAME_FACE: f64 = 0.35;
 /// Un visage douteux contenu à ce point dans un visage net n'en est qu'un morceau.
 const PART_OF: f64 = 0.7;
 /// Grand côté sur petit côté : au-delà, la photo est trop déformée pour les détecteurs.
-const MAX_RATIO: u32 = 8;
+pub(crate) const MAX_RATIO: u32 = 8;
 
 /// Ce que les détecteurs ont vu, et s'ils ont pu voir.
 #[derive(Clone, Copy, Debug)]
@@ -53,17 +55,15 @@ pub fn is_clear(face: &Found, (width, height): (u32, u32)) -> bool {
     face.score >= CLEAR && side * scale >= SMALLEST
 }
 
-/// Retire les visages douteux qui ne sont qu'un morceau d'un visage net, vu coupé par le bord
-/// d'une fenêtre. Ils restent dans le masque.
-pub fn counted(faces: Vec<Found>, size: (u32, u32)) -> Vec<Found> {
-    let clear: Vec<Found> = faces
-        .iter()
-        .filter(|f| is_clear(f, size))
-        .copied()
-        .collect();
-    let part = |f: &Found| clear.iter().any(|c| f != c && f.inside(c) >= PART_OF);
-    let keep = |f: &Found| is_clear(f, size) || !part(f);
-    faces.into_iter().filter(keep).collect()
+/// Visages distincts, à partir des détections de toutes les fenêtres. Un visage douteux qui
+/// n'est qu'un morceau d'un visage net, coupé par le bord d'une fenêtre, ne compte pas : il
+/// reste seulement dans le masque.
+pub fn counted(seen: &[Found], size: (u32, u32)) -> Vec<Found> {
+    let clear: Vec<&Found> = seen.iter().filter(|f| is_clear(f, size)).collect();
+    let piece = |f: &Found| clear.iter().any(|c| f.inside(c) >= PART_OF);
+    let mut out = distinct(seen, SAME_FACE);
+    out.retain(|f| is_clear(f, size) || !piece(f));
+    out
 }
 
 /// Ce visage peut-il être celui de cette personne ?
@@ -389,14 +389,24 @@ mod tests {
         let whole = face(0.3, 0.95);
         let piece = Found::new(0.31, 0.32, 0.03, 0.03, 0.5).unwrap();
         let beside = Found::new(0.35, 0.32, 0.03, 0.03, 0.5).unwrap();
-        assert_eq!(counted(vec![whole, piece, beside], SIZE), [whole, beside]);
+        assert_eq!(counted(&[whole, piece, beside], SIZE), [whole, beside]);
         // Un morceau net, ou dans un visage lui-même douteux, compte.
         let clear = Found {
             score: 0.9,
             ..piece
         };
-        assert_eq!(counted(vec![whole, clear], SIZE).len(), 2);
-        assert_eq!(counted(vec![face(0.3, 0.6), piece], SIZE).len(), 2);
+        assert_eq!(counted(&[whole, clear], SIZE).len(), 2);
+        assert_eq!(counted(&[face(0.3, 0.6), piece], SIZE).len(), 2);
+        // Le même visage, un peu mieux noté mais mal placé, vu à une échelle grossière : les
+        // morceaux se comparent à toutes les détections nettes, pas seulement à la gardée.
+        let coarse = Found {
+            y: whole.y + 0.03,
+            score: 0.96,
+            ..whole
+        };
+        let strip = Found::new(whole.x, whole.y, whole.width, 0.02, 0.5).unwrap();
+        assert!(strip.inside(&coarse) < PART_OF);
+        assert_eq!(counted(&[whole, coarse, strip], SIZE), [coarse]);
     }
 
     /// Ajouter un doute n'améliore jamais l'état.

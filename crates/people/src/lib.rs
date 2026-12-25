@@ -7,8 +7,13 @@
 //!
 //! Rien n'est enregistré ni journalisé : ni visage, ni repère, ni empreinte.
 
+pub mod cover;
 pub mod coverage;
 pub mod faces;
 pub mod found;
+pub mod outline;
 pub mod persons;
 pub mod picture;
+pub mod search;
+
+pub use search::{analyse, check, confirmed, nobody};

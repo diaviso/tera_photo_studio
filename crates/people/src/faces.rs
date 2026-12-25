@@ -29,6 +29,8 @@ pub trait FaceDetector: Sync {
     fn role(&self) -> ModelRole;
     /// Côté d'une fenêtre, et part commune à deux voisines, en pixels.
     fn window(&self) -> (u32, u32);
+    /// Fenêtres confiées d'un coup au moteur, qui peut les mener de front.
+    fn together(&self) -> usize;
     fn input(&self, photo: &Picture, from: Window) -> Tensor;
     /// Visages d'une fenêtre, en fractions de `photo`, doublons compris.
     fn read(
@@ -116,6 +118,10 @@ impl FaceDetector for YuNet {
         (640, 160)
     }
 
+    fn together(&self) -> usize {
+        1
+    }
+
     fn input(&self, photo: &Picture, from: Window) -> Tensor {
         let (width, height) = Self::padded(from);
         let how = Feed {
@@ -183,6 +189,10 @@ impl FaceDetector for BlazeFace {
 
     fn window(&self) -> (u32, u32) {
         (Self::SIDE, 64)
+    }
+
+    fn together(&self) -> usize {
+        48
     }
 
     fn input(&self, photo: &Picture, from: Window) -> Tensor {

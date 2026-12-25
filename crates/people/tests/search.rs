@@ -9,10 +9,10 @@ use tp_image_core::mask::Shade;
 use tp_image_core::shield::Shield;
 use tp_people::cover::{Ellipse, Zones, draw};
 use tp_people::coverage::{Evidence, is_clear};
-use tp_people::faces::{Abnormal, Tensor};
+use tp_people::faces::{Abnormal, Tensor, detector};
 use tp_people::found::Found;
 use tp_people::picture::Picture;
-use tp_people::search::{Analysis, Networks, outputs, responds};
+use tp_people::search::{Analysis, Answer, Networks, outputs, responds};
 use tp_people::{analyse, check, confirmed, nobody};
 use tp_protocol::ai_worker::ModelRole::{self, FacesBlazeface, FacesYunet, HeadParts, Persons};
 use tp_protocol::ai_worker::{LoadState, ModelStatus};
@@ -99,6 +99,8 @@ struct Fake {
     /// Modèle, exécutions réussies avant la panne, et sorte de panne.
     fault: Option<(ModelRole, usize, Fault)>,
     calls: usize,
+    /// Modèle dont le moteur perd une réponse en route.
+    loses: Option<ModelRole>,
 }
 
 fn fake(roles: &[ModelRole]) -> Fake {
@@ -110,6 +112,7 @@ fn fake(roles: &[ModelRole]) -> Fake {
         models: roles.iter().map(ready).collect(),
         fault: None,
         calls: 0,
+        loses: None,
     }
 }
 
@@ -298,7 +301,7 @@ impl Networks for Fake {
         self.models.clone()
     }
 
-    fn run(&mut self, role: ModelRole, input: Tensor) -> Result<Vec<Tensor>, Abnormal> {
+    fn run(&mut self, role: ModelRole, input: Tensor) -> Answer {
         assert_eq!(input.values.len(), input.shape.iter().product::<usize>());
         let mut out = match role {
             FacesYunet => yunet(&input),
@@ -321,6 +324,14 @@ impl Networks for Fake {
             }
         }
         Ok(out)
+    }
+
+    fn run_all(&mut self, role: ModelRole, inputs: Vec<Tensor>) -> Vec<Answer> {
+        let mut out: Vec<Answer> = inputs.into_iter().map(|i| self.run(role, i)).collect();
+        if self.loses == Some(role) {
+            out.pop();
+        }
+        out
     }
 }
 
@@ -516,11 +527,9 @@ fn any_broken_model_keeps_the_whole_photo_protected() {
                 let ran = fake.calls > after;
                 let failed = |m: &ModelStatus| m.role == role && m.state == LoadState::Failed;
                 assert_eq!(out.models.iter().any(failed), ran);
-                assert_eq!(
-                    fake.calls,
-                    if ran { after + 1 } else { fake.calls },
-                    "un seul essai"
-                );
+                // Rien n'est redemandé à un modèle en panne, une fois ses fenêtres rendues.
+                let together = detector(role).map_or(1, |d| d.together());
+                assert!(!ran || fake.calls <= (after + 1).next_multiple_of(together));
                 // Sans contour, l'enveloppe large ; jamais moins que les têtes.
                 let kept = role == HeadParts || !ran;
                 assert_eq!(out.verdict.state, if kept { Reliable } else { Uncertain });
@@ -553,6 +562,22 @@ fn any_broken_model_keeps_the_whole_photo_protected() {
         (Uncertain, true)
     );
     assert!(is_protected(&scene, &out.shield, whole));
+}
+
+/// Une réponse perdue est une panne, jamais une fenêtre sans personne.
+#[test]
+fn a_lost_answer_is_a_failure() {
+    let scene = Scene::new(1500, 900).person(300, 100, 100);
+    let roles = [FacesYunet, FacesBlazeface, Persons];
+    for role in roles {
+        let mut fake = fake(&roles);
+        fake.loses = Some(role);
+        let out = run_with(&scene, &mut fake);
+        let state = |m: &&ModelStatus| m.role == role;
+        let status = out.models.iter().find(state).unwrap();
+        assert_eq!(status.state, LoadState::Failed);
+        assert_eq!(out.verdict.state, Uncertain);
+    }
 }
 
 #[test]
@@ -635,9 +660,9 @@ fn progress_never_lies_and_cancelling_stops_at_once() {
     let phases: Vec<_> = steps.chunk_by(|a, b| a.0 == b.0).collect();
     assert_eq!(phases.len(), 2);
     for phase in phases {
-        for (i, (_, done, total)) in phase.iter().enumerate() {
-            assert_eq!((*done as usize, *total as usize), (i + 1, phase.len()));
-        }
+        let done: Vec<u32> = phase.iter().map(|s| s.1).collect();
+        assert!(done[0] > 0 && done.is_sorted_by(|a, b| a < b));
+        assert!(phase.iter().all(|s| Some(&s.2) == done.last()));
     }
     for stop in [1, 5, steps.len() / 2, steps.len()] {
         let mut left = stop;

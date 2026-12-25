@@ -1,6 +1,7 @@
 //! Toute l'analyse d'une photo : fenêtres, modèles, décision, masque. Puis ce que le cœur en
 //! contrôle, et ce que l'utilisateur confirme.
 
+use rayon::prelude::*;
 use tp_image_core::shield::Shield;
 use tp_image_core::{Error, Result};
 use tp_protocol::ai_worker::{LoadState, MAX_ZONES, ModelRole, ModelStatus};
@@ -24,9 +25,15 @@ pub trait Networks {
     /// Modèles demandés, prêts ou non.
     fn models(&self) -> Vec<ModelStatus>;
     /// Une exécution. `Err` : le modèle est en panne.
-    fn run(&mut self, role: ModelRole, input: Tensor)
-    -> std::result::Result<Vec<Tensor>, Abnormal>;
+    fn run(&mut self, role: ModelRole, input: Tensor) -> Answer;
+    /// Plusieurs exécutions d'un modèle : une réponse par demande, dans le même ordre.
+    fn run_all(&mut self, role: ModelRole, inputs: Vec<Tensor>) -> Vec<Answer> {
+        inputs.into_iter().map(|i| self.run(role, i)).collect()
+    }
 }
+
+/// Sorties d'un modèle, par leur nom.
+pub type Answer = std::result::Result<Vec<Tensor>, Abnormal>;
 
 /// Empreinte du modèle pour lequel chaque lecture est écrite et essayée.
 pub fn fingerprint(role: ModelRole) -> &'static str {
@@ -114,8 +121,8 @@ impl Run<'_, '_> {
         self.models.iter().any(ready)
     }
 
-    fn step(&mut self, phase: JobPhase) -> Result<()> {
-        self.done += 1;
+    fn step(&mut self, phase: JobPhase, count: usize) -> Result<()> {
+        self.done += count as u32;
         if (self.tick)(phase, self.done.min(self.total), self.total) {
             Ok(())
         } else {
@@ -123,21 +130,25 @@ impl Run<'_, '_> {
         }
     }
 
-    /// Exécute un modèle et lit sa réponse. Une panne ou une réponse insensée le retire pour
-    /// cette photo ; ce qu'il avait déjà trouvé reste protégé.
+    /// Exécute un modèle et lit ses réponses, dans l'ordre des demandes. Une panne, une
+    /// réponse insensée ou absente le retire pour cette photo ; ce qu'il a trouvé reste
+    /// protégé.
     fn ask<T>(
         &mut self,
         role: ModelRole,
-        input: Tensor,
-        read: impl FnOnce(&[Tensor]) -> std::result::Result<T, Abnormal>,
-    ) -> Option<T> {
-        let answer = self.networks.run(role, input).and_then(|out| read(&out));
-        if answer.is_err() {
+        inputs: Vec<Tensor>,
+        read: impl Fn(usize, &[Tensor]) -> std::result::Result<T, Abnormal>,
+    ) -> Vec<T> {
+        let asked = inputs.len();
+        let answers = self.networks.run_all(role, inputs).into_iter().enumerate();
+        let read = |(i, answer): (usize, Answer)| answer.and_then(|out| read(i, &out)).ok();
+        let out: Vec<T> = answers.take(asked).filter_map(read).collect();
+        if out.len() < asked {
             for m in self.models.iter_mut().filter(|m| m.role == role) {
                 m.state = LoadState::Failed;
             }
         }
-        answer.ok()
+        out
     }
 }
 
@@ -194,27 +205,28 @@ pub fn analyse(
 
     let mut seen: Vec<Found> = Vec::new();
     for (d, plan) in plans {
-        for (level, from) in plan {
+        for part in plan.chunks(d.together()) {
             if run.is_ready(d.role()) {
-                let level = &levels[level];
-                let read = |out: &[Tensor]| d.read(level.size(), from, out);
-                seen.extend(
-                    run.ask(d.role(), d.input(level, from), read)
-                        .unwrap_or_default(),
-                );
+                let input = |(level, from): &(usize, Window)| d.input(&levels[*level], *from);
+                let read = |i: usize, out: &[Tensor]| {
+                    let (level, from) = part[i];
+                    d.read(levels[level].size(), from, out)
+                };
+                let inputs = part.par_iter().map(input).collect();
+                seen.extend(run.ask(d.role(), inputs, read).into_iter().flatten());
             }
-            run.step(JobPhase::Process)?;
+            run.step(JobPhase::Process, part.len())?;
         }
     }
     let mut people: Vec<(Window, Found)> = Vec::new();
     for (view, order) in views {
         if run.is_ready(persons::ROLE) {
-            let read = |out: &[Tensor]| persons::read(size, view, out);
-            let input = persons::input(photo, view, order);
-            let found = run.ask(persons::ROLE, input, read).unwrap_or_default();
-            people.extend(found.into_iter().map(|f| (view, f)));
+            let read = |_, out: &[Tensor]| persons::read(size, view, out);
+            let inputs = vec![persons::input(photo, view, order)];
+            let found = run.ask(persons::ROLE, inputs, read);
+            people.extend(found.into_iter().flatten().map(|f| (view, f)));
         }
-        run.step(JobPhase::Process)?;
+        run.step(JobPhase::Process, 1)?;
     }
 
     let mut faces = counted(&seen, size);
@@ -266,8 +278,9 @@ fn outlines(run: &mut Run<'_, '_>, photo: &Picture, faces: &[Found]) -> Result<V
                 break;
             }
             let look = Look::new(*face, size, zoom);
-            let answer = run.ask(outline::ROLE, look.input(photo), |out| look.read(out));
-            let Some((Some(found), cut)) = answer else {
+            let inputs = vec![look.input(photo)];
+            let mut answers = run.ask(outline::ROLE, inputs, |_, out| look.read(out));
+            let Some((Some(found), cut)) = answers.pop() else {
                 break;
             };
             out.push(found);
@@ -275,9 +288,9 @@ fn outlines(run: &mut Run<'_, '_>, photo: &Picture, faces: &[Found]) -> Result<V
                 break;
             }
         }
-        run.step(JobPhase::Compose)?;
+        run.step(JobPhase::Compose, 1)?;
     }
-    run.step(JobPhase::Compose)?;
+    run.step(JobPhase::Compose, 1)?;
     Ok(out)
 }
 

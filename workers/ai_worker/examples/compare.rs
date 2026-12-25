@@ -17,11 +17,11 @@ use tp_ai_worker::Engine;
 use tp_image_core::raster::hex;
 use tp_people::analyse;
 use tp_people::coverage::is_clear;
-use tp_people::faces::{Abnormal, Tensor};
+use tp_people::faces::Tensor;
 use tp_people::found::{Found, distinct};
 use tp_people::persons;
 use tp_people::picture::{MAX_SIDE, Picture};
-use tp_people::search::Networks;
+use tp_people::search::{Answer, Networks};
 use tp_protocol::ai_worker::ModelRole::{FacesBlazeface, FacesYunet, HeadParts, Persons};
 use tp_protocol::ai_worker::*;
 use tp_protocol::common::*;
@@ -55,8 +55,12 @@ impl Networks for Only<'_> {
         all
     }
 
-    fn run(&mut self, role: ModelRole, input: Tensor) -> Result<Vec<Tensor>, Abnormal> {
+    fn run(&mut self, role: ModelRole, input: Tensor) -> Answer {
         self.engine.run(role, input)
+    }
+
+    fn run_all(&mut self, role: ModelRole, inputs: Vec<Tensor>) -> Vec<Answer> {
+        self.engine.run_all(role, inputs)
     }
 }
 

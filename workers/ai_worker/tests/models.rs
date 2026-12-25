@@ -109,7 +109,10 @@ fn drawn_people_are_found_and_whole_heads_are_protected() {
             "  personnes {:?}",
             out.persons.iter().map(|f| f.score).collect::<Vec<_>>()
         );
-        assert_eq!(out.faces.len(), 4);
+        // Quatre visages nets. Une main peut passer pour un visage douteux.
+        let clear = out.faces.iter().filter(|f| f.score >= 0.8).count();
+        assert_eq!((out.state, clear), (CoverageState::Reliable, 4), "{name}");
+        assert_eq!(out.persons.len(), 4);
         for person in family() {
             assert_eq!(
                 covered(&out, &person, FAMILY),
@@ -118,7 +121,6 @@ fn drawn_people_are_found_and_whole_heads_are_protected() {
                 person.skin
             );
         }
-        assert!(out.faces.iter().all(|f| f.score >= 0.8), "{name}");
     }
 }
 
@@ -544,6 +546,33 @@ fn the_isolated_engine_gives_the_same_answer() {
     let mut free = engine("free", &MODELS.map(|m| m.0));
     assert_eq!(look(&mut free, FAMILY, &family()), out);
     let _ = fs::remove_dir_all(copies);
+}
+
+/// Seule la bibliothèque demandée est ouverte : ni celle de Windows, ni la carte graphique.
+#[test]
+#[ignore = "demande les vrais modèles"]
+fn only_our_library_is_opened() {
+    let mut w = engine("modules", &ALL);
+    look(&mut w, FAMILY, &family());
+    let opened = w.modules();
+    let ours = place("TP_AI_RUNTIME").join("onnxruntime.dll");
+    let ours = ours.display().to_string().to_lowercase();
+    let runtimes: Vec<_> = opened
+        .iter()
+        .filter(|m| m.contains("onnxruntime"))
+        .collect();
+    assert_eq!(runtimes, [&ours]);
+    for other in [
+        "directml", "d3d12", "dxgi", "nvcuda", "ws2_32", "winhttp", "wininet",
+    ] {
+        let found: Vec<_> = opened.iter().filter(|m| m.contains(other)).collect();
+        println!("{other} : {found:?}");
+    }
+    assert!(
+        !opened
+            .iter()
+            .any(|m| m.contains("directml") || m.contains("d3d12"))
+    );
 }
 
 /// Durées et mémoire, à recopier dans le compte rendu.

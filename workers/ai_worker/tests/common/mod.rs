@@ -258,17 +258,25 @@ impl Worker {
         put(&self.dir.join(name), (width, height), rgb);
     }
 
-    /// Mémoire au plus fort depuis le lancement, en mébioctets : (occupée, réservée).
-    pub fn peak_memory(&self) -> (u64, u64) {
-        let ask = format!(
-            "$p = Get-Process -Id {}; \"$($p.PeakWorkingSet64) $($p.PeakPagedMemorySize64)\"",
-            self.id()
-        );
+    /// Ce que Windows sait du programme.
+    fn known(&self, what: &str) -> String {
+        let ask = format!("$p = Get-Process -Id {}; {what}", self.id());
         let out = Command::new("powershell.exe")
             .args(["-NoProfile", "-Command", &ask])
             .output()
             .unwrap();
-        let text = String::from_utf8_lossy(&out.stdout).into_owned();
+        String::from_utf8_lossy(&out.stdout).into_owned()
+    }
+
+    /// Bibliothèques ouvertes, en minuscules.
+    pub fn modules(&self) -> Vec<String> {
+        let text = self.known("$p.Modules | ForEach-Object { $_.FileName }");
+        text.lines().map(|m| m.trim().to_lowercase()).collect()
+    }
+
+    /// Mémoire au plus fort depuis le lancement, en mébioctets : (occupée, réservée).
+    pub fn peak_memory(&self) -> (u64, u64) {
+        let text = self.known("\"$($p.PeakWorkingSet64) $($p.PeakPagedMemorySize64)\"");
         let mut numbers = text
             .split_whitespace()
             .map(|n| n.parse::<u64>().unwrap() >> 20);

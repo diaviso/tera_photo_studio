@@ -15,10 +15,11 @@ use ort::environment::Environment;
 use ort::logging::LogLevel;
 use ort::session::Session;
 use ort::session::builder::{AutoDevicePolicy, GraphOptimizationLevel};
+use rayon::prelude::*;
 use sha2::{Digest, Sha256};
 use tp_image_core::raster::hex;
 use tp_people::faces::{Abnormal, Tensor};
-use tp_people::search::{Networks, outputs, responds};
+use tp_people::search::{Answer, Networks, outputs, responds};
 use tp_protocol::ai_worker::{LoadParams, LoadState, ModelRole, ModelStatus};
 
 /// Aucun de nos fichiers n'est aussi gros.
@@ -27,7 +28,18 @@ const MAX_FILE: u64 = 512 << 20;
 struct Model {
     role: ModelRole,
     state: LoadState,
-    session: Option<Session>,
+    /// Vide si le modèle n'est pas prêt.
+    sessions: Vec<Session>,
+}
+
+/// Combien de fois un modèle est ouvert, et avec combien de fils. BlazeFace regarde des
+/// centaines de petites fenêtres : chaque fil a la sienne. Les autres modèles sont assez
+/// lourds pour occuper tous les fils à la fois.
+fn shared(role: ModelRole, threads: u32) -> (u32, u32) {
+    match role {
+        ModelRole::FacesBlazeface => (threads, 1),
+        _ => (1, threads),
+    }
 }
 
 /// Ce que le moteur sait exécuter. Vide, il répond quand même : tout est alors incertain.
@@ -121,23 +133,24 @@ impl Engine {
         };
         for model in &p.models {
             let path = Path::new(&p.folder.0).join(model.path.as_str());
-            let (state, session) = match checked(&path, &model.sha256.0) {
-                Ok((_, bytes)) => {
-                    let open = |r: &Environment| open_model(r, &bytes, p.threads);
-                    let session = runtime.as_ref().and_then(open);
-                    (loaded(session.is_some()), session)
-                }
-                Err(state) => (state, None),
-            };
             let role = model.role;
+            let (state, sessions) = match checked(&path, &model.sha256.0) {
+                Ok((_, bytes)) => {
+                    let (copies, threads) = shared(role, p.threads);
+                    let open = |_| open_model(runtime.as_ref()?, &bytes, threads);
+                    let sessions: Option<Vec<Session>> = (0..copies).map(open).collect();
+                    (loaded(sessions.is_some()), sessions.unwrap_or_default())
+                }
+                Err(state) => (state, Vec::new()),
+            };
             self.models.push(Model {
                 role,
                 state,
-                session,
+                sessions,
             });
             if state == LoadState::Ready && !responds(role, self) {
                 for model in self.models.iter_mut().filter(|m| m.role == role) {
-                    (model.state, model.session) = (LoadState::Failed, None);
+                    (model.state, model.sessions) = (LoadState::Failed, Vec::new());
                 }
             }
         }
@@ -162,9 +175,26 @@ impl Networks for Engine {
         self.models.iter().map(status).collect()
     }
 
-    fn run(&mut self, role: ModelRole, input: Tensor) -> Result<Vec<Tensor>, Abnormal> {
-        let model = self.models.iter_mut().find(|m| m.role == role);
-        let session = model.and_then(|m| m.session.as_mut()).ok_or(Abnormal)?;
-        calm(|| answer(session, input, outputs(role))).ok_or(Abnormal)
+    fn run(&mut self, role: ModelRole, input: Tensor) -> Answer {
+        let answer = self.run_all(role, vec![input]).pop();
+        answer.unwrap_or(Err(Abnormal))
+    }
+
+    fn run_all(&mut self, role: ModelRole, inputs: Vec<Tensor>) -> Vec<Answer> {
+        let ready = |m: &&mut Model| m.role == role && !m.sessions.is_empty();
+        let Some(model) = self.models.iter_mut().find(ready) else {
+            return vec![Err(Abnormal); inputs.len()];
+        };
+        // Des parts qui se suivent : les réponses gardent l'ordre des demandes.
+        let each = inputs.len().div_ceil(model.sessions.len()).max(1);
+        let mut inputs = inputs.into_iter();
+        let part = |_: &Session| inputs.by_ref().take(each).collect::<Vec<Tensor>>();
+        let parts: Vec<_> = model.sessions.iter().map(part).collect();
+        let one = |(session, part): (&mut Session, Vec<Tensor>)| {
+            let run = |input| calm(|| answer(session, input, outputs(role))).ok_or(Abnormal);
+            part.into_iter().map(run).collect::<Vec<Answer>>()
+        };
+        let sessions = model.sessions.par_iter_mut().zip(parts);
+        sessions.flat_map_iter(one).collect()
     }
 }

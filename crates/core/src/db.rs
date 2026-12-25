@@ -35,6 +35,10 @@ const MIGRATIONS: &[Migration] = &[
         sql: include_str!("schema_3.sql"),
         fill: recipe::fill,
     },
+    Migration {
+        sql: include_str!("schema_4.sql"),
+        fill: |_| Ok(()),
+    },
 ];
 
 pub const SCHEMA: u32 = MIGRATIONS.len() as u32;

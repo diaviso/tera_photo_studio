@@ -18,7 +18,7 @@ use crate::engine::{Engine, Request};
 use crate::fault::{Fault, Result};
 use crate::import::THUMB_EDGE;
 use crate::policy::framing;
-use crate::recipe::{recipe_of, rules};
+use crate::recipe::recipe_of;
 use crate::store::{Task, store_name, time_limit};
 use crate::{Inner, lock};
 
@@ -74,7 +74,7 @@ impl Inner {
     /// Recette demandée et taille de la photo qu'elle donne.
     fn photo_view(&self, r: &PreviewRequest) -> Result<(PixelSize, Adjustments)> {
         self.db(|db| {
-            let rules = rules(db, r.asset_id)?;
+            let rules = self.rules(db, r.asset_id)?;
             let mut a = match (&r.revision_id, &r.draft) {
                 (Some(id), _) => recipe_of(db, r.asset_id, *id)?,
                 (None, Some(draft)) => {

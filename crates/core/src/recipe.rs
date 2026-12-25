@@ -13,7 +13,7 @@ use crate::Inner;
 use crate::commands::{next, position};
 use crate::db::{Word, list, word};
 use crate::fault::{Fault, Result};
-use crate::policy::{Checked, MAX_RECIPE, Rules, key, settings};
+use crate::policy::{Checked, MAX_RECIPE, key, settings};
 use crate::time::{now_ms, text};
 use crate::upscale::digest;
 
@@ -29,29 +29,6 @@ pub fn neutral_hash() -> String {
 pub fn fill(db: &Connection) -> rusqlite::Result<()> {
     db.execute("UPDATE assets SET thumb_hash = ?1", [neutral_hash()])?;
     Ok(())
-}
-
-pub fn rules(db: &Connection, asset: AssetId) -> Result<Rules> {
-    let sql = "SELECT a.width, a.height, a.shot_kelvin, c.state, c.nobody, r.policy_mode
-               FROM assets a JOIN revisions r ON r.id = a.current_revision_id
-               LEFT JOIN coverage c ON c.asset_id = a.id WHERE a.id = ?1";
-    let row = db.query_row(sql, [word(&asset)], |r| {
-        Ok(Rules {
-            mode: r.get::<_, Word<_>>(5)?.0,
-            mask: false,
-            size: PixelSize {
-                width: r.get(0)?,
-                height: r.get(1)?,
-            },
-            shot_kelvin: r.get(2)?,
-            coverage: r
-                .get::<_, Option<Word<_>>>(3)?
-                .map_or(CoverageState::Uncertain, |w| w.0),
-            nobody: r.get::<_, Option<bool>>(4)?.unwrap_or(false),
-        })
-    });
-    row.optional()?
-        .ok_or(Fault::missing("errors.photo_unknown"))
 }
 
 /// Recette d'une révision de cette photo.
@@ -78,6 +55,7 @@ pub fn insert_revision(
     id: RevisionId,
     asset: AssetId,
     parent: Option<RevisionId>,
+    mode: IdentityMode,
     adjustments: &Adjustments,
 ) -> Result<String> {
     let recipe = serde_json::to_string(adjustments)?;
@@ -94,14 +72,14 @@ pub fn insert_revision(
             parent.map(|p| word(&p)),
             &recipe,
             &hash,
-            word(&IdentityMode::Strict),
+            word(&mode),
             now_ms(),
         ),
     )?;
     Ok(hash)
 }
 
-/// Donne cette recette à la photo. Une recette identique ne crée rien.
+/// Donne cette recette à la photo, dans le même mode. Une recette identique ne crée rien.
 fn change(
     db: &Connection,
     asset: AssetId,
@@ -109,13 +87,14 @@ fn change(
     adjustments: &Adjustments,
 ) -> Result<bool> {
     let recipe = serde_json::to_string(adjustments)?;
-    let sql = "SELECT recipe_hash FROM revisions WHERE id = ?1";
-    let known: String = db.query_row(sql, [word(&current)], |r| r.get(0))?;
+    let sql = "SELECT recipe_hash, policy_mode FROM revisions WHERE id = ?1";
+    let read = |r: &rusqlite::Row<'_>| Ok((r.get(0)?, r.get::<_, Word<_>>(1)?.0));
+    let (known, mode): (String, _) = db.query_row(sql, [word(&current)], read)?;
     if known == digest(&recipe) {
         return Ok(false);
     }
     let id = RevisionId::random();
-    let hash = insert_revision(db, id, asset, Some(current), adjustments)?;
+    let hash = insert_revision(db, id, asset, Some(current), mode, adjustments)?;
     db.execute(
         "UPDATE assets SET current_revision_id = ?2, edited = ?3 WHERE id = ?1",
         (word(&asset), word(&id), hash != neutral_hash()),
@@ -166,16 +145,6 @@ fn shown(c: Checked) -> RecipeCheck {
     }
 }
 
-fn state(db: &Connection, asset: AssetId) -> Result<RecipeState> {
-    let (snapshot, rules) = (snapshot(db, asset)?, rules(db, asset)?);
-    Ok(RecipeState {
-        check: shown(rules.check(&snapshot.adjustments)?),
-        limits: rules.limits(),
-        shot_kelvin: rules.shot_kelvin,
-        snapshot,
-    })
-}
-
 /// Différences entre deux recettes, dans l'ordre alphabétique.
 fn edits(before: &Adjustments, after: &Adjustments) -> Result<Vec<RecipeEdit>> {
     let (old, new) = (settings(before)?, settings(after)?);
@@ -193,12 +162,31 @@ fn edits(before: &Adjustments, after: &Adjustments) -> Result<Vec<RecipeEdit>> {
 }
 
 impl Inner {
+    fn state(&self, db: &Connection, asset: AssetId) -> Result<RecipeState> {
+        let (snapshot, rules) = (snapshot(db, asset)?, self.rules(db, asset)?);
+        Ok(RecipeState {
+            check: shown(rules.check(&snapshot.adjustments)?),
+            limits: rules.limits(),
+            shot_kelvin: rules.shot_kelvin,
+            snapshot,
+        })
+    }
+
+    /// Ramène la retouche courante aux bornes d'aujourd'hui, s'il le faut.
+    pub fn tighten(&self, db: &Connection, asset: AssetId) -> Result<bool> {
+        let current = current_revision(db, asset)?;
+        let checked = self
+            .rules(db, asset)?
+            .check(&recipe_of(db, asset, current)?)?;
+        Ok(!checked.changes.is_empty() && change(db, asset, current, &checked.adjustments)?)
+    }
+
     pub fn recipe(&self, r: &RecipeGetRequest) -> Result<RecipeState> {
-        self.db(|db| state(db, r.asset_id))
+        self.db(|db| self.state(db, r.asset_id))
     }
 
     pub fn validate_recipe(&self, r: &RecipeValidateRequest) -> Result<RecipeCheck> {
-        self.db(|db| Ok(shown(rules(db, r.asset_id)?.check(&r.adjustments)?)))
+        self.db(|db| Ok(shown(self.rules(db, r.asset_id)?.check(&r.adjustments)?)))
     }
 
     pub fn commit_recipe(&self, r: &RecipeCommitRequest) -> Result<RecipeState> {
@@ -208,9 +196,12 @@ impl Inner {
                 return Err(Fault::invalid("errors.changed_meanwhile"));
             }
             crate::profiles::known(db, &r.adjustments)?;
-            let kept = rules(db, r.asset_id)?.check(&r.adjustments)?.adjustments;
+            let kept = self
+                .rules(db, r.asset_id)?
+                .check(&r.adjustments)?
+                .adjustments;
             let changed = change(db, r.asset_id, current, &kept)?;
-            Ok((state(db, r.asset_id)?, changed))
+            Ok((self.state(db, r.asset_id)?, changed))
         })?;
         if changed {
             self.redraw_thumbs();
@@ -268,8 +259,9 @@ impl Inner {
     }
 
     pub fn coverage(&self, ids: &[AssetId]) -> Result<Vec<CoverageItem>> {
-        let sql = "SELECT a.id, c.state, c.confirmed_at FROM assets a
+        let sql = "SELECT a.id, coalesce(c.state, p.state), c.confirmed_at FROM assets a
                    LEFT JOIN coverage c ON c.asset_id = a.id
+                   LEFT JOIN people p ON p.asset_id = a.id
                    WHERE a.id IN (SELECT value FROM json_each(?1))";
         self.db(|db| {
             crate::library::known(db, ids)?;
@@ -292,6 +284,11 @@ impl Inner {
         let ids = list(&r.asset_ids);
         let limited = self.transaction(|db| {
             crate::library::known(db, &r.asset_ids)?;
+            // Avec un masque, la même recette ne rend plus la même image.
+            let sql = "UPDATE assets SET thumb_hash = '' WHERE edited = 1
+                       AND id IN (SELECT value FROM json_each(?1))
+                       AND id IN (SELECT asset_id FROM people WHERE mask_sha256 IS NOT NULL)";
+            db.execute(sql, [&ids])?;
             if r.nobody {
                 db.execute(
                     "INSERT INTO coverage(asset_id, state, nobody, confirmed_at)
@@ -313,18 +310,11 @@ impl Inner {
             };
             let mut limited = 0;
             for asset in edited {
-                let current = current_revision(db, asset)?;
-                let checked = rules(db, asset)?.check(&recipe_of(db, asset, current)?)?;
-                if !checked.changes.is_empty() && change(db, asset, current, &checked.adjustments)?
-                {
-                    limited += 1;
-                }
+                limited += u32::from(self.tighten(db, asset)?);
             }
             Ok(limited)
         })?;
-        if limited > 0 {
-            self.redraw_thumbs();
-        }
+        self.redraw_thumbs();
         self.touch();
         let first = &r.asset_ids[..r.asset_ids.len().min(200)];
         Ok(CoverageConfirmResponse {

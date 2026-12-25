@@ -423,3 +423,55 @@ pub fn scene(path: &Path, width: u32, height: u32, seed: u32, blur: f32) {
     let mut writer = encoder.write_header().unwrap();
     writer.write_image_data(&pixels).unwrap();
 }
+
+impl App {
+    pub fn recipe(&self, id: &Value) -> Value {
+        self.ok("recipe.get", json!({"assetId": id}))
+    }
+
+    pub fn try_edit(&self, id: &Value, adjustments: Value) -> Result<Value, String> {
+        let current = self.recipe(id)["snapshot"]["revisionId"].clone();
+        let request = json!({"assetId": id, "expectedRevisionId": current,
+            "adjustments": adjustments});
+        self.call("recipe.commit", request)
+    }
+
+    pub fn edit(&self, id: &Value, adjustments: Value) -> Value {
+        self.try_edit(id, adjustments).unwrap()
+    }
+
+    pub fn nobody(&self, id: &Value, nobody: bool) -> Value {
+        let request = json!({"assetIds": [id], "nobody": nobody});
+        self.ok("coverage.confirm", request)
+    }
+
+    pub fn version(&self) -> u64 {
+        self.assets()[0]["thumbVersion"].as_u64().unwrap()
+    }
+
+    /// Attend une vignette plus récente que celle-ci.
+    pub fn redrawn(&self, id: &Value, than: u64) -> Vec<u8> {
+        let started = Instant::now();
+        while self.version() <= than {
+            assert!(started.elapsed() < Duration::from_secs(30));
+            std::thread::sleep(Duration::from_millis(20));
+        }
+        self.core.thumbnail(id.as_str().unwrap()).unwrap()
+    }
+
+    pub fn view(&self, id: &Value, size: (u32, u32), what: Value) -> Vec<u8> {
+        self.preview_of(id, size, size, what)
+    }
+}
+
+/// Dossier neuf, application ouverte, et une photo importée sans personne dessus.
+pub fn one(name: &str) -> (PathBuf, App, Value) {
+    let room = room(name);
+    let photo = room.join("photos/décor.png");
+    scene(&photo, 320, 240, 1, 0.0);
+    let app = open(&room);
+    app.import(vec![photo]);
+    app.settle();
+    let id = app.assets()[0]["assetId"].clone();
+    (room, app, id)
+}

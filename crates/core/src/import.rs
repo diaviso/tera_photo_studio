@@ -311,7 +311,9 @@ impl Inner {
                     neutral_hash(),
                 ],
             )?;
-            insert_revision(db, revision, id, None, &Adjustments::default())?;
+            // Toute nouvelle photo est protégée au plus fort, d'où qu'elle vienne.
+            let mode = IdentityMode::Strict;
+            insert_revision(db, revision, id, None, mode, &Adjustments::default())?;
             record(db, id, Some(&seen.measured))?;
             body.project.map_or(Ok(()), |p| add_to_project(db, p, id))?;
             locate(db, id, &found)

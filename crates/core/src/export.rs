@@ -24,7 +24,7 @@ use crate::names;
 use crate::size::pixels;
 use crate::store::{Task, open_locked, store_name};
 use crate::time::{now_ms, text};
-use crate::upscale::{REFUSED, open_plan, record_guard, save_plan};
+use crate::upscale::{REFUSED, open_plan, save_plan};
 
 const MAX_NUMBER: u32 = 10_000;
 
@@ -567,7 +567,7 @@ impl Inner {
             tp_export_guard::check_file(&mut reference, &mut back, out, quality, &mut tick)?
         };
         let guard = self.db(|db| {
-            record_guard(
+            self.record_guard(
                 db,
                 (e.artifact, Some(e.id)),
                 &sha256,
@@ -585,30 +585,6 @@ impl Inner {
             name,
             sha256,
             guard,
-        })
-    }
-
-    pub fn guard_report(&self, r: &GuardGetRequest) -> Result<GuardReport> {
-        let sql = "SELECT id, policy_version, mode, coverage, verdict, reasons, checked_at
-                   FROM guards WHERE artifact_id = ?1 AND export_id IS NULL
-                   ORDER BY seq DESC LIMIT 1";
-        self.db(|db| {
-            let row = db.query_row(sql, [word(&r.artifact_id)], |row| {
-                let reasons: String = row.get(5)?;
-                Ok(GuardReport {
-                    guard_id: row.get::<_, Word<_>>(0)?.0,
-                    artifact_id: r.artifact_id,
-                    policy_version: Slug(row.get(1)?),
-                    identity_mode: row.get::<_, Word<_>>(2)?.0,
-                    coverage: row.get::<_, Word<_>>(3)?.0,
-                    classic_only: true,
-                    verdict: row.get::<_, Word<_>>(4)?.0,
-                    reason_keys: serde_json::from_str(&reasons).unwrap_or_default(),
-                    checked_at: text(row.get(6)?),
-                })
-            });
-            row.optional()?
-                .ok_or(Fault::missing("errors.result_unknown"))
         })
     }
 }

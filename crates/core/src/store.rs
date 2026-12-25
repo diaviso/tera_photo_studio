@@ -319,6 +319,7 @@ impl Inner {
         fs::create_dir_all(&jobs)?;
         // Réécrites à la demande depuis le catalogue.
         let _ = fs::remove_dir_all(self.folders.work.join("luts"));
+        self.sweep_masks()?;
         let store = self.folders.work.join("store");
         fs::create_dir_all(&store)?;
         let sql = "SELECT id, size_bytes FROM artifacts WHERE stored = 1";

@@ -6,6 +6,8 @@
 use rayon::prelude::*;
 use tp_protocol::adjustments::{Mask, MaskShape, Position, Stroke};
 
+use crate::{Error, Result};
+
 /// Grand côté de la carte où se dessine un pinceau.
 const EDGE: f32 = 2048.0;
 /// Le même, pour une simple estimation.
@@ -50,6 +52,24 @@ impl Shade {
     /// Dessin grossier : assez pour savoir où des zones se superposent, et vite fait.
     pub fn sketch(mask: &Mask, width: u32, height: u32) -> Self {
         Self::drawn(mask, width, height, SKETCH)
+    }
+
+    /// Plein partout.
+    pub fn everywhere() -> Self {
+        Self::map(1, 1, vec![1.0])
+    }
+
+    fn map(width: usize, height: usize, values: Vec<f32>) -> Self {
+        let shape = Shape::Map {
+            width,
+            height,
+            values,
+        };
+        Self {
+            shape,
+            invert: false,
+            aspect: [1.0; 2],
+        }
     }
 
     fn drawn(mask: &Mask, width: u32, height: u32, edge: f32) -> Self {
@@ -117,6 +137,70 @@ impl Shade {
             }
         };
         if self.invert { 1.0 - v } else { v }
+    }
+}
+
+/// Carte des personnes d'une photo redressée : 255 protège entièrement, 0 pas du tout.
+#[derive(Clone, Debug, PartialEq, Eq)]
+pub struct Cover {
+    width: u32,
+    height: u32,
+    values: Vec<u8>,
+}
+
+const COVER: &[u8; 8] = b"TPCOVER1";
+/// Côtés permis à une carte.
+const COVER_SIDE: std::ops::RangeInclusive<u32> = 1..=4096;
+/// Taille du plus grand fichier de carte.
+pub const MAX_COVER: u64 = 16 + 4096 * 4096;
+
+impl Cover {
+    pub fn new(width: u32, height: u32, values: Vec<u8>) -> Result<Self> {
+        let known = COVER_SIDE.contains(&width) && COVER_SIDE.contains(&height);
+        if !known || values.len() as u64 != u64::from(width) * u64::from(height) {
+            return Err(Error::Invalid("carte des personnes refusée"));
+        }
+        Ok(Self {
+            width,
+            height,
+            values,
+        })
+    }
+
+    pub fn from_bytes(bytes: &[u8]) -> Result<Self> {
+        let refused = Error::Invalid("carte des personnes illisible");
+        let Some((head, values)) = bytes.split_at_checked(16) else {
+            return Err(refused);
+        };
+        let side =
+            |at: usize| u32::from_le_bytes([head[at], head[at + 1], head[at + 2], head[at + 3]]);
+        if !head.starts_with(COVER) {
+            return Err(refused);
+        }
+        Self::new(side(8), side(12), values.to_vec())
+    }
+
+    pub fn to_bytes(&self) -> Vec<u8> {
+        let sides = [self.width.to_le_bytes(), self.height.to_le_bytes()].concat();
+        [COVER.as_slice(), &sides, &self.values].concat()
+    }
+
+    /// Vrai si la carte a la forme de la photo, à un point près : une carte couchée sur une
+    /// photo debout protégerait les mauvais pixels.
+    pub fn fits(&self, width: u32, height: u32) -> bool {
+        let across = u64::from(self.width) * u64::from(height);
+        let down = u64::from(self.height) * u64::from(width);
+        across.abs_diff(down) <= u64::from(width.max(height))
+    }
+
+    /// Vrai si au moins un point est entièrement protégé.
+    pub fn protects(&self) -> bool {
+        self.values.contains(&255)
+    }
+
+    pub fn shade(&self) -> Shade {
+        let values = self.values.iter().map(|v| f32::from(*v) / 255.0).collect();
+        Shade::map(self.width as usize, self.height as usize, values)
     }
 }
 
@@ -237,5 +321,33 @@ mod tests {
         let oval = shade(shape, false);
         assert!(oval.at(0.5, 0.5) > 0.99 && oval.at(0.5, 0.85) > 0.0);
         assert_eq!(oval.at(0.65, 0.5), 0.0);
+    }
+
+    #[test]
+    fn a_map_of_people_keeps_its_shape_and_refuses_anything_else() {
+        let mut values = vec![0u8; 60 * 40];
+        values[20 * 60 + 30] = 255;
+        values[20 * 60 + 31] = 255;
+        values[21 * 60 + 30] = 255;
+        values[21 * 60 + 31] = 255;
+        let cover = Cover::new(60, 40, values).unwrap();
+        assert!(cover.protects() && cover.fits(6000, 4000) && cover.fits(5999, 4000));
+        assert!(!cover.fits(4000, 6000) && !cover.fits(6000, 3000));
+        let shade = cover.shade();
+        // Entre quatre points pleins, la protection est exactement entière.
+        assert_eq!(shade.at(31.0 / 60.0, 21.0 / 40.0), 1.0);
+        assert_eq!(shade.at(0.1, 0.1), 0.0);
+        assert_eq!(Shade::everywhere().at(0.3, 0.9), 1.0);
+
+        let bytes = cover.to_bytes();
+        assert_eq!(Cover::from_bytes(&bytes).unwrap(), cover);
+        let mut other = bytes.clone();
+        other[0] = b'X';
+        for bad in [&bytes[..bytes.len() - 1], &bytes[..15], &other, &[]] {
+            assert!(Cover::from_bytes(bad).is_err());
+        }
+        assert!(Cover::new(0, 40, Vec::new()).is_err());
+        assert!(Cover::new(5000, 1, vec![0; 5000]).is_err());
+        assert!(!Cover::new(2, 1, vec![254, 0]).unwrap().protects());
     }
 }

@@ -173,7 +173,7 @@ impl Inner {
     /// Prépare une recette pour le moteur. La table est écrite là où il peut la lire ;
     /// il vérifie son empreinte.
     pub fn prepare(&self, asset: AssetId, adjustments: Adjustments) -> Result<Look> {
-        let shot_kelvin = self.db(|db| Ok(crate::recipe::rules(db, asset)?.shot_kelvin))?;
+        let shot_kelvin = self.db(|db| Ok(self.rules(db, asset)?.shot_kelvin))?;
         let table = match &adjustments.lut {
             None => None,
             Some(used) => Some(self.table(used.profile_id)?),

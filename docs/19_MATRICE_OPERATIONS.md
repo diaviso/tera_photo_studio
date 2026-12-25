@@ -57,20 +57,22 @@ Hors zone, PRO et RESTAURATION suivent la colonne « STRICT, hors zone », avec 
 | Hautes lumières, ombres, blancs, noirs | ± 60 | ± 30 |
 | Saturation, vibrance | ± 25 | ± 10 |
 | Balance des blancs | ± 1500 K autour de la valeur d'origine ou mesurée | ± 800 K |
-| Balance des blancs d'une photo déjà développée | − 32 à + 51 : ± 1500 K sur l'échelle de ce curseur | − 18 à + 23 : ± 800 K |
-| Teinte, du vert au magenta | ± 30 | ± 16 |
-| Courbes | écart de 0,15 au plus avec la droite | 0,075 |
-| Exposition automatique | partage la borne de l'exposition | partage la borne de l'exposition |
 | HSL, teinte / saturation / luminance | ± 10 / ± 25 / ± 25 | indisponible |
 | Virage partiel | saturation ≤ 15 | indisponible |
 | LUT importée | écart moyen de carnation affiché ; confirmation si marqué | indisponible |
 
-En PRO, ces réglages gardent les domaines complets du doc 04 : ils s'appliquent aussi à la référence B.
+**Comportement de l'interface :** un curseur s'arrête à la borne et explique pourquoi (« Limité en mode Strict pour préserver le teint »). Un preset hors borne est ramené à la borne et l'écart est listé. Rien n'est réduit en silence. Sans personne et avec couverture `CONFIRMED`, les domaines complets du doc 04 s'appliquent.
 
-## Bornes des zones locales en PRO, sur une zone protégée ◆
-Une zone locale n'y dépasse jamais ce que le Documentaire permet à la photo entière.
+## Hautes lumières et ombres
+En 1.0, ces réglages sont des courbes ponctuelles (classe A). Une version locale adaptative serait de classe B et relèverait d'une ADR.
 
-| Réglage d'une zone | Borne |
+## Cas du RAW
+La référence B d'un RAW est son développement classique avec la recette courante : aucun « original » affichable n'existe avant ce développement. Un débruitage RAW appris est de classe C ou D et reste donc interdit en zone protégée.
+
+## Précisions des modes PRO et DOCUMENTAIRE, appliquées depuis la 0.4 ◆
+En PRO, les réglages uniformes de classe A gardent les domaines complets du doc 04 : ils s'appliquent aussi à la référence B. Une zone locale posée sur une zone protégée ne dépasse jamais ce que le Documentaire permet à la photo entière.
+
+| Réglage d'une zone, en PRO, sur une zone protégée | Borne |
 |---|---|
 | Exposition | ± 0,5 EV |
 | Contraste | ± 15 |
@@ -80,6 +82,15 @@ Une zone locale n'y dépasse jamais ce que le Documentaire permet à la photo en
 
 Des zones superposées partagent la borne d'une seule : au même endroit, leur total n'est jamais plus fort. Le contrôle final mesure ensuite l'écart réel.
 
+| Réglage, en DOCUMENTAIRE | Borne |
+|---|---|
+| Balance des blancs d'une photo déjà développée | − 18 à + 23 sur l'échelle du curseur, soit ± 800 K autour de la lumière du jour |
+| Teinte (vert – magenta) | ± 16 |
+| Courbes | écart de 0,075 au plus avec la droite |
+| Exposition et exposition automatique | se partagent 1 EV |
+
+En Documentaire, un réglage permis mais trop fort est ramené à sa borne et annoncé. Une opération interdite est refusée, et rien n'est enregistré.
+
 ## Où sont les pixels protégés
 | Ce que l'on sait de la photo | Zone protégée |
 |---|---|
@@ -87,7 +98,7 @@ Des zones superposées partagent la borne d'une seule : au même endroit, leur t
 | masque des personnes présent, intact, et couverture `CONFIRMED` ou `RELIABLE` | le masque ; ailleurs, la colonne « hors zone » |
 | tout autre cas | toute la photo |
 
-Sur les personnes, le moteur suit une recette plus douce : la même, ramenée aux bornes de la zone protégée. Le Documentaire s'applique partout, même sans personne.
+Avec un masque, le moteur suit deux recettes : celle demandée autour des personnes, et la même, ramenée aux bornes de la zone protégée, sur elles. Le Documentaire s'applique partout, même sans personne.
 
 ## Décision du backend
 | Décision | Quand |
@@ -98,14 +109,6 @@ Sur les personnes, le moteur suit une recette plus douce : la même, ramenée au
 | `deny` | opération interdite en Documentaire, résultat rejeté ou mode indisponible |
 
 Chaque décision porte ses raisons. RESTAURATION est refusée tant qu'aucune IA de restauration n'est installée.
-
-**Comportement de l'interface :** un curseur s'arrête à la borne et explique pourquoi (« Limité en mode Strict pour préserver le teint »). Un preset hors borne est ramené à la borne et l'écart est listé. Rien n'est réduit en silence. Sans personne et avec couverture `CONFIRMED`, les domaines complets du doc 04 s'appliquent.
-
-## Hautes lumières et ombres
-En 1.0, ces réglages sont des courbes ponctuelles (classe A). Une version locale adaptative serait de classe B et relèverait d'une ADR.
-
-## Cas du RAW
-La référence B d'un RAW est son développement classique avec la recette courante : aucun « original » affichable n'existe avant ce développement. Un débruitage RAW appris est de classe C ou D et reste donc interdit en zone protégée.
 
 ## Tests
 Un test par cellule de la matrice : l'opération permise s'exécute, l'opération interdite est refusée **par le backend**, même si la demande est forgée. Un test par borne : valeur limite acceptée, valeur au-delà refusée.

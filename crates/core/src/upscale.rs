@@ -17,7 +17,7 @@ use crate::Inner;
 use crate::db::{Word, word};
 use crate::fault::{Fault, Result};
 use crate::jobs::{Job, Outcome, insert};
-use crate::recipe::{current_revision, neutral_hash, recipe_of, rules};
+use crate::recipe::{current_revision, recipe_of};
 use crate::size::{pixels, target, work_bytes};
 use crate::store::{Pin, Task};
 use crate::time::now_ms;
@@ -236,7 +236,7 @@ impl Inner {
             })?
         };
         let sha = baseline.unwrap_or_default();
-        self.db(|db| record_guard(db, (s.artifact, None), &sha, &base, None))?;
+        self.db(|db| self.record_guard(db, (s.artifact, None), &sha, &base, None))?;
         Ok(Outcome {
             artifact: Some(s.artifact),
         })
@@ -314,7 +314,7 @@ impl Inner {
     pub fn permitted(&self, asset: AssetId, revision: RevisionId) -> Result<Adjustments> {
         let (recipe, allowed) = self.db(|db| {
             let recipe = recipe_of(db, asset, revision)?;
-            let allowed = rules(db, asset)?.allows(&recipe)?;
+            let allowed = self.rules(db, asset)?.allows(&recipe)?;
             Ok((recipe, allowed))
         })?;
         if allowed {
@@ -330,53 +330,3 @@ impl Inner {
 }
 
 pub const REFUSED: Fault = Fault::new(ErrorCode::GuardRejected, "errors.guard_rejected");
-
-/// Un verdict par image produite, lié à son empreinte exacte.
-pub fn record_guard(
-    db: &Connection,
-    (artifact, export): (ArtifactId, Option<ExportId>),
-    hash: &str,
-    baseline: &str,
-    refusal: Option<&str>,
-) -> Result<GuardId> {
-    let id = GuardId::random();
-    let sql = "SELECT a.asset_id, r.recipe_hash FROM artifacts a
-               JOIN revisions r ON r.id = a.revision_id WHERE a.id = ?1";
-    let (asset, recipe): (AssetId, String) = db.query_row(sql, [word(&artifact)], |r| {
-        Ok((r.get::<_, Word<_>>(0)?.0, r.get(1)?))
-    })?;
-    let rules = rules(db, asset)?;
-    let (verdict, reasons) = match refusal {
-        None => {
-            let mut reasons = vec!["guard.full_protection"];
-            if recipe != neutral_hash() {
-                reasons.push(if rules.nobody {
-                    "guard.nobody"
-                } else {
-                    "guard.within_limits"
-                });
-            }
-            (GuardVerdict::Pass, reasons)
-        }
-        Some(reason) => (GuardVerdict::Reject, vec![reason]),
-    };
-    db.execute(
-        "INSERT INTO guards(id, artifact_id, export_id, artifact_hash, baseline_hash,
-           policy_version, mode, coverage, verdict, reasons, checked_at)
-         VALUES (?1, ?2, ?3, ?4, ?5, ?6, ?7, ?8, ?9, ?10, ?11)",
-        rusqlite::params![
-            word(&id),
-            word(&artifact),
-            export.map(|e| word(&e)),
-            hash,
-            baseline,
-            tp_export_guard::POLICY,
-            word(&IdentityMode::Strict),
-            word(&rules.coverage),
-            word(&verdict),
-            serde_json::to_string(&reasons)?,
-            now_ms(),
-        ],
-    )?;
-    Ok(id)
-}

@@ -20,7 +20,9 @@ dto! {
     /// Programme qui a calculé l'image. Le contrôle a ensuite refait tout le calcul.
     ProvenanceEngine { name: Slug, version: DisplayText, sha256: Sha256Hex }
     ProvenanceOperation {
-        /// Réglage, nommé comme dans la recette.
+        /// Réglage, nommé comme dans la recette ; `provenance.raw_developed` : lecture d'un
+        /// RAW ; `provenance.enlarged` ou `provenance.reduced` : changement de taille, dont la
+        /// valeur est le rapport des largeurs.
         key: MessageKey,
         /// Classe du doc 19 ; `null` pour le cadrage, commun à toute l'image.
         class: Option<OperationClass>,
@@ -66,11 +68,12 @@ dto! {
         format: ProvenanceFormat,
         schema_version: SchemaV1,
         application: DisplayText,
+        /// Date du calcul du résultat.
         created_at: Timestamp,
         /// Taille de la photo redressée.
         original_size: PixelSize,
         final_size: PixelSize,
-        /// Dans l'ordre alphabétique des réglages ; l'agrandissement en dernier.
+        /// Lecture du RAW, puis réglages dans l'ordre alphabétique, puis changement de taille.
         #[schemars(length(max = 512))]
         operations: Vec<ProvenanceOperation>,
         /// `null` : résultat fait avant la 0.4, qui ne le notait pas.

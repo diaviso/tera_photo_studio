@@ -35,13 +35,13 @@ test("tout message du cœur est traduit", () => {
   const folders = ["core", "export_guard", "image_core", "platform"].map((c) => `crates/${c}/src`);
   for (const text of [...folders, "workers/image_worker/src"].flatMap((f) => sources(f, ".rs"))) {
     for (const m of text.matchAll(
-      /"((?:errors|files|plan|guard|image|formats|export|backup)\.[a-z0-9_]+)"/g,
+      /"((?:errors|files|plan|guard|image|formats|export|backup|provenance)\.[a-z0-9_]+)"/g,
     ))
       if (m[1]) found.add(m[1]);
   }
   // Noms de commandes et mots du journal, qui ne sont pas des messages.
   const others =
-    /^(export\.(file|plan|start|cancel|list|reveal)|guard\.get|image\.\w+\.\w+|errors\.source|backup\.(create|list|restore))$/;
+    /^(export\.(file|plan|start|cancel|list|reveal)|(guard|provenance)\.get|image\.\w+\.\w+|errors\.source|backup\.(create|list|restore))$/;
   const missing = [...found].filter((k) => !others.test(k) && !Object.hasOwn(fr, k));
   assert.ok(found.size > 40);
   assert.deepEqual(missing, []);
@@ -55,7 +55,7 @@ test("aucun texte ne reste sans usage", () => {
   const all = code.join("\n");
   // Familles composées à l'exécution : `state.${…}`, ou envoyées par le cœur.
   const dynamic =
-    /^(nav|state|phase|code|errors|files|image|formats|plan|guard|view|group|section|help|empty|signal|recipe|hue)\.|_one$|^jobs\.(import|analyze|upscale|develop|export|relink)$|^backup\.(damaged|too_recent|no_manifest)$|^library\.(missing|changed)$|^(jobs|studio)\.(import|upscale|export|black|grey|white)$|^report\.|^crop\.handle_|^zones\.(linear|radial|brush)$|^export\.about_/;
+    /^(nav|state|phase|code|errors|files|image|formats|plan|guard|provenance|view|group|section|help|empty|signal|recipe|hue)\.|_one$|^jobs\.(import|analyze|upscale|develop|export|relink)$|^backup\.(damaged|too_recent|no_manifest)$|^library\.(missing|changed)$|^(jobs|studio)\.(import|upscale|export|black|grey|white)$|^report\.|^crop\.handle_|^zones\.(linear|radial|brush)$|^export\.about_/;
   const unused = Object.keys(fr).filter((k) => !dynamic.test(k) && !all.includes(`"${k}"`));
   // L'export prévient des limites d'un format par un message du cœur.
   assert.deepEqual(unused, ["export.too_large_for_jpeg", "export.too_large_for_webp"]);

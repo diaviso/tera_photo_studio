@@ -955,6 +955,9 @@ export const en: Record<Key, string> = {
   "guard.detail_kept": "Fine details, compared with the photo",
   "guard.accepted": "You accepted this result.",
   "guard.refused": "You refused this result.",
+  "provenance.raw_developed": "RAW file developed",
+  "provenance.enlarged": "Enlargement",
+  "provenance.reduced": "Reduction",
   "errors.question_open": "Answer the question already on screen first.",
   "errors.documentary_forbidden": "Documentary mode forbids this setting. Nothing was changed.",
   "errors.weaker_mode":

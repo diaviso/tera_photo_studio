@@ -970,6 +970,9 @@ export const fr = {
   "guard.detail_kept": "Détails fins, par rapport à la photo",
   "guard.accepted": "Vous avez accepté ce résultat.",
   "guard.refused": "Vous avez refusé ce résultat.",
+  "provenance.raw_developed": "Lecture du fichier RAW",
+  "provenance.enlarged": "Agrandissement",
+  "provenance.reduced": "Réduction",
   "errors.question_open": "Répondez d'abord à la question déjà affichée.",
   "errors.documentary_forbidden": "Le mode Documentaire interdit ce réglage. Rien n'a été changé.",
   "errors.weaker_mode":

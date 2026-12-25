@@ -3,19 +3,23 @@
 //! Cette bibliothèque tourne dans le cœur, pas dans le worker qui a produit
 //! l'image. Elle ne lit que le format interne et refait elle-même les calculs.
 //!
-//! Aucune IA ne touche une photo et aucun détecteur ne cherche de personne : tout
-//! pixel est donc protégé. Le résultat doit être exactement la photo développée
-//! selon sa recette, puis agrandie par la méthode classique. Les bornes de la
-//! recette sont contrôlées par le cœur (doc 19).
+//! Aucune IA ne touche une photo : le résultat doit être exactement la photo développée
+//! selon sa recette, puis agrandie par la méthode classique. Les bornes de la recette sont
+//! contrôlées par le cœur (doc 19).
+//!
+//! La recette peut en plus traiter un endroit autrement que le reste. Les pixels protégés
+//! sont alors comparés à la même photo sans rien de local : identiques en Strict, écart
+//! mesuré en Pro.
 
 use rayon::prelude::*;
 use tp_image_core::color::Output;
 use tp_image_core::raster::{Rows, Space};
 use tp_image_core::resample::{Plan, Scratch};
+use tp_image_core::tone::{Rgb, luminance, to_oklab};
 use tp_image_core::{Error, Progress, Result};
 
 /// Version des règles ci-dessous. Change avec elles.
-pub const POLICY: &str = "classic-full-2";
+pub const POLICY: &str = "classic-modes-3";
 
 /// Écart admis pour un JPEG relu, sur 255 : moyenne de chaque carré de 8 × 8
 /// pixels, et écart quadratique de toute l'image. Mesuré sur 26 photos et quatre
@@ -76,6 +80,227 @@ pub fn check_master(
     }
     progress(to.height, to.height);
     Ok(None)
+}
+
+/// Écart de couleur (OKLab × 100) à partir duquel un carré compte comme retouché : en
+/// dessous, l'œil ne voit rien.
+const SEEN: f64 = 1.0;
+/// Limites au-delà desquelles un résultat Pro attend l'avis de l'utilisateur : couleur des
+/// carrés retouchés en moyenne, couleur du carré le plus touché, énergie des détails fins.
+pub const COLOUR_MEAN: f64 = 4.0;
+pub const COLOUR_MAX: f64 = 8.0;
+pub const DETAIL: [f64; 2] = [0.80, 1.25];
+/// Énergie d'une surface unie, pour que deux aplats se valent.
+const FLAT: f64 = 1e-6;
+
+/// Ce que les retouches locales font aux pixels protégés.
+#[derive(Clone, Copy, Debug)]
+pub struct Shift {
+    /// Pixels protégés comparés.
+    pub pixels: u64,
+    /// Pas un bit de différence.
+    pub same: bool,
+    pub colour_mean: f64,
+    pub colour_max: f64,
+    /// 1 : autant de détails fins que sur la photo.
+    pub detail: f64,
+}
+
+impl Shift {
+    /// Ce qui demande l'avis de l'utilisateur. Un nombre impossible le demande aussi.
+    pub fn doubts(&self) -> Vec<&'static str> {
+        let calm = self.colour_mean <= COLOUR_MEAN && self.colour_max <= COLOUR_MAX;
+        let mut out = Vec::new();
+        if !calm {
+            out.push("guard.colour_moved");
+        }
+        if !(DETAIL[0]..=DETAIL[1]).contains(&self.detail) {
+            out.push("guard.detail_moved");
+        }
+        out
+    }
+}
+
+/// Compare `made`, la photo développée selon sa recette, à `plain`, la même qui n'a reçu que
+/// les réglages communs à toute l'image. `held` dit si un pixel est protégé.
+/// `None` : les deux images n'ont pas la même forme.
+pub fn compare(
+    plain: &mut dyn Rows,
+    made: &mut dyn Rows,
+    held: &(dyn Fn(u32, u32) -> bool + Sync),
+    progress: Progress<'_>,
+) -> Result<Option<Shift>> {
+    let info = plain.info();
+    if info != made.info() || info.space != Space::LinearSrgb {
+        return Ok(None);
+    }
+    let row = info.row_len();
+    let band = ((16 << 20) / (row * BLOCK)).clamp(1, 32) * BLOCK;
+    let (mut a, mut b, mut sum) = (Vec::new(), Vec::new(), Sum::default());
+    let mut y = 0;
+    while y < info.height {
+        if !progress(y, info.height) {
+            return Err(Error::Cancelled);
+        }
+        let rows = band.min((info.height - y) as usize);
+        a.resize(rows * row, 0.0);
+        b.resize(rows * row, 0.0);
+        plain.read(y, &mut a)?;
+        made.read(y, &mut b)?;
+        let strips = a.par_chunks(row * BLOCK).zip(b.par_chunks(row * BLOCK));
+        let strip = |(top, (a, b)): (u32, (&[f32], &[f32]))| {
+            let across = (0..info.width).step_by(BLOCK);
+            let square = |x: u32| {
+                let keep = |i: usize, j: usize| {
+                    let (x, y) = (x + i as u32, top + j as u32);
+                    x < info.width && j * row < a.len() && held(x, y)
+                };
+                square_shift(a, b, (row, x as usize, info.channels as usize), keep)
+            };
+            across.map(square).fold(Sum::default(), Sum::plus)
+        };
+        let tops = (0..rows.div_ceil(BLOCK) as u32).into_par_iter();
+        sum = tops
+            .map(|n| y + n * BLOCK as u32)
+            .zip(strips)
+            .map(strip)
+            .reduce(Sum::default, Sum::plus)
+            .plus(sum);
+        y += rows as u32;
+    }
+    progress(info.height, info.height);
+    let flat = sum.squares * FLAT;
+    Ok(Some(Shift {
+        pixels: sum.pixels,
+        same: !sum.changed,
+        colour_mean: if sum.moved > 0.0 {
+            sum.colour / sum.moved
+        } else {
+            0.0
+        },
+        colour_max: sum.colour_max,
+        detail: if sum.squares > 0.0 {
+            (sum.detail[1] + flat) / (sum.detail[0] + flat)
+        } else {
+            1.0
+        },
+    }))
+}
+
+/// Total de plusieurs carrés de 8 × 8 pixels.
+#[derive(Clone, Copy, Default)]
+struct Sum {
+    pixels: u64,
+    changed: bool,
+    squares: f64,
+    /// Carrés dont la couleur bouge visiblement, et total de leurs écarts.
+    moved: f64,
+    colour: f64,
+    colour_max: f64,
+    /// Énergie des détails fins, dans la photo puis dans le résultat.
+    detail: [f64; 2],
+}
+
+impl Sum {
+    fn plus(self, o: Self) -> Self {
+        // `f64::max` oublierait un écart qui n'est pas un nombre.
+        let more = o.colour_max > self.colour_max || o.colour_max.is_nan();
+        Self {
+            pixels: self.pixels + o.pixels,
+            changed: self.changed || o.changed,
+            squares: self.squares + o.squares,
+            moved: self.moved + o.moved,
+            colour: self.colour + o.colour,
+            colour_max: if more { o.colour_max } else { self.colour_max },
+            detail: [self.detail[0] + o.detail[0], self.detail[1] + o.detail[1]],
+        }
+    }
+}
+
+type Kept = [[bool; BLOCK]; BLOCK];
+
+/// Écart des pixels protégés d'un carré, qui commence à la colonne `left` de la bande.
+fn square_shift(
+    a: &[f32],
+    b: &[f32],
+    (row, left, channels): (usize, usize, usize),
+    held: impl Fn(usize, usize) -> bool,
+) -> Sum {
+    let kept: Kept = std::array::from_fn(|j| std::array::from_fn(|i| held(i, j)));
+    let pixels = kept.iter().flatten().filter(|k| **k).count();
+    if pixels == 0 {
+        return Sum::default();
+    }
+    let at = |i: usize, j: usize| j * row + (left + i) * channels;
+    let differs = |(j, line): (usize, &[bool; BLOCK])| {
+        let cells = line.iter().enumerate().filter(|(_, k)| **k);
+        cells.map(|(i, _)| at(i, j)).any(|n| {
+            let one = |v: &[f32]| {
+                v[n..n + channels]
+                    .iter()
+                    .map(|v| v.to_bits())
+                    .collect::<Vec<_>>()
+            };
+            one(a) != one(b)
+        })
+    };
+    let changed = kept.iter().enumerate().any(differs);
+    let (from, before) = look(a, &kept, at);
+    if !changed {
+        return Sum {
+            pixels: pixels as u64,
+            squares: 1.0,
+            detail: [before; 2],
+            ..Sum::default()
+        };
+    }
+    let (to, after) = look(b, &kept, at);
+    let (from, to) = (to_oklab(from), to_oklab(to));
+    let gaps = from.iter().zip(to).map(|(a, b)| f64::from(a - b).powi(2));
+    let gap = gaps.sum::<f64>().sqrt() * 100.0;
+    // Écrit ainsi, un écart qui n'est pas un nombre compte.
+    let moved = !(gap < SEEN);
+    Sum {
+        pixels: pixels as u64,
+        changed,
+        squares: 1.0,
+        moved: f64::from(u8::from(moved)),
+        colour: if moved { gap } else { 0.0 },
+        colour_max: gap,
+        detail: [before, after],
+    }
+}
+
+/// Couleur moyenne d'un carré, et énergie de ses détails fins : carré des écarts entre
+/// voisins, rapporté à sa lumière pour qu'éclaircir ne compte pas.
+fn look(v: &[f32], kept: &Kept, at: impl Fn(usize, usize) -> usize) -> (Rgb, f64) {
+    let (mut sum, mut count) = ([0.0f32; 3], 0.0f32);
+    let mut light = [[0.0f32; BLOCK]; BLOCK];
+    for (j, line) in kept.iter().enumerate() {
+        for i in (0..BLOCK).filter(|i| line[*i]) {
+            let n = at(i, j);
+            let c = [v[n], v[n + 1], v[n + 2]];
+            sum = std::array::from_fn(|k| sum[k] + c[k]);
+            light[j][i] = luminance(c);
+            count += 1.0;
+        }
+    }
+    let mean = sum.map(|s| s / count);
+    let (mut energy, mut pairs) = (0.0f64, 0.0f64);
+    let mut pair = |a: (usize, usize), b: (usize, usize)| {
+        if kept[a.1][a.0] && kept[b.1][b.0] {
+            energy += f64::from(light[b.1][b.0] - light[a.1][a.0]).powi(2);
+            pairs += 1.0;
+        }
+    };
+    for j in 0..BLOCK {
+        for i in 1..BLOCK {
+            pair((i - 1, j), (i, j));
+            pair((j, i - 1), (j, i));
+        }
+    }
+    let scale = f64::from(luminance(mean)) + 0.02;
+    (mean, energy / f64::max(pairs, 1.0) / (scale * scale))
 }
 
 /// Plus grand écart d'un carré, et écart quadratique moyen, sur 255.
@@ -257,5 +482,92 @@ mod tests {
         assert_eq!(check(&mut file, Some(95)), Some("guard.file_differs"));
         file.info.height -= 1;
         assert_eq!(check(&mut file, Some(95)), Some("guard.wrong_shape"));
+    }
+
+    fn shift(plain: &mut Memory, made: &mut Memory, held: fn(u32, u32) -> bool) -> Shift {
+        let found = compare(plain, made, &held, &mut |_, _| true).unwrap();
+        found.unwrap()
+    }
+
+    #[test]
+    fn only_protected_pixels_are_compared() {
+        let (mut plain, mut made) = (photo(), photo());
+        let left = |x: u32, _: u32| x < 20;
+        let all = shift(&mut plain, &mut made, |_, _| true);
+        assert!(all.same && all.pixels == 40 * 24 && all.detail == 1.0);
+        assert_eq!((all.colour_mean, all.colour_max), (0.0, 0.0));
+        assert!(all.doubts().is_empty());
+        // Tout change à droite : rien à signaler à gauche.
+        for (n, v) in made.samples.iter_mut().enumerate() {
+            if n / 3 % 40 >= 20 {
+                *v = 1.0 - *v;
+            }
+        }
+        let same = shift(&mut plain, &mut made, left);
+        assert!(same.same && same.pixels == 20 * 24 && same.doubts().is_empty());
+        // Le plus petit écart possible se voit, sans rien peser.
+        made.samples[0] = f32::from_bits(made.samples[0].to_bits() + 1);
+        let bit = shift(&mut plain, &mut made, left);
+        assert!(!bit.same && bit.colour_mean == 0.0 && bit.doubts().is_empty());
+        let none = shift(&mut plain, &mut made, |_, _| false);
+        assert!(none.same && none.pixels == 0 && none.detail == 1.0 && none.doubts().is_empty());
+        made.info.width = 20;
+        let found = compare(&mut plain, &mut made, &left, &mut |_, _| true).unwrap();
+        assert!(found.is_none());
+    }
+
+    /// Une image douce, multipliée par `gain` dans un disque de 20 pixels.
+    fn lit(gain: f32) -> Memory {
+        let info = Info::new(64, 64, 3, Space::LinearSrgb).unwrap();
+        let samples = (0..64 * 64).flat_map(|n| {
+            let (x, y) = ((n % 64) as f32, (n / 64) as f32);
+            let near = (x - 32.0).hypot(y - 32.0) < 20.0;
+            let v = 0.2 + 0.05 * (x * 0.3).sin() + 0.04 * (y * 0.2).cos();
+            [v, v * 0.8, v * 0.7].map(|v| if near { v * gain } else { v })
+        });
+        Memory {
+            info,
+            samples: samples.collect(),
+        }
+    }
+
+    #[test]
+    fn a_light_touch_passes_and_a_strong_one_asks_for_a_review() {
+        let measured = |ev: f32| shift(&mut lit(1.0), &mut lit(ev.exp2()), |_, _| true);
+        let soft = measured(0.15);
+        assert!(!soft.same && soft.colour_mean > SEEN && soft.colour_max < COLOUR_MEAN);
+        assert!((0.97..1.1).contains(&soft.detail), "{soft:?}");
+        assert!(soft.doubts().is_empty(), "{soft:?}");
+        for ev in [0.4, 0.5, -0.5] {
+            let strong = measured(ev);
+            assert_eq!(strong.doubts(), ["guard.colour_moved"], "{ev} : {strong:?}");
+            assert!(strong.colour_max >= strong.colour_mean);
+        }
+        // Un nombre impossible n'est jamais un résultat acceptable sans avis.
+        let mut broken = lit(1.0);
+        broken.samples[3 * (32 * 64 + 32)] = f32::NAN;
+        let broken = shift(&mut lit(1.0), &mut broken, |_, _| true);
+        assert_eq!(
+            broken.doubts(),
+            ["guard.colour_moved", "guard.detail_moved"]
+        );
+    }
+
+    #[test]
+    fn smoothing_or_sharpening_a_face_shows_in_its_details() {
+        // Un grain d'un pixel, plus ou moins fort, autour de la même couleur.
+        let grained = |force: f32| {
+            let mut m = lit(1.0);
+            for (n, v) in m.samples.iter_mut().enumerate() {
+                let up = (n / 3 % 64 + n / 192).is_multiple_of(2);
+                *v *= if up { 1.0 + force } else { 1.0 - force };
+            }
+            m
+        };
+        let measured = |force: f32| shift(&mut grained(0.1), &mut grained(force), |_, _| true);
+        assert!(measured(0.105).doubts().is_empty());
+        for force in [0.05, 0.15] {
+            assert_eq!(measured(force).doubts(), ["guard.detail_moved"]);
+        }
     }
 }

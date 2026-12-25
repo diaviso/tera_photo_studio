@@ -330,9 +330,12 @@ def picker(start, work, report):
         wait("loupe", lambda: app.exists('[data-id="white-lens"][data-shown="true"]'), 5)
         time.sleep(0.4)
         app.screenshot(work / "captures/pipette.png")
+        # La consigne tient sur une ligne ou deux : elle ne cache pas la photo.
+        high = app.js("return document.querySelector('.picker-help').getBoundingClientRect().height")
+        assert 20 < high < 70, f"consigne de {high} pixels de haut"
         # Sur du blanc brûlé, l'écran explique et garde la pipette.
         app.point(("pointerMove", (middle[0] - wide / 3, middle[1])), ("pointerDown",), ("pointerUp",))
-        wait("blanc refusé", lambda: "trop clair" in said(app), 10)
+        wait("blanc refusé", lambda: "trop clair" in app.text(".picker-help"), 10)
         assert held(app), "la pipette ne doit pas se ranger après un refus"
         app.press("escape")
         wait("pipette rangée", lambda: not held(app), 5)

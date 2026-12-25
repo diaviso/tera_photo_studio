@@ -12,13 +12,18 @@ export class CoreError extends Error {
   }
 }
 
+/** Nom de la fonction de la fenêtre : `recipe.pickWhite` se demande par `recipe_pick_white`. */
+export function spoken(name: string): string {
+  return name.replace(".", "_").replace(/[A-Z]/g, (c) => `_${c.toLowerCase()}`);
+}
+
 export async function call<N extends keyof Commands>(
   name: N,
   request: Commands[N]["request"],
 ): Promise<Commands[N]["response"]> {
   let reply: { ok: boolean; data?: unknown; error?: { messageKey: string } };
   try {
-    reply = await invoke(name.replace(".", "_"), { request: JSON.stringify(request) });
+    reply = await invoke(spoken(name), { request: JSON.stringify(request) });
   } catch {
     throw new CoreError("errors.unknown");
   }

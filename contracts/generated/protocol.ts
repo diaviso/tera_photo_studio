@@ -474,6 +474,9 @@ params: DecodeParams
 operation: "image.thumbnail"
 params: ThumbnailParams
 } | {
+operation: "image.reduce"
+params: ReduceParams
+} | {
 operation: "develop.thumbnail"
 params: DevelopThumbnailParams
 } | {
@@ -491,9 +494,9 @@ params: EncodeParams
 })
 export type ResampleKernel = ("lanczos3_clamped" | "area")
 /**
- * Opérations de `tp-image-worker`. Celles de l'IA arrivent en P4 et P5.
+ * Opérations du moteur photo.
  */
-export type OperationName = ("image.probe" | "image.decode" | "image.thumbnail" | "develop.thumbnail" | "classic.resample" | "preview.render" | "image.sample" | "image.encode")
+export type OperationName = ("image.probe" | "image.decode" | "image.thumbnail" | "image.reduce" | "develop.thumbnail" | "classic.resample" | "preview.render" | "image.sample" | "image.encode")
 export type PickerPurpose = ("import_files" | "import_folder" | "export_folder" | "search_folder" | "work_folder" | "backup_folder" | "colour_tables")
 export type PixelFormat = "rgba8-srgb"
 /**
@@ -1901,6 +1904,14 @@ strength: Unit
  * Lit toute l'image, en fait une vignette JPEG redressée et mesure la photo.
  */
 export interface ThumbnailParams {
+longEdge: number
+maxPixels: number
+}
+/**
+ * Lit toute l'image et l'écrit redressée au format de travail, réduite si elle dépasse
+ * `longEdge` : de quoi y chercher des personnes.
+ */
+export interface ReduceParams {
 longEdge: number
 maxPixels: number
 }

@@ -27,7 +27,7 @@ fn says_hello_and_checks_itself() {
         },
     });
     assert!(
-        matches!(w.answer(), Ok(WorkerResult::Hello { operations, .. }) if operations.len() == 7)
+        matches!(w.answer(), Ok(WorkerResult::Hello { operations, .. }) if operations.len() == 9)
     );
     w.write(&WorkerCommand::SelfTest {
         jsonrpc,
@@ -456,4 +456,30 @@ fn a_thumbnail_comes_with_its_measures() {
         use sha2::{Digest, Sha256};
         assert_eq!(sha256.0, tp_image_core::raster::hex(&Sha256::digest(file)));
     }
+}
+
+#[test]
+fn a_photo_is_reduced_for_the_search_of_people() {
+    let mut w = Worker::new("reduite");
+    w.put("orientation/exif-6.jpg", "in.bin");
+    let mut run = |step, name: &str| match w.run(step, &["in.bin"], Some(name)).unwrap() {
+        WorkerResult::File { size, sha256, .. } => ((size.width, size.height), sha256.0),
+        other => panic!("{other:?}"),
+    };
+    let (whole, straight) = run(
+        Operation::ImageDecode(DecodeParams {
+            max_pixels: 250_000_000,
+            keep_encoded: false,
+        }),
+        "entiere.tpr",
+    );
+    let reduce = |long_edge| {
+        Operation::ImageReduce(ReduceParams {
+            max_pixels: 250_000_000,
+            long_edge,
+        })
+    };
+    // Une petite photo garde sa taille et ses valeurs, une grande est ramenée à la limite.
+    assert_eq!(run(reduce(4096), "seen.tpr"), (whole, straight));
+    assert_eq!(run(reduce(80), "small.tpr").0, (80, 48));
 }

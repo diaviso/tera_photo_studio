@@ -447,6 +447,38 @@
     "protocolVersion": 1,
     "jobId": "00000000-0000-4000-8000-000000000004",
     "step": {
+     "operation": "image.reduce",
+     "params": {
+      "maxPixels": 250000000,
+      "longEdge": 4096
+     }
+    },
+    "inputs": [
+     {
+      "path": "inputs/source.jpg",
+      "sha256": "0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef"
+     }
+    ],
+    "output": "jobs/a/seen.tpr",
+    "expected": null,
+    "budget": {
+     "maxRamBytes": 2147483648,
+     "timeoutMs": 120000
+    },
+    "policy": {
+     "mode": "STRICT",
+     "denyGenerative": true
+    }
+   }
+  },
+  {
+   "jsonrpc": "2.0",
+   "id": "00000000-0000-4000-8000-000000000009",
+   "method": "run",
+   "params": {
+    "protocolVersion": 1,
+    "jobId": "00000000-0000-4000-8000-000000000004",
+    "step": {
      "operation": "develop.thumbnail",
      "params": {
       "development": {
@@ -496,6 +528,7 @@
     "operations": [
      "image.probe",
      "image.thumbnail",
+     "image.reduce",
      "image.decode",
      "classic.resample",
      "develop.thumbnail",

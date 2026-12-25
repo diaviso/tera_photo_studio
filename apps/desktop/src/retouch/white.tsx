@@ -1,9 +1,10 @@
 /** Pipette : montrer un gris de la photo, et le cœur règle la balance des blancs. */
 
 import { type CSSProperties, type KeyboardEvent, useEffect, useRef, useState } from "react";
-import { call } from "../api.ts";
+import { call, errorKey } from "../api.ts";
 import { current, useText } from "../i18n.ts";
-import { fail, toast } from "../notices.ts";
+import { Icon } from "../icons.tsx";
+import { toast } from "../notices.ts";
 import { useStore, value } from "../store.ts";
 import { Button } from "../ui.tsx";
 import type { Place } from "../viewer.tsx";
@@ -37,10 +38,10 @@ export function PickWhite() {
   );
 }
 
-/** Règle la photo ouverte sur cet endroit. Faux : l'endroit ne convient pas. */
-async function settle(x: number, y: number, radius: number): Promise<boolean> {
+/** Règle la photo ouverte sur cet endroit. Rend la raison d'un refus. */
+async function settle(x: number, y: number, radius: number): Promise<string | null> {
   const s = session.get();
-  if (!s) return true;
+  if (!s) return null;
   const { assetId, draft } = s;
   try {
     const point = { x, y, radius, uncropped: false };
@@ -53,16 +54,15 @@ async function settle(x: number, y: number, radius: number): Promise<boolean> {
       ...(shift !== null && { temperature_shift: shift }),
       tint,
     };
-    if (session.get()?.assetId !== assetId) return true;
+    if (session.get()?.assetId !== assetId) return null;
     adjust(() => wanted);
     const names = await reduced(assetId, wanted);
     const t = current();
     if (names.length > 0) toast(t("toast.reduced", { names: names.join(", ") }));
     else if (!complete) toast(t("white.partial"));
-    return true;
+    return null;
   } catch (e) {
-    fail(e);
-    return false;
+    return errorKey(e);
   }
 }
 
@@ -72,6 +72,7 @@ export function WhitePicker({ place }: { place: Place }) {
   const s = useSession();
   const [at, setAt] = useState<{ x: number; y: number } | null>(null);
   const [busy, setBusy] = useState(false);
+  const [refusal, setRefusal] = useState<string | null>(null);
   const root = useRef<HTMLDivElement>(null);
   const button = useRef<HTMLButtonElement>(null);
   const lens = useRef<HTMLCanvasElement>(null);
@@ -89,9 +90,10 @@ export function WhitePicker({ place }: { place: Place }) {
     const y = (spot.y - top) / high;
     if (x < 0 || y < 0 || x > 1 || y > 1) return;
     setBusy(true);
-    const done = await settle(x, y, Math.min(radius / Math.max(wide, high), 0.1));
+    const reason = await settle(x, y, Math.min(radius / Math.max(wide, high), 0.1));
     setBusy(false);
-    if (done) picking.set(false);
+    setRefusal(reason);
+    if (!reason) picking.set(false);
   };
   const live = useRef(take);
   live.current = take;
@@ -198,9 +200,9 @@ export function WhitePicker({ place }: { place: Place }) {
         <canvas ref={lens} />
         <i />
       </button>
-      <p className="hint" role="status">
-        {busy ? <span className="spinner" /> : null}
-        {t(busy ? "white.busy" : "white.hint")}
+      <p key={refusal} className="picker-help" role="status" data-refused={!busy && !!refusal}>
+        {busy ? <span className="spinner" /> : refusal && <Icon name="warning" />}
+        {busy ? t("white.busy") : refusal ? t.message(refusal) : t("white.hint")}
       </p>
     </div>
   );

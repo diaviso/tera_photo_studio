@@ -5,6 +5,7 @@ import { readdirSync, readFileSync } from "node:fs";
 import { join } from "node:path";
 import { test } from "node:test";
 import { fileURLToPath } from "node:url";
+import { spoken } from "../src/api.ts";
 import { en } from "../src/en.ts";
 import { fr } from "../src/fr.ts";
 import { pull, shaped, shift } from "../src/retouch/crop.ts";
@@ -270,9 +271,10 @@ test("courbe : elle passe par ses points et ne redescend jamais entre deux", () 
 
 test("la fenêtre a le droit de demander chaque commande du cœur", () => {
   const read = (file: string) => readFileSync(join(root, "apps/desktop/src-tauri", file), "utf8");
-  const names = [...read("src/main.rs").matchAll(/^\s+(\w+) = "[\w.]+",?$/gm)].map(
-    (m) => m[1] ?? "",
-  );
+  const names = [...read("src/main.rs").matchAll(/^\s+(\w+) = "([\w.]+)",?$/gm)].map((m) => {
+    assert.equal(m[1], spoken(m[2] ?? ""));
+    return m[1] ?? "";
+  });
   const allowed = new Set<string>(JSON.parse(read("capabilities/main.json")).permissions);
   assert.ok(names.length > 50);
   assert.deepEqual(

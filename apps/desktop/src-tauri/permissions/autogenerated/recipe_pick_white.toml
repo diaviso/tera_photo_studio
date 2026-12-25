@@ -1,0 +1,11 @@
+# Automatically generated - DO NOT EDIT!
+
+[[permission]]
+identifier = "allow-recipe-pick-white"
+description = "Enables the recipe_pick_white command without any pre-configured scope."
+commands.allow = ["recipe_pick_white"]
+
+[[permission]]
+identifier = "deny-recipe-pick-white"
+description = "Denies the recipe_pick_white command without any pre-configured scope."
+commands.deny = ["recipe_pick_white"]

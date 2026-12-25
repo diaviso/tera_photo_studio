@@ -8,6 +8,20 @@ use sha2::{Digest, Sha256};
 const ENGINE: &str = "binaries/tp-photo-engine-x86_64-pc-windows-msvc.exe";
 const RAW: &str = "binaries/tp-raw.dll";
 
+/// Nom de la fonction Rust d'une commande : `recipe.pickWhite` donne `recipe_pick_white`.
+fn function(name: &str) -> String {
+    let mut out = String::new();
+    for c in name.chars() {
+        if c == '.' || c.is_ascii_uppercase() {
+            out.push('_');
+        }
+        if c != '.' {
+            out.push(c.to_ascii_lowercase());
+        }
+    }
+    out
+}
+
 fn main() -> Result<(), Box<dyn Error>> {
     // Sans eux, l'application compile pour les contrôles mais ne traite rien.
     for (file, name) in [(ENGINE, "TP_ENGINE_SHA256"), (RAW, "TP_RAW_SHA256")] {
@@ -28,7 +42,7 @@ fn main() -> Result<(), Box<dyn Error>> {
     let samples: serde_json::Value = serde_json::from_str(&fs::read_to_string(list)?)?;
     let names = samples.as_object().ok_or("liste des commandes illisible")?;
     let mut commands = vec!["connect", "appearance", "reopen"];
-    let names: Vec<String> = names.keys().map(|n| n.replace('.', "_")).collect();
+    let names: Vec<String> = names.keys().map(|n| function(n)).collect();
     commands.extend(names.iter().map(String::as_str));
     let commands: &'static [&'static str] = commands
         .iter()

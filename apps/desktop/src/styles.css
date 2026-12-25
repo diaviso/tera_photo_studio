@@ -4429,13 +4429,14 @@ textarea.input {
   }
 }
 
-.picker .hint {
+.picker-help {
   position: absolute;
   bottom: 14px;
   left: 50%;
   display: flex;
   gap: 8px;
   align-items: center;
+  width: max-content;
   max-width: calc(100% - 28px);
   margin: 0;
   padding: 7px 14px;
@@ -4444,6 +4445,18 @@ textarea.input {
   color: #f2f5f8;
   translate: -50% 0;
   animation: rise var(--normal) var(--ease);
+}
+
+/* Fond toujours sombre, posé sur la photo : couleurs fixes dans les deux thèmes. */
+.picker-help[data-refused="true"] {
+  background: rgb(58 24 28 / 94%);
+}
+
+.picker-help .icon {
+  flex: none;
+  width: 18px;
+  height: 18px;
+  color: #ffb3b9;
 }
 
 /* ── Cadre et zones, dessinés sur la photo ──────────────────────────────────────────────── */

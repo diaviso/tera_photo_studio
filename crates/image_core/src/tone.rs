@@ -275,10 +275,33 @@ impl Split {
     }
 }
 
+/// Au-delà, dans les trois couleurs, un blanc est brûlé : sa couleur d'origine est perdue.
+const BURNT: f32 = 0.9;
+
+/// Exposition et balance des blancs, en une seule multiplication.
+struct Gain {
+    matrix: Matrix,
+    /// Exposition seule, quand la balance change : un blanc brûlé n'a pas de dominante à
+    /// corriger, il reste blanc au lieu de prendre la couleur opposée.
+    white: Option<f32>,
+}
+
+impl Gain {
+    fn apply(&self, c: Rgb) -> Rgb {
+        let out = multiply(&self.matrix, c);
+        let least = c[0].min(c[1]).min(c[2]);
+        let Some(k) = self.white.filter(|_| least > BURNT) else {
+            return out;
+        };
+        let part = smooth((least - BURNT) / (1.0 - BURNT));
+        std::array::from_fn(|i| out[i] + (c[i] * k - out[i]) * part)
+    }
+}
+
 /// Partie commune aux réglages de toute l'image et à ceux d'un masque.
 #[derive(Default)]
 pub struct Grade {
-    gain: Option<Matrix>,
+    gain: Option<Gain>,
     light: Option<Light>,
     curves: Option<[Tone; 3]>,
     chroma: Option<Chroma>,
@@ -293,8 +316,8 @@ impl Grade {
     }
 
     pub fn apply(&self, mut c: Rgb) -> Rgb {
-        if let Some(m) = &self.gain {
-            c = multiply(m, c);
+        if let Some(g) = &self.gain {
+            c = g.apply(c);
         }
         if let Some(l) = &self.light {
             c = l.apply(c);
@@ -330,7 +353,7 @@ impl Grade {
 }
 
 /// `raw` : lumière notée par l'appareil et lumière choisie.
-fn gain(ev: f64, (shift, tint): (f64, f64), raw: Option<(f64, f64)>) -> Option<Matrix> {
+fn gain(ev: f64, (shift, tint): (f64, f64), raw: Option<(f64, f64)>) -> Option<Gain> {
     let m = match raw {
         Some((shot, wanted)) if shot != wanted || tint != 0.0 => Some(develop(shot, wanted, tint)),
         None if shift != 0.0 || tint != 0.0 => Some(balance(shift, tint)),
@@ -338,8 +361,14 @@ fn gain(ev: f64, (shift, tint): (f64, f64), raw: Option<(f64, f64)>) -> Option<M
     };
     let k = ev.exp2() as f32;
     match m {
-        Some(m) => Some(m.map(|r| r.map(|v| v * k))),
-        None if ev != 0.0 => Some([[k, 0.0, 0.0], [0.0, k, 0.0], [0.0, 0.0, k]]),
+        Some(m) => Some(Gain {
+            matrix: m.map(|r| r.map(|v| v * k)),
+            white: Some(k),
+        }),
+        None if ev != 0.0 => Some(Gain {
+            matrix: [[k, 0.0, 0.0], [0.0, k, 0.0], [0.0, 0.0, k]],
+            white: None,
+        }),
         None => None,
     }
 }
@@ -496,6 +525,25 @@ mod tests {
             for v in [-100, 100] {
                 let [r, g, b] = graded(json!({ key: v }), [0.18; 3]);
                 assert!((r - g).abs() < 1e-4 && (g - b).abs() < 1e-4, "{key} {v}");
+            }
+        }
+    }
+
+    #[test]
+    fn a_burnt_white_stays_white_under_any_light() {
+        for shift in [-100, -40, 40, 100] {
+            let a = json!({"temperature_shift": shift, "tint": 30, "exposure_ev": -1});
+            near(graded(a.clone(), [1.0; 3]), [0.5; 3], 1e-6);
+            // Un blanc cassé change comme les autres couleurs, et rien ne saute entre les deux.
+            let clear = graded(a.clone(), [0.89; 3]);
+            let grey = graded(a.clone(), [0.445; 3]);
+            near(clear, grey.map(|v| v * 2.0), 1e-5);
+            let mut last = clear;
+            for i in 0..=60 {
+                let now = graded(a.clone(), [0.89 + i as f32 * 0.002; 3]);
+                near(now, last, 0.012);
+                assert!(luminance(now) >= luminance(last) - 1e-5);
+                last = now;
             }
         }
     }

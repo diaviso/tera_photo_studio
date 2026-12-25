@@ -21,19 +21,10 @@ export const tones = value<Tones | null>(null);
 export const clipping = value(false);
 
 const BINS = 128;
-const WIDE = 480;
 
-/** Compte sur des pixels exacts, un sur quelques-uns : une moyenne cacherait les extrêmes. */
+/** Compte les tons de l'image montrée. */
 export function measure(picture: Picture): void {
-  const { width, height } = picture.canvas;
-  const k = Math.min(1, WIDE / Math.max(width, height));
-  const [w, h] = [Math.max(1, Math.round(width * k)), Math.max(1, Math.round(height * k))];
-  const small = new OffscreenCanvas(w, h);
-  const pen = small.getContext("2d", { willReadFrequently: true });
-  if (!pen) return;
-  pen.imageSmoothingEnabled = false;
-  pen.drawImage(picture.canvas, 0, 0, w, h);
-  tones.set(count(pen.getImageData(0, 0, w, h).data));
+  tones.set(count(picture.sample));
 }
 
 export function count(pixels: Uint8ClampedArray): Tones {

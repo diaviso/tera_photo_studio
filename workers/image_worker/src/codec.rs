@@ -57,6 +57,8 @@ pub struct Header {
     pub kelvin: Option<f64>,
     /// Valeurs déjà en lumière linéaire sRGB : ce que vaut la plus grande.
     pub white: Option<f32>,
+    /// Le fichier contient d'autres images, qui ne sont pas lues.
+    pub more_pages: bool,
 }
 
 fn jpeg(e: DecodeErrors) -> Failure {
@@ -105,9 +107,8 @@ fn jpeg_decoder(bytes: &[u8]) -> Result<(zune_jpeg::JpegDecoder<ZCursor<&[u8]>>,
         Some(ColorSpace::Luma) => (ColorSpace::Luma, 1),
         Some(ColorSpace::YCbCr | ColorSpace::RGB) => (ColorSpace::RGB, 3),
         _ => {
-            return Err(unsupported(
-                "JPEG pour l'imprimerie (CMJN) non pris en charge",
-            ));
+            let printed = unsupported("JPEG pour l'imprimerie (CMJN)");
+            return Err(printed.because("import.print_colours"));
         }
     };
     d.set_options(options.jpeg_set_out_colorspace(out));
@@ -137,7 +138,7 @@ fn webp_decoder(bytes: &[u8]) -> Result<WebPDecoder<Cursor<&[u8]>>> {
     let mut d = WebPDecoder::new(Cursor::new(bytes)).map_err(webp)?;
     d.set_memory_limit(1 << 30);
     if d.is_animated() {
-        return Err(unsupported("image animée"));
+        return Err(unsupported("image animée").because("import.animated"));
     }
     Ok(d)
 }
@@ -159,6 +160,7 @@ pub fn header(bytes: &[u8]) -> Result<Header> {
                 exif: Exif::parse(d.exif().map_or(&[], Vec::as_slice)),
                 kelvin: None,
                 white: None,
+                more_pages: false,
             }
         }
         Kind::Png => {
@@ -176,6 +178,7 @@ pub fn header(bytes: &[u8]) -> Result<Header> {
                 exif: Exif::parse(info.exif_metadata.as_deref().unwrap_or(&[])),
                 kelvin: None,
                 white: None,
+                more_pages: false,
             }
         }
         Kind::Webp => {
@@ -193,6 +196,7 @@ pub fn header(bytes: &[u8]) -> Result<Header> {
                 exif: Exif::parse(exif.as_deref().unwrap_or(&[])),
                 kelvin: None,
                 white: None,
+                more_pages: false,
             }
         }
         Kind::Tiff => tiff::header(bytes)?,

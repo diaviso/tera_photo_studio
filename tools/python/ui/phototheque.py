@@ -1,6 +1,8 @@
 """Essais de la photothèque : trier, ranger, retrouver, sauvegarder, et tenir dix mille photos."""
 
+import contextlib
 import shutil
+import sqlite3
 import time
 
 from gestes import enlarge_all, fresh, idle, import_folder, overflow, prints, ready
@@ -381,6 +383,8 @@ def storage(start, work, report):
         app.click(tile(1))
         app.click('[data-id="open-studio"]')
         ready(app)
+        app.click('[data-id="tab-enlarge"]')
+        time.sleep(0.5)
         report["resultat_garde"] = app.exists(".divider")
 
 
@@ -441,6 +445,7 @@ def older(start, work, report):
         expect(app, Retenues=1)
         app.click('[data-id="open-studio"]')
         ready(app)
+        app.click('[data-id="tab-enlarge"]')
         wait("résultat proposé", lambda: app.exists('[data-id="to-export"]'), 10)
         app.click('[data-id="to-export"]')
         wait("export proposé", lambda: app.exists('[data-id="export"]'), 10)
@@ -453,6 +458,74 @@ def older(start, work, report):
         report["sauvegarde"] = app.text('[data-id="backup-item"]').replace("\n", " ")
     with start(data) as app:
         expect(app, Toutes_les_photos=30, Agrandies=30, Retenues=1)
+
+
+RANGED = (
+    "assets",
+    "asset_locations",
+    "folders",
+    "collections",
+    "collection_assets",
+    "projects",
+    "project_assets",
+    "tags",
+    "asset_tags",
+    "diagnostics",
+    "settings",
+)
+
+
+def content(data, columns=None):
+    """Tout le rangement gardé dans un catalogue, table par table. Lecture seule."""
+    file = data / "catalog/catalog.sqlite"
+    with contextlib.closing(sqlite3.connect(f"file:{file.as_posix()}?mode=ro", uri=True)) as base:
+        columns = columns or {t: [c[1] for c in base.execute(f"PRAGMA table_info({t})")] for t in RANGED}
+        # Noms de tables fixes, noms de colonnes lus dans le catalogue lui-même.
+        read = lambda table, names: base.execute(f"SELECT {', '.join(names)} FROM {table}")  # noqa: E731, S608
+        rows = {t: sorted(read(t, c), key=repr) for t, c in columns.items()}
+    return columns, rows
+
+
+def newer(start, work, report):
+    """Reprend un vrai catalogue de la version 0.2, laissé par son essai `tri` : étoiles, albums, projet, étiquettes."""
+    kept = work / "catalogue-0.2"
+    assert kept.is_dir(), f"copier d'abord ici le dossier de données d'un essai de la version 0.2 : {kept}"
+    data = work / "donnees/ancien-0.2"
+    shutil.rmtree(data, ignore_errors=True)
+    shutil.copytree(kept, data)
+    columns, before = content(data)
+    ranged = {"Toutes_les_photos": DIFFERENT - 1, "Retenues": 1, "Écartées": 2, "Voyage": 3, "Peut-être_ratées": 6}
+    with start(data) as app:
+        report["ouverture_s"] = app.started_in
+        app.resize(1440, 900)
+        idle(app, 60)
+        expect(app, **ranged)
+        visit(app, "Voyage")
+        shown(app, 3)
+        app.click('[data-id="project"]')
+        app.click_text('[role="menu"] button', "Mariage d'Awa")
+        expect(app, Toutes_les_photos=35)
+    # La mise à jour n'a rien perdu ni changé, dans aucune ligne.
+    after = content(data, columns)[1]
+    changed = [t for t in RANGED if before[t] != after[t]]
+    assert not changed, {t: list(set(before[t]) ^ set(after[t]))[:4] for t in changed}
+    report["lignes_comparees"] = sum(map(len, before.values()))
+    # Une photo de la 0.2 se retouche, et tout est encore là ensuite.
+    with start(data) as app:
+        app.resize(1440, 900)
+        expect(app, **ranged)
+        app.click(tile(1))
+        app.click('[data-id="open-studio"]')
+        ready(app)
+        app.type('.dial:has([data-id="dial-exposure_ev"]) .dial-value', "0,5")
+        app.press("enter")
+        time.sleep(0.9)
+        wait("retouche enregistrée", lambda: app.exists('[data-id="saved"][data-busy="false"]'), 10)
+        app.click('[data-id="nav-settings"]')
+        app.click('[data-id="section-backup"]')
+        wait("sauvegarde d'avant la mise à jour", lambda: "Avant une mise à jour" in app.text(".settings"))
+    with start(data) as app:
+        expect(app, **ranged)
 
 
 def large(start, work, report):
@@ -505,6 +578,9 @@ def large(start, work, report):
         report["tout_choisir_s"] = round(time.monotonic() - begun, 2)
         app.click(".grid")
         app.press("a", "ctrl")
+        # Un essai interrompu peut avoir laissé des photos retenues.
+        app.press("u")
+        expect(app, Retenues=0)
         begun = time.monotonic()
         app.press("p")
         expect(app, Retenues="10\u202f000")
@@ -585,6 +661,7 @@ def screens(start, work, report):
 KNOWN = {
     "ecrans": screens,
     "ancien": older,
+    "ancien-0.2": newer,
     "tri": sorting,
     "doublons": twins,
     "introuvables": lost,

@@ -60,6 +60,7 @@ pub fn header(bytes: &[u8]) -> Result<Header> {
     let raw = open(bytes)?;
     let (width, height) = raw.size();
     Ok(Header {
+        more_pages: false,
         kind: Kind::Raw,
         width,
         height,

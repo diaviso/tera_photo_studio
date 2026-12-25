@@ -11,15 +11,18 @@ from scenery import SRGB, scene
 LATENCY = """const [css, count] = arguments, slider = document.querySelector(css), pen = CanvasRenderingContext2D.prototype;
 const off = OffscreenCanvasRenderingContext2D.prototype, put = off.putImageData, draw = pen.drawImage;
 const set = Object.getOwnPropertyDescriptor(HTMLInputElement.prototype, 'value').set;
-let arrived = false, seen = null;
-off.putImageData = function (...a) { arrived = true; return put.apply(this, a); };
+let asked = false, arrived = false, seen = null;
+// Seule compte une image demandée après le geste : la fin du geste précédent peut arriver entre-temps.
+const send = window.fetch;
+window.fetch = function (to, ...more) { if (String(to).includes('preview_request')) asked = true; return send.call(this, to, ...more); };
+off.putImageData = function (...a) { arrived ||= asked; return put.apply(this, a); };
 pen.drawImage = function (...a) { draw.apply(this, a); if (arrived && this.canvas.closest('.stage')) seen?.(performance.now()); };
 const move = (v) => { set.call(slider, v); slider.dispatchEvent(new Event('input', { bubbles: true })); };
 const rest = (ms) => new Promise((r) => setTimeout(r, ms)), low = Number(slider.min), high = Number(slider.max), times = [];
 return (async () => {
   try {
     for (let i = 0; i < count; i++) {
-      arrived = false;
+      asked = arrived = false;
       const from = performance.now(), shown = new Promise((r) => { seen = r; });
       move(low + ((high - low) * ((i * 7) % 20)) / 20);
       times.push((await Promise.race([shown, rest(5000).then(() => from + 5000)])) - from);
@@ -27,7 +30,7 @@ return (async () => {
       await rest(200); // le temps que l'image d'ensemble finisse derrière
     }
     const drag = [];
-    seen = (at) => { drag.push(at); arrived = false; };
+    seen = (at) => { drag.push(at); asked = arrived = false; };
     const begun = performance.now();
     for (let i = 0; performance.now() - begun < 3000; i++) {
       move(low + (high - low) * (0.5 + Math.sin(i / 25) / 2));
@@ -35,7 +38,7 @@ return (async () => {
     }
     seen = null;
     return { times, drag: drag.map((at) => at - begun) };
-  } finally { off.putImageData = put; pen.drawImage = draw; }
+  } finally { off.putImageData = put; pen.drawImage = draw; window.fetch = send; }
 })()"""
 
 
@@ -131,6 +134,12 @@ def editing(start, work, report):
         brighter = light(app)
         report["lumiere"] = [round(plain, 1), round(brighter, 1)]
         assert brighter > plain * 1.15, report
+        # Bouton de la souris relâché hors de la fenêtre : l'enregistrement se fait quand même.
+        app.js("dispatchEvent(new PointerEvent('pointerdown'))")
+        app.js("const s = document.querySelector('[data-id=\"dial-tint\"]'); s.focus()")
+        app.press("right")
+        app.press("left")
+        saved(app)
         dial(app, "dial-saturation", "-20")
         app.press("z", "ctrl")
         saved(app)
@@ -151,8 +160,26 @@ def editing(start, work, report):
         app.click('[data-id="retouch-paste"]')
         saved(app)
         assert level(app, "dial-exposure_ev") == 0.8, "réglages collés"
+        # Copiés d'une photo sans personne, les réglages trop forts sont réduits, et l'écran dit lesquels.
+        app.click('[data-id="nobody"]')
+        time.sleep(0.6)
+        dial(app, "dial-contrast", "90")
+        assert level(app, "dial-contrast") == 90, "« personne » n'ouvre plus le contraste"
+        app.click('[data-id="retouch-copy"]')
+        app.press("pagedown")
+        time.sleep(0.8)
+        ready(app)
+        app.click('[data-id="retouch-paste"]')
+        said = lambda: app.js("return document.querySelector('.toasts')?.textContent") or ""  # noqa: E731
+        wait(
+            "réduction annoncée",
+            lambda: "aux limites de la protection\u00a0: Contraste" in said() or "aux limites de la protection : Contraste" in said(),
+            10,
+        )
+        saved(app)
+        assert level(app, "dial-contrast") == report["contraste_borne"], "réglage collé sans être borné"
         app.click('[data-id="nav-library"]')
-        wait("photos retouchées", lambda: app.js("return document.querySelectorAll('.tile [data-edited]').length") == 2, 10)
+        wait("photos retouchées", lambda: app.js("return document.querySelectorAll('.tile [data-edited]').length") == 3, 10)
     with start(data) as app:  # tout est gardé après une fermeture
         wait("photos", lambda: app.exists(".tile"))
         app.click(".tile")
@@ -284,8 +311,10 @@ def raw(start, work, report):
         app.screenshot(work / "captures/brut.png")
         file = export(app, out, "tiff", first=True)
         with Image.open(file) as image:
-            report["export"] = [file.name, image.size]
+            depth = image.tag_v2[258]
+            report["export"] = [file.name, image.size, depth]
             assert min(image.size) > 2000, image.size
+            assert depth == (16, 16, 16), f"TIFF attendu en 16 bits par couleur, vu {depth}"
     assert prints(source) == before, "original modifié"
 
 

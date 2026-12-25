@@ -156,6 +156,7 @@ export const fr = {
   "settings.disk": "Espace libre",
   "settings.formats": "Formats",
   "settings.format_yes": "Ouvre et exporte",
+  "settings.format_read": "Ouvre",
   "settings.format_no": "Pas encore",
   "settings.keyboard": "Raccourcis clavier",
   "settings.about": "À propos",
@@ -607,7 +608,7 @@ export const fr = {
     "À gauche, la Bibliothèque montre vos photos, le Studio en ouvre une, les Travaux montrent ce qui est en cours.\nCtrl+K ouvre une recherche\u00a0: tapez ce que vous voulez faire, puis Entrée.",
   "help.import": "Ajouter des photos",
   "help.import_text":
-    "Déposez des fichiers ou un dossier dans la fenêtre, ou utilisez «\u00a0Importer\u00a0». JPEG et PNG sont acceptés.\nVos fichiers restent où ils sont. Une photo déjà présente n'est pas ajoutée deux fois.",
+    "Déposez des fichiers ou un dossier dans la fenêtre, ou utilisez «\u00a0Importer\u00a0». JPEG, PNG, TIFF, WebP et les RAW de nombreux appareils sont acceptés.\nVos fichiers restent où ils sont. Une photo déjà présente n'est pas ajoutée deux fois.",
   "help.sort": "Trier vite",
   "help.sort_text":
     "Choisissez une photo, puis tapez 1 à 5 pour les étoiles, P pour la retenir, X pour l'écarter. Les flèches passent à la suivante.\nUne erreur\u00a0? Ctrl+Z annule le dernier rangement.",
@@ -731,7 +732,14 @@ export const fr = {
   "files.too_many": "Au-delà de 100 000 fichiers",
   "files.unreadable": "Fichier illisible",
   "files.unsupported": "Format pas encore pris en charge",
+  "files.heic": "Photo HEIC (iPhone), pas encore lue",
+  "files.print_colours": "Photo aux couleurs d'imprimerie (CMJN), pas encore lue",
+  "files.separate_planes": "TIFF dont les couleurs sont rangées à part, pas encore lu",
+  "files.unusual_colours": "TIFF aux couleurs particulières (palette, Lab…), pas encore lu",
+  "files.unusual_depth": "TIFF ni en 8 ni en 16 bits, pas encore lu",
+  "files.animated": "Image animée : seules les photos fixes s'ouvrent",
   "image.icc_ignored": "Importée ; profil de couleur illisible, sRGB supposé",
+  "image.first_page_only": "Importée ; seule la première page de ce fichier est lue",
   "formats.later": "Prévu dans une prochaine version",
 
   "plan.already_large_enough": "déjà à cette taille ou plus grande",
@@ -746,6 +754,11 @@ export const fr = {
   "library.edited": "Retouchée",
   "toast.pasted": "Réglages collés sur {n} photos",
   "toast.pasted_one": "Réglages collés",
+  "toast.reduced": "Ramenés aux limites de la protection : {names}.",
+  "toast.limited":
+    "Sur {n} photos, certains réglages ont été ramenés aux limites de la protection.",
+  "toast.limited_one":
+    "Sur une photo, certains réglages ont été ramenés aux limites de la protection.",
   "toast.nobody": "{n} photos notées sans personne",
   "toast.nobody_one": "Photo notée sans personne",
   "toast.develop_failed": "La photo n'a pas pu être préparée",
@@ -768,9 +781,9 @@ export const fr = {
   "retouch.reset": "Revenir à la photo d'origine",
   "retouch.saving": "Enregistrement…",
   "retouch.saved": "Enregistré",
-  "protection.on": "Visages protégés",
+  "protection.on": "Protection des visages",
   "protection.on_text":
-    "Les réglages restent dans des limites qui gardent le visage et la peau tels quels.",
+    "Par prudence, les réglages restent dans des limites qui évitent de dénaturer un visage ou une peau.",
   "protection.nobody": "Il n'y a personne sur cette photo",
   "protection.off": "Aucune limite",
   "protection.off_text": "Vous avez indiqué qu'il n'y a personne sur cette photo.",

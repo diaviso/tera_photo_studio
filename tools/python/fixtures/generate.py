@@ -15,6 +15,7 @@ import tempfile
 import zlib
 from pathlib import Path
 
+import cv2
 import numpy as np
 import tifffile
 from PIL import Image
@@ -401,6 +402,9 @@ def tiff_variants(out):
     ]:
         out.add(f"tiff/{name}.tif", tif(a, **opts), about, ["T03"], reference=ref, **kw)
     out.add("tiff/bigendian.tif", tif(a.astype(">u2"), byteorder=">"), "Octets inversés", ["T03"], reference=ref, **kw)
+    # libtiff, donc la plupart des logiciels, répète certaines valeurs pour chaque couleur.
+    libtiff = cv2.imencode(".tif", a[..., ::-1])[1].tobytes()
+    out.add("tiff/libtiff.tif", libtiff, "Écrit par libtiff : une valeur par couleur", ["T03"], reference=ref, **kw)
     planar = tif(a.transpose(2, 0, 1), planarconfig="separate")
     out.add(
         "tiff/planar.tif",
@@ -421,6 +425,25 @@ def tiff_variants(out):
         size=[64, 64],
         depth=8,
     )
+    first, second = rng("pages").integers(0, 256, (2, 24, 32, 3), dtype=np.uint8)
+    kw = {"size": [32, 24], "depth": 8}
+    for name, after, kind, about in [
+        ("two-pages", second, 0, "Deux pages : la première s'ouvre, avec un avertissement"),
+        ("with-preview", first[::2, ::2], 1, "Copie réduite à la suite : ce n'est pas une autre page"),
+    ]:
+        file = io.BytesIO()
+        with tifffile.TiffWriter(file) as t:
+            for a, subfile in [(first, 0), (after, kind)]:
+                t.write(a, photometric="rgb", subfiletype=subfile, metadata=None, software=False, datetime=None)
+        out.add(f"tiff/{name}.tif", file.getvalue(), about, ["T03"], **kw)
+    ramp = np.linspace(0, 65535, 256).astype(np.uint16)
+    odd = {
+        "palette": tif(first[..., 0], photometric="palette", colormap=np.stack([ramp, ramp[::-1], ramp])),
+        "float": tif(first.astype(np.float32) / 255),
+    }
+    for name, about in [("palette", "Couleurs à palette"), ("float", "Nombres à virgule de 32 bits")]:
+        text = f"{about} : refusé, avec sa raison"
+        out.add(f"tiff/{name}.tif", odd[name], text, ["T03", "T26"], expect="refuse", size=[32, 24])
 
 
 def webp(out):

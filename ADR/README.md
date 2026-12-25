@@ -11,7 +11,7 @@ Une ADR consigne une décision, sa raison et la manière de revenir en arrière.
 |---|---|---|
 | [01](ADR-01-stack.md) | Moteur image en Rust, Python hors produit | DÉCIDÉE · prouvée |
 | [02](ADR-02-couleur.md) | Profondeur et espaces couleur | DÉCIDÉE · prouvée |
-| [03](ADR-03-formats.md) | Formats et codecs | DÉCIDÉE · prouvée en partie |
+| [03](ADR-03-formats.md) | Formats et codecs | DÉCIDÉE · prouvée, sauf HEIC et certains RAW |
 | [04](ADR-04-permissions.md) | Isolation des processus et confirmations | DÉCIDÉE · prouvée |
 | [05](ADR-05-gpu.md) | Un seul moteur d'inférence, accélération par étages | DÉCIDÉE · prouvée, sauf AMD |
 | [06](ADR-06-composition.md) | Composition protégée et raccord visage/fond | DÉCIDÉE · preuve technique ; avis de trois personnes attendu |
@@ -24,5 +24,5 @@ Une ADR consigne une décision, sa raison et la manière de revenir en arrière.
 | [13](ADR-13-contrats.md) | Contrats : une source unique en Rust | DÉCIDÉE · prouvée |
 | [14](ADR-14-version-0.1.md) | Version 0.1 : agrandissement, données, contrôle | DÉCIDÉE · prouvée |
 | [15](ADR-15-phototheque-0.2.md) | Version 0.2 : photothèque, tri, réglages, sauvegardes | DÉCIDÉE · prouvée |
-| [16](ADR-16-retouche-0.3.md) | Version 0.3 : retouche, recadrage, RAW, nouveaux formats | DÉCIDÉE |
+| [16](ADR-16-retouche-0.3.md) | Version 0.3 : retouche, recadrage, RAW, nouveaux formats | DÉCIDÉE · prouvée en partie |
 | [17](ADR-17-modes-0.4.md) | Version 0.4 : modes Pro et Documentaire | DÉCIDÉE |

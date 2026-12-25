@@ -5,7 +5,7 @@ Vous n'êtes pas développeur ? Commencez par le [guide du titulaire](GUIDE_TITU
 
 > Améliorer la photographie, jamais réinventer la personne.
 
-Ce dossier est destiné à être placé à la racine du futur dépôt. Il contient les instructions de construction du logiciel et le code déjà livré : la version 0.1 importe, agrandit, compare et exporte ([registre](IMPLEMENTATION_STATUS.md), [limites](KNOWN_LIMITATIONS.md)). Toutes les fonctions du périmètre ci-dessous appartiennent à la livraison 1.0 : les phases donnent des versions internes installables (0.1 à 0.9), pas des versions amputées. Les fonctions tierces nécessitant autorisation, matériel ou abonnement sont conditionnées explicitement ; aucun bouton factice n'est admissible.
+Ce dossier est destiné à être placé à la racine du futur dépôt. Il contient les instructions de construction du logiciel et le code déjà livré : la version 0.3 importe, range, retouche, recadre, agrandit, compare et exporte, photos RAW comprises ([registre](IMPLEMENTATION_STATUS.md), [limites](KNOWN_LIMITATIONS.md)). Toutes les fonctions du périmètre ci-dessous appartiennent à la livraison 1.0 : les phases donnent des versions internes installables (0.1 à 0.9), pas des versions amputées. Les fonctions tierces nécessitant autorisation, matériel ou abonnement sont conditionnées explicitement ; aucun bouton factice n'est admissible.
 
 ## Démarrage de l'IA codeuse
 1. Copier ce dossier (y compris `AGENTS.md`) à la racine du projet.
@@ -21,7 +21,8 @@ Ce dossier est destiné à être placé à la racine du futur dépôt. Il contie
 | `pwsh -NoProfile -File scripts/setup.ps1` | vérifie les outils ; ajouter `-Installer` pour préparer le poste |
 | `pwsh -NoProfile -File scripts/check.ps1` | contrôle tout ; `-Rapide` ou `-EnLigne` au besoin |
 | `pwsh -NoProfile -File scripts/generate.ps1` | refait les schémas et les types |
-| `pwsh -NoProfile -File scripts/build.ps1` | construit l'installateur dans `.local/livrables` |
+| `pwsh -NoProfile -File scripts/libraw.ps1` | construit à part le lecteur de photos RAW ; télécharge ses sources la première fois |
+| `pwsh -NoProfile -File scripts/build.ps1` | construit l'installateur dans `.local/livrables`, et le lecteur RAW s'il manque |
 | `pwsh -NoProfile -File scripts/install-test.ps1` | essaie l'installateur sur ce compte Windows |
 
 Les contrats sont dans `crates/protocol` et `contracts/`, les images de test dans [fixtures](fixtures/README.md).

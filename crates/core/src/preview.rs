@@ -173,8 +173,6 @@ impl Inner {
             None => None,
         };
         let job = JobId::random();
-        let folder = self.folders.job(job);
-        fs::create_dir_all(&folder)?;
         let cancelled = || self.stopping();
         let image = {
             let mut task = Task {
@@ -188,7 +186,8 @@ impl Inner {
                 Some(id) => self.master(&mut task, id),
             }
         };
-        let _ = fs::remove_dir_all(&folder);
+        // Ce dossier n'existe que s'il a fallu refaire l'image.
+        let _ = fs::remove_dir_all(self.folders.job(job));
         let image = image?;
         let mut inputs = vec![(store_name(image.id), image.sha256.clone())];
         let development = look.map(|l| {

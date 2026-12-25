@@ -133,8 +133,9 @@ impl Inner {
         // Retenue d'abord : elle ne peut plus disparaître pendant la vérification.
         let mut pin = self.pin(id, String::new());
         let row: Option<(String, u64)> = self.db(|db| {
+            // À la minute près : un aperçu n'attend pas une écriture sur le disque.
             db.execute(
-                "UPDATE artifacts SET last_used = ?2 WHERE id = ?1",
+                "UPDATE artifacts SET last_used = ?2 WHERE id = ?1 AND last_used < ?2 - 60000",
                 (word(&id), now_ms()),
             )?;
             let sql = "SELECT sha256, size_bytes FROM artifacts WHERE id = ?1 AND stored = 1";
@@ -173,6 +174,7 @@ impl Inner {
         {
             return Ok(pin);
         }
+        fs::create_dir_all(self.folders.job(task.job))?;
         let (size, channels) = self.asset_size(asset)?;
         self.make_room(work_bytes(size, channels) * 2)?;
         let source = self.copy_source(task, asset, "source.bin")?;
@@ -372,6 +374,7 @@ impl Inner {
             row.optional()?
                 .ok_or(Fault::missing("errors.result_unknown"))
         })?;
+        fs::create_dir_all(self.folders.job(task.job))?;
         let (asset, sha256, size, revision) = row;
         let (pin, _) = self.enlarge(task, (asset, revision), size, id, |db, new, _| {
             if new != sha256 {

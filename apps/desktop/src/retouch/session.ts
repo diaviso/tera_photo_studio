@@ -118,30 +118,33 @@ async function verify(): Promise<void> {
 }
 
 let held = false;
+/** Dernier signe du pointeur pendant un geste. */
+let moved = 0;
 let timer: ReturnType<typeof setTimeout> | undefined;
-globalThis.addEventListener?.(
-  "pointerdown",
-  () => {
-    held = true;
-  },
-  true,
-);
-for (const end of ["pointerup", "pointercancel"])
-  globalThis.addEventListener?.(
-    end,
-    () => {
-      held = false;
-      const s = session.get();
-      if (s && dirty(s)) saveSoon(150);
-    },
-    true,
-  );
+/** Relâché hors de la fenêtre, le bouton ne prévient pas : ce silence vaut la fin du geste. */
+const SILENCE = 3000;
+
+const listen = (name: string, run: () => void) => globalThis.addEventListener?.(name, run, true);
+listen("pointerdown", () => {
+  held = true;
+  moved = performance.now();
+});
+listen("pointermove", () => {
+  moved = performance.now();
+});
+for (const end of ["pointerup", "pointercancel", "blur"])
+  listen(end, () => {
+    held = false;
+    const s = session.get();
+    if (s && dirty(s)) saveSoon(150);
+  });
 
 function saveSoon(wait = 700): void {
   clearTimeout(timer);
   timer = setTimeout(() => {
     // Un geste n'est qu'une étape : on attend que le bouton soit relâché.
-    if (!held) void flush();
+    if (held && performance.now() - moved < SILENCE) saveSoon();
+    else void flush();
   }, wait);
 }
 
@@ -242,21 +245,46 @@ export async function confirmNobody(assetIds: string[], nobody: boolean): Promis
   return limited;
 }
 
+/** Réglages que la protection réduirait, par leur nom. Vide : tout est gardé tel quel. */
+async function reduced(assetId: string, adjustments: Adjustments): Promise<string[]> {
+  const { changes } = await call("recipe.validate", { assetId, adjustments });
+  return [...new Set(changes.map((c) => current().setting(c.key)))];
+}
+
+/** Colle les réglages copiés sur la photo ouverte, et dit ce que la protection a réduit. */
+export async function pasteHere(): Promise<void> {
+  const clip = copied.get();
+  const s = session.get();
+  if (!clip || !s) return;
+  const wanted = pasted(s.draft, clip);
+  adjust(() => wanted);
+  try {
+    const names = await reduced(s.assetId, wanted);
+    if (names.length > 0) toast(current()("toast.reduced", { names: names.join(", ") }));
+  } catch (e) {
+    fail(e);
+  }
+}
+
 /** Colle les réglages copiés sur ces photos. Chacune garde son cadrage et ses zones. */
 export async function pasteOn(assetIds: string[]): Promise<void> {
   const clip = copied.get();
   if (!clip) return;
   const t = current();
   let done = 0;
+  let limited = 0;
   try {
     for (const assetId of assetIds) {
       const { snapshot } = await call("recipe.get", { assetId });
       const adjustments = pasted(snapshot.adjustments, clip);
       const expectedRevisionId = snapshot.revisionId;
+      const names = await reduced(assetId, adjustments);
       await call("recipe.commit", { assetId, expectedRevisionId, adjustments });
       done += 1;
+      if (names.length > 0) limited += 1;
     }
     toast(t.count("toast.pasted", done), "good");
+    if (limited > 0) toast(t.count("toast.limited", limited));
   } catch (e) {
     fail(e);
     if (done > 0) toast(t.count("toast.pasted", done));

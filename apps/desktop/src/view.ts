@@ -119,6 +119,17 @@ export function visible(
   };
 }
 
+/** Pixels d'une image allégée, au plus. */
+const LIGHT = 800_000;
+
+/** La même zone avec moins de pixels : au plus un par pixel de page. */
+export function lighter(area: Viewport, density: number): Viewport {
+  const { width, height } = area.output;
+  const k = Math.min(1, 1 / density, Math.sqrt(LIGHT / (width * height)));
+  const side = (n: number) => clamp(Math.round(n * k), 1, n);
+  return { ...area, output: { width: side(width), height: side(height) } };
+}
+
 export function overview(layer: PixelSize): Viewport {
   const k = Math.min(1, 1280 / Math.max(layer.width, layer.height));
   const side = (n: number) => clamp(Math.round(n * k), 1, n);

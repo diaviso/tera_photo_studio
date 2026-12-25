@@ -219,7 +219,7 @@ fn yunet(input: &Tensor) -> Vec<Tensor> {
 }
 
 fn blazeface(input: &Tensor) -> Vec<Tensor> {
-    assert_eq!(input.name, "input");
+    assert_eq!(input.name, "image");
     assert_eq!(input.shape, [1, 192, 192, 3]);
     // Rouge, vert, bleu, de −1 à 1.
     let byte = |v: &f32| (v * 127.5 + 127.5).round();
@@ -246,8 +246,8 @@ fn blazeface(input: &Tensor) -> Vec<Tensor> {
         boxes[i * 16..][..4].copy_from_slice(&shape);
     }
     vec![
-        tensor("reshaped_regressor_face_4", &[1, n, 16], boxes),
-        tensor("reshaped_classifier_face_4", &[1, n, 1], scores),
+        tensor("boxes", &[1, n, 16], boxes),
+        tensor("scores", &[1, n, 1], scores),
     ]
 }
 

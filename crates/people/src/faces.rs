@@ -194,7 +194,7 @@ impl FaceDetector for BlazeFace {
         };
         let side = Self::SIDE as usize;
         Tensor {
-            name: "input".into(),
+            name: "image".into(),
             shape: vec![1, side, side, 3],
             values: photo.feed(from, Self::SIDE, Self::SIDE, how),
         }
@@ -207,8 +207,8 @@ impl FaceDetector for BlazeFace {
         outputs: &[Tensor],
     ) -> Result<Vec<Found>, Abnormal> {
         let n = Self::CELLS * Self::CELLS;
-        let scores = output(outputs, "reshaped_classifier_face_4", &[1, n, 1])?;
-        let boxes = output(outputs, "reshaped_regressor_face_4", &[1, n, 16])?;
+        let scores = output(outputs, "scores", &[1, n, 1])?;
+        let boxes = output(outputs, "boxes", &[1, n, 16])?;
         let mut found = Vec::new();
         for (i, b) in boxes.as_chunks::<16>().0.iter().enumerate() {
             let score = 1.0 / (1.0 + (-f64::from(scores[i]).clamp(-100.0, 100.0)).exp());
@@ -304,8 +304,8 @@ mod tests {
         scores[i] = 3.0;
         boxes[i * 16..][..4].copy_from_slice(&[4.0, -6.0, 40.0, 48.0]);
         let out = [
-            tensor("reshaped_classifier_face_4", &[1, n, 1], scores),
-            tensor("reshaped_regressor_face_4", &[1, n, 16], boxes),
+            tensor("scores", &[1, n, 1], scores),
+            tensor("boxes", &[1, n, 16], boxes),
         ];
         let from = Window {
             x: 128,
@@ -352,8 +352,8 @@ mod tests {
         }
         let n = 48 * 48;
         let mut out = [
-            tensor("reshaped_classifier_face_4", &[1, n, 1], vec![-9.0; n]),
-            tensor("reshaped_regressor_face_4", &[1, n, 16], vec![0.0; n * 16]),
+            tensor("scores", &[1, n, 1], vec![-9.0; n]),
+            tensor("boxes", &[1, n, 16], vec![0.0; n * 16]),
         ];
         let from = Window {
             x: 0,

@@ -36,7 +36,7 @@ pub fn outputs(role: ModelRole) -> &'static [&'static str] {
             "cls_8", "cls_16", "cls_32", "obj_8", "obj_16", "obj_32", "bbox_8", "bbox_16",
             "bbox_32",
         ],
-        ModelRole::FacesBlazeface => &["reshaped_classifier_face_4", "reshaped_regressor_face_4"],
+        ModelRole::FacesBlazeface => &["scores", "boxes"],
         ModelRole::Persons => &["output"],
         ModelRole::HeadParts => &["Identity"],
     }

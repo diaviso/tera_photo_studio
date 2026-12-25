@@ -11,6 +11,8 @@ pub struct Portrait {
     pub height: f64,
     /// De 0, peau claire, à 3, peau très foncée.
     pub skin: usize,
+    /// Une des quatre tenues.
+    pub clothes: usize,
     /// De −1 à 1 : tête tournée d'un côté ou de l'autre.
     pub turn: f64,
     /// Vu de dos.
@@ -28,6 +30,7 @@ pub fn face(x: f64, y: f64, height: f64, skin: usize) -> Portrait {
         y,
         height,
         skin,
+        clothes: skin,
         turn: 0.0,
         back: false,
         tilt: 0.0,
@@ -167,7 +170,7 @@ fn torso(x: f64, y: f64) -> [f64; 2] {
 /// Jambes, bras, buste et cou. Le détecteur de personnes reconnaît cette silhouette.
 fn body(out: &mut Colour, p: &Portrait, x: f64, y: f64) {
     let skin = SKINS[p.skin];
-    let [shirt, trousers] = CLOTHES[p.skin];
+    let [shirt, trousers] = CLOTHES[p.clothes];
     let sides = [-1.0, 1.0];
     // Ombre au sol, chaussures.
     over(

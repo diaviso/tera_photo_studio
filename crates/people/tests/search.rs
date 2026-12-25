@@ -254,7 +254,7 @@ fn blazeface(input: &Tensor) -> Vec<Tensor> {
     ]
 }
 
-/// Toute tache vive est une personne, dans l'un ou l'autre ordre des couleurs.
+/// Toute tache vive d'au moins 12 pixels est une personne.
 fn yolox(input: &Tensor) -> Vec<Tensor> {
     assert_eq!(input.name, "images");
     assert_eq!(input.shape, [1, 3, 640, 640]);
@@ -480,7 +480,7 @@ fn a_doubtful_profile_never_makes_a_photo_reliable_alone() {
     assert_eq!(out.verdict.state, Uncertain);
     assert!(out.verdict.reasons.contains(&"coverage.no_clear_face"));
     // Petit, à côté de quelqu'un de net : accepté, et protégé comme lui.
-    let doubt = [400, 300, 20, 28];
+    let doubt = [400, 300, 14, 18];
     let scene = Scene::new(1600, 1000)
         .with(DOUBT, doubt)
         .person(1000, 200, 110);

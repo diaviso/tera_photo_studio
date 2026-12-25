@@ -84,7 +84,7 @@ pub fn responds(role: ModelRole, networks: &mut dyn Networks) -> bool {
         return read(d.input(&grey, view), &|out| d.read(size, view, out).is_ok());
     }
     if role == persons::ROLE {
-        let input = persons::input(&grey, whole, true);
+        let input = persons::input(&grey, whole);
         return read(input, &|out| persons::read(size, whole, out).is_ok());
     }
     Found::new(0.25, 0.25, 0.5, 0.5, 1.0).is_some_and(|face| {
@@ -195,12 +195,11 @@ pub fn analyse(
         run.models.iter().filter_map(|m| detector(m.role)).collect();
     let ready = ready.into_iter().filter(|d| run.is_ready(d.role()));
     let plans: Vec<_> = ready.map(|d| (d, plan(d, &levels))).collect();
-    let mut views = Vec::new();
-    if run.is_ready(persons::ROLE) {
-        for view in persons::views(size.0, size.1) {
-            views.extend(persons::ORDERS.map(|order| (view, order)));
-        }
-    }
+    let views = if run.is_ready(persons::ROLE) {
+        persons::views(size.0, size.1)
+    } else {
+        Vec::new()
+    };
     run.total = (plans.iter().map(|(_, p)| p.len()).sum::<usize>() + views.len()) as u32;
 
     let mut seen: Vec<Found> = Vec::new();
@@ -219,10 +218,10 @@ pub fn analyse(
         }
     }
     let mut people: Vec<(Window, Found)> = Vec::new();
-    for (view, order) in views {
+    for view in views {
         if run.is_ready(persons::ROLE) {
             let read = |_, out: &[Tensor]| persons::read(size, view, out);
-            let inputs = vec![persons::input(photo, view, order)];
+            let inputs = vec![persons::input(photo, view)];
             let found = run.ask(persons::ROLE, inputs, read);
             people.extend(found.into_iter().flatten().map(|f| (view, f)));
         }

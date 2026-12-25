@@ -1819,7 +1819,7 @@ coverage: CoverageState
 guardId: GuardId
 identityMode: IdentityMode
 /**
- * Masque des personnes, s'il a servi.
+ * Carte des personnes telle que le détecteur l'a rendue, si elle a servi.
  */
 maskSha256?: (Sha256Hex | null)
 /**
@@ -2613,7 +2613,10 @@ zone?: (number | null)
 }
 export interface ProvenanceReport {
 application: DisplayText
-createdAt: Timestamp
+/**
+ * Date et heure UTC.
+ */
+createdAt: string
 /**
  * `null` : résultat fait avant la 0.4, qui ne le notait pas.
  */
@@ -2627,7 +2630,7 @@ guard: ProvenanceGuard
  */
 inventedDetails: boolean
 /**
- * Dans l'ordre alphabétique des réglages ; l'agrandissement en dernier.
+ * Lecture du RAW, puis réglages dans l'ordre alphabétique, puis changement de taille.
  * 
  * @maxItems 512
  */

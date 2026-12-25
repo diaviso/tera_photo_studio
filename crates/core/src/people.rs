@@ -463,7 +463,7 @@ impl Core {
 
 #[cfg(test)]
 mod tests {
-    use tp_protocol::adjustments::CropRect;
+    use tp_protocol::adjustments::{CropRect, Degrees};
 
     use super::*;
 

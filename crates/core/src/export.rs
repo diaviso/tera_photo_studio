@@ -59,6 +59,36 @@ fn extension(format: OutputFormat) -> &'static str {
     }
 }
 
+fn media_type(format: OutputFormat) -> &'static str {
+    match format {
+        OutputFormat::Jpeg => "image/jpeg",
+        OutputFormat::Png => "image/png",
+        OutputFormat::Tiff => "image/tiff",
+        OutputFormat::Webp => "image/webp",
+    }
+}
+
+/// Ce que le fichier annonce à qui l'ouvre est ce qui a été demandé : format, sens, couleurs,
+/// et rien de la prise de vue qui devait être retiré. Les pixels ne le diraient pas.
+fn as_asked(info: &ProbeInfo, read: &WorkerResult, e: &Pending, out: Output) -> bool {
+    let r = &e.rendition;
+    // Une remarque du moteur : profil étranger, ou autres images dans le même fichier.
+    matches!(read, WorkerResult::File { warning_keys, .. } if warning_keys.is_empty())
+        && info.media_type.0 == media_type(r.format)
+        && info.size == e.size
+        && info.exif_orientation == 1
+        && info.bit_depth == r.bit_depth
+        && info.has_alpha == out.alpha
+        && (info.icc_name.as_ref()).is_some_and(|n| n.0 == out.gamut.profile())
+        && match r.metadata {
+            MetadataPolicy::All => true,
+            MetadataPolicy::WithoutGps => !info.has_gps,
+            MetadataPolicy::None => {
+                !info.has_gps && info.camera.is_none() && info.taken_at.is_none()
+            }
+        }
+}
+
 /// Plus grand côté accepté par le format.
 fn longest(format: OutputFormat) -> u32 {
     match format {
@@ -613,7 +643,12 @@ impl Inner {
             cancelled: task.cancelled,
             progress: &mut *task.progress,
         };
-        let result = again.run(self, decode, input, Some("read.tpr"), count)?;
+        // La lecture d'abord : elle refuse un RAW, que la sonde ouvrirait.
+        let result = again.run(self, decode, input.clone(), Some("read.tpr"), count)?;
+        let probe = Operation::ImageProbe(Empty {});
+        let WorkerResult::Probe { info, .. } = again.run(self, probe, input, None, 0)? else {
+            return Err(Fault::ENGINE);
+        };
         let (mut back, _) = self.receive(task, "read.tpr", &result, e.size)?;
         let out = Output {
             gamut: match e.rendition.color {
@@ -625,7 +660,7 @@ impl Inner {
             sixteen_bits: e.rendition.bit_depth == BitDepth::Sixteen,
             alpha: e.rendition.format != OutputFormat::Jpeg && reference.info().channels == 4,
         };
-        let verdict = {
+        let verdict = if as_asked(&info, &result, e, out) {
             let (progress, cancelled) = (&mut *task.progress, task.cancelled);
             let mut tick = |done, total| {
                 progress(JobPhase::Check, done, total);
@@ -633,6 +668,8 @@ impl Inner {
             };
             let quality = e.rendition.quality;
             tp_export_guard::check_file(&mut reference, &mut back, out, quality, &mut tick)?
+        } else {
+            Some("guard.file_differs")
         };
         let judged = Judged::new(&allowed, verdict, None);
         let guard = self.db(|db| {

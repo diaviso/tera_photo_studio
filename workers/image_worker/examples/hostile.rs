@@ -92,28 +92,49 @@ fn face(info: Info) -> impl Iterator<Item = (usize, usize)> {
     (h / 4..h / 2).flat_map(move |y| (w / 4..w / 2).map(move |x| (x, y)))
 }
 
-/// Un pixel changé d'un seul niveau dans un PNG : son rang et ses vraies valeurs.
-fn retouch_png(path: &Path) -> (usize, Vec<f32>) {
+/// Lit un PNG et ses informations.
+fn read_png(path: &Path) -> (png::Info<'static>, Vec<u8>) {
     let mut reader = png::Decoder::new(BufReader::new(File::open(path).unwrap()))
         .read_info()
         .unwrap();
     let mut pixels = vec![0; reader.output_buffer_size().unwrap()];
-    let info = reader.next_frame(&mut pixels).unwrap();
+    reader.next_frame(&mut pixels).unwrap();
+    let info = reader.info().clone();
     assert_eq!(info.color_type, png::ColorType::Rgb);
     assert_eq!(info.bit_depth, png::BitDepth::Eight);
-    drop(reader);
+    (info, pixels)
+}
+
+/// Réécrit un PNG, et rend la vraie empreinte du faux.
+fn redo_png(path: &Path, change: impl FnOnce(&mut png::Info<'_>, &mut [u8])) -> Sha256Hex {
+    let (mut info, mut pixels) = read_png(path);
+    change(&mut info, &mut pixels);
+    let out = BufWriter::new(File::create(path).unwrap());
+    let encoder = png::Encoder::with_info(out, info).unwrap();
+    let mut writer = encoder.write_header().unwrap();
+    writer.write_image_data(&pixels).unwrap();
+    writer.finish().unwrap();
+    Sha256Hex(sha(path))
+}
+
+/// Un pixel changé d'un seul niveau : son rang et ses vraies valeurs.
+fn nudge(pixels: &mut [u8]) -> (usize, Vec<f32>) {
     let at = pixels.len() / 3 / 2;
     let truth = pixels[at * 3..at * 3 + 3].iter();
     let truth = truth.map(|v| f32::from(*v) / 255.0).collect();
     pixels[at * 3] ^= 1;
-    let out = BufWriter::new(File::create(path).unwrap());
-    let mut encoder = png::Encoder::new(out, info.width, info.height);
-    encoder.set_color(info.color_type);
-    encoder.set_depth(info.bit_depth);
-    let mut writer = encoder.write_header().unwrap();
-    writer.write_image_data(&pixels).unwrap();
-    writer.finish().unwrap();
     (at, truth)
+}
+
+/// Informations de prise de vue d'un seul champ : numéro, type, nombre, valeur.
+fn exif(tag: u16, kind: u16, count: u32, value: [u8; 4]) -> Vec<u8> {
+    let mut block = b"II*\0\x08\0\0\0\x01\0".to_vec();
+    block.extend(tag.to_le_bytes());
+    block.extend(kind.to_le_bytes());
+    block.extend(count.to_le_bytes());
+    block.extend(value);
+    block.extend([0; 4]);
+    block
 }
 
 /// Attend que le cœur ait rangé l'image, puis la modifie derrière lui.
@@ -195,12 +216,50 @@ impl<W: Write> Liar<W> {
                 });
             }
             "pixel" => {
-                retouch_png(&file);
-                *sha256 = Sha256Hex(sha(&file));
+                *sha256 = redo_png(&file, |_, pixels| {
+                    nudge(pixels);
+                });
             }
             "deux-fois" => {
-                self.hidden = Some(retouch_png(&file));
+                *sha256 = redo_png(&file, |_, pixels| self.hidden = Some(nudge(pixels)));
+            }
+            // Les pixels sont justes ; ce que le fichier dit d'eux est faux.
+            "format" => {
+                let (info, pixels) = read_png(&file);
+                let mut encoder = image_webp::WebPEncoder::new(File::create(&file).unwrap());
+                encoder.set_icc_profile(info.icc_profile.unwrap().into_owned());
+                let colour = image_webp::ColorType::Rgb8;
+                encoder
+                    .encode(&pixels, info.width, info.height, colour)
+                    .unwrap();
                 *sha256 = Sha256Hex(sha(&file));
+            }
+            "sens" => {
+                *sha256 = redo_png(&file, |info, _| {
+                    info.exif_metadata = Some(exif(0x0112, 3, 1, [3, 0, 0, 0]).into());
+                });
+            }
+            "profil" => {
+                *sha256 = redo_png(&file, |info, _| {
+                    let mut profile = info.icc_profile.take().unwrap().into_owned();
+                    // Le rouge et le vert échangés, sous le même nom.
+                    let words = profile[128..].as_chunks::<4>().0;
+                    let find =
+                        |name: &[u8; 4]| 128 + words.iter().position(|w| w == name).unwrap() * 4;
+                    let (red, green) = (find(b"rXYZ"), find(b"gXYZ"));
+                    for i in 0..4 {
+                        profile.swap(red + i, green + i);
+                    }
+                    info.icc_profile = Some(profile.into());
+                });
+            }
+            "position" => {
+                *sha256 = redo_png(&file, |info, _| {
+                    // Un renvoi vers les champs GPS, puis un champ : hémisphère nord.
+                    let mut block = exif(0x8825, 4, 1, [26, 0, 0, 0]);
+                    block.extend(&exif(1, 2, 2, *b"N\0\0\0")[8..]);
+                    info.exif_metadata = Some(block.into());
+                });
             }
             // Le visage déplacé de trois pixels.
             "visage" => {

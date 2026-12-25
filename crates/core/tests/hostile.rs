@@ -121,15 +121,26 @@ fn a_hostile_engine_gets_nothing_false_out() {
             "{lie}"
         );
     }
-    // Un candidat refusé ne laisse ni résultat, ni contrôle, ni provenance.
     let db = Connection::open(room.join("data/catalog/catalog.sqlite")).unwrap();
     db.busy_timeout(Duration::from_secs(5)).unwrap();
     let count = |table: &str| -> u32 {
         let sql = format!("SELECT count(*) FROM {table}");
         db.query_row(&sql, [], |r| r.get(0)).unwrap()
     };
+    // Un candidat refusé ne laisse ni résultat, ni contrôle, ni rapport de provenance.
     assert_eq!(count("artifacts WHERE kind = 'master'"), 0);
     assert_eq!(count("guards"), 0);
+    let mut q = db
+        .prepare("SELECT json_extract(body, '$.artifact') FROM jobs WHERE state = 'failed'")
+        .unwrap();
+    let rejected = q.query_map([], |r| r.get::<_, String>(0)).unwrap();
+    let rejected: Vec<String> = rejected.map(Result::unwrap).collect();
+    assert_eq!(rejected.len(), lies.len());
+    for id in rejected {
+        let request = json!({"artifactId": id, "exportId": null});
+        let refused = app.call("provenance.get", request).unwrap_err();
+        assert_eq!(refused, "errors.result_unknown");
+    }
 
     // Il s'en prend à l'original et au catalogue : Windows le lui interdit.
     let targets = [&photo, &room.join("data/catalog/catalog.sqlite")];
@@ -164,10 +175,15 @@ fn a_hostile_engine_gets_nothing_false_out() {
         (&json!("failed"), &json!("INTERNAL"))
     );
 
-    // Un fichier d'export faux, et un moteur qui jure ensuite qu'il est juste.
+    // Un fichier d'export faux, un moteur qui jure ensuite qu'il est juste, et des pixels
+    // justes sous une étiquette fausse : un visage retourné, d'autres couleurs, un lieu.
     let lies = [
         ("pixel", "GUARD_REJECTED"),
         ("deux-fois", "GUARD_REJECTED"),
+        ("format", "GUARD_REJECTED"),
+        ("sens", "GUARD_REJECTED"),
+        ("profil", "GUARD_REJECTED"),
+        ("position", "GUARD_REJECTED"),
         ("absent", "INTERNAL"),
         ("autre-réponse", "INTERNAL"),
     ];

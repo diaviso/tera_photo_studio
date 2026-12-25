@@ -57,7 +57,7 @@ dto! {
         identity_mode: IdentityMode,
         coverage: CoverageState,
         zone: ProtectedZone,
-        /// Masque des personnes, s'il a servi.
+        /// Carte des personnes telle que le détecteur l'a rendue, si elle a servi.
         mask_sha256: Option<Sha256Hex>,
         /// Aucune IA n'a touché l'image (ADR-12).
         classic_only: bool,

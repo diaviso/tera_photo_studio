@@ -966,6 +966,9 @@ export const fr = {
   "guard.detail_kept": "Détails fins, par rapport à la photo",
   "guard.accepted": "Vous avez accepté ce résultat.",
   "guard.refused": "Vous avez refusé ce résultat.",
+  "provenance.raw_developed": "Lecture du fichier RAW",
+  "provenance.enlarged": "Agrandissement",
+  "provenance.reduced": "Réduction",
   "errors.question_open": "Répondez d'abord à la question déjà affichée.",
   "errors.documentary_forbidden": "Le mode Documentaire interdit ce réglage. Rien n'a été changé.",
   "errors.weaker_mode":
@@ -1097,9 +1100,6 @@ export const fr = {
   "provenance.engine": "Moteur",
   "provenance.checked": "Contrôlé le",
   "provenance.file": "Empreinte du fichier",
-  "provenance.raw_developed": "Lecture du fichier RAW",
-  "provenance.enlarged": "Agrandissement",
-  "provenance.reduced": "Réduction",
   "export.provenance": "Joindre un rapport de provenance",
   "export.provenance_text":
     "Un petit fichier à côté de chaque image dit ce qui lui a été fait. Il ne contient ni nom de photo, ni lieu, ni visage.",

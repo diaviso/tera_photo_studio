@@ -96,7 +96,9 @@ En PRO, les réglages uniformes de classe A gardent les domaines complets du doc
 | Balance des blancs, teinte | ± 10 |
 | Saturation | ± 10 |
 
-Des zones superposées partagent la borne d'une seule : au même endroit, leur total n'est jamais plus fort. Le contrôle final mesure ensuite l'écart réel.
+Des zones superposées partagent la borne d'une seule : au même endroit, leur total n'est jamais plus fort.
+
+Le contrôle final compare ensuite les pixels protégés à la même photo sans zone, ni netteté, ni défloutage. Au-delà d'un de ces seuils ◆, le résultat attend l'avis de l'utilisateur : écart de couleur moyen de 4 (distance OKLab × 100, sur les carrés de 8 × 8 pixels qui changent visiblement), écart de couleur de 8 sur un seul carré, détails fins hors de 0,80 à 1,25 fois ceux de la photo. Les mesures sont dans l'[ADR-17](../ADR/ADR-17-modes-0.4.md).
 
 | Réglage, en DOCUMENTAIRE | Borne |
 |---|---|
@@ -114,7 +116,7 @@ En Documentaire, un réglage permis mais trop fort est ramené à sa borne et an
 | masque des personnes présent, intact, et couverture `CONFIRMED` ou `RELIABLE` | le masque ; ailleurs, la colonne « hors zone » |
 | tout autre cas | toute la photo |
 
-Avec un masque, le moteur suit deux recettes : celle demandée autour des personnes, et la même, ramenée aux bornes de la zone protégée, sur elles. Le Documentaire s'applique partout, même sans personne.
+Avec un masque, le moteur suit deux recettes : celle demandée autour des personnes, et la même, ramenée aux bornes de la zone protégée, sur elles. Le masque servi déborde de 6 pixels de photo ◆ : ce que l'agrandissement ou la rotation mélange au bord d'une personne reste protégé. Le Documentaire s'applique partout, même sans personne.
 
 ## Décision du backend
 | Décision | Quand |
@@ -124,7 +126,7 @@ Avec un masque, le moteur suit deux recettes : celle demandée autour des person
 | `require_review` | le résultat attend l'avis de l'utilisateur (doc 05) |
 | `deny` | opération interdite en Documentaire, résultat rejeté ou mode indisponible |
 
-Chaque décision porte ses raisons. RESTAURATION est refusée tant qu'aucune IA de restauration n'est installée.
+Chaque décision porte ses raisons. RESTAURATION est refusée tant qu'aucune IA de restauration n'est installée. Un résultat fait dans un mode moins protecteur que le mode actuel de la photo ne sort pas.
 
 ## Tests
-Un test par cellule de la matrice : l'opération permise s'exécute, l'opération interdite est refusée **par le backend**, même si la demande est forgée. Un test par borne : valeur limite acceptée, valeur au-delà refusée.
+Un test par cellule de la matrice : l'opération permise s'exécute, l'opération interdite est refusée **par le backend**, même si la demande est forgée. Un test par borne : valeur limite acceptée, valeur au-delà refusée ou ramenée. En place pour STRICT, PRO et DOCUMENTAIRE : `crates/core/src/policy.rs` et `crates/core/tests/modes.rs`.

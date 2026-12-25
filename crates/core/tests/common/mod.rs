@@ -523,6 +523,19 @@ impl App {
         self.ok("guard.get", json!({"artifactId": result}))
     }
 
+    /// Attend cet événement : il suit de peu l'état lu dans le catalogue.
+    pub fn event(&self, wanted: impl Fn(&Value) -> bool) -> Value {
+        let started = Instant::now();
+        loop {
+            let events = self.screen.events.lock().unwrap().clone();
+            if let Some(found) = events.iter().map(|e| &e["body"]).find(|b| wanted(b)) {
+                return found.clone();
+            }
+            assert!(started.elapsed() < Duration::from_secs(10), "événement");
+            std::thread::sleep(Duration::from_millis(5));
+        }
+    }
+
     /// Ce qu'un détecteur fiable aurait trouvé.
     pub fn detected(&self, id: &Value, mask: &Shield) {
         let found = People {
@@ -547,6 +560,14 @@ pub fn grey(path: &Path) -> ((u32, u32), Vec<u8>) {
     ((info.width, info.height), values)
 }
 
+pub fn write_grey(path: &Path, (width, height): (u32, u32), pixels: &[u8]) {
+    let file = fs::File::create(path).unwrap();
+    let mut encoder = png::Encoder::new(file, width, height);
+    encoder.set_color(png::ColorType::Grayscale);
+    let mut writer = encoder.write_header().unwrap();
+    writer.write_image_data(pixels).unwrap();
+}
+
 /// Carte d'une photo dont la protection est connue pixel par pixel. Jamais moins protégée :
 /// une cellule prend la plus forte des valeurs qu'elle touche.
 pub fn shield((width, height): (u32, u32), pixels: &[u8]) -> Shield {
@@ -561,4 +582,18 @@ pub fn shield((width, height): (u32, u32), pixels: &[u8]) -> Shield {
         rows.flat_map(touched).map(|n| pixels[n]).max().unwrap()
     };
     Shield::new(w, h, (0..w * h).map(cell).collect()).unwrap()
+}
+
+/// Scène de synthèse : un ovale de la couleur et du grain d'une peau, et son masque.
+pub fn portrait(name: &str, photo: &str) -> (PathBuf, App, Value, Vec<bool>) {
+    let room = room(name);
+    let photo = room.join("photos").join(photo);
+    fs::copy(fixture("protection/scene.png"), &photo).unwrap();
+    let app = open(&room);
+    app.import(vec![photo]);
+    app.settle();
+    let id = app.assets()[0]["assetId"].clone();
+    let (size, cells) = grey(&fixture("protection/mask.png"));
+    app.detected(&id, &shield(size, &cells));
+    (room, app, id, cells.iter().map(|c| *c == 255).collect())
 }

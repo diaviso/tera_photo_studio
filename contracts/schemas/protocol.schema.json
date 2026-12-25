@@ -3668,7 +3668,7 @@
               "type": "null"
             }
           ],
-          "description": "Masque des personnes, s'il a servi."
+          "description": "Carte des personnes telle que le détecteur l'a rendue, si elle a servi."
         },
         "measures": {
           "description": "Vide si rien n'était à mesurer.",
@@ -6912,7 +6912,7 @@
         },
         "key": {
           "$ref": "#/$defs/MessageKey",
-          "description": "Réglage, nommé comme dans la recette."
+          "description": "Réglage, nommé comme dans la recette ; `provenance.raw_developed` : lecture d'un\nRAW ; `provenance.enlarged` ou `provenance.reduced` : changement de taille, dont la\nvaleur est le rapport des largeurs."
         },
         "onPeople": {
           "description": "Valeur appliquée sur les personnes délimitées, quand elle est plus douce.",
@@ -6964,7 +6964,8 @@
           "$ref": "#/$defs/DisplayText"
         },
         "createdAt": {
-          "$ref": "#/$defs/Timestamp"
+          "$ref": "#/$defs/Timestamp",
+          "description": "Date du calcul du résultat."
         },
         "engine": {
           "anyOf": [
@@ -7001,7 +7002,7 @@
           "type": "boolean"
         },
         "operations": {
-          "description": "Dans l'ordre alphabétique des réglages ; l'agrandissement en dernier.",
+          "description": "Lecture du RAW, puis réglages dans l'ordre alphabétique, puis changement de taille.",
           "items": {
             "$ref": "#/$defs/ProvenanceOperation"
           },

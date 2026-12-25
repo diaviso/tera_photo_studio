@@ -202,7 +202,11 @@ fn a_documentary_photo_refuses_what_is_forged_and_leaves_by_a_variant() {
         json!({"grain": {"amount": 0.1, "seed": 1}}),
         json!({"hsl": {"red": {"hue": 1}}}),
         json!({"masks": zone}),
-        json!({"exposure_ev": 0.1, "vignette": 0.1, "black_white": true}),
+        json!({"exposure_ev": 0.1, "vignette": 0.1}),
+        json!({"split_tone": {"shadows": {"hue": 30, "saturation": 5},
+            "highlights": {"hue": 30, "saturation": 0}, "balance": 0}}),
+        json!({"denoise_luma": 0.1}),
+        json!({"perspective": {"vertical": 5, "horizontal": 0}}),
     ] {
         let refused = app.try_edit(&id, forged.clone()).unwrap_err();
         assert!(
@@ -337,20 +341,6 @@ fn a_result_of_a_weaker_mode_does_not_leave() {
     assert_eq!(names(&out).len(), 1);
 }
 
-/// Scène de synthèse : un ovale de la couleur et du grain d'une peau, et son masque.
-fn portrait(name: &str) -> (PathBuf, App, Value, Vec<bool>) {
-    let room = room(name);
-    let photo = room.join("photos/portrait.png");
-    fs::copy(fixture("protection/scene.png"), &photo).unwrap();
-    let app = open(&room);
-    app.import(vec![photo]);
-    app.settle();
-    let id = app.assets()[0]["assetId"].clone();
-    let (size, cells) = grey(&fixture("protection/mask.png"));
-    app.detected(&id, &shield(size, &cells));
-    (room, app, id, cells.iter().map(|c| *c == 255).collect())
-}
-
 /// Fichier de seize bits d'un résultat, lu sans l'application.
 fn exported(room: &Path, app: &App, result: &Value, name: &str) -> Vec<u16> {
     let out = room.join("sorties").join(name);
@@ -375,7 +365,7 @@ fn everywhere(adjustments: Value) -> Value {
 
 #[test]
 fn in_strict_a_person_keeps_every_bit_down_to_the_file() {
-    let (room, app, id, person) = portrait("strict-personne");
+    let (room, app, id, person) = portrait("strict-personne", "portrait.png");
     let common = json!({"exposure_ev": 0.4, "contrast": 12, "denoise_luma": 0.2});
     let mut local = common.clone();
     local["sharpen_amount"] = json!(0.2);
@@ -446,9 +436,79 @@ fn in_strict_a_person_keeps_every_bit_down_to_the_file() {
     assert!((0..480 * 320).filter(|n| differ(*n)).count() > 100_000);
 }
 
+/// La protection suit la photo tournée, retournée, recadrée, agrandie ou réduite (I07).
+#[test]
+fn a_person_is_followed_when_the_photo_is_turned_or_resized() {
+    let (room, app, id, person) = portrait("strict-geometrie", "portrait.png");
+    // La carte, traitée comme une photo, montre où la personne se retrouve.
+    let shape = room.join("photos/carte.png");
+    let white: Vec<u8> = person.iter().map(|p| 255 * u8::from(*p)).collect();
+    write_grey(&shape, (480, 320), &white);
+    app.import(vec![shape]);
+    app.settle();
+    let assets = app.assets();
+    let shape = assets
+        .iter()
+        .find(|a| a["fileName"] == "carte.png")
+        .unwrap();
+    let common = json!({"exposure_ev": 0.4});
+    let local = json!({"exposure_ev": 0.4, "sharpen_amount": 0.2, "deblur": 0.3,
+        "masks": everywhere(json!({"exposure_ev": 1.5}))});
+
+    for (n, (frame, edge)) in [
+        (json!({"rotation_deg": 7.3}), 900),
+        (json!({"rotation_deg": 97.5, "flip_horizontal": true}), 640),
+        (
+            json!({"crop": {"x": 0.21, "y": 0.13, "width": 0.61, "height": 0.7}}),
+            1000,
+        ),
+        (
+            json!({"rotation_deg": -2, "perspective": {"vertical": 3, "horizontal": 1}}),
+            480,
+        ),
+        (json!({}), 240),
+    ]
+    .iter()
+    .enumerate()
+    {
+        let make = |id: &Value, recipe: &Value, name: &str| {
+            let mut recipe = recipe.clone();
+            for (key, value) in frame.as_object().unwrap() {
+                recipe[key] = value.clone();
+            }
+            app.edit(id, recipe);
+            let request = json!({"assetIds": [id], "upscaleOnly": false,
+                "dimension": {"mode": "long_edge", "pixels": edge},
+                "workflow": {"workflowId": "classic-upscale", "version": 1}});
+            let plan = app.ok("batch.plan", request);
+            let result = app.result(&app.start(&plan)[0]);
+            exported(&room, &app, &result, &format!("{n}-{name}"))
+        };
+        let with = make(&id, &local, "avec");
+        let without = make(&id, &common, "sans");
+        let shape = make(&shape["assetId"], &json!({}), "carte");
+        assert_eq!((with.len(), shape.len()), (without.len(), without.len()));
+        let (mut inside, mut moved) = (0, 0);
+        let pixels = with.chunks(3).zip(without.chunks(3)).zip(shape.chunks(3));
+        for ((a, b), held) in pixels {
+            if held[0] >= u16::MAX / 2 {
+                inside += 1;
+                assert_eq!(a, b, "{frame} : la personne a changé");
+            } else {
+                moved += usize::from(a != b);
+            }
+        }
+        let total = with.len() / 3;
+        assert!(
+            inside > total / 10 && moved > total / 3,
+            "{frame} : {inside} et {moved}"
+        );
+    }
+}
+
 #[test]
 fn a_pro_result_far_from_the_photo_waits_for_the_user() {
-    let (room, app, id, _) = portrait("pro-avis");
+    let (room, app, id, _) = portrait("pro-avis", "portrait.png");
     let out = room.join("sorties");
     app.pro(&id);
     let asset = app.assets().remove(0);
@@ -497,22 +557,16 @@ fn a_pro_result_far_from_the_photo_waits_for_the_user() {
     let job = make(json!({"masks": everywhere(json!({"exposure_ev": 0.5}))}));
     assert_eq!(job["state"], "needs_review", "{job}");
     let result = job["artifact"]["artifactId"].clone();
-    let events = app.screen.events.lock().unwrap().clone();
-    let bodies = || events.iter().map(|e| &e["body"]);
-    let asked = bodies()
-        .find(|b| b["event"] == "guard.reviewRequired")
-        .unwrap();
+    let batch = app.event(|b| {
+        b["event"] == "batch.state"
+            && b["payload"]["batchId"] == job["batchId"]
+            && b["payload"]["needsReview"] == 1
+    });
+    assert_eq!(batch["payload"]["completed"], 0);
+    let asked = app.event(|b| b["event"] == "guard.reviewRequired");
     assert_eq!(
         asked["payload"],
         json!({"jobId": job["jobId"], "artifactId": result, "reasonKey": "guard.colour_moved"})
-    );
-    let batch = bodies().rfind(|b| b["event"] == "batch.state").unwrap();
-    assert_eq!(
-        (
-            &batch["payload"]["needsReview"],
-            &batch["payload"]["completed"]
-        ),
-        (&json!(1), &json!(0))
     );
     assert_eq!(
         app.core.unfinished(),
@@ -594,7 +648,193 @@ fn a_pro_result_far_from_the_photo_waits_for_the_user() {
     assert!(app.asked().is_empty());
 }
 
+#[test]
+fn a_stronger_mode_stops_the_files_still_to_come() {
+    let (room, app, id) = one("pendant");
+    let out = room.join("sorties");
+    app.pro(&id);
+    app.edit(&id, json!({"exposure_ev": 1}));
+    let result = app.enlarge(&app.assets()[0], 4);
+    let mut files = Vec::new();
+    for format in ["png", "tiff"] {
+        for colour in ["srgb", "display_p3", "adobe_rgb"] {
+            for depth in [8, 16] {
+                let mut r = rendition(format, Value::Null, colour, "none");
+                r["bitDepth"] = json!(depth);
+                files.push(r);
+            }
+        }
+    }
+    let total = files.len();
+    let plan = app
+        .plan_export(std::slice::from_ref(&result), json!(files), &out)
+        .unwrap();
+    let start = json!({"planId": plan["planId"], "planHash": plan["planHash"],
+        "collision": "rename"});
+    let job = app.ok("export.start", start)["jobId"].clone();
+    let published = || {
+        let events = app.screen.events.lock().unwrap();
+        let sent = events.iter().map(|e| &e["body"]);
+        sent.filter(|b| b["event"] == "export.state" && b["payload"]["state"] == "published")
+            .count()
+    };
+    while published() == 0 {
+        std::thread::sleep(Duration::from_millis(1));
+    }
+    app.try_mode(&id, "STRICT").unwrap();
+    let already = published();
+
+    // Au plus, le fichier qui venait de passer son dernier contrôle.
+    let job = app.wait(&job);
+    let sent = names(&out).len();
+    assert_eq!(sent, published());
+    assert!(sent <= already + 1 && sent < total, "{sent} sur {total}");
+    assert_eq!(job["report"]["succeeded"], sent);
+    assert_eq!(job["report"]["failed"], total - sent);
+    let items = job["report"]["items"].as_array().unwrap();
+    assert!(items.iter().all(|i| i["reasonKey"] == "errors.weaker_mode"));
+}
+
+#[test]
+fn a_photo_can_be_erased_while_a_result_waits() {
+    let (room, app, id, _) = portrait("attente", "portrait.png");
+    app.pro(&id);
+    app.edit(
+        &id,
+        json!({"masks": everywhere(json!({"exposure_ev": 0.5}))}),
+    );
+    let asset = app.assets().remove(0);
+    let plan = app.plan(&[asset], json!({"mode": "scale", "factor": 2}));
+    let job = app.wait(&app.start(&plan.unwrap())[0]);
+    assert_eq!(job["state"], "needs_review", "{job}");
+    let result = &job["artifact"]["artifactId"];
+    let guard = app.guard(result);
+    assert_eq!(names(&room.join("data/catalog/masks")).len(), 1);
+
+    let photo = json!({"assetIds": [id]});
+    app.ok("asset.remove", photo.clone());
+    app.ok("asset.purge", photo);
+    // Ni résultat, ni avis à donner, ni rapport, ni carte de ses personnes.
+    let review = json!({"guardId": guard["guardId"], "artifactSha256": guard["artifactSha256"],
+        "decision": "accept"});
+    let report = json!({"artifactId": result, "exportId": null});
+    for (command, request, refused) in [
+        ("guard.review", review, "errors.guard_unknown"),
+        ("provenance.get", report, "errors.result_unknown"),
+        (
+            "guard.get",
+            json!({"artifactId": result}),
+            "errors.result_unknown",
+        ),
+    ] {
+        assert_eq!(
+            app.call(command, request).unwrap_err(),
+            refused,
+            "{command}"
+        );
+    }
+    assert!(app.asked().is_empty());
+    assert!(names(&room.join("data/catalog/masks")).is_empty());
+    assert!(names(&room.join("data/work/store")).is_empty());
+}
+
 fn pairs(list: &[(&str, &str)]) -> Vec<(String, String)> {
     let own = |(a, b): &(&str, &str)| ((*a).to_owned(), (*b).to_owned());
     list.iter().map(own).collect()
+}
+
+/// Écart que chaque réglage du mode Pro donne à une personne : pour régler les seuils de
+/// `tp-export-guard`. Sur les photos livrées avec Windows et des images de synthèse.
+/// `cargo test -p tp-core --test modes -- --ignored --nocapture` ; un quart de minute par
+/// réglage. `TP_REGLAGE=netteté` ne mesure que ceux dont le nom commence ainsi.
+#[test]
+#[ignore = "mesure, pas un contrôle"]
+fn measure_what_pro_does_to_a_person() {
+    let web = PathBuf::from(std::env::var_os("SystemRoot").unwrap()).join("Web");
+    let mut folders = vec![web];
+    let mut photos: Vec<PathBuf> = [
+        "protection/scene.png",
+        "quality/truth.png",
+        "quality/noisy.png",
+        "quality/half-2.png",
+        "quality/jpeg-50.jpg",
+    ]
+    .map(fixture)
+    .into();
+    while let Some(folder) = folders.pop() {
+        for entry in fs::read_dir(folder).unwrap() {
+            let path = entry.unwrap().path();
+            if path.is_dir() {
+                folders.push(path);
+            } else if path.extension().is_some_and(|e| e == "jpg") {
+                photos.push(path);
+            }
+        }
+    }
+    let room = room("mesure");
+    let app = open(&room);
+    app.import(photos);
+    app.settle();
+    let assets = app.assets();
+    for asset in &assets {
+        app.pro(&asset["assetId"]);
+    }
+    let zone = |name: &str, v: f64| json!({"masks": everywhere(json!({name: v}))});
+    let mut recipes: Vec<(String, Value)> = Vec::new();
+    for v in [0.05, 0.10, 0.15] {
+        recipes.push((format!("netteté {v}"), json!({"sharpen_amount": v})));
+    }
+    for (v, px) in [(0.15, 0.5), (0.15, 3.0)] {
+        let a = json!({"sharpen_amount": v, "sharpen_radius_px": px});
+        recipes.push((format!("netteté {v}, rayon {px}"), a));
+    }
+    for v in [0.05, 0.10, 0.20] {
+        recipes.push((format!("défloutage {v}"), json!({"deblur": v})));
+    }
+    let both = json!({"sharpen_amount": 0.15, "deblur": 0.2});
+    recipes.push(("les deux au plus fort".into(), both));
+    for (name, values) in [
+        ("exposure_ev", &[-0.5, -0.2, 0.1, 0.2, 0.25, 0.3, 0.5][..]),
+        ("contrast", &[-15.0, 15.0]),
+        ("highlights", &[-30.0, 30.0]),
+        ("shadows", &[-30.0, 30.0]),
+        ("temperature_shift", &[-10.0, 10.0]),
+        ("tint", &[-10.0, 10.0]),
+        ("saturation", &[-10.0, 10.0]),
+    ] {
+        for v in values {
+            recipes.push((format!("zone {name} {v}"), zone(name, *v)));
+        }
+    }
+    let only = std::env::var("TP_REGLAGE").unwrap_or_default();
+    recipes.retain(|r| r.0.starts_with(&only));
+    let part = json!({"x": 0.3, "y": 0.3, "width": 0.4, "height": 0.4});
+    println!("{} photos", assets.len());
+    println!("réglage | couleur moyenne | couleur max | détails | avis demandés");
+    for (name, recipe) in recipes {
+        let mut found = [Vec::new(), Vec::new(), Vec::new()];
+        let mut asked = 0;
+        for asset in &assets {
+            let mut recipe = recipe.clone();
+            // Un morceau des grandes photos, sans les réduire : les détails restent les leurs.
+            if asset["size"]["width"].as_u64().unwrap() > 1000 {
+                recipe["crop"] = part.clone();
+            }
+            app.edit(&asset["assetId"], recipe);
+            let plan = app.plan(std::slice::from_ref(asset), Value::Null).unwrap();
+            let job = app.wait(&app.start(&plan)[0]);
+            asked += u32::from(job["state"] == "needs_review");
+            let guard = app.guard(&job["artifact"]["artifactId"]);
+            for (list, m) in found.iter_mut().zip(guard["measures"].as_array().unwrap()) {
+                list.push(m["value"].as_f64().unwrap());
+            }
+        }
+        let show = |v: &mut Vec<f64>| {
+            v.sort_by(f64::total_cmp);
+            let at = |k: f64| v[((v.len() - 1) as f64 * k) as usize];
+            format!("{:.2} {:.2} {:.2}", at(0.0), at(0.5), at(1.0))
+        };
+        let [mean, max, detail] = found.each_mut().map(show);
+        println!("{name} | {mean} | {max} | {detail} | {asked}");
+    }
 }

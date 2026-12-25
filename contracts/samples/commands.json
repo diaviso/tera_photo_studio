@@ -2744,6 +2744,15 @@
     },
     "operations": [
      {
+      "key": "provenance.raw_developed",
+      "class": "B",
+      "zone": null,
+      "value": null,
+      "onPeople": null,
+      "curve": null,
+      "tableSha256": null
+     },
+     {
       "key": "recipe.crop.width",
       "class": null,
       "zone": null,
@@ -2775,6 +2784,15 @@
       "tableSha256": null
      },
      {
+      "key": "recipe.hot_pixels",
+      "class": "B",
+      "zone": null,
+      "value": null,
+      "onPeople": null,
+      "curve": null,
+      "tableSha256": null
+     },
+     {
       "key": "recipe.lut",
       "class": "A",
       "zone": null,
@@ -2789,15 +2807,6 @@
       "zone": 1,
       "value": 1,
       "onPeople": 0.5,
-      "curve": null,
-      "tableSha256": null
-     },
-     {
-      "key": "recipe.monochrome",
-      "class": "A",
-      "zone": null,
-      "value": null,
-      "onPeople": null,
       "curve": null,
       "tableSha256": null
      },
@@ -2821,12 +2830,12 @@
      }
     ],
     "engine": {
-     "name": "image-core-4",
-     "version": "0.4.0",
+     "name": "tp-photo-engine",
+     "version": "image-core-5",
      "sha256": "0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef"
     },
     "guard": {
-     "policyVersion": "matrix-1",
+     "policyVersion": "classic-modes-3",
      "identityMode": "PRO",
      "coverage": "RELIABLE",
      "zone": "people",
@@ -2858,8 +2867,8 @@
     },
     "inventedDetails": false,
     "statement": {
-     "fr": "Aucune intelligence artificielle, aucun détail inventé.",
-     "en": "No artificial intelligence, no invented detail."
+     "fr": "Calcul classique, sans intelligence artificielle : aucun détail n'a été inventé. L'agrandissement ne fait pas apparaître de détail absent de la photo.",
+     "en": "Classic processing, without artificial intelligence: no detail was invented. Enlarging does not bring out detail that is missing from the photo."
     },
     "file": null
    },
@@ -2877,6 +2886,15 @@
      "height": 6000
     },
     "operations": [
+     {
+      "key": "provenance.raw_developed",
+      "class": "B",
+      "zone": null,
+      "value": null,
+      "onPeople": null,
+      "curve": null,
+      "tableSha256": null
+     },
      {
       "key": "recipe.crop.width",
       "class": null,
@@ -2909,6 +2927,15 @@
       "tableSha256": null
      },
      {
+      "key": "recipe.hot_pixels",
+      "class": "B",
+      "zone": null,
+      "value": null,
+      "onPeople": null,
+      "curve": null,
+      "tableSha256": null
+     },
+     {
       "key": "recipe.lut",
       "class": "A",
       "zone": null,
@@ -2923,15 +2950,6 @@
       "zone": 1,
       "value": 1,
       "onPeople": 0.5,
-      "curve": null,
-      "tableSha256": null
-     },
-     {
-      "key": "recipe.monochrome",
-      "class": "A",
-      "zone": null,
-      "value": null,
-      "onPeople": null,
       "curve": null,
       "tableSha256": null
      },
@@ -2956,7 +2974,7 @@
     ],
     "engine": null,
     "guard": {
-     "policyVersion": "matrix-1",
+     "policyVersion": "classic-modes-3",
      "identityMode": "PRO",
      "coverage": "RELIABLE",
      "zone": "people",
@@ -2988,8 +3006,8 @@
     },
     "inventedDetails": false,
     "statement": {
-     "fr": "Aucune intelligence artificielle, aucun détail inventé.",
-     "en": "No artificial intelligence, no invented detail."
+     "fr": "Calcul classique, sans intelligence artificielle : aucun détail n'a été inventé. L'agrandissement ne fait pas apparaître de détail absent de la photo.",
+     "en": "Classic processing, without artificial intelligence: no detail was invented. Enlarging does not bring out detail that is missing from the photo."
     },
     "file": {
      "sha256": "0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef",

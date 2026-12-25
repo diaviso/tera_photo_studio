@@ -951,6 +951,9 @@ export const en: Record<Key, string> = {
   "guard.detail_kept": "Fine details, compared with the photo",
   "guard.accepted": "You accepted this result.",
   "guard.refused": "You refused this result.",
+  "provenance.raw_developed": "RAW file developed",
+  "provenance.enlarged": "Enlargement",
+  "provenance.reduced": "Reduction",
   "errors.question_open": "Answer the question already on screen first.",
   "errors.documentary_forbidden": "Documentary mode forbids this setting. Nothing was changed.",
   "errors.weaker_mode":
@@ -1078,9 +1081,6 @@ export const en: Record<Key, string> = {
   "provenance.engine": "Engine",
   "provenance.checked": "Checked on",
   "provenance.file": "File fingerprint",
-  "provenance.raw_developed": "RAW file development",
-  "provenance.enlarged": "Enlargement",
-  "provenance.reduced": "Reduction",
   "export.provenance": "Add a provenance report",
   "export.provenance_text":
     "A small file next to each image says what was done to it. It holds no photo name, no place and no face.",

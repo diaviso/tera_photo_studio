@@ -39,13 +39,13 @@ test("tout message du cœur est traduit", () => {
   );
   for (const text of [...folders, "workers/image_worker/src"].flatMap((f) => sources(f, ".rs"))) {
     for (const m of text.matchAll(
-      /"((?:errors|files|plan|guard|image|formats|export|backup|coverage)\.[a-z0-9_]+)"/g,
+      /"((?:errors|files|plan|guard|image|formats|export|backup|coverage|provenance)\.[a-z0-9_]+)"/g,
     ))
       if (m[1]) found.add(m[1]);
   }
   // Noms de commandes et mots du journal, qui ne sont pas des messages.
   const others =
-    /^(export\.(file|plan|start|cancel|list|reveal)|guard\.get|image\.\w+\.\w+|errors\.source|backup\.(create|list|restore)|coverage\.(confirm|get|search|zones))$/;
+    /^(export\.(file|plan|start|cancel|list|reveal)|(guard|provenance)\.get|image\.\w+\.\w+|errors\.source|backup\.(create|list|restore)|coverage\.(confirm|get|search|zones))$/;
   const missing = [...found].filter((k) => !others.test(k) && !Object.hasOwn(fr, k));
   assert.ok(found.size > 40);
   assert.deepEqual(missing, []);

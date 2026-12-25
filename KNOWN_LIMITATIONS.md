@@ -1,6 +1,6 @@
 # Limites connues
 
-Version 0.4, 25 décembre 2026. Ce que l'application ne fait pas, ou fait à moitié. Les fonctions des étapes suivantes sont dans le [plan](docs/16_PLAN_IMPLEMENTATION.md).
+Version 0.6, 25 décembre 2026. Ce que l'application ne fait pas, ou fait à moitié. Les fonctions des étapes suivantes sont dans le [plan](docs/16_PLAN_IMPLEMENTATION.md).
 
 ## Installation
 | Limite | Conséquence | Prévu |
@@ -12,12 +12,20 @@ Version 0.4, 25 décembre 2026. Ce que l'application ne fait pas, ou fait à moi
 | L'absence de connexion dépend de réglages de WebView2, que Microsoft met à jour seul | une mise à jour pourrait rouvrir un contact avec Microsoft | contrôle à chaque version (ADR-14) |
 | Non essayés (BLOCKED) : compte Windows standard séparé, installation sans Internet, disque plein, photos sur un dossier réseau | comportement non garanti dans ces cas | avant toute diffusion |
 
-## Modèles d'IA à installer (0.5, en cours)
+## Modèles d'IA à installer
 | Limite | Conséquence | Prévu |
 |---|---|---|
 | Le catalogue n'est pas encore signé : la clé de l'éditeur n'existe pas | aucun modèle ne s'installe depuis Internet, et l'application le dit ; importer un fichier `.onnx` reste possible | clé à créer par le titulaire (ADR-18) |
 | Le téléchargement depuis le vrai site n'a pas été essayé, ni le modèle de débruitage | un modèle qui ne convient pas sera refusé à l'installation | dès que la clé existe |
 | Un modèle importé doit tenir dans un seul fichier de 512 Mo, avec une image en entrée et une en sortie | les autres sont refusés avec leur raison | - |
+
+## Agrandissement par IA
+| Limite | Conséquence | Prévu |
+|---|---|---|
+| Qualité jamais jugée sur de vraies photos, seulement sur des scènes dessinées | comparer à 100 % avec la méthode classique avant d'exporter | photos autorisées et avis de trois personnes (ADR-06) |
+| Le modèle ne nettoie pas les défauts d'un JPEG très compressé | il peut les accentuer | - |
+| Une photo de deux personnes ou plus reste protégée en entier jusqu'à votre réponse | elle est agrandie sans IA | quand la recherche aura été mesurée sur de vrais portraits |
+| Un seul ordinateur essayé, avec une carte NVIDIA | vitesse et résultat inconnus sur une carte AMD | P9 |
 
 ## Photos
 | Limite | Conséquence | Prévu |

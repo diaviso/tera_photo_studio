@@ -1,7 +1,14 @@
 # Journal des changements
 
-## Version 0.5 — en cours
-Améliorer avec l'IA, sur l'ordinateur.
+## Version 0.6 — en essai (25 décembre 2026)
+Améliorer avec l'IA sur l'ordinateur, et laisser le logiciel proposer. Elle réunit les étapes 0.5 et 0.6 du plan. Limites : [KNOWN_LIMITATIONS.md](KNOWN_LIMITATIONS.md).
+
+### Agrandir avec l'IA
+Décisions et mesures : [ADR-19](ADR/ADR-19-agrandissement-0.5.md).
+
+- Un petit modèle gratuit, livré avec l'application, ajoute du détail au décor. Il ne voit jamais une personne protégée : elle garde le résultat classique, au bit près.
+- La carte graphique sert si elle donne le même résultat que le processeur ; sinon, le processeur prend le relais.
+- Quand l'IA ne peut pas servir, l'écran dit pourquoi avant de lancer. Le rapport dit toujours que du détail a pu être inventé.
 
 ### Modèles
 Décisions : [ADR-18](ADR/ADR-18-modeles-0.5.md).
@@ -10,6 +17,15 @@ Décisions : [ADR-18](ADR/ADR-18-modeles-0.5.md).
 - Installer un modèle : rien ne part sur Internet avant un accord dans une boîte de Windows. Un téléchargement coupé reprend où il s'était arrêté.
 - Chaque modèle est vérifié, puis essayé dans le moteur isolé avant de servir. S'il échoue, le précédent reste en place.
 - Importer un fichier ONNX : mêmes contrôles, et toujours l'étiquette « Droits incertains ».
+
+### Assistant, styles, séries et enchaînements
+Décisions : [ADR-20](ADR/ADR-20-automatisation-0.6.md).
+
+- Assistant : il mesure la photo, dit ce qu'il a mesuré et propose. Rien ne s'applique sans un clic.
+- Seize styles originaux, au dosage réglable ; styles personnels, importés et exportés.
+- Séries : accorder la lumière et la balance des photos d'un même moment.
+- Enchaînements : onze modèles, un éditeur visuel, un essai photo par photo avant de lancer.
+- Les fichiers exportés portent 300 points par pouce, pour l'imprimeur.
 
 ## Version 0.4 — en essai (25 décembre 2026)
 Voir la protection des visages à l'œuvre. Décisions : [ADR-12](ADR/ADR-12-couverture.md) et [ADR-17](ADR/ADR-17-modes-0.4.md).

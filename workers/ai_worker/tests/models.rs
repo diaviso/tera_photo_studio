@@ -446,6 +446,7 @@ fn real_photos_without_anybody() {
 
 /// Photo dessinée sans aucune zone, alors qu'il y a une tête ; ou tête hors du masque.
 fn is_lost(w: &mut Worker, size: (u32, u32), rgb: &[u8], person: &Portrait) -> [bool; 2] {
+    let _ = fs::remove_file(w.dir.join("photo.tpr"));
     w.put("photo.tpr", size, rgb);
     let mut out = w.run("photo.tpr", size).unwrap();
     out.shield = confirmed(&out.shield, size, &[], MIN_MARGIN).unwrap();

@@ -279,7 +279,8 @@ impl Rows for Reduced<'_> {
             .for_each(|(i, out)| {
                 let y = r.y as usize + i;
                 let from = &self.0.rgba[(y * width + r.x as usize) * 4..][..wide];
-                for (o, p) in out.chunks_exact_mut(4).zip(from.chunks_exact(4)) {
+                let points = from.as_chunks::<4>().0;
+                for (o, p) in out.as_chunks_mut::<4>().0.iter_mut().zip(points) {
                     for c in 0..3 {
                         o[c] = table[usize::from(p[c])];
                     }

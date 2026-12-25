@@ -81,7 +81,7 @@ def current():
 
 
 def history():
-    lines = git("rev-list", "--objects", "--all").decode("utf8").splitlines()
+    lines = git("rev-list", "--objects", "--branches", "--tags", "--remotes").decode("utf8").splitlines()
     objects = [line.split(" ", 1) for line in lines if " " in line]
     out = git("cat-file", "--batch", data="".join(o[0] + "\n" for o in objects).encode())
     at = 0

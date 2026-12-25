@@ -392,7 +392,8 @@ pub fn develop_thumbnail(
         tags,
         &mut |line| {
             let from = lines.next().ok_or(damaged("lignes manquantes"))?;
-            for (o, p) in line.chunks_exact_mut(3).zip(from.as_chunks::<4>().0) {
+            let points = from.as_chunks::<4>().0;
+            for (o, p) in line.as_chunks_mut::<3>().0.iter_mut().zip(points) {
                 let a = f32::from(p[3]) / 255.0;
                 for (o, v) in o.iter_mut().zip(p) {
                     // Sans transparence, l'image est posée sur du blanc.

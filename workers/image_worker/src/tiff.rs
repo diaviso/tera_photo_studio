@@ -85,7 +85,7 @@ pub fn header(bytes: &[u8]) -> Result<Header> {
 pub fn decode(bytes: &[u8], h: &Header) -> Result<Samples> {
     let mut d = decoder(bytes)?;
     let stored = d.colortype().map_err(failed)?.num_samples().into();
-    let associated = h.channels % 2 == 0 && is_associated(&mut d);
+    let associated = h.channels.is_multiple_of(2) && is_associated(&mut d);
     let pixels = h.width as usize * h.height as usize;
     let mut samples = match d.read_image().map_err(failed)? {
         DecodingResult::U8(v) if !h.sixteen_bits && v.len() == pixels * stored => Samples::Eight(v),

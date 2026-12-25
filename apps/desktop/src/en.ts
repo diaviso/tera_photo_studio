@@ -953,7 +953,7 @@ export const en: Record<Key, string> = {
   "guard.refused": "You refused this result.",
   "guard.learnt_around": "An AI model added estimated detail, but not on people.",
   "guard.learnt_everywhere": "An AI model added estimated detail to the whole photo.",
-  "guard.seam": "Sharpness around people, compared with them",
+  "guard.seam": "Sharpness around people, compared with the classic method",
   "guard.learnt_drift": "Average difference between the model's image and the photo",
   "guard.people_touched": "The AI model would have changed a protected person.",
   "guard.not_as_told": "The blend of estimated detail is not the one announced.",

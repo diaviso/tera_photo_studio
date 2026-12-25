@@ -10,7 +10,8 @@ mod common;
 use std::fs;
 use std::path::{Path, PathBuf};
 use std::process::Command;
-use std::sync::OnceLock;
+use std::sync::{Mutex, MutexGuard, OnceLock, PoisonError};
+use std::time::{Duration, Instant};
 
 use common::*;
 use serde_json::{Value, json};
@@ -35,8 +36,15 @@ fn engine() -> Shipped {
     built.clone()
 }
 
+/// Un seul essai à la fois se sert de la puce graphique, et l'un d'eux arrête tous les moteurs.
+fn real(room: &Path) -> Option<(Config, MutexGuard<'static, ()>)> {
+    static ALONE: Mutex<()> = Mutex::new(());
+    let config = with_model(room)?;
+    Some((config, ALONE.lock().unwrap_or_else(PoisonError::into_inner)))
+}
+
 /// Le vrai moteur d'analyse, et le dossier du vrai modèle.
-fn real(room: &Path) -> Option<Config> {
+fn with_model(room: &Path) -> Option<Config> {
     let place = |name| std::env::var_os(name).map(PathBuf::from);
     let (Some(models), Some(runtime)) = (place("TP_PULSE"), place("TP_AI_RUNTIME")) else {
         println!("TP_PULSE ou TP_AI_RUNTIME absent : essai non exécuté");
@@ -87,6 +95,25 @@ impl App {
             "dimension": {"mode": "long_edge", "pixels": width}, "upscaleOnly": true,
             "enhance": how});
         self.call("batch.plan", request)
+    }
+
+    /// Attend que le modèle ait commencé sans avoir fini. Un ordinateur chargé peut mettre
+    /// longtemps à préparer la puce.
+    fn half_way(&self, job: &Value) {
+        let half = |b: &Value| {
+            let p = &b["payload"];
+            b["event"] == "job.progress"
+                && p["jobId"] == *job
+                && p["phase"] == "process"
+                && p["total"].as_u64().is_some_and(|t| t < 100)
+                && p["done"].as_u64().is_some_and(|d| d > 0)
+        };
+        let events = &self.screen.events;
+        let started = Instant::now();
+        while !events.lock().unwrap().iter().any(|e| half(&e["body"])) {
+            assert!(started.elapsed() < Duration::from_secs(120), "aucune tuile");
+            std::thread::sleep(Duration::from_millis(5));
+        }
     }
 
     /// Travail fini, et avertissements de son plan.
@@ -226,7 +253,9 @@ fn a_file_that_is_not_the_model_is_never_loaded() {
 #[test]
 fn learnt_detail_stops_at_people_and_can_be_made_again() {
     let room = room("appris-personne");
-    let Some(config) = real(&room) else { return };
+    let Some((config, _alone)) = real(&room) else {
+        return;
+    };
     let (app, asset) = open_scene(&room, config);
     let person = someone(&app, &asset);
     // Une retouche plus douce sur la personne : les deux protections s'ajoutent.
@@ -312,7 +341,9 @@ fn learnt_detail_stops_at_people_and_can_be_made_again() {
 #[test]
 fn nobody_confirmed_lets_the_model_work_everywhere() {
     let room = room("appris-personne-la");
-    let Some(config) = real(&room) else { return };
+    let Some((config, _alone)) = real(&room) else {
+        return;
+    };
     let (app, asset) = open_scene(&room, config);
     app.nobody(&asset["assetId"], true);
     // Un facteur qui n'est pas celui d'un modèle, puis un plus grand que le plus grand.
@@ -338,7 +369,9 @@ fn nobody_confirmed_lets_the_model_work_everywhere() {
 #[test]
 fn a_composition_that_lies_never_gets_out() {
     let room = room("appris-hostile");
-    let Some(config) = real(&room) else { return };
+    let Some((config, _alone)) = real(&room) else {
+        return;
+    };
     let worker = build("tp-image-worker", Some("hostile"), "examples/hostile.exe");
     let config = Config {
         worker,
@@ -384,7 +417,9 @@ fn a_composition_that_lies_never_gets_out() {
 #[test]
 fn a_lost_engine_never_leaves_half_an_image() {
     let room = room("appris-perdu");
-    let Some(config) = real(&room) else { return };
+    let Some((config, _alone)) = real(&room) else {
+        return;
+    };
     let photo = room.join("photos/grande.png");
     picture(&photo, 1500, 1000, 3);
     let app = try_open(config).unwrap();
@@ -394,15 +429,7 @@ fn a_lost_engine_never_leaves_half_an_image() {
     app.nobody(&asset["assetId"], true);
     let plan = app.learnt_plan(&asset, 3000, &full()).unwrap();
     let job = app.start(&plan).remove(0);
-    let half = |b: &Value| {
-        let p = &b["payload"];
-        b["event"] == "job.progress"
-            && p["jobId"] == job
-            && p["phase"] == "process"
-            && p["total"].as_u64().is_some_and(|t| t < 100)
-            && p["done"].as_u64().is_some_and(|d| d > 0)
-    };
-    app.event(half);
+    app.half_way(&job);
     let ours = engine().path.display().to_string().replace('/', "\\");
     let stop =
         format!("Get-Process tp-ai-engine | Where-Object Path -eq '{ours}' | Stop-Process -Force");
@@ -414,4 +441,29 @@ fn a_lost_engine_never_leaves_half_an_image() {
     println!("{learnt}");
     assert_eq!(learnt["chip"]["kind"], "processor");
     assert_eq!(learnt["chipFallback"], "enhance.chip_lost");
+}
+
+#[test]
+fn closing_the_window_half_way_resumes_with_the_model() {
+    let room = room("appris-reprise");
+    let Some((config, _alone)) = real(&room) else {
+        return;
+    };
+    let photo = room.join("photos/grande.png");
+    picture(&photo, 1500, 1000, 3);
+    let app = try_open(config).unwrap();
+    app.import(vec![photo]);
+    app.settle();
+    let asset = app.assets().remove(0);
+    app.nobody(&asset["assetId"], true);
+    let plan = app.learnt_plan(&asset, 3000, &full()).unwrap();
+    let job = app.start(&plan).remove(0);
+    app.half_way(&job);
+    let asked = Instant::now();
+    drop(app);
+    println!("fermée en {:?}", asked.elapsed());
+    assert!(asked.elapsed() < Duration::from_secs(5));
+    let app = try_open(with_model(&room).unwrap()).unwrap();
+    let learnt = app.report(&id(&app.wait(&job)))["learnt"].clone();
+    assert_eq!(learnt["model"], "pulse-2x");
 }

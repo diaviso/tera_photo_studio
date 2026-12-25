@@ -50,8 +50,7 @@ Toutes vérifient permissions, existence, limites ; pagination `cursor,limit<=20
 | workflow.validate/simulate/save/list/delete/import/export | graph/target/version | errors/plan/version |
 | preset.list/import/export/apply/save/delete | filter, handle/id, asset/draft | preset/draft |
 | profile.list/import/remove | fichiers `.cube` accordés | tables de couleurs, écart sur les teintes de peau |
-| batch.plan | assets + workflow + policy + profiles | immutable plan, estimates |
-| batch.plan, champ `enhance` | dosage de 0 à 1, processeur seul ou non ; absent : méthode classique | chaque raison de garder la méthode classique, avec le nombre de photos, parmi les avertissements ; photo Documentaire refusée |
+| batch.plan | assets + workflow + policy + profiles ; `enhance` pour ajouter le détail estimé par un modèle : dosage de 0 à 1, processeur seul ou non | immutable plan, estimates ; parmi les avertissements, chaque raison de garder la méthode classique et le nombre de photos |
 | batch.start | planId, planHash, consentRefs | batch/job IDs |
 | queue.list/get/pause/resume/cancel/retry/reprioritize | ids, version | state snapshot |
 | guard.get/review | artifactId ; guardId, artifactSha256, accept ou refuse | dernier contrôle : verdict, raisons, écarts mesurés, `classicOnly` faux si un détail appris a servi, avis donné, et `blockedKey` si le résultat ne peut pas sortir aujourd'hui ; accepter passe par une boîte native |

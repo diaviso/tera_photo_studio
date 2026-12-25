@@ -13,33 +13,24 @@ use tp_image_core::shield::Shield;
 use tp_people::check;
 use tp_people::coverage::Evidence;
 use tp_people::found::Found;
+use tp_people::search::fingerprint;
 use tp_platform::sandbox::{self, Access, Sandbox};
 use tp_protocol::ai_worker::*;
 use tp_protocol::common::*;
 use tp_protocol::worker::*;
 
-/// Rôle, fichier et empreinte des modèles pour lesquels ce moteur est écrit.
-pub const MODELS: [(ModelRole, &str, &str); 4] = [
+/// Rôle et fichier de chaque modèle.
+pub const MODELS: [(ModelRole, &str); 4] = [
     (
         ModelRole::FacesYunet,
         "yunet/face_detection_yunet_2026may.onnx",
-        "ebafce4e3c118d6554634be5c27ab333b4c047a9a8c3faf1d7cf93101c22f0f0",
     ),
-    (
-        ModelRole::FacesBlazeface,
-        "blazeface-onnx/model.onnx",
-        "9a13b84d13f060c17e0992630f3f13865eb363ff94cdec65501fce004317899e",
-    ),
+    (ModelRole::FacesBlazeface, "blazeface-onnx/model.onnx"),
     (
         ModelRole::Persons,
         "yolox/object_detection_yolox_2022nov.onnx",
-        "c5c2d13e59ae883e6af3b45daea64af4833a4951c92d116ec270d9ddbe998063",
     ),
-    (
-        ModelRole::HeadParts,
-        "multiclasse-onnx/model.onnx",
-        "35ec1ecd9ee7f85073c99c00020b7f6751b69506eeacf683bc8665f6117f85b0",
-    ),
+    (ModelRole::HeadParts, "multiclasse-onnx/model.onnx"),
 ];
 /// ONNX Runtime 1.24.4, variante DirectML.
 pub const RUNTIME: &str = "e7eedec6a6f26dc39dc948276a75ef6d2bee3fff944d874ceed0bbd3b97bff40";
@@ -56,10 +47,10 @@ pub fn local(path: &Path) -> LocalPath {
 
 /// Demande de chargement des modèles de ces rôles.
 pub fn load_params(runtime: &Path, folder: &Path, roles: &[ModelRole]) -> LoadParams {
-    let model = |(role, path, sha256): &(ModelRole, &str, &str)| ModelFile {
+    let model = |(role, path): &(ModelRole, &str)| ModelFile {
         role: *role,
         path: relative(path),
-        sha256: Sha256Hex((*sha256).into()),
+        sha256: Sha256Hex(fingerprint(*role).into()),
     };
     let wanted = MODELS.iter().filter(|m| roles.contains(&m.0));
     LoadParams {

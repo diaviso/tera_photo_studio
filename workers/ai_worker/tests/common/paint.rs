@@ -1,0 +1,242 @@
+//! Des gens dessinés, que les vrais modèles reconnaissent. Jamais une vraie personne.
+
+use rayon::prelude::*;
+
+#[derive(Clone, Copy)]
+pub struct Portrait {
+    /// Milieu du visage, en pixels.
+    pub x: f64,
+    pub y: f64,
+    /// Du front au menton, en pixels.
+    pub height: f64,
+    /// De 0, peau claire, à 3, peau très foncée.
+    pub skin: usize,
+    /// De −1 à 1 : tête tournée d'un côté ou de l'autre.
+    pub turn: f64,
+    /// Vu de dos.
+    pub back: bool,
+}
+
+pub fn face(x: f64, y: f64, height: f64, skin: usize) -> Portrait {
+    Portrait {
+        x,
+        y,
+        height,
+        skin,
+        turn: 0.0,
+        back: false,
+    }
+}
+
+impl Portrait {
+    /// Points de toute la tête, cheveux et oreilles compris, en fractions de la photo.
+    pub fn head(&self, (width, height): (u32, u32)) -> Vec<(f64, f64)> {
+        let mut out = Vec::new();
+        for ring in 0..=8 {
+            for i in 0..64 {
+                let (sin, cos) = (f64::from(i) * std::f64::consts::TAU / 64.0).sin_cos();
+                let r = f64::from(ring) / 8.0;
+                let x = self.x + 0.50 * r * cos * self.height;
+                let y = self.y + (0.62 * r * sin - 0.12) * self.height;
+                let inside = (0.0..f64::from(width)).contains(&x) && y < f64::from(height);
+                if inside && y >= 0.0 {
+                    out.push((x / f64::from(width), y / f64::from(height)));
+                }
+            }
+        }
+        out
+    }
+}
+
+type Colour = [f64; 3];
+
+const SKINS: [Colour; 4] = [
+    [232.0, 190.0, 165.0],
+    [205.0, 150.0, 115.0],
+    [150.0, 100.0, 70.0],
+    [95.0, 62.0, 45.0],
+];
+const HAIR: Colour = [40.0, 29.0, 23.0];
+
+fn smooth(x: f64) -> f64 {
+    let x = x.clamp(0.0, 1.0);
+    x * x * (3.0 - 2.0 * x)
+}
+
+fn bump(x: f64) -> f64 {
+    (-x * x).exp()
+}
+
+/// Part d'une ellipse au bord doux : centre, puis demi-axes.
+fn oval(x: f64, y: f64, [cx, cy, rx, ry]: [f64; 4], soft: f64) -> f64 {
+    let d = ((x - cx) / rx).hypot((y - cy) / ry);
+    smooth((1.0 + soft - d) / (2.0 * soft))
+}
+
+fn over(under: &mut Colour, part: f64, colour: Colour) {
+    for (u, c) in under.iter_mut().zip(colour) {
+        *u += (c - *u) * part;
+    }
+}
+
+fn times(colour: Colour, k: f64) -> Colour {
+    colour.map(|v| (v * k).min(255.0))
+}
+
+/// Ajoute une personne à un point. `x` et `y` se comptent en hauteurs de visage.
+fn person(out: &mut Colour, p: &Portrait, x: f64, y: f64) {
+    if !(-1.4..=1.4).contains(&x) || !(-0.9..=3.0).contains(&y) {
+        return;
+    }
+    let skin = SKINS[p.skin];
+    // Buste, cou, cheveux.
+    let shade = 0.85 - 0.25 * (x / 1.25).abs();
+    over(
+        out,
+        oval(x, y, [0.0, 1.75, 1.25, 1.05], 0.03),
+        times([60.0, 75.0, 120.0], shade),
+    );
+    let neck =
+        smooth((0.27 - x.abs()) / 0.04) * smooth((y - 0.2) / 0.05) * smooth((0.95 - y) / 0.1);
+    over(out, neck, times(skin, 0.72 + 0.1 * (x * 6.0).cos()));
+    let strands = 1.0 + 0.25 * (x * 60.0 + 3.0 * (y * 9.0).sin()).sin();
+    over(
+        out,
+        oval(x, y, [0.0, -0.12, 0.50, 0.62], 0.05),
+        times(HAIR, strands),
+    );
+    if p.back {
+        return;
+    }
+    // Oreilles, puis visage éclairé d'en haut à gauche.
+    for side in [-1.0, 1.0] {
+        let ear = [side * 0.40 - p.turn * 0.05, 0.02, 0.06, 0.13];
+        over(out, oval(x, y, ear, 0.1), times(skin, 0.85));
+    }
+    let (u, v) = (x / (0.39 - 0.05 * smooth((y - 0.05) / 0.5)), y / 0.52);
+    let depth = (1.0 - u * u - v * v).max(0.0).sqrt();
+    let light = 0.55 + 0.5 * (-0.35 * u - 0.35 * v + 0.87 * depth).clamp(0.0, 1.0);
+    over(out, smooth((1.03 - u.hypot(v)) / 0.06), times(skin, light));
+    let k = p.turn * 0.16;
+    for side in [-1.0, 1.0] {
+        let eye = side * 0.165 + k;
+        over(
+            out,
+            0.35 * oval(x, y, [eye, -0.075, 0.115, 0.075], 0.5),
+            times(skin, 0.45),
+        );
+        let cheek = [side * 0.2 + k, 0.14, 0.12, 0.09];
+        over(out, 0.18 * oval(x, y, cheek, 0.9), [215.0, 95.0, 85.0]);
+        let white = oval(x, y, [eye, -0.06, 0.078, 0.034], 0.18);
+        over(out, white, [236.0, 232.0, 228.0]);
+        let gaze = eye + 0.01 * p.turn;
+        over(
+            out,
+            white * oval(x, y, [gaze, -0.06, 0.034, 0.036], 0.12),
+            [70.0, 50.0, 35.0],
+        );
+        over(
+            out,
+            white * oval(x, y, [gaze, -0.06, 0.016, 0.017], 0.2),
+            [12.0, 10.0, 10.0],
+        );
+        over(
+            out,
+            oval(x, y, [eye + 0.012, -0.072, 0.006, 0.006], 0.4),
+            [250.0; 3],
+        );
+        if (x - eye).abs() < 0.085 {
+            let lid = 0.034 * (1.0 - ((x - eye) / 0.085).powi(2)).max(0.0).sqrt();
+            over(
+                out,
+                0.85 * bump((y + 0.06 + lid) / 0.008),
+                [35.0, 22.0, 18.0],
+            );
+        }
+        let brow = bump((y + 0.145 + 0.02 * ((x - eye) * 14.0).cos()) / 0.014);
+        over(
+            out,
+            0.9 * brow * smooth((0.105 - (x - eye).abs()) / 0.03),
+            HAIR,
+        );
+    }
+    // Nez, bouche, menton.
+    let nose = k * 1.15;
+    let ridge = bump((x - nose) / 0.022) * smooth((y + 0.05) / 0.08) * smooth((0.13 - y) / 0.05);
+    over(out, 0.35 * ridge, times(skin, 1.18));
+    let dark = bump((x - nose - 0.045) / 0.02) * smooth((y + 0.04) / 0.08);
+    over(
+        out,
+        0.35 * dark * smooth((0.14 - y) / 0.05),
+        times(skin, 0.5),
+    );
+    over(
+        out,
+        0.3 * oval(x, y, [nose, 0.125, 0.065, 0.04], 0.7),
+        times(skin, 0.7),
+    );
+    for side in [-1.0, 1.0] {
+        let nostril = [nose + side * 0.03, 0.143, 0.014, 0.009];
+        over(out, 0.85 * oval(x, y, nostril, 0.5), [45.0, 22.0, 18.0]);
+    }
+    over(
+        out,
+        0.85 * oval(x, y, [k, 0.255, 0.115, 0.036], 0.25),
+        [178.0, 82.0, 80.0],
+    );
+    let lips = bump((y - 0.252 - 0.012 * ((x - k) * 22.0).cos()) / 0.006);
+    over(
+        out,
+        0.9 * lips * smooth((0.115 - (x - k).abs()) / 0.03),
+        [80.0, 28.0, 30.0],
+    );
+    over(
+        out,
+        0.25 * oval(x, y, [k, 0.315, 0.07, 0.02], 0.8),
+        times(skin, 0.5),
+    );
+    // Frange.
+    if y < -0.2 {
+        let fringe = oval(x, y, [0.0, -0.42, 0.40, 0.17], 0.1);
+        over(out, fringe, times(HAIR, 1.05 + 0.2 * (x * 70.0).sin()));
+    }
+}
+
+/// Bruit fixe d'un appareil photo, entre −1 et 1.
+fn grain(x: u32, y: u32, c: u32) -> f64 {
+    let mut h =
+        x.wrapping_mul(0x9E37_79B1) ^ y.wrapping_mul(0x85EB_CA77) ^ c.wrapping_mul(0xC2B2_AE3D);
+    for _ in 0..2 {
+        h = (h ^ (h >> 15)).wrapping_mul(0x2C1B_3C6D);
+    }
+    f64::from(h >> 8) / f64::from(1u32 << 23) - 1.0
+}
+
+/// Une photo dessinée, en rouge, vert et bleu.
+pub fn scene((width, height): (u32, u32), people: &[Portrait]) -> Vec<u8> {
+    let mut rgb = vec![0u8; (width * height * 3) as usize];
+    let rows = rgb.par_chunks_mut(width as usize * 3);
+    rows.zip(0..height).for_each(|(row, line)| {
+        for (pixel, column) in row.chunks_mut(3).zip(0..width) {
+            let (u, v) = (
+                f64::from(column) / f64::from(width),
+                f64::from(line) / f64::from(height),
+            );
+            let g = 0.5 + 0.5 * (u * 5.0 + 1.0).sin() * (v * 4.0).cos();
+            let mut colour = [
+                150.0 + 40.0 * g,
+                165.0 + 30.0 * g,
+                150.0 - 20.0 * g + 30.0 * v,
+            ];
+            for p in people {
+                let x = (f64::from(column) + 0.5 - p.x) / p.height;
+                let y = (f64::from(line) + 0.5 - p.y) / p.height;
+                person(&mut colour, p, x, y);
+            }
+            for ((out, value), c) in pixel.iter_mut().zip(colour).zip(0..) {
+                *out = (value + 6.0 * grain(column, line, c) + 0.5) as u8;
+            }
+        }
+    });
+    rgb
+}

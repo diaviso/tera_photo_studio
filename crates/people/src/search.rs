@@ -28,6 +28,22 @@ pub trait Networks {
     -> std::result::Result<Vec<Tensor>, Abnormal>;
 }
 
+/// Empreinte du modèle pour lequel chaque lecture est écrite et essayée.
+pub fn fingerprint(role: ModelRole) -> &'static str {
+    match role {
+        // YuNet, version de mai 2026.
+        ModelRole::FacesYunet => "ebafce4e3c118d6554634be5c27ab333b4c047a9a8c3faf1d7cf93101c22f0f0",
+        // BlazeFace pleine portée, conversion d'essai.
+        ModelRole::FacesBlazeface => {
+            "9a13b84d13f060c17e0992630f3f13865eb363ff94cdec65501fce004317899e"
+        }
+        // YOLOX-S, version de novembre 2022.
+        ModelRole::Persons => "c5c2d13e59ae883e6af3b45daea64af4833a4951c92d116ec270d9ddbe998063",
+        // MediaPipe multiclasse, conversion d'essai.
+        ModelRole::HeadParts => "35ec1ecd9ee7f85073c99c00020b7f6751b69506eeacf683bc8665f6117f85b0",
+    }
+}
+
 /// Sorties utiles d'un modèle, par leur nom. Les repères du visage que YuNet rend aussi n'y
 /// sont pas : ils ne sortent jamais de la bibliothèque de calcul.
 pub fn outputs(role: ModelRole) -> &'static [&'static str] {

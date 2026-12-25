@@ -3855,6 +3855,15 @@ dependencies = [
 ]
 
 [[package]]
+name = "tp-people"
+version = "0.2.0-essai.1"
+dependencies = [
+ "rayon",
+ "tp-image-core",
+ "tp-protocol",
+]
+
+[[package]]
 name = "tp-platform"
 version = "0.2.0-essai.1"
 dependencies = [

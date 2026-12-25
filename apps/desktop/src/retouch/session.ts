@@ -118,30 +118,33 @@ async function verify(): Promise<void> {
 }
 
 let held = false;
+/** Dernier signe du pointeur pendant un geste. */
+let moved = 0;
 let timer: ReturnType<typeof setTimeout> | undefined;
-globalThis.addEventListener?.(
-  "pointerdown",
-  () => {
-    held = true;
-  },
-  true,
-);
-for (const end of ["pointerup", "pointercancel"])
-  globalThis.addEventListener?.(
-    end,
-    () => {
-      held = false;
-      const s = session.get();
-      if (s && dirty(s)) saveSoon(150);
-    },
-    true,
-  );
+/** Relâché hors de la fenêtre, le bouton ne prévient pas : ce silence vaut la fin du geste. */
+const SILENCE = 3000;
+
+const listen = (name: string, run: () => void) => globalThis.addEventListener?.(name, run, true);
+listen("pointerdown", () => {
+  held = true;
+  moved = performance.now();
+});
+listen("pointermove", () => {
+  moved = performance.now();
+});
+for (const end of ["pointerup", "pointercancel", "blur"])
+  listen(end, () => {
+    held = false;
+    const s = session.get();
+    if (s && dirty(s)) saveSoon(150);
+  });
 
 function saveSoon(wait = 700): void {
   clearTimeout(timer);
   timer = setTimeout(() => {
     // Un geste n'est qu'une étape : on attend que le bouton soit relâché.
-    if (!held) void flush();
+    if (held && performance.now() - moved < SILENCE) saveSoon();
+    else void flush();
   }, wait);
 }
 

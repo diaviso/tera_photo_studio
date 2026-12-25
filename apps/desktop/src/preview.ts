@@ -23,6 +23,8 @@ export interface Shot {
 export interface Picture {
   area: Viewport;
   canvas: OffscreenCanvas;
+  /** Un pixel sur quelques-uns, tel quel : de quoi compter les tons. */
+  sample: Uint8ClampedArray;
   /** Version montrée, et sa taille entière. */
   version: string;
   size: PixelSize;
@@ -75,7 +77,19 @@ function read(ready: PreviewReady, area: Viewport, shot: Shot): Picture | null {
   if (!intact()) return null;
   const canvas = new OffscreenCanvas(width, height);
   canvas.getContext("2d")?.putImageData(new ImageData(pixels, width, height), 0, 0);
-  return { area, canvas, version: shot.version, size: shot.size };
+  const sample = thinned(pixels, width, height);
+  return { area, canvas, sample, version: shot.version, size: shot.size };
+}
+
+/** Des pixels exacts, régulièrement espacés : une moyenne cacherait les extrêmes. */
+function thinned(pixels: Uint8ClampedArray, width: number, height: number): Uint8ClampedArray {
+  const step = Math.max(1, Math.ceil(Math.max(width, height) / 480));
+  const from = new Uint32Array(pixels.buffer, pixels.byteOffset, width * height);
+  const across = Math.ceil(width / step);
+  const out = new Uint32Array(across * Math.ceil(height / step));
+  for (let y = 0, at = 0; y < height; y += step)
+    for (let x = 0; x < width; x += step, at++) out[at] = from[y * width + x] ?? 0;
+  return new Uint8ClampedArray(out.buffer);
 }
 
 /** Le cœur ne répond pas à une demande dépassée dans le même volet : on l'oublie ici aussi. */

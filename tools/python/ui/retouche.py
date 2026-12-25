@@ -11,15 +11,18 @@ from scenery import SRGB, scene
 LATENCY = """const [css, count] = arguments, slider = document.querySelector(css), pen = CanvasRenderingContext2D.prototype;
 const off = OffscreenCanvasRenderingContext2D.prototype, put = off.putImageData, draw = pen.drawImage;
 const set = Object.getOwnPropertyDescriptor(HTMLInputElement.prototype, 'value').set;
-let arrived = false, seen = null;
-off.putImageData = function (...a) { arrived = true; return put.apply(this, a); };
+let asked = false, arrived = false, seen = null;
+// Seule compte une image demandée après le geste : la fin du geste précédent peut arriver entre-temps.
+const send = window.fetch;
+window.fetch = function (to, ...more) { if (String(to).includes('preview_request')) asked = true; return send.call(this, to, ...more); };
+off.putImageData = function (...a) { arrived ||= asked; return put.apply(this, a); };
 pen.drawImage = function (...a) { draw.apply(this, a); if (arrived && this.canvas.closest('.stage')) seen?.(performance.now()); };
 const move = (v) => { set.call(slider, v); slider.dispatchEvent(new Event('input', { bubbles: true })); };
 const rest = (ms) => new Promise((r) => setTimeout(r, ms)), low = Number(slider.min), high = Number(slider.max), times = [];
 return (async () => {
   try {
     for (let i = 0; i < count; i++) {
-      arrived = false;
+      asked = arrived = false;
       const from = performance.now(), shown = new Promise((r) => { seen = r; });
       move(low + ((high - low) * ((i * 7) % 20)) / 20);
       times.push((await Promise.race([shown, rest(5000).then(() => from + 5000)])) - from);
@@ -27,7 +30,7 @@ return (async () => {
       await rest(200); // le temps que l'image d'ensemble finisse derrière
     }
     const drag = [];
-    seen = (at) => { drag.push(at); arrived = false; };
+    seen = (at) => { drag.push(at); asked = arrived = false; };
     const begun = performance.now();
     for (let i = 0; performance.now() - begun < 3000; i++) {
       move(low + (high - low) * (0.5 + Math.sin(i / 25) / 2));
@@ -35,7 +38,7 @@ return (async () => {
     }
     seen = null;
     return { times, drag: drag.map((at) => at - begun) };
-  } finally { off.putImageData = put; pen.drawImage = draw; }
+  } finally { off.putImageData = put; pen.drawImage = draw; window.fetch = send; }
 })()"""
 
 
@@ -131,6 +134,12 @@ def editing(start, work, report):
         brighter = light(app)
         report["lumiere"] = [round(plain, 1), round(brighter, 1)]
         assert brighter > plain * 1.15, report
+        # Bouton de la souris relâché hors de la fenêtre : l'enregistrement se fait quand même.
+        app.js("dispatchEvent(new PointerEvent('pointerdown'))")
+        app.js("const s = document.querySelector('[data-id=\"dial-tint\"]'); s.focus()")
+        app.press("right")
+        app.press("left")
+        saved(app)
         dial(app, "dial-saturation", "-20")
         app.press("z", "ctrl")
         saved(app)

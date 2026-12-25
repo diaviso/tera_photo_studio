@@ -381,6 +381,8 @@ def storage(start, work, report):
         app.click(tile(1))
         app.click('[data-id="open-studio"]')
         ready(app)
+        app.click('[data-id="tab-enlarge"]')
+        time.sleep(0.5)
         report["resultat_garde"] = app.exists(".divider")
 
 
@@ -441,6 +443,7 @@ def older(start, work, report):
         expect(app, Retenues=1)
         app.click('[data-id="open-studio"]')
         ready(app)
+        app.click('[data-id="tab-enlarge"]')
         wait("résultat proposé", lambda: app.exists('[data-id="to-export"]'), 10)
         app.click('[data-id="to-export"]')
         wait("export proposé", lambda: app.exists('[data-id="export"]'), 10)

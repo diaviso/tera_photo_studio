@@ -138,7 +138,7 @@ Version 0.3.0 en essai depuis le 25-12-2026. Installateur : 18 points sur 18 (in
 Le gate de P3 n'est donc pas passé en entier. Rien de tout cela n'est retiré du périmètre 1.0.
 
 ## Bilan de P4
-Version 0.4.0 en essai depuis le 25-12-2026. Preuves dans l'[ADR-12](../ADR/ADR-12-couverture.md) et l'[ADR-17](../ADR/ADR-17-modes-0.4.md), limites dans [KNOWN_LIMITATIONS.md](../KNOWN_LIMITATIONS.md).
+Version 0.4.0 en essai depuis le 25-12-2026. Installateur : 19 points sur 19 (installation, modèles livrés, ouverture, aucune connexion en 25 s, réinstallation, désinstallation, données gardées). Contrôle complet : 16 sur 16. Aperçu d'une photo de 24 mégapixels, sur secteur : 95 % des images en 76 à 109 ms selon le curseur ; 152 à 235 ms, au-delà de l'objectif, sur batterie avec un jeu ouvert. Preuves dans l'[ADR-12](../ADR/ADR-12-couverture.md) et l'[ADR-17](../ADR/ADR-17-modes-0.4.md), limites dans [KNOWN_LIMITATIONS.md](../KNOWN_LIMITATIONS.md).
 
 | Test, sur ce qui existe | Résultat |
 |---|---|

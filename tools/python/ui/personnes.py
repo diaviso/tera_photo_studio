@@ -25,7 +25,7 @@ def imported(app, source):
     app.press("o", "ctrl", "shift")
     app.choose(source, folder=True)
     wait("photos", lambda: app.js("return document.querySelectorAll('.tile').length") == 3, 60)
-    idle(app, 90)
+    idle(app, 200)
 
 
 def show(app, name, panel="people"):

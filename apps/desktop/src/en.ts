@@ -688,7 +688,7 @@ export const en: Record<Key, string> = {
   "errors.disk": "The disk refused a read or a write.",
   "errors.display": "The image could not be sent to the screen.",
   "errors.engine_blocked":
-    "Windows or an antivirus is blocking the photo engine. Allow TeraPhoto Studio, then try again.",
+    "The photo engine does not start. Close the application and open it again; if this goes on, an antivirus may be blocking it.",
   "errors.engine_failed": "The photo engine could not process this image.",
   "errors.engine_replaced":
     "The photo engine is not the one shipped with the application. Reinstall TeraPhoto Studio.",
@@ -998,6 +998,8 @@ export const en: Record<Key, string> = {
   "toast.review_first": "This result needs your decision before exporting.",
   "toast.review_some": "{n} photos need your decision before exporting.",
   "toast.review_some_one": "{n} photo needs your decision before exporting.",
+  "code.ENGINE_UNAVAILABLE":
+    "One of the application's engines does not start. Close the application and open it again. If this goes on, an antivirus may be blocking it, or it needs reinstalling.",
   "code.MODEL_UNAVAILABLE":
     "The people search does not start: one of its files is missing or damaged. Reinstall the application. Until then, every photo stays protected.",
   "errors.finder_damaged":

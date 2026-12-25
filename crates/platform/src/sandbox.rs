@@ -52,6 +52,7 @@ use crate::{failed, wide};
 pub struct Sandbox {
     /// Copie du SID, alignée sur 32 bits comme Windows l'exige.
     sid: Vec<u32>,
+    name: String,
 }
 
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
@@ -101,8 +102,28 @@ impl Sandbox {
             let mut copy = vec![0u32; bytes.div_ceil(4)];
             std::ptr::copy_nonoverlapping(sid.0.cast::<u8>(), copy.as_mut_ptr().cast(), bytes);
             FreeSid(sid);
-            Ok(Self { sid: copy })
+            Ok(Self {
+                sid: copy,
+                name: text.to_owned(),
+            })
         }
+    }
+
+    /// Refait l'identité dans Windows quand aucun programme ne démarre plus avec elle : deux
+    /// copies de l'application lancées au même instant peuvent la laisser à moitié écrite.
+    /// Les droits déjà donnés restent bons, le SID ne dépend que du nom.
+    pub fn repair(&self) -> io::Result<()> {
+        let name = wide(&self.name)?;
+        let name = PCWSTR(name.as_ptr());
+        // SAFETY: texte terminé par zéro ; le SID rendu est libéré aussitôt.
+        unsafe {
+            let sid = CreateAppContainerProfile(name, name, name, None).or_else(|_| {
+                let _ = DeleteAppContainerProfile(name);
+                CreateAppContainerProfile(name, name, name, None)
+            });
+            FreeSid(sid.map_err(failed)?);
+        }
+        Ok(())
     }
 
     /// Retire l'identité de Windows, à la désinstallation.

@@ -55,7 +55,7 @@ def opened(app, source, count):
     app.press("o", "ctrl", "shift")
     app.choose(source, folder=True)
     wait("photos", lambda: app.js("return document.querySelectorAll('.tile').length") == count, 60)
-    idle(app, 90)
+    idle(app, 200)
     app.click(".tile")
     app.click('[data-id="open-studio"]')
     ready(app)

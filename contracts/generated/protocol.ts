@@ -93,7 +93,7 @@ export type Kelvin = number
  * Où le modèle peut agir.
  */
 export type AllowedZone = ("analysis_only" | "outside_protected_only" | "restoration_with_consent")
-export type ErrorCode = ("INVALID_INPUT" | "NOT_FOUND" | "PERMISSION_DENIED" | "SOURCE_CHANGED" | "FORMAT_UNSUPPORTED" | "MODEL_UNAVAILABLE" | "LICENSE_BLOCKED" | "GPU_OOM" | "OUT_OF_SPACE" | "GUARD_REJECTED" | "REVIEW_REQUIRED" | "CONSENT_REQUIRED" | "BUDGET_EXCEEDED" | "NETWORK" | "RATE_LIMIT" | "REMOTE_UNKNOWN" | "CANCELLED" | "TIMEOUT" | "PROTOCOL_MISMATCH" | "INTERNAL")
+export type ErrorCode = ("INVALID_INPUT" | "NOT_FOUND" | "PERMISSION_DENIED" | "SOURCE_CHANGED" | "FORMAT_UNSUPPORTED" | "MODEL_UNAVAILABLE" | "ENGINE_UNAVAILABLE" | "LICENSE_BLOCKED" | "GPU_OOM" | "OUT_OF_SPACE" | "GUARD_REJECTED" | "REVIEW_REQUIRED" | "CONSENT_REQUIRED" | "BUDGET_EXCEEDED" | "NETWORK" | "RATE_LIMIT" | "REMOTE_UNKNOWN" | "CANCELLED" | "TIMEOUT" | "PROTOCOL_MISMATCH" | "INTERNAL")
 /**
  * Clé d'un texte traduit par l'interface.
  */

@@ -211,7 +211,7 @@ impl Inner {
             (task.progress)(JobPhase::Decode, i as u32, total as u32);
             match self.measure_again(task, *asset) {
                 Ok(()) => report.succeeded += 1,
-                Err(e) if e == Fault::CANCELLED || e == Fault::SPACE => return Err(e),
+                Err(e) if e.stops_all() => return Err(e),
                 Err(e) => {
                     self.write_log("analyze.photo", e.key);
                     let sql = "SELECT name FROM assets WHERE id = ?1";

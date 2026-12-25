@@ -436,6 +436,76 @@ fn in_strict_a_person_keeps_every_bit_down_to_the_file() {
     assert!((0..480 * 320).filter(|n| differ(*n)).count() > 100_000);
 }
 
+/// La protection suit la photo tournée, retournée, recadrée, agrandie ou réduite (I07).
+#[test]
+fn a_person_is_followed_when_the_photo_is_turned_or_resized() {
+    let (room, app, id, person) = portrait("strict-geometrie", "portrait.png");
+    // La carte, traitée comme une photo, montre où la personne se retrouve.
+    let shape = room.join("photos/carte.png");
+    let white: Vec<u8> = person.iter().map(|p| 255 * u8::from(*p)).collect();
+    write_grey(&shape, (480, 320), &white);
+    app.import(vec![shape]);
+    app.settle();
+    let assets = app.assets();
+    let shape = assets
+        .iter()
+        .find(|a| a["fileName"] == "carte.png")
+        .unwrap();
+    let common = json!({"exposure_ev": 0.4});
+    let local = json!({"exposure_ev": 0.4, "sharpen_amount": 0.2, "deblur": 0.3,
+        "masks": everywhere(json!({"exposure_ev": 1.5}))});
+
+    for (n, (frame, edge)) in [
+        (json!({"rotation_deg": 7.3}), 900),
+        (json!({"rotation_deg": 97.5, "flip_horizontal": true}), 640),
+        (
+            json!({"crop": {"x": 0.21, "y": 0.13, "width": 0.61, "height": 0.7}}),
+            1000,
+        ),
+        (
+            json!({"rotation_deg": -2, "perspective": {"vertical": 3, "horizontal": 1}}),
+            480,
+        ),
+        (json!({}), 240),
+    ]
+    .iter()
+    .enumerate()
+    {
+        let make = |id: &Value, recipe: &Value, name: &str| {
+            let mut recipe = recipe.clone();
+            for (key, value) in frame.as_object().unwrap() {
+                recipe[key] = value.clone();
+            }
+            app.edit(id, recipe);
+            let request = json!({"assetIds": [id], "upscaleOnly": false,
+                "dimension": {"mode": "long_edge", "pixels": edge},
+                "workflow": {"workflowId": "classic-upscale", "version": 1}});
+            let plan = app.ok("batch.plan", request);
+            let result = app.result(&app.start(&plan)[0]);
+            exported(&room, &app, &result, &format!("{n}-{name}"))
+        };
+        let with = make(&id, &local, "avec");
+        let without = make(&id, &common, "sans");
+        let shape = make(&shape["assetId"], &json!({}), "carte");
+        assert_eq!((with.len(), shape.len()), (without.len(), without.len()));
+        let (mut inside, mut moved) = (0, 0);
+        let pixels = with.chunks(3).zip(without.chunks(3)).zip(shape.chunks(3));
+        for ((a, b), held) in pixels {
+            if held[0] >= u16::MAX / 2 {
+                inside += 1;
+                assert_eq!(a, b, "{frame} : la personne a changé");
+            } else {
+                moved += usize::from(a != b);
+            }
+        }
+        let total = with.len() / 3;
+        assert!(
+            inside > total / 10 && moved > total / 3,
+            "{frame} : {inside} et {moved}"
+        );
+    }
+}
+
 #[test]
 fn a_pro_result_far_from_the_photo_waits_for_the_user() {
     let (room, app, id, _) = portrait("pro-avis", "portrait.png");

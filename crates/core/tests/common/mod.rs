@@ -556,6 +556,14 @@ pub fn grey(path: &Path) -> ((u32, u32), Vec<u8>) {
     ((info.width, info.height), values)
 }
 
+pub fn write_grey(path: &Path, (width, height): (u32, u32), pixels: &[u8]) {
+    let file = fs::File::create(path).unwrap();
+    let mut encoder = png::Encoder::new(file, width, height);
+    encoder.set_color(png::ColorType::Grayscale);
+    let mut writer = encoder.write_header().unwrap();
+    writer.write_image_data(pixels).unwrap();
+}
+
 /// Carte d'une photo dont la protection est connue pixel par pixel. Jamais moins protégée :
 /// une cellule prend la plus forte des valeurs qu'elle touche.
 pub fn shield((width, height): (u32, u32), pixels: &[u8]) -> Shield {

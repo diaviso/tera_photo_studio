@@ -332,6 +332,45 @@
     "protocolVersion": 1,
     "jobId": "00000000-0000-4000-8000-000000000004",
     "step": {
+     "operation": "image.sample",
+     "params": {
+      "adjustments": {
+       "rotation_deg": -3
+      },
+      "point": {
+       "x": 0.5,
+       "y": 0.25,
+       "radius": 0.003,
+       "uncropped": true
+      }
+     }
+    },
+    "inputs": [
+     {
+      "path": "inputs/source.jpg",
+      "sha256": "0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef"
+     }
+    ],
+    "output": null,
+    "expected": null,
+    "budget": {
+     "maxRamBytes": 2147483648,
+     "timeoutMs": 120000
+    },
+    "policy": {
+     "mode": "STRICT",
+     "denyGenerative": true
+    }
+   }
+  },
+  {
+   "jsonrpc": "2.0",
+   "id": "00000000-0000-4000-8000-000000000009",
+   "method": "run",
+   "params": {
+    "protocolVersion": 1,
+    "jobId": "00000000-0000-4000-8000-000000000004",
+    "step": {
      "operation": "image.encode",
      "params": {
       "rendition": {
@@ -472,6 +511,7 @@
      "classic.resample",
      "develop.thumbnail",
      "preview.render",
+     "image.sample",
      "image.encode"
     ]
    }
@@ -507,6 +547,24 @@
     },
     "metrics": {
      "wallUs": 24000,
+     "peakRamBytes": null
+    }
+   }
+  },
+  {
+   "jsonrpc": "2.0",
+   "id": "00000000-0000-4000-8000-000000000009",
+   "result": {
+    "kind": "sample",
+    "colour": [
+     0.21,
+     0.2,
+     0.16
+    ],
+    "burnt": 0,
+    "covered": 1,
+    "metrics": {
+     "wallUs": 900,
      "peakRamBytes": null
     }
    }

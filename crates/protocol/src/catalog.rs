@@ -42,6 +42,7 @@ pub const COMMANDS: &[(&str, u8)] = &[
     ("cohort.setReference", 6),
     ("recipe.get", 3),
     ("recipe.validate", 3),
+    ("recipe.pickWhite", 4),
     ("recipe.commit", 1),
     ("recipe.history", 3),
     ("recipe.restore", 3),

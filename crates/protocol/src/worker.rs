@@ -12,6 +12,7 @@ use crate::commands::Viewport;
 use crate::common::*;
 use crate::decode::{Contract, Problem};
 use crate::events::JobPhase;
+use crate::recipe::PointedAt;
 
 /// Opérations de `tp-image-worker`. Celles de l'IA arrivent en P4 et P5.
 #[derive(Clone, Copy, Debug, PartialEq, Eq, Serialize, Deserialize, JsonSchema)]
@@ -28,6 +29,8 @@ pub enum OperationName {
     ClassicResample,
     #[serde(rename = "preview.render")]
     PreviewRender,
+    #[serde(rename = "image.sample")]
+    ImageSample,
     #[serde(rename = "image.encode")]
     ImageEncode,
 }
@@ -56,6 +59,8 @@ pub enum Operation {
     ClassicResample(Box<ResampleParams>),
     #[serde(rename = "preview.render")]
     PreviewRender(Box<PreviewParams>),
+    #[serde(rename = "image.sample")]
+    ImageSample(Box<SampleParams>),
     #[serde(rename = "image.encode")]
     ImageEncode(EncodeParams),
 }
@@ -122,6 +127,15 @@ pub struct PreviewParams {
     pub uncropped: bool,
     pub viewport: Viewport,
     pub generation: u32,
+}
+
+/// Lit la couleur de la photo autour d'un point, avant tout réglage de couleur.
+#[derive(Clone, Debug, PartialEq, Serialize, Deserialize, JsonSchema)]
+#[serde(rename_all = "camelCase", deny_unknown_fields)]
+pub struct SampleParams {
+    /// Seul le cadrage compte : il dit où tombe le point dans la photo.
+    pub adjustments: Adjustments,
+    pub point: PointedAt,
 }
 
 #[derive(Clone, Debug, PartialEq, Eq, Serialize, Deserialize, JsonSchema)]
@@ -322,6 +336,15 @@ pub enum WorkerResult {
         #[schemars(length(max = 32))]
         warning_keys: Vec<MessageKey>,
     },
+    /// Couleur moyenne d'un endroit de la photo, en sRGB linéaire.
+    Sample {
+        colour: [f64; 3],
+        /// Part des pixels au maximum : leur teinte est perdue.
+        burnt: Unit,
+        /// Part de l'endroit qui montre la photo.
+        covered: Unit,
+        metrics: WorkerMetrics,
+    },
     /// Suivi, après la fin de ligne, de `payloadBytes` octets.
     PreviewFrame {
         generation: u32,
@@ -429,6 +452,11 @@ impl Contract for WorkerCommand {
         let mut out = Vec::new();
         let writes = match &params.step {
             Operation::ImageProbe(_) => false,
+            Operation::ImageSample(p) => {
+                let at = "/params/step/params/adjustments";
+                out.extend(p.adjustments.problems(at));
+                false
+            }
             Operation::PreviewRender(p) => {
                 out.extend(p.development.problems());
                 false

@@ -8,19 +8,21 @@ use std::sync::Arc;
 use rayon::prelude::*;
 use tp_image_core::color::{Gamut, Output, decode as to_linear, encode as to_screen};
 use tp_image_core::develop::{Developed, Developer, Facts, Recipe};
+use tp_image_core::geometry::Geometry;
 use tp_image_core::lut::{self, Lut};
 use tp_image_core::mask::Shade;
 use tp_image_core::raster::{Info, Memory, Reader, Rows, Space, Writer};
 use tp_image_core::resample::{Kernel, Plan};
 use tp_image_core::shield::Shield;
 use tp_image_core::view::{Pyramid, Region};
+use tp_image_core::white::{self, Spot};
 use tp_protocol::common::{
     BitDepth, DisplayText, MediaType, OutputColor, OutputFormat, PhotoDate, PixelSize,
     RenditionSpec,
 };
 use tp_protocol::worker::{
     DevelopThumbnailParams, Development, PhotoMetrics, PreviewParams, ProbeInfo, ResampleKernel,
-    ResampleParams, ThumbnailParams,
+    ResampleParams, SampleParams, ThumbnailParams,
 };
 
 use crate::codec::{self, Header, Samples, Tags};
@@ -659,13 +661,39 @@ impl Viewer {
         let mut open = self.take(image, tick)?;
         let protect = self.protect(extras.mask, open.reader.info());
         let out = protect.and_then(|protect| open.render(Ready { lut, protect }, p));
+        self.keep(open);
+        out
+    }
+
+    /// Couleur d'un endroit de la photo, lue dans ses vrais pixels.
+    pub fn sample(&mut self, image: Named<'_>, p: &SampleParams, tick: Tick<'_>) -> Result<Spot> {
+        let mut open = self.take(image, tick)?;
+        let out = open.sample(p);
+        self.keep(open);
+        out
+    }
+
+    fn keep(&mut self, open: Open) {
         self.open.insert(0, open);
         self.open.truncate(KEPT);
-        out
     }
 }
 
 impl Open {
+    fn sample(&mut self, p: &SampleParams) -> Result<Spot> {
+        let info = self.reader.info();
+        let at = &p.point;
+        let geometry = if at.uncropped {
+            Geometry::uncropped(&p.adjustments, info.width, info.height)
+        } else {
+            Geometry::fitted(&p.adjustments, info.width, info.height)
+        };
+        let shown = geometry.size();
+        let (w, h) = (f64::from(shown.width), f64::from(shown.height));
+        let centre = geometry.source(at.x.0 * w, at.y.0 * h);
+        Ok(white::spot(&mut self.reader, centre, at.radius * w.max(h))?)
+    }
+
     fn render(&mut self, ready: Ready, p: &PreviewParams) -> Result<Vec<u8>> {
         let v = &p.viewport;
         let region = Region {

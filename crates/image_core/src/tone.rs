@@ -7,9 +7,9 @@ use tp_protocol::adjustments::{Adjustments, Curve, Hsl, HslBand, LocalAdjustment
 
 use crate::color::{decode, encode};
 use crate::lut::Lut;
+use crate::white::{Matrix, balance, develop};
 
 pub type Rgb = [f32; 3];
-type Matrix = [[f32; 3]; 3];
 
 /// Luminance relative d'une couleur linéaire sRGB.
 pub fn luminance(c: Rgb) -> f32 {
@@ -173,88 +173,6 @@ impl Light {
         let k = ((to + TINY) / (from + TINY)).max(0.0);
         c.map(|v| (v + TINY) * k - TINY)
     }
-}
-
-/// Blanc d'une lumière, en coordonnées xy : corps noir (Krystek 1985), puis écart
-/// perpendiculaire vers le vert ou le magenta.
-fn white(mired: f64, tint: f64) -> [f64; 2] {
-    let uv = |mired: f64| {
-        let t = 1e6 / mired.clamp(40.0, 600.0);
-        let u = (0.860_117_757 + 1.541_182_54e-4 * t + 1.286_412_12e-7 * t * t)
-            / (1.0 + 8.424_202_35e-4 * t + 7.081_451_63e-7 * t * t);
-        let v = (0.317_398_726 + 4.228_062_45e-5 * t + 4.204_816_91e-8 * t * t)
-            / (1.0 - 2.897_418_16e-5 * t + 1.614_560_53e-7 * t * t);
-        [u, v]
-    };
-    let ([u, v], [u2, v2]) = (uv(mired), uv(mired + 1.0));
-    let (du, dv) = (u2 - u, v2 - v);
-    let n = du.hypot(dv).max(1e-12);
-    // Vers le magenta : sous la courbe des corps noirs.
-    let (u, v) = (u + dv / n * tint * 0.03, v - du / n * tint * 0.03);
-    let d = 2.0 * u - 8.0 * v + 4.0;
-    [3.0 * u / d, 2.0 * v / d]
-}
-
-type Matrix64 = [[f64; 3]; 3];
-
-fn product(a: &Matrix64, b: &Matrix64) -> Matrix64 {
-    std::array::from_fn(|i| std::array::from_fn(|j| (0..3).map(|k| a[i][k] * b[k][j]).sum()))
-}
-
-const SRGB_TO_XYZ: Matrix64 = [
-    [0.412_390_799, 0.357_584_339, 0.180_480_788],
-    [0.212_639_006, 0.715_168_679, 0.072_192_315],
-    [0.019_330_819, 0.119_194_780, 0.950_532_152],
-];
-const XYZ_TO_SRGB: Matrix64 = [
-    [3.240_969_942, -1.537_383_178, -0.498_610_760],
-    [-0.969_243_636, 1.875_967_502, 0.041_555_057],
-    [0.055_630_080, -0.203_976_959, 1.056_971_514],
-];
-const BRADFORD: Matrix64 = [
-    [0.8951, 0.2664, -0.1614],
-    [-0.7502, 1.7135, 0.0367],
-    [0.0389, -0.0685, 1.0296],
-];
-const BRADFORD_BACK: Matrix64 = [
-    [0.986_992_9, -0.147_054_3, 0.159_962_7],
-    [0.432_305_3, 0.518_360_3, 0.049_291_2],
-    [-0.008_528_7, 0.040_042_8, 0.968_486_7],
-];
-
-/// Fait passer une image d'une lumière à une autre, en sRGB linéaire.
-fn adapt(from: [f64; 2], to: [f64; 2]) -> Matrix {
-    let cone = |[x, y]: [f64; 2]| {
-        let xyz = [x / y, 1.0, (1.0 - x - y) / y];
-        BRADFORD.map(|r| r[0] * xyz[0] + r[1] * xyz[1] + r[2] * xyz[2])
-    };
-    let (a, b) = (cone(from), cone(to));
-    let scale: Matrix64 =
-        std::array::from_fn(|i| std::array::from_fn(|j| if i == j { b[i] / a[i] } else { 0.0 }));
-    let m = product(&BRADFORD_BACK, &product(&scale, &BRADFORD));
-    let m = product(&XYZ_TO_SRGB, &product(&m, &SRGB_TO_XYZ));
-    m.map(|r| r.map(|v| v as f32))
-}
-
-/// Lumière supposée d'une image déjà développée.
-const NEUTRAL_MIRED: f64 = 1e6 / 6504.0;
-
-/// `shift` et `tint` de -1 à 1. Positif : plus chaud, plus magenta.
-fn balance(shift: f64, tint: f64) -> Matrix {
-    adapt(
-        white(NEUTRAL_MIRED, 0.0),
-        white(NEUTRAL_MIRED + 90.0 * shift, tint),
-    )
-}
-
-/// `shot` : lumière notée par l'appareil. `wanted` : lumière choisie, en kelvins.
-fn develop(shot: f64, wanted: f64, tint: f64) -> Matrix {
-    // Dire que la lumière était plus froide réchauffe l'image, et inversement.
-    let delta = 1e6 / shot - 1e6 / wanted;
-    adapt(
-        white(NEUTRAL_MIRED, 0.0),
-        white(NEUTRAL_MIRED + delta, tint),
-    )
 }
 
 /// Centres des huit secteurs, en degrés sur le cercle OKLCh.

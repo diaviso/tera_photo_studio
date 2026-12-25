@@ -4,7 +4,7 @@
 use schemars::JsonSchema;
 use serde::{Deserialize, Serialize};
 
-use crate::adjustments::{Adjustments, CropRect};
+use crate::adjustments::{Adjustments, CropRect, Kelvin, Percent};
 use crate::commands::{CoverageItem, JobReportItem, RecipeSnapshot, unique};
 use crate::common::*;
 use crate::decode::{Contract, Problem};
@@ -56,6 +56,28 @@ dto! {
         frame: PixelSize,
         /// Cadre retenu, en fractions de `frame`.
         crop: CropRect,
+    }
+    /// Endroit de l'image montrée que l'utilisateur désigne.
+    PointedAt {
+        /// En fractions de l'image montrée.
+        x: Unit,
+        y: Unit,
+        /// Rayon regardé, en fraction du grand côté.
+        #[schemars(range(min = 0.0, max = 0.1))]
+        radius: f64,
+        /// L'image montrée est toute la photo tournée, sans recadrage.
+        uncropped: bool,
+    }
+    /// Règle la balance des blancs pour que cet endroit devienne gris.
+    RecipePickWhiteRequest { asset_id: AssetId, adjustments: Adjustments, point: PointedAt }
+    RecipePickWhiteResponse {
+        /// Fichiers RAW : lumière à choisir. Sinon `null`.
+        temperature_kelvin: Option<Kelvin>,
+        /// Photos déjà développées : écart de température. Sinon `null`.
+        temperature_shift: Option<Percent>,
+        tint: Percent,
+        /// Faux si les réglages ne vont pas assez loin pour rendre l'endroit tout à fait gris.
+        complete: bool,
     }
     RecipeHistoryRequest {
         asset_id: AssetId,
@@ -129,12 +151,19 @@ dto! {
 }
 
 contracts! {
-    RecipeGetRequest, RecipeState, RecipeCheck, RecipeHistoryRequest, RecipeHistoryResponse,
+    RecipeGetRequest, RecipeState, RecipeCheck, RecipePickWhiteResponse,
+    RecipeHistoryRequest, RecipeHistoryResponse,
     RecipeRestoreRequest, CoverageConfirmResponse, ProfileListResponse, ProfileImportResponse,
     ProfileRemoveRequest,
 }
 
 impl Contract for RecipeValidateRequest {
+    fn problems(&self) -> Vec<Problem> {
+        self.adjustments.problems("/adjustments")
+    }
+}
+
+impl Contract for RecipePickWhiteRequest {
     fn problems(&self) -> Vec<Problem> {
         self.adjustments.problems("/adjustments")
     }

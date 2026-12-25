@@ -12,6 +12,7 @@ pub mod shield;
 pub mod spatial;
 pub mod tone;
 pub mod view;
+pub mod white;
 
 use std::{fmt, io};
 

@@ -246,7 +246,7 @@ export async function confirmNobody(assetIds: string[], nobody: boolean): Promis
 }
 
 /** Réglages que la protection réduirait, par leur nom. Vide : tout est gardé tel quel. */
-async function reduced(assetId: string, adjustments: Adjustments): Promise<string[]> {
+export async function reduced(assetId: string, adjustments: Adjustments): Promise<string[]> {
   const { changes } = await call("recipe.validate", { assetId, adjustments });
   return [...new Set(changes.map((c) => current().setting(c.key)))];
 }

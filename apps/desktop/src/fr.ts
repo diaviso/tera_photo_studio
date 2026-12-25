@@ -714,6 +714,11 @@ export const fr = {
   "errors.nothing_imported": "Aucun fichier n'a pu être importé.",
   "errors.out_of_space": "Plus assez de place sur le disque.",
   "errors.own_folder": "Ce dossier appartient à l'application. Choisissez-en un autre.",
+  "errors.white_burnt":
+    "Cet endroit est trop clair\u00a0: sa couleur est perdue. Choisissez un gris moins lumineux.",
+  "errors.white_dark":
+    "Cet endroit est trop sombre pour juger sa couleur. Choisissez un gris plus clair.",
+  "errors.white_outside": "Cet endroit est en dehors de la photo.",
   "errors.photo_unknown": "Cette photo n'est plus dans la bibliothèque.",
   "errors.plan_unknown": "Ces réglages ont expiré. Réessayez.",
   "errors.result_outdated":
@@ -856,6 +861,15 @@ export const fr = {
   "recipe.perspective": "Lignes droites",
   "recipe.masks": "Zones",
   "recipe.other": "Autre réglage",
+  "white.pick": "Choisir un gris dans la photo",
+  "white.pick_help":
+    "Cliquez sur un endroit qui devrait être gris ou blanc\u00a0: la température et la teinte se règlent seules",
+  "white.cancel": "Ranger la pipette",
+  "white.lens":
+    "Pipette. Flèches pour viser, Maj pour aller plus vite, Entrée pour choisir, Échap pour annuler.",
+  "white.hint": "Cliquez sur un endroit qui devrait être gris ou blanc. Échap pour annuler.",
+  "white.busy": "Lecture de la couleur…",
+  "white.partial": "Correction au maximum\u00a0: cet endroit reste un peu coloré.",
   "recipe.locked": "Indisponible tant qu'une personne peut être sur la photo.",
   "recipe.changed": "Modifié",
   "recipe.reset_one": "Remettre à zéro\u00a0: {name}",
@@ -980,7 +994,7 @@ export const fr = {
   "formats.heic": "Pas encore pris en charge",
   "help.retouch": "Retoucher",
   "help.retouch_text":
-    "Chaque curseur change la photo tout de suite. Rien n'est définitif\u00a0: l'original reste intact et l'historique garde chaque étape.\nPour donner le même style à plusieurs photos, copiez les réglages puis collez-les.",
+    "Chaque curseur change la photo tout de suite. Rien n'est définitif\u00a0: l'original reste intact et l'historique garde chaque étape.\nCouleurs trop jaunes ou trop bleues\u00a0? Prenez la pipette et cliquez sur un endroit qui devrait être gris ou blanc.\nPour donner le même style à plusieurs photos, copiez les réglages puis collez-les.",
   "help.crop": "Recadrer, redresser",
   "help.crop_text":
     "Tirez les bords du cadre sur la photo. Choisissez des proportions pour une impression ou un réseau social.",

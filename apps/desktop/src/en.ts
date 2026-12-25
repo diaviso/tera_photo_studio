@@ -707,6 +707,9 @@ export const en: Record<Key, string> = {
   "errors.nothing_imported": "No file could be imported.",
   "errors.out_of_space": "Not enough disk space.",
   "errors.own_folder": "This folder belongs to the application. Choose another one.",
+  "errors.white_burnt": "This spot is too bright: its colour is lost. Pick a less bright grey.",
+  "errors.white_dark": "This spot is too dark to judge its colour. Pick a lighter grey.",
+  "errors.white_outside": "This spot is outside the photo.",
   "errors.photo_unknown": "This photo is no longer in the library.",
   "errors.plan_unknown": "These settings have expired. Try again.",
   "errors.result_outdated":
@@ -845,6 +848,15 @@ export const en: Record<Key, string> = {
   "recipe.perspective": "Straight lines",
   "recipe.masks": "Areas",
   "recipe.other": "Other setting",
+  "white.pick": "Pick a grey in the photo",
+  "white.pick_help":
+    "Click a spot that should be grey or white: temperature and tint set themselves",
+  "white.cancel": "Put the picker away",
+  "white.lens":
+    "Colour picker. Arrows to aim, Shift to move faster, Enter to pick, Escape to cancel.",
+  "white.hint": "Click a spot that should be grey or white. Escape to cancel.",
+  "white.busy": "Reading the colour…",
+  "white.partial": "Correction at its maximum: this spot keeps a slight colour.",
   "recipe.locked": "Not available while a person may be in the photo.",
   "recipe.changed": "Changed",
   "recipe.reset_one": "Reset: {name}",
@@ -967,7 +979,7 @@ export const en: Record<Key, string> = {
   "formats.heic": "Not supported yet",
   "help.retouch": "Editing",
   "help.retouch_text":
-    "Each slider changes the photo right away. Nothing is final: the original stays intact and the history keeps every step.\nTo give several photos the same style, copy the settings then paste them.",
+    "Each slider changes the photo right away. Nothing is final: the original stays intact and the history keeps every step.\nColours too yellow or too blue? Take the picker and click a spot that should be grey or white.\nTo give several photos the same style, copy the settings then paste them.",
   "help.crop": "Cropping, straightening",
   "help.crop_text":
     "Drag the edges of the frame on the photo. Choose proportions for a print or a social network.",

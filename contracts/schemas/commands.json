@@ -223,6 +223,12 @@
       "response": "RecipeCheck"
     },
     {
+      "name": "recipe.pickWhite",
+      "phase": "P4",
+      "request": "RecipePickWhiteRequest",
+      "response": "RecipePickWhiteResponse"
+    },
+    {
       "name": "recipe.commit",
       "phase": "P1",
       "request": "RecipeCommitRequest",

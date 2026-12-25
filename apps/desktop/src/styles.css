@@ -2483,7 +2483,7 @@ li.pill {
   height: 13px;
 }
 
-.button.square[aria-pressed="true"] {
+.button[aria-pressed="true"] {
   background: var(--sort-wash);
   color: var(--sort);
 }
@@ -4353,6 +4353,97 @@ textarea.input {
 .segments.cards[data-group="shape"] input + span {
   min-height: 38px;
   font-size: 13px;
+}
+
+/* ── Pipette ────────────────────────────────────────────────────────────────────────────── */
+
+.stage[data-picking="true"] canvas {
+  cursor: crosshair;
+}
+
+.picker {
+  position: absolute;
+  inset: 0;
+}
+
+.lens {
+  position: absolute;
+  width: 124px;
+  height: 124px;
+  margin: -62px 0 0 -62px;
+  padding: 0;
+  overflow: hidden;
+  border: 2px solid #fff;
+  border-radius: 50%;
+  background: var(--stage);
+  box-shadow:
+    0 0 0 1px rgb(0 0 0 / 55%),
+    0 10px 28px rgb(0 0 0 / 45%);
+  opacity: 0;
+  scale: 0.7;
+  pointer-events: none;
+  transition:
+    opacity var(--quick) ease,
+    scale var(--normal) var(--ease);
+}
+
+.lens[data-shown="true"] {
+  opacity: 1;
+  scale: 1;
+}
+
+.lens:focus-visible {
+  outline: 2.5px solid var(--focus);
+  outline-offset: 2px;
+}
+
+.lens canvas {
+  display: block;
+  width: 100%;
+  height: 100%;
+}
+
+/* Endroit exact dont la couleur sera lue. */
+.lens i {
+  position: absolute;
+  top: 50%;
+  left: 50%;
+  width: min(var(--spot, 60px), 112px);
+  aspect-ratio: 1;
+  border: 1.5px solid #fff;
+  border-radius: 50%;
+  box-shadow:
+    0 0 0 1px rgb(0 0 0 / 65%),
+    inset 0 0 0 1px rgb(0 0 0 / 65%);
+  translate: -50% -50%;
+}
+
+.picker[data-busy="true"] .lens i {
+  animation: reading 700ms ease-in-out infinite alternate;
+}
+
+@keyframes reading {
+  to {
+    scale: 0.8;
+    opacity: 0.6;
+  }
+}
+
+.picker .hint {
+  position: absolute;
+  bottom: 14px;
+  left: 50%;
+  display: flex;
+  gap: 8px;
+  align-items: center;
+  max-width: calc(100% - 28px);
+  margin: 0;
+  padding: 7px 14px;
+  border-radius: 99px;
+  background: rgb(11 14 19 / 86%);
+  color: #f2f5f8;
+  translate: -50% 0;
+  animation: rise var(--normal) var(--ease);
 }
 
 /* ── Cadre et zones, dessinés sur la photo ──────────────────────────────────────────────── */

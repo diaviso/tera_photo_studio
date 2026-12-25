@@ -17,6 +17,7 @@ import type { Shot } from "../preview.ts";
 import { measure } from "../retouch/histogram.tsx";
 import { FRAMING, without } from "../retouch/recipe.ts";
 import { closeRecipe, openRecipe, useSession } from "../retouch/session.ts";
+import { picking, WhitePicker } from "../retouch/white.tsx";
 import { useStore } from "../store.ts";
 import {
   Button,
@@ -230,6 +231,7 @@ const OVERLAYS: Partial<Record<Tab, (place: Place) => ReactNode>> = {
   crop: (place) => <CropFrame place={place} />,
   zones: (place) => <ZonesFrame place={place} />,
 };
+const pipette = (place: Place) => <WhitePicker place={place} />;
 
 function Open({ assetId }: { assetId: string }) {
   const t = useText();
@@ -243,6 +245,7 @@ function Open({ assetId }: { assetId: string }) {
   const [compared, setCompared] = useState<Mode>("split");
   const [revealed, setRevealed] = useState<string | null>(null);
   const shown = useStore(tab);
+  const picks = useStore(picking);
   useEffect(() => {
     void openRecipe(assetId);
     return () => {
@@ -277,12 +280,13 @@ function Open({ assetId }: { assetId: string }) {
           <Viewer
             assetId={assetId}
             {...shots}
-            mode={made ? compared : alone}
+            mode={picks ? "result" : made ? compared : alone}
             onMode={made ? setCompared : setAlone}
             reveal={made && fresh !== revealed && fresh === result?.artifactId}
             onRevealed={onRevealed}
             framing={shown === "crop" ? "crop" : "photo"}
-            overlay={OVERLAYS[shown]}
+            overlay={picks ? pipette : OVERLAYS[shown]}
+            handles={!picks}
             onPicture={measure}
           />
         ) : (

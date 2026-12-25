@@ -21,6 +21,8 @@ export function Button(props: {
   /** Travail lancé par ce bouton, pas encore commencé. */
   busy?: boolean;
   disabled?: boolean;
+  /** Bouton à deux états. */
+  pressed?: boolean;
   id?: string;
   /** Info-bulle, pour un bouton dont le mot peut être masqué faute de place. */
   title?: string;
@@ -34,6 +36,7 @@ export function Button(props: {
       onClick={props.onClick}
       disabled={busy || (props.disabled ?? false)}
       aria-busy={busy}
+      aria-pressed={props.pressed}
       data-id={props.id}
       title={props.title}
     >

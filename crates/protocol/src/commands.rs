@@ -523,6 +523,7 @@ commands! {
     "coverage.confirm": CoverageConfirmRequest => CoverageConfirmResponse;
     "recipe.get": RecipeGetRequest => RecipeState;
     "recipe.validate": RecipeValidateRequest => RecipeCheck;
+    "recipe.pickWhite": RecipePickWhiteRequest => RecipePickWhiteResponse;
     "recipe.commit": RecipeCommitRequest => RecipeState;
     "recipe.history": RecipeHistoryRequest => RecipeHistoryResponse;
     "recipe.restore": RecipeRestoreRequest => RecipeState;

@@ -236,6 +236,69 @@ fn a_colour_table_is_imported_used_and_removed() {
     );
 }
 
+/// Trois bandes : un gris sous une lumière chaude, du blanc brûlé, du noir.
+fn bands(path: &std::path::Path) {
+    let (width, height) = (300u32, 200u32);
+    let colour = |x: u32| match x / 100 {
+        0 => [200, 182, 158],
+        1 => [255; 3],
+        _ => [2u8; 3],
+    };
+    let pixels: Vec<u8> = (0..width * height)
+        .flat_map(|i| colour(i % width))
+        .collect();
+    let mut encoder = png::Encoder::new(fs::File::create(path).unwrap(), width, height);
+    encoder.set_color(png::ColorType::Rgb);
+    let mut writer = encoder.write_header().unwrap();
+    writer.write_image_data(&pixels).unwrap();
+}
+
+#[test]
+fn the_picker_turns_a_warm_grey_into_a_real_one() {
+    let room = room("pipette");
+    let photo = room.join("photos/bandes.png");
+    bands(&photo);
+    let app = open(&room);
+    app.import(vec![photo]);
+    app.settle();
+    let id = app.assets()[0]["assetId"].clone();
+    let pick = |a: Value, x: f64, y: f64| {
+        let point = json!({"x": x, "y": y, "radius": 0.02, "uncropped": false});
+        let request = json!({"assetId": id, "adjustments": a, "point": point});
+        app.call("recipe.pickWhite", request)
+    };
+    let found = pick(json!({}), 0.16, 0.5).unwrap();
+    assert_eq!(
+        (&found["complete"], &found["temperatureKelvin"]),
+        (&json!(true), &Value::Null)
+    );
+    assert!(
+        found["temperatureShift"].as_f64().unwrap() < -10.0,
+        "{found}"
+    );
+    let refusal = |x| pick(json!({}), x, 0.5).unwrap_err();
+    assert_eq!(refusal(0.5), "errors.white_burnt");
+    assert_eq!(refusal(0.9), "errors.white_dark");
+    // Même endroit dans la photo tournée d'un quart de tour, puis dans un cadre serré.
+    assert_eq!(pick(json!({"rotation_deg": 90}), 0.5, 0.16).unwrap(), found);
+    let crop = json!({"crop": {"x": 0.1, "y": 0.2, "width": 0.2, "height": 0.5}});
+    assert_eq!(pick(crop, 0.5, 0.5).unwrap(), found);
+
+    app.nobody(&id, true);
+    let chosen = json!({"temperature_shift": found["temperatureShift"], "tint": found["tint"]});
+    app.edit(&id, chosen);
+    let shown = app.view(
+        &id,
+        (300, 200),
+        json!({"draft": app.recipe(&id)["snapshot"]["adjustments"]}),
+    );
+    let p = &shown[(100 * 300 + 50) * 4..][..3];
+    assert!(
+        p.iter().max().unwrap() - p.iter().min().unwrap() <= 1,
+        "{p:?}"
+    );
+}
+
 #[test]
 fn a_raw_photo_goes_all_the_way() {
     let raw = root().join(".local/raw/Olympus_SP550UZ.orf");
@@ -264,6 +327,14 @@ fn a_raw_photo_goes_all_the_way() {
         .iter()
         .find(|l| l["key"] == "recipe.temperature_kelvin");
     assert_eq!(light.unwrap()["max"], json!(shot + 1500.0));
+    let point = json!({"x": 0.5, "y": 0.5, "radius": 0.01, "uncropped": false});
+    let picked = json!({"assetId": id, "adjustments": {}, "point": point});
+    let picked = app.ok("recipe.pickWhite", picked);
+    assert!(
+        picked["temperatureKelvin"].as_f64().unwrap() >= 2000.0,
+        "{picked}"
+    );
+    assert_eq!(picked["temperatureShift"], Value::Null);
     app.edit(
         &id,
         json!({"temperature_kelvin": shot + 800.0, "highlights": -40,

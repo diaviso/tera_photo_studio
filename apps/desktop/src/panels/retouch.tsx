@@ -20,6 +20,7 @@ import {
   turn,
   useSession,
 } from "../retouch/session.ts";
+import { PickWhite } from "../retouch/white.tsx";
 import { useStore, value } from "../store.ts";
 import { Button, IconButton, Panel, Toggle } from "../ui.tsx";
 import { CURVES, Curves } from "./curve.tsx";
@@ -382,6 +383,7 @@ export function RetouchPanel() {
           <Setting path="auto_exposure_max_ev" range={{ min: 0, max: 2 }} step={0.05} />
         </Box>
         <Box id="colour" title="retouch.colour" names={COLOUR} s={s}>
+          <PickWhite />
           {s.saved.shotKelvin ? (
             <Setting
               path="temperature_kelvin"

@@ -3,7 +3,8 @@
 //! deux variables.
 //!
 //! - `TP_AI_MODELS` : dossier des modèles, rangés comme dans `common::MODELS` ;
-//! - `TP_AI_RUNTIME` : dossier d'`onnxruntime.dll`.
+//! - `TP_AI_RUNTIME` : dossier d'`onnxruntime.dll` ;
+//! - `TP_AI_PHOTOS` : vraies photos sans personne, au format de travail, pour un seul essai.
 #![allow(clippy::unwrap_used, clippy::expect_used, clippy::panic)]
 
 mod common;
@@ -18,10 +19,12 @@ use common::{MODELS, People, Worker, folder, load_params, local};
 use paint::{Portrait, face, scene};
 use tp_ai_worker::Engine;
 use tp_image_core::mask::Shade;
+use tp_image_core::raster::{Reader, Rows};
+use tp_people::confirmed;
 use tp_people::found::Found;
 use tp_people::outline::Look;
 use tp_people::persons;
-use tp_people::picture::Picture;
+use tp_people::picture::{Feed, Picture};
 use tp_people::search::{Networks, fingerprint};
 use tp_protocol::ai_worker::ModelRole::{FacesBlazeface, FacesYunet, HeadParts, Persons};
 use tp_protocol::ai_worker::*;
@@ -96,7 +99,7 @@ const FAMILY: (u32, u32) = (2048, 1365);
 fn drawn_people_are_found_and_whole_heads_are_protected() {
     for (name, roles) in [("yunet", &YUNET[..]), ("blaze", &BLAZEFACE), ("both", &ALL)] {
         let mut w = engine(&format!("family-{name}"), roles);
-        let out = look(&mut w, FAMILY, &family());
+        let mut out = look(&mut w, FAMILY, &family());
         println!(
             "{name} : {:?} {:?}, {} ms",
             out.state, out.reasons, w.wall_ms
@@ -111,8 +114,14 @@ fn drawn_people_are_found_and_whole_heads_are_protected() {
         );
         // Quatre visages nets. Une main peut passer pour un visage douteux.
         let clear = out.faces.iter().filter(|f| f.score >= 0.8).count();
-        assert_eq!((out.state, clear), (CoverageState::Reliable, 4), "{name}");
-        assert_eq!(out.persons.len(), 4);
+        assert_eq!((out.persons.len(), clear), (4, 4), "{name}");
+        // À plusieurs, l'utilisateur regarde ; les zones l'attendent.
+        assert_eq!(
+            out.reasons,
+            ["coverage.several_people".to_owned()],
+            "{name}"
+        );
+        out.shield = confirmed(&out.shield, FAMILY, &[], MIN_MARGIN).unwrap();
         for person in family() {
             assert_eq!(
                 covered(&out, &person, FAMILY),
@@ -167,7 +176,11 @@ fn persons_want_blue_first(engine: &mut Engine) {
                 let (photo, truth) = (drawn(person), zone(person.body(DESK)));
                 drawn_people += 1;
                 for (i, (_, bgr, scale)) in ways.into_iter().enumerate() {
-                    let mut input = persons::input(&photo, photo.whole(), bgr);
+                    let mut input = persons::input(&photo, photo.whole());
+                    if !bgr {
+                        let (blue, rest) = input.values.split_at_mut(640 * 640);
+                        blue.swap_with_slice(&mut rest[640 * 640..]);
+                    }
                     input.values.iter_mut().for_each(|v| *v *= scale);
                     let out = engine.run(Persons, input).unwrap();
                     let found = persons::read(DESK, photo.whole(), &out).unwrap();
@@ -404,6 +417,310 @@ fn an_empty_landscape_has_nobody() {
         (out.state, out.reasons.len()),
         (CoverageState::NoneFound, 0)
     );
+}
+
+/// De vraies photos où il n'y a personne : combien sont dites incertaines pour rien ?
+#[test]
+#[ignore = "demande les vrais modèles"]
+fn real_photos_without_anybody() {
+    for (name, roles) in [("yunet", &YUNET[..]), ("blaze", &BLAZEFACE)] {
+        let mut w = engine(&format!("nobody-{name}"), roles);
+        let mut nobody = 0;
+        let files = fs::read_dir(place("TP_AI_PHOTOS")).unwrap();
+        let mut files: Vec<PathBuf> = files.map(|e| e.unwrap().path()).collect();
+        files.sort();
+        for (i, path) in files.iter().enumerate() {
+            fs::copy(path, w.dir.join("photo.tpr")).unwrap();
+            let size = Reader::open(path).unwrap().info();
+            let out = w.run("photo.tpr", (size.width, size.height)).unwrap();
+            let clear = out.faces.iter().filter(|f| f.score >= 0.8).count();
+            println!(
+                "{name}, photo {i} : {:?}, {clear} nets, {} douteux, {} personnes, {:?}, {} ms",
+                out.state,
+                out.faces.len() - clear,
+                out.persons.len(),
+                out.reasons,
+                w.wall_ms
+            );
+            nobody += usize::from(out.state == CoverageState::NoneFound);
+        }
+        println!("{name} : {nobody} sur {} sans personne", files.len());
+        // YuNet, qui n'est pas livré, se trompe encore plus souvent.
+        assert!(name == "yunet" || nobody * 2 > files.len());
+    }
+}
+
+/// Photo dessinée sans aucune zone, alors qu'il y a une tête ; ou tête hors du masque.
+fn is_lost(w: &mut Worker, size: (u32, u32), rgb: &[u8], person: &Portrait) -> [bool; 2] {
+    let _ = fs::remove_file(w.dir.join("photo.tpr"));
+    w.put("photo.tpr", size, rgb);
+    let mut out = w.run("photo.tpr", size).unwrap();
+    out.shield = confirmed(&out.shield, size, &[], MIN_MARGIN).unwrap();
+    let nobody = out.state == CoverageState::NoneFound;
+    [nobody, !nobody && covered(&out, person, size) < 0.99]
+}
+
+/// Une tête seule : petite et mal éclairée, puis posée sur chacune des vraies photos.
+#[test]
+#[ignore = "demande les vrais modèles"]
+fn a_single_head_is_not_lost() {
+    let mut w = engine("single", &BLAZEFACE);
+    let mut dice = Dice(11);
+    let mut lost = [0; 2];
+    let mut add = |[a, b]: [bool; 2]| {
+        lost = [lost[0] + usize::from(a), lost[1] + usize::from(b)];
+        a
+    };
+    let size = (1536, 1024);
+    let mut heights = Vec::new();
+    for n in 0..126 {
+        let height = [10.0, 14.0, 20.0, 28.0, 40.0, 60.0, 100.0][n % 7];
+        let (x, y) = (dice.between(100.0, 1400.0), dice.between(120.0, 600.0));
+        let mut p = face(x, y, height, dice.below(4));
+        p.clothes = dice.below(4);
+        match n % 9 {
+            0 => p.turn = 1.4,
+            1 => p.tilt = 45.0,
+            2 => p.tilt = 90.0,
+            3 => p.tilt = 180.0,
+            4 => p.glasses = true,
+            5 => p.covered = true,
+            6 => (p.glasses, p.covered) = (true, true),
+            _ => p.turn = dice.between(-0.7, 0.7),
+        }
+        let mut rgb = scene(size, std::slice::from_ref(&p));
+        let light = [1.0, 0.6, 0.2][dice.below(3)];
+        for v in &mut rgb {
+            *v = (f64::from(*v) * light) as u8;
+        }
+        if add(is_lost(&mut w, size, &rgb, &p)) {
+            heights.push(height);
+        }
+    }
+    println!("petites têtes : {lost:?} perdues ou à nu sur 126, hauteurs {heights:?}");
+    // Celles-là, renversées, sombres et de 20 pixels au plus, ne sont vues par aucun modèle.
+    assert!(lost[0] <= 4 && lost[1] == 0);
+
+    let mut lost = [0; 2];
+    let mut files: Vec<PathBuf> = fs::read_dir(place("TP_AI_PHOTOS"))
+        .unwrap()
+        .map(|e| e.unwrap().path())
+        .collect();
+    files.sort();
+    for n in 0..60 {
+        let photo = Picture::read(&mut Reader::open(&files[n % files.len()]).unwrap()).unwrap();
+        let size = photo.size();
+        let (width, height) = (f64::from(size.0), f64::from(size.1));
+        let tall = 18.0 * 25f64.powf(dice.between(0.0, 1.0));
+        let x = dice.between(0.08, 0.92) * width;
+        let y = dice.between(0.15, 0.7) * height;
+        let mut p = face(x, y, tall, dice.below(4));
+        (p.clothes, p.turn) = (dice.below(4), dice.between(-1.4, 1.4));
+        match dice.below(8) {
+            0 => p.tilt = 45.0,
+            1 => p.tilt = 90.0,
+            2 => p.glasses = true,
+            3 => p.covered = true,
+            _ => {}
+        }
+        let how = Feed {
+            planes: false,
+            bgr: false,
+            signed: false,
+            edge: 0,
+        };
+        let pixels = photo.feed(photo.whole(), size.0, size.1, how);
+        let mut rgb: Vec<u8> = pixels.into_iter().map(|v| v as u8).collect();
+        let (empty, full) = (scene(size, &[]), scene(size, std::slice::from_ref(&p)));
+        let light = [1.0, 0.8, 0.5, 0.3][dice.below(4)];
+        let drawn = empty.chunks(3).zip(full.chunks(3));
+        for (out, (_, new)) in rgb.chunks_mut(3).zip(drawn).filter(|(_, (a, b))| a != b) {
+            for (o, v) in out.iter_mut().zip(new) {
+                *o = (f64::from(*v) * light) as u8;
+            }
+        }
+        let [a, b] = is_lost(&mut w, size, &rgb, &p);
+        lost = [lost[0] + usize::from(a), lost[1] + usize::from(b)];
+    }
+    println!("têtes posées sur de vraies photos : {lost:?} perdues ou à nu sur 60");
+    assert_eq!(lost, [0, 0]);
+}
+
+/// Quelqu'un de dos parmi des gens de face : la photo est incertaine, et sa tête est dans les
+/// zones proposées à l'utilisateur.
+#[test]
+#[ignore = "demande les vrais modèles"]
+fn somebody_seen_from_behind_is_never_forgotten() {
+    for (name, roles) in [("yunet", &YUNET[..]), ("blaze", &BLAZEFACE)] {
+        let mut w = engine(&format!("behind-{name}"), roles);
+        for who in 0..4 {
+            let mut people = family();
+            people[who].back = true;
+            let mut out = look(&mut w, FAMILY, &people);
+            println!(
+                "{name}, de dos : le {who} ; {:?} {:?}",
+                out.state, out.reasons
+            );
+            assert_eq!(out.state, CoverageState::Uncertain);
+            let reason = "coverage.person_without_clear_face".to_owned();
+            assert!(out.reasons.contains(&reason));
+            // Une fois ces zones confirmées par l'utilisateur, toutes les têtes y sont.
+            out.shield = confirmed(&out.shield, FAMILY, &[], MIN_MARGIN).unwrap();
+            for person in people {
+                assert_eq!(covered(&out, &person, FAMILY), 1.0, "peau {}", person.skin);
+            }
+        }
+    }
+}
+
+/// Cent familles au hasard : aucune photo n'est déclarée fiable quand quelqu'un est de dos.
+#[test]
+#[ignore = "demande les vrais modèles"]
+fn how_often_somebody_from_behind_is_forgotten() {
+    let relatives = |dice: &mut Dice| {
+        let mut people = family();
+        for p in &mut people {
+            p.x += dice.between(-40.0, 40.0);
+            p.y += dice.between(-30.0, 30.0);
+            p.height *= dice.between(0.85, 1.15);
+        }
+        people
+    };
+    for (name, roles) in [("yunet", &YUNET[..]), ("blaze", &BLAZEFACE)] {
+        assert_eq!(mistakes(name, roles, &relatives), [0, 0]);
+    }
+}
+
+/// Des groupes serrés, où les corps se cachent l'un l'autre. YOLOX en confond parfois deux :
+/// quelqu'un de dos passe alors pour son voisin. C'est pourquoi un groupe reste incertain.
+#[test]
+#[ignore = "demande les vrais modèles"]
+fn how_often_two_bodies_are_taken_for_one() {
+    let packed = |dice: &mut Dice| {
+        let size = 45.0 * 6f64.powf(dice.between(0.0, 1.0));
+        let low = if size < 110.0 { 0.55 } else { 0.38 };
+        let mut people: Vec<Portrait> = (0..2 + dice.below(5))
+            .map(|_| {
+                let x = dice.between(0.06, 0.94) * f64::from(FAMILY.0);
+                let y = dice.between(0.17, low) * f64::from(FAMILY.1);
+                face(x, y, size * dice.between(0.75, 1.25), 0)
+            })
+            .collect();
+        // Les plus loin d'abord.
+        people.sort_by(|a, b| a.height.total_cmp(&b.height));
+        people
+    };
+    for (name, roles) in [("yunet", &YUNET[..]), ("blaze", &BLAZEFACE)] {
+        assert_eq!(mistakes(name, roles, &packed)[0], 0);
+    }
+}
+
+/// Sur cent photos avec quelqu'un de dos : celles déclarées fiables à tort, et les têtes hors
+/// des zones proposées à l'utilisateur. Affiche aussi, tous de face, les refus pour rien.
+fn mistakes(
+    name: &str,
+    roles: &[ModelRole],
+    draw: &dyn Fn(&mut Dice) -> Vec<Portrait>,
+) -> [usize; 2] {
+    // Deux essais lancés ensemble ne partagent pas leur dossier.
+    let test = std::thread::current().name().unwrap_or("seul").to_owned();
+    let mut w = engine(&format!("{test}-{name}"), roles);
+    let mut dice = Dice(1);
+    let (mut behind, mut forgotten, mut heads, mut bare) = (0, 0, 0, 0);
+    let (mut facing, mut useless) = (0, 0);
+    for _ in 0..100 {
+        let mut people = draw(&mut dice);
+        for p in &mut people {
+            p.turn = dice.between(-0.8, 0.8);
+            (p.skin, p.clothes) = (dice.below(4), dice.below(4));
+        }
+        if (0..people.len()).all(|i| visible(&people, i) >= 0.95) {
+            facing += 1;
+            let out = look(&mut w, FAMILY, &people);
+            useless += usize::from(out.state != CoverageState::Reliable);
+        }
+        let who = dice.below(people.len());
+        people[who].back = true;
+        if visible(&people, who) < 0.6 {
+            continue;
+        }
+        behind += 1;
+        let mut out = look(&mut w, FAMILY, &people);
+        if out.state == CoverageState::Reliable {
+            forgotten += 1;
+            continue;
+        }
+        out.shield = confirmed(&out.shield, FAMILY, &[], MIN_MARGIN).unwrap();
+        for (i, p) in people.iter().enumerate() {
+            let seen = visible(&people, i) >= 0.6;
+            heads += usize::from(seen);
+            bare += usize::from(seen && covered(&out, p, FAMILY) < 0.99);
+        }
+    }
+    println!(
+        "{name} : quelqu'un de dos sur {behind} photos, {forgotten} fiables à tort ; {bare} têtes \
+         sur {heads} hors des zones proposées ; tous de face sur {facing} photos, {useless} \
+         refusées pour rien"
+    );
+    [forgotten, bare]
+}
+
+/// Part de la tête que personne, devant, ne cache.
+fn visible(people: &[Portrait], who: usize) -> f64 {
+    let points = people[who].head(FAMILY);
+    let hidden = |(u, v): &&(f64, f64)| {
+        let (x, y) = (u * f64::from(FAMILY.0), v * f64::from(FAMILY.1));
+        people[who + 1..].iter().any(|p| {
+            let (u, v) = ((x - p.x).abs() / p.height, (y - p.y) / p.height);
+            p.away(x, y) < 1.0 || (u < 1.05 && (0.75..8.3).contains(&v))
+        })
+    };
+    1.0 - points.iter().filter(hidden).count() as f64 / points.len().max(1) as f64
+}
+
+/// Des nombres au hasard, toujours les mêmes.
+struct Dice(u64);
+
+impl Dice {
+    fn between(&mut self, from: f64, to: f64) -> f64 {
+        self.0 = self.0.wrapping_mul(6_364_136_223_846_793_005);
+        self.0 = self.0.wrapping_add(1_442_695_040_888_963_407);
+        from + (to - from) * (self.0 >> 33) as f64 / f64::from(1u32 << 31)
+    }
+
+    fn below(&mut self, n: usize) -> usize {
+        self.between(0.0, n as f64) as usize
+    }
+}
+
+/// Une foule de seize personnes : trop pour être sûr de n'oublier personne.
+#[test]
+#[ignore = "demande les vrais modèles"]
+fn a_crowd_is_uncertain_and_every_head_has_its_zone() {
+    let size = (2400, 1600);
+    let somebody = |i: usize| {
+        let (column, row) = ((i % 6) as f64, (i / 6) as f64);
+        let x = 220.0 + column * 390.0 + 60.0 * row;
+        face(x, 260.0 + row * 420.0, 110.0 + 15.0 * row, i % 4)
+    };
+    let people: Vec<Portrait> = (0..16).map(somebody).collect();
+    for (name, roles) in [("yunet", &YUNET[..]), ("blaze", &BLAZEFACE)] {
+        let mut w = engine(&format!("crowd-{name}"), roles);
+        let mut out = look(&mut w, size, &people);
+        println!(
+            "{name}, foule : {} visages, {} personnes, {:?}, {} ms",
+            out.faces.len(),
+            out.persons.len(),
+            out.reasons,
+            w.wall_ms
+        );
+        assert_eq!(out.state, CoverageState::Uncertain);
+        assert!(out.reasons.contains(&"coverage.crowd".to_owned()));
+        out.shield = confirmed(&out.shield, size, &[], MIN_MARGIN).unwrap();
+        for person in &people {
+            assert_eq!(covered(&out, person, size), 1.0);
+        }
+    }
 }
 
 #[test]

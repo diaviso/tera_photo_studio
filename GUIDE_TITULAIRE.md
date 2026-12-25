@@ -75,7 +75,7 @@ Chaque réglage s'enregistre tout seul, dans le catalogue. Le fichier d'origine 
 
 ### Ce qu'il faut regarder
 - **Les têtes oubliées.** C'est le plus important. L'application n'a jamais été essayée sur de vrais visages, seulement sur des personnes dessinées. Regardez surtout les enfants, les coiffures, les voiles, les profils et les personnes de dos.
-- **Les photos de groupe.** L'application préfère douter : elle protège alors toute la photo et vous montre pourquoi.
+- **Les photos à plusieurs.** Dès deux personnes, l'application préfère douter : elle protège alors toute la photo et vous montre pourquoi.
 - **Les paysages où elle croit voir quelqu'un.** Dites-moi lesquels.
 - **Les avis demandés en mode Pro.** Trop souvent, ou pas assez ? Les limites sont réglées sans vrai visage.
 

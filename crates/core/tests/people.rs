@@ -118,7 +118,8 @@ impl App {
 fn imported_photos_are_searched_and_only_the_background_opens() {
     let Some(detector) = detector() else { return };
     let room = room("personnes");
-    draw(&room.join("photos/famille.png"), SIZE, &couple());
+    draw(&room.join("photos/famille.png"), SIZE, &couple()[..1]);
+    draw(&room.join("photos/deux.png"), SIZE, &couple());
     draw(&room.join("photos/salon.png"), SIZE, &[]);
     let before: Vec<_> = names(&room.join("photos"))
         .iter()
@@ -128,7 +129,7 @@ fn imported_photos_are_searched_and_only_the_background_opens() {
     app.import(vec![room.join("photos")]);
     app.searched();
 
-    // La famille : fiable, le décor s'ouvre, les têtes gardent leurs bornes.
+    // Une personne seule : fiable, le décor s'ouvre, les têtes gardent leurs bornes.
     let family = app.named("famille");
     let seen = app.coverage(&family);
     assert_eq!(
@@ -140,6 +141,11 @@ fn imported_photos_are_searched_and_only_the_background_opens() {
     let map = app.ok("coverage.zones", json!({"assetId": family}))["map"].take();
     assert_eq!((&map["width"], &map["height"]), (&json!(512), &json!(341)));
 
+    // Dès deux personnes, l'utilisateur vérifie : tout reste fermé.
+    let two = app.named("deux");
+    assert_eq!(app.coverage(&two)["state"], "UNCERTAIN");
+    assert_eq!(app.recipe(&two)["limits"]["zone"], "whole");
+
     // La pièce vide : rien trouvé n'est pas la preuve qu'il n'y a personne (ADR-12).
     let empty = app.named("salon");
     assert_eq!(app.coverage(&empty)["state"], "NONE_FOUND");
@@ -147,7 +153,7 @@ fn imported_photos_are_searched_and_only_the_background_opens() {
     let map = app.ok("coverage.zones", json!({"assetId": empty}))["map"].take();
     assert_eq!(map, Value::Null);
 
-    // Une seule recherche pour les deux photos ; rien d'écrit à côté des originaux.
+    // Une seule recherche pour les trois photos ; rien d'écrit à côté des originaux.
     app.settle();
     let jobs = app.searches();
     assert_eq!(jobs.len(), 1, "{jobs:?}");
@@ -196,7 +202,7 @@ fn a_missing_or_damaged_file_leaves_every_photo_protected() {
     let last = |folder: &Path| -> PathBuf { folder.join(&shipped_models()[0].1) };
     for case in ["absent", "changé", "programme"] {
         let room = room(&format!("moteur-{case}"));
-        draw(&room.join("photos/famille.png"), SIZE, &couple());
+        draw(&room.join("photos/famille.png"), SIZE, &couple()[..1]);
         let mut broken = good.clone();
         broken.folder = copy(&room);
         match case {
@@ -212,11 +218,17 @@ fn a_missing_or_damaged_file_leaves_every_photo_protected() {
         }
         let app = try_open(with(&room, &broken)).unwrap();
         app.import(vec![room.join("photos")]);
+        // La recherche suit l'import : elle peut n'être pas encore inscrite.
+        let limit = Instant::now() + Duration::from_secs(60);
+        while app.searches().is_empty() {
+            assert!(Instant::now() < limit, "{case} : recherche jamais lancée");
+            std::thread::sleep(Duration::from_millis(10));
+        }
+        let job = app.wait(&app.searches().remove(0)["jobId"]);
         app.settle();
         let id = app.named("famille");
         assert_eq!(app.coverage(&id)["searched"], false, "{case}");
         assert_eq!(app.recipe(&id)["limits"]["zone"], "whole");
-        let job = app.searches().remove(0);
         assert_eq!(
             (&job["state"], &job["errorCode"]),
             (&json!("failed"), &json!("MODEL_UNAVAILABLE")),

@@ -175,6 +175,7 @@ impl Look {
         }
 
         // Autour : chapeau, lunettes, oreilles au-dessus du menton ; cou et barbe dessous.
+        // Et tous les cheveux du carré : un voisin de dos n'a pas de visage.
         let around = wide(face);
         let chin = face[1] + face[3];
         for i in all {
@@ -187,7 +188,7 @@ impl Look {
             } else {
                 y <= chin + 0.75 * face[3] && p[HAIR] + p[SKIN] + p[FACE] + p[OTHER] > ENOUGH
             };
-            cells[i] |= kept && u * u + v * v <= 1.0;
+            cells[i] |= p[HAIR] > 0.5 || kept && u * u + v * v <= 1.0;
         }
         let area = [
             self.x / width,
@@ -284,6 +285,26 @@ mod tests {
         // Sous l'épaule, le décor redevient libre ; sans contour, il ne l'était pas encore.
         assert!(at(170.0, 130.0) < 1.0);
         assert_eq!(mask(&[]).at((770.0 / 1200.0) as f32, 0.55), 1.0);
+    }
+
+    #[test]
+    fn the_hair_of_somebody_behind_is_kept_too() {
+        let look = Look::new(face(), PHOTO, 1.0);
+        let shade = |beside: bool| {
+            let part = |x: f64, y: f64| {
+                if beside && (x - 200.0).hypot(y + 20.0) < 20.0 {
+                    HAIR
+                } else if (x / 60.0).hypot(y / 75.0) < 1.0 {
+                    FACE
+                } else {
+                    BACKGROUND
+                }
+            };
+            let (outline, _) = look.read(&map(&look, &part)).unwrap();
+            mask(&[outline.unwrap()]).at((800.0 / 1200.0) as f32, 0.505)
+        };
+        assert!(shade(false) < 1.0);
+        assert_eq!(shade(true), 1.0);
     }
 
     #[test]

@@ -98,12 +98,11 @@ Version 0.2 en essai depuis le 25-12-2026. Preuves dans l'[ADR-15](../ADR/ADR-15
 | T20 | bon pour les réglages, la sauvegarde, la migration et les originaux retrouvés ; restauration à la main seulement |
 | T21 | en partie : textes longs, 860 à 1920 points de large, 150 et 200 %, clavier ; lecteur d'écran non essayé |
 | T27 | bon : originaux identiques après tri, retrait et effacement ; aucune connexion réseau |
-| T29 | en partie : le cœur répond en moins de 300 ms sur 10 003 photos ; mesure dans la fenêtre à refaire |
+| T29 | bon dans la fenêtre, avec 10 000 photos : ouverture 0,9 s, recherche 0,16 à 0,18 s, défilement 5 ms par image ; import de 10 000 petites photos en 9 min 18 s |
 | T31 | bon : 68 captures, 4 tailles, 2 thèmes, 2 langues ; un texte coupé, corrigé |
 
 | Reliquat | Statut | Ce qu'il faut |
 |---|---|---|
-| Dix mille photos dans la vraie fenêtre | BLOCKED | l'outil de pilotage, resté sur le disque en panne le 25-12-2026 |
 | Compte Windows standard, ordinateur déconnecté, disque plein, dossier réseau | BLOCKED | inchangé depuis P1 |
 
 ## Sous-tâches de chaque phase

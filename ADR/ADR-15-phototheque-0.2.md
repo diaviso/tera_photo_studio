@@ -61,7 +61,8 @@ T02 complet ; T01, T20, T21 et T29 en partie ; coupure forcée pendant une migra
 - Processus tué pendant la migration et pendant la copie : le catalogue reste toujours lisible et complet.
 - Sauvegarde remise en place à la main : photos, étoiles et vignettes revenues.
 - Import : environ 45 petites photos par seconde sur le disque système.
-- Reste à faire : ouverture, recherche et défilement de 10 000 photos mesurés dans la fenêtre.
+- Dans la fenêtre, avec 10 000 photos : ouverture en 0,9 s, recherche en 0,16 à 0,18 s pause de frappe comprise, défilement à 5 ms par image (95e centile : 8 ms), tout choisir en 0,06 s.
+- Défaut trouvé par cet essai et corrigé : une touche tapée juste après `Ctrl+A` agissait sur une seule photo.
 
 ## Retour arrière
 La version 0.1 refuse un catalogue 0.2 et ne l'abîme pas. La copie faite avant la migration se remet en place à la main.

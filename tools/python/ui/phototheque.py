@@ -441,6 +441,9 @@ def older(start, work, report):
         expect(app, Retenues=1)
         app.click('[data-id="open-studio"]')
         ready(app)
+        wait("résultat proposé", lambda: app.exists('[data-id="to-export"]'), 10)
+        app.click('[data-id="to-export"]')
+        wait("export proposé", lambda: app.exists('[data-id="export"]'), 10)
         assert app.exists('[data-id="export"]'), "l'agrandissement de la version 0.1 ne se propose plus à l'export"
         app.click('[data-id="nav-settings"]')
         app.click('[data-id="section-library"]')

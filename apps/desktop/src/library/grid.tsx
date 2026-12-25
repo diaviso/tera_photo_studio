@@ -20,6 +20,7 @@ import {
   selectAll,
   selection,
   selectNone,
+  withSelection,
 } from "../library.ts";
 import { isOver, status } from "../model.ts";
 import { opened, openPhoto } from "../nav.ts";
@@ -391,9 +392,9 @@ export function Photos({ removed }: { removed: boolean }) {
       if (r && ids.length > 0) setMenu({ x: r.left + 24, y: r.top + 24 });
     } else if (!e.ctrlKey && !e.altKey && !removed) {
       const flag = { p: "picked", x: "rejected", u: "unmarked" }[e.key.toLowerCase()];
-      if (/^[0-5]$/.test(e.key)) rate(ids, Number(e.key));
-      else if (flag) mark(ids, flag as "picked" | "rejected" | "unmarked");
-      else if (e.key === "Delete") void remove(ids);
+      if (/^[0-5]$/.test(e.key)) withSelection((ids) => rate(ids, Number(e.key)));
+      else if (flag) withSelection((ids) => mark(ids, flag as "picked" | "rejected" | "unmarked"));
+      else if (e.key === "Delete") withSelection((ids) => void remove(ids));
     }
   };
 

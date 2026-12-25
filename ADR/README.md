@@ -23,4 +23,4 @@ Une ADR consigne une décision, sa raison et la manière de revenir en arrière.
 | [12](ADR-12-couverture.md) | Couverture des personnes et lots | DÉCIDÉE · À PROUVER |
 | [13](ADR-13-contrats.md) | Contrats : une source unique en Rust | DÉCIDÉE · prouvée |
 | [14](ADR-14-version-0.1.md) | Version 0.1 : agrandissement, données, contrôle | DÉCIDÉE · prouvée |
-| [15](ADR-15-phototheque-0.2.md) | Version 0.2 : photothèque, tri, réglages, sauvegardes | DÉCIDÉE · preuve en cours |
+| [15](ADR-15-phototheque-0.2.md) | Version 0.2 : photothèque, tri, réglages, sauvegardes | DÉCIDÉE · prouvée |

@@ -211,7 +211,25 @@ export async function pick(index: number, mode: "one" | "toggle" | "range"): Pro
     });
 }
 
-export async function selectAll(): Promise<void> {
+/** « Tout choisir » en route : une action demandée entre-temps l'attend. */
+let choosing: Promise<void> | null = null;
+
+export function selectAll(): Promise<void> {
+  const now = chooseAll().finally(() => {
+    if (choosing === now) choosing = null;
+  });
+  choosing = now;
+  return now;
+}
+
+/** Agit sur la sélection telle que l'utilisateur vient de la demander. */
+export function withSelection(act: (ids: string[]) => void): void {
+  const run = () => act([...selection.get()]);
+  if (choosing) void choosing.then(run);
+  else run();
+}
+
+async function chooseAll(): Promise<void> {
   try {
     const got = await call("asset.select", { ...demand(), offset: 0, limit: MOST });
     selection.set(new Set(got.assetIds));

@@ -15,6 +15,7 @@ mod fault;
 mod import;
 mod jobs;
 mod library;
+mod link;
 mod names;
 mod organize;
 mod places;
@@ -49,6 +50,7 @@ use tp_protocol::settings::Settings;
 
 use engine::Launcher;
 use fault::{Fault, Result};
+use link::Shipped;
 
 /// Ce que le cœur demande à la fenêtre qui l'héberge.
 pub trait Host: Send + Sync + 'static {
@@ -189,6 +191,7 @@ impl Core {
         };
         let connection = db::open(&files, &config.version)?;
         let sandbox = Sandbox::open(SANDBOX).map_err(|_| StartError::Sandbox)?;
+        let sandbox = Arc::new(sandbox);
         // Accordé avant de créer les sous-dossiers : ils en héritent.
         sandbox
             .grant(&folders.work, Access::WriteFolder)
@@ -203,9 +206,14 @@ impl Core {
         let _ = settings::clear_old_folders(&connection, &folders.work);
         let memory = tp_platform::system::memory() / 4 * 3;
         let launcher = Launcher {
-            program: config.worker.clone(),
-            sha256: config.worker_sha256.clone(),
-            raw: config.raw.clone(),
+            program: Shipped {
+                path: config.worker.clone(),
+                sha256: config.worker_sha256.clone(),
+            },
+            raw: config
+                .raw
+                .clone()
+                .map(|(path, sha256)| Shipped { path, sha256 }),
             sandbox,
             folder: folders.work.clone(),
             max_memory: memory.max(2 << 30),

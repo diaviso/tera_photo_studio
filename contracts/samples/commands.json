@@ -272,7 +272,26 @@
      }
     ],
     "count": 1,
-    "limited": 0
+    "limited": 0,
+    "changes": []
+   },
+   {
+    "items": [
+     {
+      "assetId": "00000000-0000-4000-8000-000000000001",
+      "state": "RELIABLE",
+      "confirmedAt": null
+     }
+    ],
+    "count": 1,
+    "limited": 1,
+    "changes": [
+     {
+      "key": "recipe.exposure_ev",
+      "asked": 3,
+      "kept": 2
+     }
+    ]
    }
   ]
  },
@@ -601,12 +620,25 @@
         "after": null
        }
       ],
-      "editCount": 2
+      "editCount": 2,
+      "kind": "edit",
+      "identityMode": "PRO"
      },
      {
       "revisionId": "00000000-0000-4000-8000-000000000008",
       "createdAt": "2026-12-24T10:15:00Z",
       "current": false,
+      "edits": [],
+      "editCount": 0,
+      "kind": "mode",
+      "identityMode": "PRO"
+     },
+     {
+      "revisionId": "00000000-0000-4000-8000-000000000009",
+      "createdAt": "2026-12-24T10:15:00Z",
+      "current": false,
+      "kind": "variant",
+      "identityMode": "STRICT",
       "edits": [],
       "editCount": 0
      }
@@ -1086,7 +1118,48 @@
     "reasonKeys": [
      "guard.full_protection"
     ],
-    "checkedAt": "2026-12-24T10:15:00Z"
+    "checkedAt": "2026-12-24T10:15:00Z",
+    "artifactSha256": "0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef",
+    "zone": "whole",
+    "maskSha256": null,
+    "action": "allow",
+    "measures": [],
+    "review": null,
+    "blockedKey": null
+   },
+   {
+    "guardId": "00000000-0000-4000-8000-00000000000b",
+    "artifactId": "00000000-0000-4000-8000-000000000003",
+    "policyVersion": "matrix-1",
+    "identityMode": "PRO",
+    "coverage": "RELIABLE",
+    "classicOnly": true,
+    "verdict": "REVIEW",
+    "reasonKeys": [
+     "guard.people_softened",
+     "guard.colour_moved"
+    ],
+    "checkedAt": "2026-12-24T10:15:00Z",
+    "artifactSha256": "0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef",
+    "zone": "people",
+    "maskSha256": "0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef",
+    "action": "require_review",
+    "measures": [
+     {
+      "key": "guard.measure.colour_mean",
+      "value": 5.2,
+      "min": 0,
+      "max": 4
+     },
+     {
+      "key": "guard.measure.detail",
+      "value": 1.04,
+      "min": 0.8,
+      "max": 1.25
+     }
+    ],
+    "review": null,
+    "blockedKey": "errors.review_required"
    }
   ]
  },
@@ -1125,6 +1198,28 @@
     ],
     "destinationGrantId": "00000000-0000-4000-8000-000000000008",
     "nameTemplate": "{stem}_{width}x{height}"
+   },
+   {
+    "artifactIds": [
+     "00000000-0000-4000-8000-000000000003"
+    ],
+    "renditions": [
+     {
+      "dimension": null,
+      "upscaleOnly": true,
+      "format": "jpeg",
+      "bitDepth": 8,
+      "quality": 88,
+      "color": {
+       "kind": "srgb"
+      },
+      "metadata": "without_gps",
+      "watermarkId": null
+     }
+    ],
+    "destinationGrantId": "00000000-0000-4000-8000-000000000008",
+    "nameTemplate": "{stem}_{width}x{height}",
+    "provenance": true
    }
   ],
   "response": [
@@ -2202,6 +2297,587 @@
   ],
   "response": [
    {}
+  ]
+ },
+ "identity.setMode": {
+  "request": [
+   {
+    "assetId": "00000000-0000-4000-8000-000000000001",
+    "mode": "PRO",
+    "expectedRevisionId": "00000000-0000-4000-8000-000000000002"
+   }
+  ],
+  "response": [
+   {
+    "applied": true,
+    "state": {
+     "snapshot": {
+      "revisionId": "00000000-0000-4000-8000-000000000002",
+      "parentRevisionId": null,
+      "assetId": "00000000-0000-4000-8000-000000000001",
+      "recipeHash": "0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef",
+      "identityMode": "PRO",
+      "policyVersion": "matrix-1",
+      "workingSpace": "linear-srgb-unbounded",
+      "adjustments": {
+       "exposure_ev": 0.5
+      },
+      "createdAt": "2026-12-24T10:15:00Z"
+     },
+     "check": {
+      "decision": {
+       "action": "allow",
+       "reasonKeys": []
+      },
+      "adjustments": {
+       "exposure_ev": 0.5
+      },
+      "changes": [],
+      "size": {
+       "width": 3200,
+       "height": 3000
+      },
+      "frame": {
+       "width": 4000,
+       "height": 3000
+      },
+      "crop": {
+       "x": 0.1,
+       "y": 0,
+       "width": 0.8,
+       "height": 1
+      }
+     },
+     "limits": {
+      "identityMode": "PRO",
+      "coverage": "UNCERTAIN",
+      "nobody": false,
+      "zone": "whole",
+      "limits": [
+       {
+        "key": "recipe.masks.exposure_ev",
+        "min": -0.5,
+        "max": 0.5
+       }
+      ],
+      "people": []
+     },
+     "shotKelvin": 5200
+    },
+    "changes": []
+   },
+   {
+    "applied": true,
+    "state": {
+     "snapshot": {
+      "revisionId": "00000000-0000-4000-8000-000000000002",
+      "parentRevisionId": null,
+      "assetId": "00000000-0000-4000-8000-000000000001",
+      "recipeHash": "0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef",
+      "identityMode": "STRICT",
+      "policyVersion": "matrix-1",
+      "workingSpace": "linear-srgb-unbounded",
+      "adjustments": {
+       "exposure_ev": 0.5
+      },
+      "createdAt": "2026-12-24T10:15:00Z"
+     },
+     "check": {
+      "decision": {
+       "action": "allow",
+       "reasonKeys": []
+      },
+      "adjustments": {
+       "exposure_ev": 0.5
+      },
+      "changes": [],
+      "size": {
+       "width": 3200,
+       "height": 3000
+      },
+      "frame": {
+       "width": 4000,
+       "height": 3000
+      },
+      "crop": {
+       "x": 0.1,
+       "y": 0,
+       "width": 0.8,
+       "height": 1
+      }
+     },
+     "limits": {
+      "identityMode": "STRICT",
+      "coverage": "UNCERTAIN",
+      "nobody": false,
+      "zone": "whole",
+      "limits": [
+       {
+        "key": "recipe.exposure_ev",
+        "min": -2,
+        "max": 2
+       },
+       {
+        "key": "recipe.sharpen_amount",
+        "min": 0,
+        "max": 0
+       }
+      ],
+      "people": []
+     },
+     "shotKelvin": 5200
+    },
+    "changes": [
+     {
+      "key": "recipe.exposure_ev",
+      "asked": 2,
+      "kept": 1
+     }
+    ]
+   },
+   {
+    "applied": false,
+    "state": {
+     "snapshot": {
+      "revisionId": "00000000-0000-4000-8000-000000000002",
+      "parentRevisionId": null,
+      "assetId": "00000000-0000-4000-8000-000000000001",
+      "recipeHash": "0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef",
+      "identityMode": "STRICT",
+      "policyVersion": "matrix-1",
+      "workingSpace": "linear-srgb-unbounded",
+      "adjustments": {
+       "exposure_ev": 0.5
+      },
+      "createdAt": "2026-12-24T10:15:00Z"
+     },
+     "check": {
+      "decision": {
+       "action": "allow",
+       "reasonKeys": []
+      },
+      "adjustments": {
+       "exposure_ev": 0.5
+      },
+      "changes": [],
+      "size": {
+       "width": 3200,
+       "height": 3000
+      },
+      "frame": {
+       "width": 4000,
+       "height": 3000
+      },
+      "crop": {
+       "x": 0.1,
+       "y": 0,
+       "width": 0.8,
+       "height": 1
+      }
+     },
+     "limits": {
+      "identityMode": "STRICT",
+      "coverage": "UNCERTAIN",
+      "nobody": false,
+      "zone": "whole",
+      "limits": [
+       {
+        "key": "recipe.exposure_ev",
+        "min": -2,
+        "max": 2
+       },
+       {
+        "key": "recipe.sharpen_amount",
+        "min": 0,
+        "max": 0
+       }
+      ],
+      "people": []
+     },
+     "shotKelvin": 5200
+    },
+    "changes": []
+   }
+  ]
+ },
+ "guard.review": {
+  "request": [
+   {
+    "guardId": "00000000-0000-4000-8000-00000000000b",
+    "artifactSha256": "0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef",
+    "decision": "accept"
+   },
+   {
+    "guardId": "00000000-0000-4000-8000-00000000000b",
+    "artifactSha256": "0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef",
+    "decision": "refuse"
+   }
+  ],
+  "response": [
+   {
+    "applied": true,
+    "report": {
+     "guardId": "00000000-0000-4000-8000-00000000000b",
+     "artifactId": "00000000-0000-4000-8000-000000000003",
+     "policyVersion": "matrix-1",
+     "identityMode": "PRO",
+     "coverage": "RELIABLE",
+     "classicOnly": true,
+     "verdict": "REVIEW",
+     "reasonKeys": [
+      "guard.people_softened",
+      "guard.colour_moved"
+     ],
+     "checkedAt": "2026-12-24T10:15:00Z",
+     "artifactSha256": "0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef",
+     "zone": "people",
+     "maskSha256": "0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef",
+     "action": "require_review",
+     "measures": [
+      {
+       "key": "guard.measure.colour_mean",
+       "value": 5.2,
+       "min": 0,
+       "max": 4
+      },
+      {
+       "key": "guard.measure.detail",
+       "value": 1.04,
+       "min": 0.8,
+       "max": 1.25
+      }
+     ],
+     "review": {
+      "decision": "accept",
+      "reviewedAt": "2026-12-24T10:15:00Z"
+     },
+     "blockedKey": null
+    }
+   },
+   {
+    "applied": false,
+    "report": {
+     "guardId": "00000000-0000-4000-8000-00000000000b",
+     "artifactId": "00000000-0000-4000-8000-000000000003",
+     "policyVersion": "matrix-1",
+     "identityMode": "PRO",
+     "coverage": "RELIABLE",
+     "classicOnly": true,
+     "verdict": "REVIEW",
+     "reasonKeys": [
+      "guard.people_softened",
+      "guard.colour_moved"
+     ],
+     "checkedAt": "2026-12-24T10:15:00Z",
+     "artifactSha256": "0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef",
+     "zone": "people",
+     "maskSha256": "0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef",
+     "action": "require_review",
+     "measures": [
+      {
+       "key": "guard.measure.colour_mean",
+       "value": 5.2,
+       "min": 0,
+       "max": 4
+      },
+      {
+       "key": "guard.measure.detail",
+       "value": 1.04,
+       "min": 0.8,
+       "max": 1.25
+      }
+     ],
+     "review": null,
+     "blockedKey": "errors.review_required"
+    }
+   }
+  ]
+ },
+ "provenance.get": {
+  "request": [
+   {
+    "artifactId": "00000000-0000-4000-8000-000000000003",
+    "exportId": null
+   },
+   {
+    "artifactId": null,
+    "exportId": "00000000-0000-4000-8000-00000000000c"
+   }
+  ],
+  "response": [
+   {
+    "format": "teraphoto-provenance",
+    "schemaVersion": 1,
+    "application": "TeraPhoto Studio 0.4.0",
+    "createdAt": "2026-12-24T10:15:00Z",
+    "originalSize": {
+     "width": 4000,
+     "height": 3000
+    },
+    "finalSize": {
+     "width": 8000,
+     "height": 6000
+    },
+    "operations": [
+     {
+      "key": "recipe.crop.width",
+      "class": null,
+      "zone": null,
+      "value": 0.5,
+      "onPeople": null,
+      "curve": null,
+      "tableSha256": null
+     },
+     {
+      "key": "recipe.curve_luma",
+      "class": "A",
+      "zone": null,
+      "value": null,
+      "onPeople": null,
+      "curve": [
+       [
+        0,
+        0
+       ],
+       [
+        0.5,
+        0.55
+       ],
+       [
+        1,
+        1
+       ]
+      ],
+      "tableSha256": null
+     },
+     {
+      "key": "recipe.lut",
+      "class": "A",
+      "zone": null,
+      "value": 0.5,
+      "onPeople": null,
+      "curve": null,
+      "tableSha256": "0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef"
+     },
+     {
+      "key": "recipe.masks.exposure_ev",
+      "class": "A",
+      "zone": 1,
+      "value": 1,
+      "onPeople": 0.5,
+      "curve": null,
+      "tableSha256": null
+     },
+     {
+      "key": "recipe.monochrome",
+      "class": "A",
+      "zone": null,
+      "value": null,
+      "onPeople": null,
+      "curve": null,
+      "tableSha256": null
+     },
+     {
+      "key": "recipe.sharpen_amount",
+      "class": "B",
+      "zone": null,
+      "value": 0.2,
+      "onPeople": 0.15,
+      "curve": null,
+      "tableSha256": null
+     },
+     {
+      "key": "provenance.enlarged",
+      "class": "B",
+      "zone": null,
+      "value": 2,
+      "onPeople": null,
+      "curve": null,
+      "tableSha256": null
+     }
+    ],
+    "engine": {
+     "name": "image-core-4",
+     "version": "0.4.0",
+     "sha256": "0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef"
+    },
+    "guard": {
+     "policyVersion": "matrix-1",
+     "identityMode": "PRO",
+     "coverage": "RELIABLE",
+     "zone": "people",
+     "verdict": "REVIEW",
+     "action": "require_review",
+     "reasonKeys": [
+      "guard.people_softened",
+      "guard.colour_moved"
+     ],
+     "measures": [
+      {
+       "key": "guard.measure.colour_mean",
+       "value": 5.2,
+       "min": 0,
+       "max": 4
+      },
+      {
+       "key": "guard.measure.detail",
+       "value": 1.04,
+       "min": 0.8,
+       "max": 1.25
+      }
+     ],
+     "checkedAt": "2026-12-24T10:15:00Z",
+     "review": {
+      "decision": "accept",
+      "reviewedAt": "2026-12-24T10:15:00Z"
+     }
+    },
+    "inventedDetails": false,
+    "statement": {
+     "fr": "Aucune intelligence artificielle, aucun détail inventé.",
+     "en": "No artificial intelligence, no invented detail."
+    },
+    "file": null
+   },
+   {
+    "format": "teraphoto-provenance",
+    "schemaVersion": 1,
+    "application": "TeraPhoto Studio 0.4.0",
+    "createdAt": "2026-12-24T10:15:00Z",
+    "originalSize": {
+     "width": 4000,
+     "height": 3000
+    },
+    "finalSize": {
+     "width": 8000,
+     "height": 6000
+    },
+    "operations": [
+     {
+      "key": "recipe.crop.width",
+      "class": null,
+      "zone": null,
+      "value": 0.5,
+      "onPeople": null,
+      "curve": null,
+      "tableSha256": null
+     },
+     {
+      "key": "recipe.curve_luma",
+      "class": "A",
+      "zone": null,
+      "value": null,
+      "onPeople": null,
+      "curve": [
+       [
+        0,
+        0
+       ],
+       [
+        0.5,
+        0.55
+       ],
+       [
+        1,
+        1
+       ]
+      ],
+      "tableSha256": null
+     },
+     {
+      "key": "recipe.lut",
+      "class": "A",
+      "zone": null,
+      "value": 0.5,
+      "onPeople": null,
+      "curve": null,
+      "tableSha256": "0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef"
+     },
+     {
+      "key": "recipe.masks.exposure_ev",
+      "class": "A",
+      "zone": 1,
+      "value": 1,
+      "onPeople": 0.5,
+      "curve": null,
+      "tableSha256": null
+     },
+     {
+      "key": "recipe.monochrome",
+      "class": "A",
+      "zone": null,
+      "value": null,
+      "onPeople": null,
+      "curve": null,
+      "tableSha256": null
+     },
+     {
+      "key": "recipe.sharpen_amount",
+      "class": "B",
+      "zone": null,
+      "value": 0.2,
+      "onPeople": 0.15,
+      "curve": null,
+      "tableSha256": null
+     },
+     {
+      "key": "provenance.enlarged",
+      "class": "B",
+      "zone": null,
+      "value": 2,
+      "onPeople": null,
+      "curve": null,
+      "tableSha256": null
+     }
+    ],
+    "engine": null,
+    "guard": {
+     "policyVersion": "matrix-1",
+     "identityMode": "PRO",
+     "coverage": "RELIABLE",
+     "zone": "people",
+     "verdict": "REVIEW",
+     "action": "require_review",
+     "reasonKeys": [
+      "guard.people_softened",
+      "guard.colour_moved"
+     ],
+     "measures": [
+      {
+       "key": "guard.measure.colour_mean",
+       "value": 5.2,
+       "min": 0,
+       "max": 4
+      },
+      {
+       "key": "guard.measure.detail",
+       "value": 1.04,
+       "min": 0.8,
+       "max": 1.25
+      }
+     ],
+     "checkedAt": "2026-12-24T10:15:00Z",
+     "review": {
+      "decision": "accept",
+      "reviewedAt": "2026-12-24T10:15:00Z"
+     }
+    },
+    "inventedDetails": false,
+    "statement": {
+     "fr": "Aucune intelligence artificielle, aucun détail inventé.",
+     "en": "No artificial intelligence, no invented detail."
+    },
+    "file": {
+     "sha256": "0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef",
+     "format": "jpeg",
+     "bitDepth": 8,
+     "quality": 92,
+     "color": {
+      "kind": "srgb"
+     },
+     "verdict": "PASS"
+    }
+   }
   ]
  }
 }

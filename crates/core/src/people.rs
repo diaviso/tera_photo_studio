@@ -179,7 +179,7 @@ impl Inner {
         // Gardé tel quel : le cœur, pas ce fichier, dit si les zones suffisent.
         let bytes = found.mask.as_ref().map(Shield::encode);
         let sha256 = bytes.as_ref().map(|b| hex(&Sha256::digest(b)));
-        let before = self.transaction(|db| {
+        let (before, edited) = self.transaction(|db| {
             // Écrit pendant que le catalogue est tenu : personne ne l'effacera entre-temps.
             if let (Some(bytes), Some(sha256)) = (&bytes, &sha256) {
                 publish(&file(&self.folders.masks, sha256), bytes)?;
@@ -207,14 +207,17 @@ impl Inner {
                     "DELETE FROM coverage WHERE asset_id = ?1 AND nobody = 0",
                     [&id],
                 )?;
-                let sql = "UPDATE assets SET thumb_hash = '' WHERE id = ?1 AND edited = 1";
-                db.execute(sql, [&id])?;
             }
+            // Avec un autre masque ou un autre état, la même recette rend une autre image.
+            let sql = "UPDATE assets SET thumb_hash = '' WHERE id = ?1 AND edited = 1";
+            let edited = db.execute(sql, [&id])? > 0;
             self.tighten(db, asset)?;
-            Ok(before)
+            Ok((before, edited))
         })?;
         if before != sha256 {
             self.forget_masks(before.into_iter().collect())?;
+        }
+        if edited {
             self.redraw_thumbs();
         }
         self.touch();

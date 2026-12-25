@@ -10,6 +10,12 @@ use crate::common::*;
 use crate::decode::{Contract, Problem};
 use crate::identity::{PolicyDecision, ProtectedZone};
 
+words! {
+    /// Raison d'une étape. `variant` : née en quittant le mode Documentaire, dont l'étape
+    /// reste telle quelle dans l'historique.
+    RecipeStepKind { Edit, Mode, Variant }
+}
+
 dto! {
     /// Domaine permis à un réglage. Deux zéros : réglage indisponible.
     RecipeLimit { key: MessageKey, min: f64, max: f64 }
@@ -63,6 +69,8 @@ dto! {
         revision_id: RevisionId,
         created_at: Timestamp,
         current: bool,
+        kind: RecipeStepKind,
+        identity_mode: IdentityMode,
         #[schemars(length(max = 12))]
         edits: Vec<RecipeEdit>,
         /// Nombre exact de réglages modifiés.
@@ -92,6 +100,9 @@ dto! {
         count: u32,
         /// Photos dont la retouche a dû être ramenée aux bornes.
         limited: u32,
+        /// Réglages ramenés, quand la demande ne porte que sur une photo.
+        #[schemars(length(max = 64))]
+        changes: Vec<RecipeChange>,
     }
 
     /// Table de couleurs importée (`.cube`).

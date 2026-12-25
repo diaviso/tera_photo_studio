@@ -124,4 +124,4 @@ pub const COMMANDS: &[(&str, u8)] = &[
 ];
 
 /// Phase la plus avancée dont les contrats sont écrits.
-pub const DEFINED_UP_TO: u8 = 3;
+pub const DEFINED_UP_TO: u8 = 4;

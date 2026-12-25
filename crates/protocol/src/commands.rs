@@ -11,7 +11,9 @@ use serde::{Deserialize, Serialize};
 use crate::adjustments::Adjustments;
 use crate::common::*;
 use crate::decode::{Contract, ContractError, Problem, decode};
+use crate::identity::*;
 use crate::library::*;
+use crate::provenance::*;
 use crate::recipe::*;
 use crate::settings::*;
 use crate::workflow::WorkflowRef;
@@ -303,21 +305,6 @@ dto! {
     QueueGetRequest { job_id: JobId }
     QueueChangeRequest { job_id: JobId, expected_version: u32 }
 
-    GuardGetRequest { artifact_id: ArtifactId }
-    GuardReport {
-        guard_id: GuardId,
-        artifact_id: ArtifactId,
-        policy_version: Slug,
-        identity_mode: IdentityMode,
-        coverage: CoverageState,
-        /// Aucune IA n'a touché l'image (ADR-12).
-        classic_only: bool,
-        verdict: GuardVerdict,
-        #[schemars(length(max = 32))]
-        reason_keys: Vec<MessageKey>,
-        checked_at: Timestamp,
-    }
-
     ExportPlanRequest {
         #[schemars(length(min = 1, max = 10_000))]
         artifact_ids: Vec<ArtifactId>,
@@ -325,6 +312,9 @@ dto! {
         renditions: Vec<RenditionSpec>,
         destination_grant_id: GrantId,
         name_template: NameTemplate,
+        /// Écrit aussi, à côté de chaque fichier, son rapport de provenance en JSON.
+        #[serde(default)]
+        provenance: bool,
     }
     ExportPlanItem {
         artifact_id: ArtifactId,
@@ -407,7 +397,7 @@ contracts! {
     Empty, Capabilities, PickerOpenRequest, PickerOpenResponse, JobAccepted, AssetGetRequest, AssetDetail, CoverageGetRequest, CoverageGetResponse,
     PreviewAccepted, PreviewCancelRequest, CompareResolveRequest, CompareResolveResponse,
     BatchPlanResponse, BatchStartRequest, BatchStartResponse, QueueListRequest, QueueListResponse,
-    QueueGetRequest, QueueChangeRequest, JobSummary, GuardGetRequest, GuardReport,
+    QueueGetRequest, QueueChangeRequest, JobSummary,
     ExportPlanResponse, ExportStartRequest, ExportStartResponse, ExportCancelRequest, ExportRevealRequest,
     ExportListRequest, ExportListResponse, ExportSummary, ApiFailure,
 }
@@ -548,7 +538,10 @@ commands! {
     "queue.get": QueueGetRequest => JobSummary;
     "queue.cancel": QueueChangeRequest => JobSummary;
     "queue.retry": QueueChangeRequest => JobSummary;
+    "identity.setMode": IdentitySetModeRequest => IdentitySetModeResponse;
     "guard.get": GuardGetRequest => GuardReport;
+    "guard.review": GuardReviewRequest => GuardReviewResponse;
+    "provenance.get": ProvenanceGetRequest => ProvenanceReport;
     "export.plan": ExportPlanRequest => ExportPlanResponse;
     "export.start": ExportStartRequest => ExportStartResponse;
     "export.cancel": ExportCancelRequest => ExportSummary;

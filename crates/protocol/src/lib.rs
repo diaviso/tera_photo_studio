@@ -20,6 +20,7 @@ pub mod identity;
 pub mod library;
 pub mod model;
 pub mod preset;
+pub mod provenance;
 pub mod recipe;
 pub mod schemas;
 pub mod settings;

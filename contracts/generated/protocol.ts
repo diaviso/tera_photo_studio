@@ -358,7 +358,17 @@ export type GuardId = string
  */
 export type NameTemplate = string
 export type GrantKind = ("file" | "folder")
+/**
+ * `use_conservative` : appliqué, mais plus doucement que demandé.
+ */
+export type PolicyAction = ("allow" | "deny" | "require_review" | "use_conservative")
+export type ReviewDecision = ("accept" | "refuse")
 export type GuardVerdict = ("PASS" | "REVIEW" | "REJECT")
+/**
+ * Pixels protégés : toute la photo, les personnes délimitées par un masque vérifié, ou
+ * aucun parce que l'utilisateur a confirmé qu'il n'y a personne.
+ */
+export type ProtectedZone = ("whole" | "people" | "nobody")
 /**
  * Adresse HTTPS.
  */
@@ -494,14 +504,10 @@ export type OperationName = ("image.probe" | "image.decode" | "image.thumbnail" 
 export type PickerPurpose = ("import_files" | "import_folder" | "export_folder" | "search_folder" | "work_folder" | "backup_folder" | "colour_tables")
 export type PixelFormat = "rgba8-srgb"
 /**
- * `use_conservative` : appliqué, mais plus doucement que demandé.
+ * Raison d'une étape. `variant` : née en quittant le mode Documentaire, dont l'étape
+ * reste telle quelle dans l'historique.
  */
-export type PolicyAction = ("allow" | "deny" | "require_review" | "use_conservative")
-/**
- * Pixels protégés : toute la photo, les personnes délimitées par un masque vérifié, ou
- * aucun parce que l'utilisateur a confirmé qu'il n'y a personne.
- */
-export type ProtectedZone = ("whole" | "people" | "nobody")
+export type RecipeStepKind = ("edit" | "mode" | "variant")
 /**
  * Chemin relatif au dossier de travail d'un worker, séparé par `/`.
  */
@@ -1346,6 +1352,12 @@ assetIds: AssetId[]
 nobody: boolean
 }
 export interface CoverageConfirmResponse {
+/**
+ * Réglages ramenés, quand la demande ne porte que sur une photo.
+ * 
+ * @maxItems 64
+ */
+changes: RecipeChange[]
 count: number
 /**
  * Premières photos seulement ; `count` est exact.
@@ -1357,6 +1369,14 @@ items: CoverageItem[]
  * Photos dont la retouche a dû être ramenée aux bornes.
  */
 limited: number
+}
+/**
+ * Réglage ramené à la borne permise.
+ */
+export interface RecipeChange {
+asked: number
+kept: number
+key: MessageKey
 }
 export interface CoverageItem {
 assetId: AssetId
@@ -1596,6 +1616,10 @@ artifactIds: ArtifactId[]
 destinationGrantId: GrantId
 nameTemplate: NameTemplate
 /**
+ * Écrit aussi, à côté de chaque fichier, son rapport de provenance en JSON.
+ */
+provenance?: boolean
+/**
  * @minItems 1
  * @maxItems 16
  */
@@ -1662,8 +1686,26 @@ kind: GrantKind
 export interface GuardGetRequest {
 artifactId: ArtifactId
 }
+/**
+ * Écart avec la même photo sans ses retouches locales, et ce qui passe sans avis.
+ */
+export interface GuardMeasure {
+key: MessageKey
+max: number
+min: number
+value: number
+}
 export interface GuardReport {
+action: PolicyAction
 artifactId: ArtifactId
+/**
+ * Empreinte SHA-256, en hexadécimal minuscule.
+ */
+artifactSha256: string
+/**
+ * Ce qui empêche d'exporter ce résultat aujourd'hui. `null` : il peut l'être.
+ */
+blockedKey?: (MessageKey | null)
 checkedAt: Timestamp
 /**
  * Aucune IA n'a touché l'image (ADR-12).
@@ -1672,12 +1714,50 @@ classicOnly: boolean
 coverage: CoverageState
 guardId: GuardId
 identityMode: IdentityMode
+/**
+ * Masque des personnes, s'il a servi.
+ */
+maskSha256?: (Sha256Hex | null)
+/**
+ * Vide si rien n'était à mesurer.
+ * 
+ * @maxItems 16
+ */
+measures: GuardMeasure[]
 policyVersion: Slug
 /**
  * @maxItems 32
  */
 reasonKeys: MessageKey[]
+review?: (GuardReview | null)
 verdict: GuardVerdict
+zone: ProtectedZone
+}
+/**
+ * Avis de l'utilisateur sur ce résultat exact.
+ */
+export interface GuardReview {
+decision: ReviewDecision
+reviewedAt: Timestamp
+}
+/**
+ * Accepter demande une confirmation, dans une boîte affichée par le cœur. Un résultat
+ * rejeté ne se rattrape pas.
+ */
+export interface GuardReviewRequest {
+/**
+ * Empreinte SHA-256, en hexadécimal minuscule.
+ */
+artifactSha256: string
+decision: ReviewDecision
+guardId: GuardId
+}
+export interface GuardReviewResponse {
+/**
+ * Faux si l'utilisateur n'a pas confirmé : rien n'a changé.
+ */
+applied: boolean
+report: GuardReport
 }
 export interface HelloParams {
 /**
@@ -1690,6 +1770,121 @@ export interface HslBand8 {
 hue?: (Degrees | null)
 luminance?: (Percent | null)
 saturation?: (Percent | null)
+}
+/**
+ * Seule commande qui change le mode d'une photo. Un mode moins protecteur demande une
+ * confirmation, dans une boîte affichée par le cœur.
+ */
+export interface IdentitySetModeRequest {
+assetId: AssetId
+expectedRevisionId: RevisionId
+mode: IdentityMode
+}
+export interface IdentitySetModeResponse {
+/**
+ * Faux si l'utilisateur a refusé : rien n'a changé.
+ */
+applied: boolean
+/**
+ * Réglages ramenés aux bornes du nouveau mode.
+ * 
+ * @maxItems 64
+ */
+changes: RecipeChange[]
+state: RecipeState
+}
+export interface RecipeState {
+check: RecipeCheck
+limits: RecipeLimits
+/**
+ * Lumière notée par l'appareil, en kelvins ; fichiers RAW seulement.
+ */
+shotKelvin?: (number | null)
+snapshot: RecipeSnapshot
+}
+/**
+ * Recette telle qu'elle peut être appliquée. Rien n'est réduit en silence.
+ */
+export interface RecipeCheck {
+adjustments: Adjustments
+/**
+ * @maxItems 64
+ */
+changes: RecipeChange[]
+crop: CropRect1
+decision: PolicyDecision
+frame: PixelSize2
+size: PixelSize3
+}
+/**
+ * Recadrage en fractions de l'image redressée.
+ */
+export interface CropRect1 {
+height: Unit
+width: Unit
+x: Unit
+y: Unit
+}
+export interface PolicyDecision {
+action: PolicyAction
+/**
+ * @maxItems 32
+ */
+reasonKeys: MessageKey[]
+}
+/**
+ * Dimensions d'une image, en pixels.
+ */
+export interface PixelSize2 {
+height: number
+width: number
+}
+/**
+ * Dimensions d'une image, en pixels.
+ */
+export interface PixelSize3 {
+height: number
+width: number
+}
+export interface RecipeLimits {
+coverage: CoverageState
+identityMode: IdentityMode
+/**
+ * Réglages bornés (doc 19). Les autres gardent tout leur domaine.
+ * 
+ * @maxItems 64
+ */
+limits: RecipeLimit[]
+/**
+ * Vrai si l'utilisateur a confirmé qu'il n'y a personne sur la photo.
+ */
+nobody: boolean
+/**
+ * Bornes plus serrées qui restent celles des personnes, quand un masque les délimite.
+ * 
+ * @maxItems 64
+ */
+people: RecipeLimit[]
+zone: ProtectedZone
+}
+/**
+ * Domaine permis à un réglage. Deux zéros : réglage indisponible.
+ */
+export interface RecipeLimit {
+key: MessageKey
+max: number
+min: number
+}
+export interface RecipeSnapshot {
+adjustments: Adjustments
+assetId: AssetId
+createdAt: Timestamp
+identityMode: IdentityMode
+parentRevisionId?: (RevisionId | null)
+policyVersion: Slug
+recipeHash: Sha256Hex
+revisionId: RevisionId
+workingSpace: "linear-srgb-unbounded"
 }
 export interface JobAccepted {
 jobId: JobId
@@ -1900,12 +2095,12 @@ maxPixels: number
 export interface ResampleParams {
 development: Development
 kernel: ResampleKernel
-target: PixelSize2
+target: PixelSize4
 }
 /**
  * Dimensions d'une image, en pixels.
  */
-export interface PixelSize2 {
+export interface PixelSize4 {
 height: number
 width: number
 }
@@ -1922,7 +2117,7 @@ viewport: Viewport
  * Partie visible, en pixels de l'image montrée.
  */
 export interface Viewport {
-output: PixelSize3
+output: PixelSize5
 size: PixelSize
 x: number
 y: number
@@ -1930,7 +2125,7 @@ y: number
 /**
  * Dimensions d'une image, en pixels.
  */
-export interface PixelSize3 {
+export interface PixelSize5 {
 height: number
 width: number
 }
@@ -1979,13 +2174,6 @@ export interface PickerOpenResponse {
  * @maxItems 10000
  */
 grants: Grant[]
-}
-export interface PolicyDecision {
-action: PolicyAction
-/**
- * @maxItems 32
- */
-reasonKeys: MessageKey[]
 }
 /**
  * Preset : des réglages, jamais du code, une adresse ou un mode de protection.
@@ -2066,13 +2254,13 @@ mediaType: MediaType
  * Lumière notée par l'appareil ; RAW seulement.
  */
 shotKelvin?: (number | null)
-size: PixelSize4
+size: PixelSize6
 takenAt?: (PhotoDate | null)
 }
 /**
  * Dimensions d'une image, en pixels.
  */
-export interface PixelSize4 {
+export interface PixelSize6 {
 height: number
 width: number
 }
@@ -2158,6 +2346,119 @@ name: ShortName
 note: NoteText
 projectId: ProjectId
 }
+/**
+ * Programme qui a calculé l'image. Le contrôle a ensuite refait tout le calcul.
+ */
+export interface ProvenanceEngine {
+name: Slug
+sha256: Sha256Hex
+version: DisplayText
+}
+/**
+ * Fichier exporté, relu et comparé au résultat.
+ */
+export interface ProvenanceFile {
+bitDepth: BitDepth
+color: OutputColor
+format: OutputFormat
+/**
+ * JPEG seulement.
+ */
+quality?: (number | null)
+sha256: Sha256Hex
+verdict: GuardVerdict
+}
+/**
+ * Un résultat, ou un fichier déjà exporté : un seul des deux.
+ */
+export interface ProvenanceGetRequest {
+artifactId?: (ArtifactId | null)
+exportId?: (ExportId | null)
+}
+export interface ProvenanceGuard {
+action: PolicyAction
+checkedAt: Timestamp
+coverage: CoverageState
+identityMode: IdentityMode
+/**
+ * @maxItems 16
+ */
+measures: GuardMeasure[]
+policyVersion: Slug
+/**
+ * @maxItems 32
+ */
+reasonKeys: MessageKey[]
+review?: (GuardReview | null)
+verdict: GuardVerdict
+zone: ProtectedZone
+}
+export interface ProvenanceOperation {
+/**
+ * Classe du doc 19 ; `null` pour le cadrage, commun à toute l'image.
+ */
+class?: (OperationClass | null)
+curve?: (Curve | null)
+/**
+ * Clé d'un texte traduit par l'interface.
+ */
+key: string
+/**
+ * Valeur appliquée sur les personnes délimitées, quand elle est plus douce.
+ */
+onPeople?: (number | null)
+/**
+ * Table de couleurs utilisée.
+ */
+tableSha256?: (Sha256Hex | null)
+/**
+ * `null` : réglage mis en marche, ou décrit par sa courbe.
+ */
+value?: (number | null)
+/**
+ * Rang d'une zone dessinée à la main ; `null` : toute la photo.
+ */
+zone?: (number | null)
+}
+export interface ProvenanceReport {
+application: DisplayText
+createdAt: Timestamp
+/**
+ * `null` : résultat fait avant la 0.4, qui ne le notait pas.
+ */
+engine?: (ProvenanceEngine | null)
+file?: (ProvenanceFile | null)
+finalSize: PixelSize
+format: "teraphoto-provenance"
+guard: ProvenanceGuard
+/**
+ * Vrai si une IA a pu inventer un détail. Aucune ne le peut en 0.4.
+ */
+inventedDetails: boolean
+/**
+ * Dans l'ordre alphabétique des réglages ; l'agrandissement en dernier.
+ * 
+ * @maxItems 512
+ */
+operations: ProvenanceOperation[]
+originalSize: PixelSize7
+schemaVersion: 1
+statement: ProvenanceStatement
+}
+/**
+ * Dimensions d'une image, en pixels.
+ */
+export interface PixelSize7 {
+height: number
+width: number
+}
+/**
+ * La même phrase, pour qui lit le fichier sans l'application.
+ */
+export interface ProvenanceStatement {
+en: DisplayText
+fr: DisplayText
+}
 export interface QueueChangeRequest {
 expectedVersion: number
 jobId: JobId
@@ -2183,51 +2484,6 @@ export interface QueueListResponse {
  */
 items: JobSummary[]
 nextCursor?: (Cursor | null)
-}
-/**
- * Réglage ramené à la borne permise.
- */
-export interface RecipeChange {
-asked: number
-kept: number
-key: MessageKey
-}
-/**
- * Recette telle qu'elle peut être appliquée. Rien n'est réduit en silence.
- */
-export interface RecipeCheck {
-adjustments: Adjustments
-/**
- * @maxItems 64
- */
-changes: RecipeChange[]
-crop: CropRect1
-decision: PolicyDecision
-frame: PixelSize5
-size: PixelSize6
-}
-/**
- * Recadrage en fractions de l'image redressée.
- */
-export interface CropRect1 {
-height: Unit
-width: Unit
-x: Unit
-y: Unit
-}
-/**
- * Dimensions d'une image, en pixels.
- */
-export interface PixelSize5 {
-height: number
-width: number
-}
-/**
- * Dimensions d'une image, en pixels.
- */
-export interface PixelSize6 {
-height: number
-width: number
 }
 /**
  * Le mode de protection n'est pas un paramètre : il est hérité, et ne change
@@ -2275,61 +2531,14 @@ editCount: number
  * @maxItems 12
  */
 edits: RecipeEdit[]
-revisionId: RevisionId
-}
-/**
- * Domaine permis à un réglage. Deux zéros : réglage indisponible.
- */
-export interface RecipeLimit {
-key: MessageKey
-max: number
-min: number
-}
-export interface RecipeLimits {
-coverage: CoverageState
 identityMode: IdentityMode
-/**
- * Réglages bornés (doc 19). Les autres gardent tout leur domaine.
- * 
- * @maxItems 64
- */
-limits: RecipeLimit[]
-/**
- * Vrai si l'utilisateur a confirmé qu'il n'y a personne sur la photo.
- */
-nobody: boolean
-/**
- * Bornes plus serrées qui restent celles des personnes, quand un masque les délimite.
- * 
- * @maxItems 64
- */
-people: RecipeLimit[]
-zone: ProtectedZone
+kind: RecipeStepKind
+revisionId: RevisionId
 }
 export interface RecipeRestoreRequest {
 assetId: AssetId
 expectedRevisionId: RevisionId
 revisionId: RevisionId
-}
-export interface RecipeSnapshot {
-adjustments: Adjustments
-assetId: AssetId
-createdAt: Timestamp
-identityMode: IdentityMode
-parentRevisionId?: (RevisionId | null)
-policyVersion: Slug
-recipeHash: Sha256Hex
-revisionId: RevisionId
-workingSpace: "linear-srgb-unbounded"
-}
-export interface RecipeState {
-check: RecipeCheck
-limits: RecipeLimits
-/**
- * Lumière notée par l'appareil, en kelvins ; fichiers RAW seulement.
- */
-shotKelvin?: (number | null)
-snapshot: RecipeSnapshot
 }
 export interface RecipeValidateRequest {
 adjustments: Adjustments
@@ -2561,6 +2770,7 @@ export interface Commands {
   "recipe.commit": { request: RecipeCommitRequest; response: RecipeState };
   "recipe.history": { request: RecipeHistoryRequest; response: RecipeHistoryResponse };
   "recipe.restore": { request: RecipeRestoreRequest; response: RecipeState };
+  "identity.setMode": { request: IdentitySetModeRequest; response: IdentitySetModeResponse };
   "preview.request": { request: PreviewRequest; response: PreviewAccepted };
   "preview.cancel": { request: PreviewCancelRequest; response: Empty };
   "compare.resolve": { request: CompareResolveRequest; response: CompareResolveResponse };
@@ -2574,7 +2784,9 @@ export interface Commands {
   "queue.cancel": { request: QueueChangeRequest; response: JobSummary };
   "queue.retry": { request: QueueChangeRequest; response: JobSummary };
   "guard.get": { request: GuardGetRequest; response: GuardReport };
+  "guard.review": { request: GuardReviewRequest; response: GuardReviewResponse };
   "export.plan": { request: ExportPlanRequest; response: ExportPlanResponse };
+  "provenance.get": { request: ProvenanceGetRequest; response: ProvenanceReport };
   "export.start": { request: ExportStartRequest; response: ExportStartResponse };
   "export.cancel": { request: ExportCancelRequest; response: ExportSummary };
   "export.list": { request: ExportListRequest; response: ExportListResponse };

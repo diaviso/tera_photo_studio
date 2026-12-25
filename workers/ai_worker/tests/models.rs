@@ -1,5 +1,6 @@
 //! Les vrais modèles, sur des gens dessinés. Leurs fichiers ne sont pas dans le projet : ces
-//! essais se lancent à la main, avec `--ignored --nocapture` et deux variables.
+//! essais se lancent à la main, un par un, avec `--ignored --nocapture --test-threads=1` et
+//! deux variables.
 //!
 //! - `TP_AI_MODELS` : dossier des modèles, rangés comme dans `common::MODELS` ;
 //! - `TP_AI_RUNTIME` : dossier d'`onnxruntime.dll`.
@@ -15,8 +16,13 @@ use std::time::{Duration, Instant};
 
 use common::{MODELS, People, Worker, folder, load_params, local};
 use paint::{Portrait, face, scene};
+use tp_ai_worker::Engine;
 use tp_image_core::mask::Shade;
-use tp_people::search::fingerprint;
+use tp_people::found::Found;
+use tp_people::outline::Look;
+use tp_people::persons;
+use tp_people::picture::Picture;
+use tp_people::search::{Networks, fingerprint};
 use tp_protocol::ai_worker::ModelRole::{FacesBlazeface, FacesYunet, HeadParts, Persons};
 use tp_protocol::ai_worker::*;
 use tp_protocol::common::*;
@@ -113,6 +119,165 @@ fn drawn_people_are_found_and_whole_heads_are_protected() {
             );
         }
         assert!(out.faces.iter().all(|f| f.score >= 0.8), "{name}");
+    }
+}
+
+/// Ce que chaque modèle attend vraiment. Leurs sources se contredisent : l'essai tranche.
+#[test]
+#[ignore = "demande les vrais modèles"]
+fn each_model_is_fed_the_way_it_learned() {
+    let mut engine = Engine::default();
+    let state = engine.load(&params(&[Persons, HeadParts]));
+    assert_eq!(state, LoadState::Ready);
+    persons_want_blue_first(&mut engine);
+    head_parts_want_signed_values(&mut engine);
+}
+
+const DESK: (u32, u32) = (1024, 768);
+
+fn drawn(person: Portrait) -> Picture {
+    Picture::new(DESK.0, DESK.1, scene(DESK, &[person])).unwrap()
+}
+
+/// Zone en pixels, amenée en fractions de la photo.
+fn zone([x, y, w, h]: [f64; 4]) -> Found {
+    let (width, height) = (f64::from(DESK.0), f64::from(DESK.1));
+    Found::new(x / width, y / height, w / width, h / height, 1.0).unwrap()
+}
+
+fn persons_want_blue_first(engine: &mut Engine) {
+    let ways = [
+        ("BGR de 0 à 255", true, 1.0),
+        ("RVB de 0 à 255", false, 1.0),
+        ("BGR de 0 à 1", true, 1.0 / 255.0),
+        ("RVB de 0 à 1", false, 1.0 / 255.0),
+    ];
+    let mut sums = [0.0; 4];
+    let mut seen = [0; 4];
+    let mut drawn_people = 0;
+    for (x, height) in [(300.0, 90.0), (512.0, 140.0), (700.0, 190.0)] {
+        for skin in 0..4 {
+            for back in [false, true] {
+                let person = Portrait {
+                    back,
+                    ..face(x, 250.0, height, skin)
+                };
+                let (photo, truth) = (drawn(person), zone(person.body()));
+                drawn_people += 1;
+                for (i, (_, bgr, scale)) in ways.into_iter().enumerate() {
+                    let mut input = persons::input(&photo, photo.whole(), bgr);
+                    input.values.iter_mut().for_each(|v| *v *= scale);
+                    let out = engine.run(Persons, input).unwrap();
+                    let found = persons::read(DESK, photo.whole(), &out).unwrap();
+                    let own = found.iter().filter(|f| f.likeness(&truth) >= 0.4);
+                    let best = own.map(|f| f.score).fold(0.0, f64::max);
+                    sums[i] += best;
+                    seen[i] += usize::from(best > 0.0);
+                }
+            }
+        }
+    }
+    for (i, (name, ..)) in ways.iter().enumerate() {
+        println!(
+            "personnes, {name} : {} vues sur {drawn_people}, confiance moyenne {:.3}",
+            seen[i],
+            sums[i] / f64::from(drawn_people)
+        );
+    }
+    assert!(sums[1..].iter().all(|other| sums[0] > *other));
+}
+
+fn head_parts_want_signed_values(engine: &mut Engine) {
+    // Depuis des valeurs de −1 à 1 : (facteur, ajout).
+    let ways = [
+        ("de −1 à 1", 1.0, 0.0),
+        ("de 0 à 1", 0.5, 0.5),
+        ("de 0 à 255", 127.5, 127.5),
+    ];
+    let mut right = [0.0; 3];
+    for skin in 0..4 {
+        let person = face(512.0, 380.0, 200.0, skin);
+        let photo = drawn(person);
+        // Carré de 600 pixels, centré 20 pixels au-dessus du milieu du visage.
+        let look = Look::new(zone([432.0, 280.0, 160.0, 200.0]), DESK, 1.0);
+        let place = |i: usize, from: f64| from + (i as f64 + 0.5) * 600.0 / 256.0;
+        for (way, (name, scale, shift)) in ways.into_iter().enumerate() {
+            let mut input = look.input(&photo);
+            for v in &mut input.values {
+                *v = *v * scale + shift;
+            }
+            let out = engine.run(HeadParts, input).unwrap();
+            // (bonnes cases, cases) de la tête, puis du décor à côté d'elle.
+            let (mut head, mut decor) = ([0, 0], [0, 0]);
+            for (i, p) in out[0].values.as_chunks::<6>().0.iter().enumerate() {
+                let (x, y) = (place(i % 256, 212.0), place(i / 256, 60.0));
+                let best = (0..6).max_by(|a, b| p[*a].total_cmp(&p[*b])).unwrap();
+                if person.away(x, y) < 0.92 {
+                    head[0] += usize::from(best == 1 || best == 3);
+                    head[1] += 1;
+                } else if person.away(x, y) > 1.12 && y < person.y + 0.3 * person.height {
+                    decor[0] += usize::from(best == 0);
+                    decor[1] += 1;
+                }
+            }
+            let [head, decor] = [head, decor].map(|[n, all]| 100.0 * n as f64 / all as f64);
+            let outline = look.read(&out).unwrap().0.is_some();
+            println!(
+                "parties, {name}, peau {skin} : tête reconnue à {head:.1} %, décor à \
+                 {decor:.1} %, contour {}",
+                if outline { "gardé" } else { "refusé" }
+            );
+            right[way] += head.min(decor);
+        }
+    }
+    assert!(right[0] >= right[1] && right[0] >= right[2]);
+}
+
+/// Combien de visages dessinés chaque détecteur voit, selon leur taille.
+#[test]
+#[ignore = "demande les vrais modèles"]
+fn detectors_compared_by_face_size() {
+    let size = (1536, 1024);
+    let engines = [("YuNet", &YUNET[..]), ("BlazeFace", &BLAZEFACE)];
+    let mut engines = engines.map(|(name, roles)| (name, engine(name, roles)));
+    for height in [
+        10.0, 14.0, 20.0, 28.0, 40.0, 60.0, 90.0, 140.0, 220.0, 350.0,
+    ] {
+        let (across, down) = (2.7 * height, 3.7 * height);
+        let columns = ((1536.0 / across) as usize).clamp(1, 8);
+        let rows = ((1024.0 / down) as usize).clamp(1, 3);
+        let somebody = |i: usize| Portrait {
+            turn: [0.0, -0.7, 0.7][i % 3],
+            ..face(
+                (i % columns) as f64 * across + across / 2.0,
+                (i / columns) as f64 * down + 0.9 * height,
+                height,
+                i % 4,
+            )
+        };
+        let people: Vec<Portrait> = (0..rows * columns).map(somebody).collect();
+        for (name, w) in &mut engines {
+            let out = look(w, size, &people);
+            let best = |p: &Portrait| {
+                let near = |f: &&FoundZone| {
+                    let x = (f.x + f.width / 2.0) * 1536.0 - p.x;
+                    let y = (f.y + f.height / 2.0) * 1024.0 - p.y;
+                    x.hypot(y) < 0.4 * height
+                };
+                let scores = out.faces.iter().filter(near).map(|f| f.score);
+                scores.fold(0.0, f64::max)
+            };
+            let scores: Vec<f64> = people.iter().map(best).collect();
+            let seen = scores.iter().filter(|s| **s > 0.0).count();
+            println!(
+                "{name} : {} visages de {height} pixels, {seen} vus, {} nets, {} en trop, \
+                 {} personnes",
+                people.len(),
+                scores.iter().filter(|s| **s >= 0.8).count(),
+                out.faces.len().saturating_sub(seen),
+                out.persons.len()
+            );
+        }
     }
 }
 

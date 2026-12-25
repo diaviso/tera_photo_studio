@@ -29,6 +29,18 @@ pub fn face(x: f64, y: f64, height: f64, skin: usize) -> Portrait {
 }
 
 impl Portrait {
+    /// 0 au milieu de la tête, 1 sur le bord des cheveux, davantage au-delà.
+    pub fn away(&self, x: f64, y: f64) -> f64 {
+        let (u, v) = ((x - self.x) / self.height, (y - self.y) / self.height);
+        (u / 0.50).hypot((v + 0.12) / 0.62)
+    }
+
+    /// Toute la personne : gauche, haut, largeur et hauteur, en pixels.
+    pub fn body(&self) -> [f64; 4] {
+        let h = self.height;
+        [self.x - 1.25 * h, self.y - 0.74 * h, 2.5 * h, 3.54 * h]
+    }
+
     /// Points de toute la tête, cheveux et oreilles compris, en fractions de la photo.
     pub fn head(&self, (width, height): (u32, u32)) -> Vec<(f64, f64)> {
         let mut out = Vec::new();

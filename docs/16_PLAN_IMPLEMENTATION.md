@@ -61,7 +61,7 @@ Quatre expériences restent partielles. Aucune ne concerne la version 0.1, qui a
 | Reliquat | Bloque |
 |---|---|
 | E1 : compte standard distinct, ordinateur déconnecté | diffusion hors de cet ordinateur ; voir le bilan de P1 |
-| E3 : HEIC, WebP, un CR3 d'appareil reconnu | sortie de P3 pour HEIC et RAW ; P1 n'annonce ni l'un ni l'autre, ni WebP |
+| E3 : HEIC, un CR3 et un RAF d'appareils reconnus | l'annonce de ces formats ; TIFF et WebP sont prouvés, voir le bilan de P3 |
 | E6 : avis de trois observateurs sur le raccord | entrée en P5 |
 | E7 : droits du modèle d'agrandissement | sortie de P5 |
 
@@ -104,6 +104,38 @@ Version 0.2 en essai depuis le 25-12-2026. Preuves dans l'[ADR-15](../ADR/ADR-15
 | Reliquat | Statut | Ce qu'il faut |
 |---|---|---|
 | Compte Windows standard, ordinateur déconnecté, disque plein, dossier réseau | BLOCKED | inchangé depuis P1 |
+
+## Bilan de P3
+Version 0.3.0 en essai depuis le 25-12-2026. Installateur : 18 points sur 18 (installation, ouverture, réinstallation, désinstallation, données gardées). Preuves dans l'[ADR-16](../ADR/ADR-16-retouche-0.3.md) et l'[ADR-03](../ADR/ADR-03-formats.md), limites dans [KNOWN_LIMITATIONS.md](../KNOWN_LIMITATIONS.md).
+
+| Test, sur ce qui existe | Résultat |
+|---|---|
+| T03 | en partie : 16 bits, orientation, profils, TIFF et WebP exacts ; 10 vrais RAW lus sur 13, 3 refusés avec leur raison ; HEIC non fait |
+| T04 | en partie : réglages, valeur neutre, annulation, reprise et réouverture bons ; l'aperçu s'écarte de l'image finale de moins de 5 sur 255 ; tous les curseurs n'ont pas été bougés dans la fenêtre ; pas de variantes |
+| T05 | bon : pinceau, bords doux, dégradé, ovale, cadre tiré à la souris, redressement sans coin vide, carré exact |
+| T06 | bon, y compris à partir d'une photo retouchée ; ni marges, ni remplissage |
+| T07 | en partie : la réduction du bruit est mesurée ; défloutage, carrés du JPEG, points brillants, franges et voile s'appliquent, mais leur effet n'est comparé à aucune image juste |
+| T10 | bon pour les tables de couleurs et la balance des blancs ; pas de profil ICC importé |
+| T11 | bon : volet, côte à côte, avant et après d'une touche, zoom, taille réelle, clavier |
+| T19 | bon pour JPEG, PNG, TIFF et WebP : fichiers relus, couleurs, GPS, informations ; un RAW exporté en TIFF 16 bits depuis la fenêtre ; disque plein non essayé |
+| T27 | bon : originaux identiques après retouche, cadrage, RAW et export ; aucune connexion en 25 secondes sur la version installée |
+| T30 | en partie : recette refaite à l'identique, catalogues de la 0.1 et de la 0.2 repris, recette dépassée refusée ; pas d'essai propre à l'aperçu dépassé, que le code écarte |
+| T31 | bon : tous les écrans et les six onglets du Studio, 4 tailles, 2 thèmes, 2 langues, 200 % ; aucun débordement |
+| T35 | objectif tenu sur cet ordinateur rapide (24 fils), avec l'image allégée du geste : 95 % des images en 57 à 106 ms selon le curseur, 158 ms au pire ; l'image complète et un ordinateur modeste restent à mesurer |
+| Essais des versions précédentes | bons, rejoués dans la fenêtre : `une`, `scenes`, `tri`, `doublons`, `introuvables`, `reglages`, `stockage`, `sauvegardes`, `ecrans`, `ancien`, `ancien-0.2`, `grand` |
+
+| Reliquat | Statut | Ce qu'il faut |
+|---|---|---|
+| HEIC | BLOCKED | la lecture à écrire avant la fin de P9 ; pour l'essayer, l'accord du titulaire d'installer les extensions de Microsoft, ou un autre ordinateur |
+| Un CR3 et un RAF d'appareils reconnus | NOT_STARTED | un fichier de chaque, ou ceux du titulaire |
+| T07 : effet des corrections de détail | NOT_STARTED | en P5 : les comparer aux images de test `quality/`, déjà prêtes ; netteté adaptée à la taille du fichier final |
+| T35 sur un ordinateur modeste, avec l'image complète et tous les réglages | NOT_STARTED | un autre ordinateur ; avant P9 |
+| Alerte si le cadre coupe quelqu'un, pipette, avertissement pour un TIFF de plusieurs pages, raison exacte d'un refus | NOT_STARTED | P4 |
+| Photos d'imprimerie (CMJN), profil ICC importé et épreuve à l'écran, variantes, choix des réglages à coller | NOT_STARTED | P6 |
+| Légendes et droits (IPTC, XMP), étoiles lisibles par un autre logiciel | NOT_STARTED | P7 |
+| Compte Windows standard, ordinateur déconnecté, disque plein, dossier réseau | BLOCKED | inchangé depuis P1 |
+
+Le gate de P3 n'est donc pas passé en entier. Rien de tout cela n'est retiré du périmètre 1.0.
 
 ## Sous-tâches de chaque phase
 1. Fixer schémas et migrations avant l'interface.

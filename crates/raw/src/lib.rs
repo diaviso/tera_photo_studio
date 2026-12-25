@@ -312,8 +312,8 @@ impl Raw<'_> {
         let seen: [f64; 3] = std::array::from_fn(|c| f64::from(day[c] / shot[c]));
         let rgb: [f64; 3] = std::array::from_fn(|i| {
             (0..3)
-                // SAFETY: indices de 0 à 2.
                 .map(|c| {
+                    // SAFETY: objet ouvert, indices de 0 à 2.
                     let m = unsafe {
                         (self.library.f.get_rgb_cam)(self.handle, i as c_int, c as c_int)
                     };

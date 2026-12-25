@@ -61,7 +61,7 @@ const SRGB_TO_ADOBE: [[f32; 3]; 3] = [
 const SRGB_TO_PROPHOTO: [[f32; 3]; 3] = [
     [0.529_276_98, 0.330_154_5, 0.140_568_52],
     [0.098_365_86, 0.873_470_7, 0.028_163_43],
-    [0.016_875_34, 0.117_659_41, 0.865_465_25],
+    [0.016_875_34, 0.117_659_41, 0.865_465_2],
 ];
 
 /// Valeurs entières d'un fichier de sortie. Le moteur les écrit, le contrôle les recalcule.

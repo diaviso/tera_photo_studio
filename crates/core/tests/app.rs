@@ -145,13 +145,26 @@ fn hostile_files_never_stop_an_import() {
     assert_eq!(count("succeeded"), contents.len(), "{report}");
     assert_eq!(count("skipped"), opened - contents.len());
     let items = report["items"].as_array().unwrap();
+    let reason = |i: &Value| i["reasonKey"].as_str().unwrap().to_owned();
     let listed = |wanted: bool| {
-        let note = |i: &&Value| (i["reasonKey"] == "image.icc_ignored") == wanted;
+        // Une photo ouverte avec une remarque, ou un refus.
+        let note = |i: &&Value| reason(i).starts_with("image.") == wanted;
         let name = |i: &Value| i["name"].as_str().unwrap().to_owned();
         items.iter().filter(note).map(name).collect::<HashSet<_>>()
     };
     assert_eq!(listed(false), refused);
-    assert_eq!(listed(true), HashSet::from(["bad-icc.png".to_owned()]));
+    let noted = ["bad-icc.png", "two-pages.tif"].map(str::to_owned);
+    assert_eq!(listed(true), HashSet::from(noted));
+    for (name, why) in [
+        ("two-pages.tif", "image.first_page_only"),
+        ("cmyk.tif", "files.print_colours"),
+        ("planar.tif", "files.separate_planes"),
+        ("palette.tif", "files.unusual_colours"),
+        ("float.tif", "files.unusual_depth"),
+    ] {
+        let item = items.iter().find(|i| i["name"] == name).unwrap();
+        assert_eq!(reason(item), why, "{name}");
+    }
     assert_eq!(app.assets().len(), contents.len());
 
     // Formes extrêmes : jusqu'au bout, sans fichier faux.

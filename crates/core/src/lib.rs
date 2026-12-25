@@ -27,6 +27,7 @@ mod size;
 mod store;
 mod time;
 mod upscale;
+mod white;
 mod words;
 
 use std::collections::{HashMap, HashSet};

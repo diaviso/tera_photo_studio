@@ -19,6 +19,7 @@ import {
 } from "./library.ts";
 import { go, goSettings, opened, palette, type Section, screen, tab } from "./nav.ts";
 import { turn } from "./retouch/session.ts";
+import { picking } from "./retouch/white.tsx";
 import { change, settings, type TileSize } from "./settings.ts";
 
 export interface Command {
@@ -261,4 +262,8 @@ export function onKey(e: KeyboardEvent): void {
   if (typing || e.altKey || e.metaKey) return;
   if (key === "g") go("library");
   else if (key === "e") toStudio();
+  else if (key === "b" && screen.get() === "studio" && opened.get()) {
+    tab.set("retouch");
+    picking.update((on) => !on);
+  }
 }

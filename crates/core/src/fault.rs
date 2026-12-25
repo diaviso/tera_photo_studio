@@ -13,6 +13,18 @@ pub struct Fault {
 
 pub type Result<T> = std::result::Result<T, Fault>;
 
+/// Raisons données par le moteur photo, et le texte qui les explique.
+const REASONS: &[(&str, &str)] = &[
+    ("import.raw_unknown", "files.raw_unknown"),
+    ("import.raw_absent", "files.raw_absent"),
+    ("import.print_colours", "files.print_colours"),
+    ("import.separate_planes", "files.separate_planes"),
+    ("import.unusual_colours", "files.unusual_colours"),
+    ("import.unusual_depth", "files.unusual_depth"),
+    ("import.animated", "files.animated"),
+    ("import.too_large", "files.too_large"),
+];
+
 impl Fault {
     pub const fn new(code: ErrorCode, key: &'static str) -> Self {
         Self { code, key }
@@ -49,15 +61,18 @@ impl Fault {
     /// Erreur annoncée par le moteur photo.
     pub fn from_worker(e: &WorkerErrorData) -> Self {
         let reason = e.reason.as_ref().map(|r| r.0.as_str());
-        let key = match e.code {
-            _ if reason == Some("import.raw_unknown") => "files.raw_unknown",
-            _ if reason == Some("import.raw_absent") => "files.raw_absent",
-            ErrorCode::FormatUnsupported => "files.unsupported",
-            ErrorCode::InvalidInput => "files.damaged",
-            ErrorCode::OutOfSpace => "errors.out_of_space",
-            ErrorCode::Cancelled => "errors.cancelled",
-            _ => "errors.engine_failed",
-        };
+        // Une raison inconnue ne passe pas : l'écran n'aurait pas de texte pour elle.
+        let known = REASONS.iter().find(|(r, _)| Some(*r) == reason);
+        let key = known.map_or_else(
+            || match e.code {
+                ErrorCode::FormatUnsupported => "files.unsupported",
+                ErrorCode::InvalidInput => "files.damaged",
+                ErrorCode::OutOfSpace => "errors.out_of_space",
+                ErrorCode::Cancelled => "errors.cancelled",
+                _ => "errors.engine_failed",
+            },
+            |k| k.1,
+        );
         Self::new(e.code, key)
     }
 }

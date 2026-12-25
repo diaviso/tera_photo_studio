@@ -5,7 +5,7 @@ import { useEffect, useState } from "react";
 import { call } from "../api.ts";
 import { useText } from "../i18n.ts";
 import { fail } from "../notices.ts";
-import { Group, useSettingName } from "../retouch/dial.tsx";
+import { Group } from "../retouch/dial.tsx";
 import { restore, type Session } from "../retouch/session.ts";
 import { Button } from "../ui.tsx";
 
@@ -13,7 +13,7 @@ const PAGE = 30;
 
 export function History({ s }: { s: Session }) {
   const t = useText();
-  const name = useSettingName();
+  const name = t.setting;
   const [open, setOpen] = useState(false);
   const [steps, setSteps] = useState<RecipeStep[]>([]);
   const [next, setNext] = useState<string | null>(null);

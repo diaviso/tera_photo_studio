@@ -156,6 +156,7 @@ export const en: Record<Key, string> = {
   "settings.disk": "Free space",
   "settings.formats": "Formats",
   "settings.format_yes": "Opens and exports",
+  "settings.format_read": "Opens",
   "settings.format_no": "Not yet",
   "settings.keyboard": "Keyboard shortcuts",
   "settings.about": "About",
@@ -601,7 +602,7 @@ export const en: Record<Key, string> = {
     "On the left, the Library shows your photos, the Studio opens one, and Jobs shows what is running.\nCtrl+K opens a search: type what you want to do, then press Enter.",
   "help.import": "Adding photos",
   "help.import_text":
-    "Drop files or a folder onto the window, or use “Import”. JPEG and PNG are accepted.\nYour files stay where they are. A photo already present is not added twice.",
+    "Drop files or a folder onto the window, or use “Import”. JPEG, PNG, TIFF, WebP and the RAW files of many cameras are accepted.\nYour files stay where they are. A photo already present is not added twice.",
   "help.sort": "Sorting quickly",
   "help.sort_text":
     "Choose a photo, then press 1 to 5 for stars, P to pick it, X to reject it. The arrows move to the next one.\nMade a mistake? Ctrl+Z undoes the last change.",
@@ -705,6 +706,9 @@ export const en: Record<Key, string> = {
   "errors.nothing_imported": "No file could be imported.",
   "errors.out_of_space": "Not enough disk space.",
   "errors.own_folder": "This folder belongs to the application. Choose another one.",
+  "errors.white_burnt": "This spot is too bright: its colour is lost. Pick a less bright grey.",
+  "errors.white_dark": "This spot is too dark to judge its colour. Pick a lighter grey.",
+  "errors.white_outside": "This spot is outside the photo.",
   "errors.photo_unknown": "This photo is no longer in the library.",
   "errors.plan_unknown": "These settings have expired. Try again.",
   "errors.result_outdated":
@@ -723,7 +727,14 @@ export const en: Record<Key, string> = {
   "files.too_many": "Beyond 100,000 files",
   "files.unreadable": "Unreadable file",
   "files.unsupported": "Format not supported yet",
+  "files.heic": "HEIC photo (iPhone), not supported yet",
+  "files.print_colours": "Photo in printing colours (CMYK), not supported yet",
+  "files.separate_planes": "TIFF with separate colour planes, not supported yet",
+  "files.unusual_colours": "TIFF with unusual colours (palette, Lab…), not supported yet",
+  "files.unusual_depth": "TIFF in neither 8 nor 16 bits, not supported yet",
+  "files.animated": "Animated image: only still photos open",
   "image.icc_ignored": "Imported; unreadable colour profile, sRGB assumed",
+  "image.first_page_only": "Imported; only the first page of this file is read",
   "formats.later": "Planned for a future version",
 
   "plan.already_large_enough": "already this size or larger",
@@ -738,6 +749,9 @@ export const en: Record<Key, string> = {
   "library.edited": "Edited",
   "toast.pasted": "Settings pasted onto {n} photos",
   "toast.pasted_one": "Settings pasted",
+  "toast.reduced": "Brought back to the protection limits: {names}.",
+  "toast.limited": "On {n} photos, some settings were brought back to the protection limits.",
+  "toast.limited_one": "On one photo, some settings were brought back to the protection limits.",
   "toast.nobody": "{n} photos marked as having nobody",
   "toast.nobody_one": "Photo marked as having nobody",
   "toast.develop_failed": "The photo could not be prepared",
@@ -760,8 +774,9 @@ export const en: Record<Key, string> = {
   "retouch.reset": "Go back to the original photo",
   "retouch.saving": "Saving…",
   "retouch.saved": "Saved",
-  "protection.on": "Faces protected",
-  "protection.on_text": "Settings stay within limits that keep faces and skin as they are.",
+  "protection.on": "Protection for faces",
+  "protection.on_text":
+    "To be careful, settings stay within limits that avoid distorting a face or skin.",
   "protection.nobody": "There is nobody in this photo",
   "protection.off": "No limits",
   "protection.off_text": "You said that there is nobody in this photo.",
@@ -832,6 +847,15 @@ export const en: Record<Key, string> = {
   "recipe.perspective": "Straight lines",
   "recipe.masks": "Areas",
   "recipe.other": "Other setting",
+  "white.pick": "Pick a grey in the photo",
+  "white.pick_help":
+    "Click a spot that should be grey or white: temperature and tint set themselves",
+  "white.cancel": "Put the picker away",
+  "white.lens":
+    "Colour picker. Arrows to aim, Shift to move faster, Enter to pick, Escape to cancel.",
+  "white.hint": "Click a spot that should be grey or white. Escape to cancel.",
+  "white.busy": "Reading the colour…",
+  "white.partial": "Correction at its maximum: this spot keeps a slight colour.",
   "recipe.locked": "Not available while a person may be in the photo.",
   "recipe.changed": "Changed",
   "recipe.reset_one": "Reset: {name}",
@@ -925,7 +949,7 @@ export const en: Record<Key, string> = {
   "formats.heic": "Not supported yet",
   "help.retouch": "Editing",
   "help.retouch_text":
-    "Each slider changes the photo right away. Nothing is final: the original stays intact and the history keeps every step.\nTo give several photos the same style, copy the settings then paste them.",
+    "Each slider changes the photo right away. Nothing is final: the original stays intact and the history keeps every step.\nColours too yellow or too blue? Take the picker and click a spot that should be grey or white.\nTo give several photos the same style, copy the settings then paste them.",
   "help.crop": "Cropping, straightening",
   "help.crop_text":
     "Drag the edges of the frame on the photo. Choose proportions for a print or a social network.",

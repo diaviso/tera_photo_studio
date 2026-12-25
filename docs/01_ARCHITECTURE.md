@@ -5,7 +5,7 @@ Windows 11 x64 cible principale ; Windows 10 et ARM64 non annoncés avant essais
 
 Rust : orchestration, SQLite (rusqlite), validation, file durable, secrets DPAPI/Credential Manager, système de fichiers, politique, réseau HTTP TLS, updater. Deux workers Rust isolés ([ADR-01](../ADR/ADR-01-stack.md)) : `tp-image-worker` (décodage, traitements classiques, masques, composition, encodage) et `tp-infer-worker` (inférence IA). Python sert au développement seulement (conversion de modèles, calculs de référence des tests) et n'est jamais livré. Inférence : un seul moteur livré, l'ONNX Runtime de Windows ML ; processeur toujours disponible, DirectML pour l'accélération immédiate, moteurs spécialisés facultatifs sur Windows 11 24H2+ ; CUDA séparé, NCNN et PyTorch hors 1.0 ([ADR-05](../ADR/ADR-05-gpu.md)). Pixels d'aperçu transmis à la fenêtre par la mémoire partagée de WebView2. Une seule implémentation normative des traitements et de la composition, dans `image_core` ; la UI ne modifie pas les pixels d'export. Le cœur vérifie manifestes, inputs, résultats et applique la politique finale. Pour IdentityLock, le worker image compose et `export_guard`, dans le cœur, contrôle ([ADR-06](../ADR/ADR-06-composition.md)) : celui qui compose ne valide pas son propre travail.
 
-LibRaw (DLL séparée) pour décodage RAW ; Little CMS 2 pour ICC ; codec Windows (WIC) pour HEIC ; LUT .cube et traitement par bandes écrits dans `image_core`. libvips seulement si P0 montre que le traitement par bandes ne suffit pas. NumPy et OpenCV : références de test uniquement. Choisir codecs TIFF/PNG 16 bits réellement compatibles par roundtrip avant publication ([ADR-03](../ADR/ADR-03-formats.md)).
+LibRaw (DLL séparée, chargée seulement par `tp-image-worker`) pour décodage RAW ; Little CMS 2 pour ICC ; codec Windows (WIC) pour HEIC, pas encore écrit ; LUT .cube et traitement par bandes écrits dans `image_core`. libvips seulement si P0 montre que le traitement par bandes ne suffit pas. NumPy et OpenCV : références de test uniquement. Choisir codecs TIFF/PNG 16 bits réellement compatibles par roundtrip avant publication ([ADR-03](../ADR/ADR-03-formats.md)).
 
 Versions exactes : P0 produit `toolchain.lock.md`, fichiers lock réels et rapport support Windows. Ne pas déclarer un runtime « dernière version » non vérifié. Éviter charge GPU inutile, pas d'obligation CUDA sur PC AMD/Intel. Sources et limites dans doc 18.
 
@@ -31,6 +31,7 @@ flowchart LR
 Le worker IA n'a pas accès au catalogue ni aux originaux ; reçoit des artefacts ciblés. Le worker de confiance détient les masques et compose. Pas de partage global de chemin par la UI ; handles opaques. Le système de fichiers et les permissions du process doivent concrètement mettre ces frontières en œuvre ; si isolation non démontrée, ne pas exécuter d'extension non approuvée ([ADR-04](../ADR/ADR-04-permissions.md)).
 
 ## Arborescence
+Cible de départ. Au 25-12-2026, le dépôt est plus simple : `crates/core` réunit catalogue, travaux et politique, avec `image_core`, `export_guard`, `platform`, `protocol` et `raw` ; `apps/desktop/src` est rangé par écrans (`screens`), panneaux (`panels`), bibliothèque (`library`) et retouche (`retouch`) ; les essais sont dans chaque crate et dans `tools/python/ui`.
 ```
 TeraPhotoStudio/
  AGENTS.md README.md IMPLEMENTATION_STATUS.md
@@ -80,4 +81,4 @@ Importer : dialogue natif -> handles -> hash & probe -> asset + preview -> trans
 Workers démarrés via executable signé/allowlist + args fixes ; stdio, sans port réseau ouvert dans le mode local. Parent process job object Windows, kill tree, cgroups non pertinents sur Windows. Pour packs non fiables : sandbox AppContainer/équivalent vérifié, restrictions filesystem/network, tests de fuite ; sinon refus d'exécution arbitraire. Job Object seul ne constitue pas une sandbox. En mode simple, pack intégré fiable et aucune extension de code activée par défaut.
 
 ## ADR obligatoires
-Les ADR-01 à 14 sont rédigées dans [ADR/](../ADR/README.md). Celles marquées « À PROUVER » attendent une preuve sur machine réelle. Chaque nouvelle ADR : contexte, options, décision, conséquences, preuve, stratégie rollback.
+Les ADR-01 à 16 sont rédigées dans [ADR/](../ADR/README.md). Celles marquées « À PROUVER » attendent une preuve sur machine réelle. Chaque nouvelle ADR : contexte, options, décision, conséquences, preuve, stratégie rollback.

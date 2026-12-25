@@ -13,10 +13,11 @@ Toutes les images de `images/` sont **calculées** par `tools/python/fixtures/ge
 | `geometry/`, `orientation/` | tailles extrêmes, traits fins, transparence, huit orientations, position GPS fictive |
 | `quality/` | décor net, puis réduit, bruité ou compressé, pour mesurer un gain réel |
 | `protection/` | zone protégée dessinée, son masque, et une copie altérée d'un seul bit |
-| `tiff/`, `hostile/` | variantes de TIFF, fichiers coupés, abîmés ou piégés |
+| `tiff/`, `webp/` | variantes de TIFF ; WebP avec et sans perte, transparent, tourné, animé |
+| `hostile/` | fichiers coupés, abîmés ou piégés |
 
 ## Ce qui n'est pas dans le dépôt
-[external.json](external.json) liste les 13 fichiers RAW réels, libres (CC0), avec leur adresse et leur empreinte. Ils se rangent dans `.local/e3/raw/`. Les portraits réels restent hors du dépôt : ces images de test vérifient le contrôle pixel à pixel, **pas** la détection des visages.
+[external.json](external.json) liste les 13 fichiers RAW réels, libres (CC0), avec leur adresse et leur empreinte. `tools/libraw/fichiers.py` les télécharge dans `.local/raw/` et vérifie leur empreinte. Trois viennent d'appareils que le lecteur ne reconnaît pas : l'application doit les refuser. Les portraits réels restent hors du dépôt : ces images de test vérifient le contrôle pixel à pixel, **pas** la détection des visages.
 
 ## Commandes
 ```powershell

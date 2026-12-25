@@ -483,6 +483,9 @@ params: ResampleParams
 operation: "preview.render"
 params: PreviewParams
 } | {
+operation: "image.sample"
+params: SampleParams
+} | {
 operation: "image.encode"
 params: EncodeParams
 })
@@ -490,7 +493,7 @@ export type ResampleKernel = ("lanczos3_clamped" | "area")
 /**
  * Opérations de `tp-image-worker`. Celles de l'IA arrivent en P4 et P5.
  */
-export type OperationName = ("image.probe" | "image.decode" | "image.thumbnail" | "develop.thumbnail" | "classic.resample" | "preview.render" | "image.encode")
+export type OperationName = ("image.probe" | "image.decode" | "image.thumbnail" | "develop.thumbnail" | "classic.resample" | "preview.render" | "image.sample" | "image.encode")
 export type PickerPurpose = ("import_files" | "import_folder" | "export_folder" | "search_folder" | "work_folder" | "backup_folder" | "colour_tables")
 export type PixelFormat = "rgba8-srgb"
 /**
@@ -574,6 +577,22 @@ size: PixelSize
  * @maxItems 32
  */
 warningKeys: MessageKey[]
+} | {
+/**
+ * Fraction entre 0 et 1.
+ */
+burnt: number
+/**
+ * @minItems 3
+ * @maxItems 3
+ */
+colour: number[]
+/**
+ * Fraction entre 0 et 1.
+ */
+covered: number
+kind: "sample"
+metrics: WorkerMetrics
 } | {
 format: PixelFormat
 generation: number
@@ -1926,6 +1945,80 @@ height: number
 width: number
 }
 /**
+ * Lit la couleur de la photo autour d'un point, avant tout réglage de couleur.
+ */
+export interface SampleParams {
+adjustments: Adjustments1
+point: PointedAt
+}
+/**
+ * Réglages non destructifs. Un champ absent est neutre.
+ */
+export interface Adjustments1 {
+auto_exposure_max_ev?: (AutoExposureEv | null)
+blacks?: (Percent | null)
+chromatic_aberration?: (boolean | null)
+contrast?: (Percent | null)
+crop?: (CropRect | null)
+curve_blue?: (Curve | null)
+curve_green?: (Curve | null)
+curve_luma?: (Curve | null)
+curve_red?: (Curve | null)
+deblock?: (Unit | null)
+deblur?: (Unit | null)
+dehaze?: (Unit | null)
+denoise_chroma?: (Unit | null)
+denoise_luma?: (Unit | null)
+exposure_ev?: (ExposureEv | null)
+flip_horizontal?: (boolean | null)
+grain?: (Grain | null)
+highlights?: (Percent | null)
+hot_pixels?: (boolean | null)
+hsl?: (Hsl | null)
+local_contrast?: (Percent | null)
+lut?: (LutUse | null)
+masks?: (Masks | null)
+monochrome?: (Monochrome | null)
+perspective?: (Perspective | null)
+rotation_deg?: (Degrees | null)
+saturation?: (Percent | null)
+shadows?: (Percent | null)
+sharpen_amount?: (Unit | null)
+sharpen_radius_px?: (RadiusPx | null)
+sharpen_threshold?: (Unit | null)
+split_tone?: (SplitTone | null)
+/**
+ * RAW seulement.
+ */
+temperature_kelvin?: (Kelvin | null)
+/**
+ * Images déjà développées : décalage relatif, neutre à 0.
+ */
+temperature_shift?: (Percent | null)
+tint?: (Percent | null)
+vibrance?: (Percent | null)
+vignette?: (Unit | null)
+whites?: (Percent | null)
+}
+/**
+ * Endroit de l'image montrée que l'utilisateur désigne.
+ */
+export interface PointedAt {
+/**
+ * Rayon regardé, en fraction du grand côté.
+ */
+radius: number
+/**
+ * L'image montrée est toute la photo tournée, sans recadrage.
+ */
+uncropped: boolean
+/**
+ * Fraction entre 0 et 1.
+ */
+x: number
+y: Unit
+}
+/**
  * Mesures d'une photo entière, faites par calcul. Aucune personne n'est cherchée.
  */
 export interface PhotoMetrics {
@@ -2282,6 +2375,29 @@ limits: RecipeLimit[]
  */
 nobody: boolean
 }
+/**
+ * Règle la balance des blancs pour que cet endroit devienne gris.
+ */
+export interface RecipePickWhiteRequest {
+adjustments: Adjustments
+assetId: AssetId
+point: PointedAt
+}
+export interface RecipePickWhiteResponse {
+/**
+ * Faux si les réglages ne vont pas assez loin pour rendre l'endroit tout à fait gris.
+ */
+complete: boolean
+/**
+ * Fichiers RAW : lumière à choisir. Sinon `null`.
+ */
+temperatureKelvin?: (Kelvin | null)
+/**
+ * Photos déjà développées : écart de température. Sinon `null`.
+ */
+temperatureShift?: (Percent | null)
+tint: Percent
+}
 export interface RecipeRestoreRequest {
 assetId: AssetId
 expectedRevisionId: RevisionId
@@ -2534,6 +2650,7 @@ export interface Commands {
   "duplicates.dismiss": { request: AssetIdsRequest; response: ChangeReceipt };
   "recipe.get": { request: RecipeGetRequest; response: RecipeState };
   "recipe.validate": { request: RecipeValidateRequest; response: RecipeCheck };
+  "recipe.pickWhite": { request: RecipePickWhiteRequest; response: RecipePickWhiteResponse };
   "recipe.commit": { request: RecipeCommitRequest; response: RecipeState };
   "recipe.history": { request: RecipeHistoryRequest; response: RecipeHistoryResponse };
   "recipe.restore": { request: RecipeRestoreRequest; response: RecipeState };

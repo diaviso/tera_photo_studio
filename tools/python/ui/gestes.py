@@ -56,6 +56,11 @@ def overflow(app):
           const name = (e.textContent.trim() || e.getAttribute('aria-label') || e.className).slice(0, 40);
           if (r.right > innerWidth + 1 || r.left < -1) bad.push('hors écran : ' + name);
           if (e.scrollWidth > e.clientWidth + 1 && s.textOverflow !== 'ellipsis') bad.push('coupé : ' + name);
+          const box = e.parentElement.closest('.segments > div, .flags, .choices, .card, .panel, .side');
+          if (box && r.right > box.getBoundingClientRect().right + 1) bad.push('sort de son cadre : ' + name);
         }
+        for (const e of document.querySelectorAll('body *'))
+          if (e.scrollWidth > e.clientWidth + 1 && /auto|scroll/.test(getComputedStyle(e).overflowX) && !e.closest('.filmstrip, .twins'))
+            bad.push('glisse de côté : ' + e.className);
         return bad"""
     )

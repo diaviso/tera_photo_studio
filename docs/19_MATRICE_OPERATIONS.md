@@ -29,7 +29,7 @@ Les valeurs marquées ◆ sont des **valeurs de départ**. Elles s'appliquent te
 | Vignettage optique corrigé par profil | A | oui | identique | oui | oui | oui |
 | Vignette créative | A | oui, uniforme | identique | oui | oui | non |
 | Recadrage, rotation, profil optique | géométrie | oui, commune à B | identique | oui | oui | oui, indiqué |
-| Perspective manuelle | géométrie | étirement ≤ 3 % ◆, sinon refus | identique | ≤ 5 % ◆ | ≤ 5 % ◆ | non |
+| Perspective manuelle | géométrie | étirement ramené à 3 % ◆ | identique | ≤ 5 % ◆ | ≤ 5 % ◆ | non |
 | Agrandissement ou réduction classique | B | oui | oui | oui | oui | oui |
 | Pixels chauds, aberration chromatique | B | oui | oui | oui | oui | oui |
 | Débruitage classique uniforme | B | luma ≤ 0,35 ◆, chroma ≤ 0,60 ◆ | identique | oui, bornée | oui | non |
@@ -59,9 +59,25 @@ Hors zone, PRO et RESTAURATION suivent la colonne « STRICT, hors zone », avec 
 | Balance des blancs | ± 1500 K autour de la valeur d'origine ou mesurée | ± 800 K |
 | HSL, teinte / saturation / luminance | ± 10 / ± 25 / ± 25 | indisponible |
 | Virage partiel | saturation ≤ 15 | indisponible |
-| LUT importée | écart moyen de carnation affiché ; confirmation si marqué | indisponible |
+| LUT importée | écart moyen de carnation mesuré ; l'écran prévient au-delà de 5 ◆ | indisponible |
+
+### Précisions du mode Strict, appliquées depuis la 0.3 ◆
+| Réglage | STRICT avec personne ou couverture non confirmée |
+|---|---|
+| Teinte (vert – magenta) | ± 30 |
+| Balance des blancs, photo déjà développée | − 32 à + 51 sur l'échelle du curseur, soit ± 1500 K autour de la lumière du jour |
+| Balance des blancs, RAW | ± 1500 K autour de la lumière notée par l'appareil, sans sortir de 2000 à 15 000 K ; si l'appareil n'a rien noté, comme une photo déjà développée |
+| Exposition et exposition automatique | se partagent les 2 EV : l'automatique reçoit au plus ce que l'exposition laisse |
+| Courbes | écart de 0,15 au plus avec la droite, sur une échelle de 0 à 1 ; une courbe trop forte est adoucie, ou retirée si cela ne suffit pas |
+| Zones locales | aucune tant qu'une personne peut être présente |
+| Netteté, défloutage, contraste local, voile, grain | fermés, pour la même raison |
+| Recadrage, rotation, miroir, noir et blanc, vignette, points brillants isolés, aberration chromatique | sans borne propre |
+
+Avant la 0.4, aucun visage n'est détecté : toute la photo est donc zone protégée. Ces bornes tombent quand l'utilisateur dit qu'il n'y a personne ; s'il revient sur sa réponse, la retouche y est ramenée par une nouvelle étape. Le cœur les applique à toute recette ([ADR-16](../ADR/ADR-16-retouche-0.3.md)).
 
 **Comportement de l'interface :** un curseur s'arrête à la borne et explique pourquoi (« Limité en mode Strict pour préserver le teint »). Un preset hors borne est ramené à la borne et l'écart est listé. Rien n'est réduit en silence. Sans personne et avec couverture `CONFIRMED`, les domaines complets du doc 04 s'appliquent.
+
+**Ce que fait l'écran en 0.3 :** un curseur s'arrête à sa borne, mais ne dit pas lui-même pourquoi ; seul le bandeau « Protection des visages » l'explique, pour tous. Un réglage fermé porte un bouclier et sa raison ; une courbe adoucie et la correction des lignes qui penchent ont leur phrase. Remettre la protection prévient que des réglages ont été ramenés, sans dire lesquels. Coller des réglages les nomme ; coller sur plusieurs photos dit combien ont été limitées.
 
 ## Hautes lumières et ombres
 En 1.0, ces réglages sont des courbes ponctuelles (classe A). Une version locale adaptative serait de classe B et relèverait d'une ADR.

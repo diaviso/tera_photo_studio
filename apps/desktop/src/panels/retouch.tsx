@@ -7,18 +7,20 @@ import { type Key, useText } from "../i18n.ts";
 import { Icon } from "../icons.tsx";
 import { kept } from "../nav.ts";
 import { fail, toast } from "../notices.ts";
-import { Dial, Group, useSettingName } from "../retouch/dial.tsx";
+import { Dial, Group } from "../retouch/dial.tsx";
 import { Histogram } from "../retouch/histogram.tsx";
-import { limitOf, pasted, type Range, read, touched, without, write } from "../retouch/recipe.ts";
+import { limitOf, type Range, read, touched, without, write } from "../retouch/recipe.ts";
 import {
   adjust,
   confirmNobody,
   copied,
+  pasteHere,
   type Session,
   saving,
   turn,
   useSession,
 } from "../retouch/session.ts";
+import { PickWhite } from "../retouch/white.tsx";
 import { useStore, value } from "../store.ts";
 import { Button, IconButton, Panel, Toggle } from "../ui.tsx";
 import { CURVES, Curves } from "./curve.tsx";
@@ -40,7 +42,7 @@ export function Setting(props: {
   format?: (n: number) => string;
 }) {
   const s = useSession();
-  const name = useSettingName();
+  const { setting: name } = useText();
   if (!s) return null;
   const { path, part = false, neutral = 0 } = props;
   const k = part ? 100 : 1;
@@ -381,6 +383,7 @@ export function RetouchPanel() {
           <Setting path="auto_exposure_max_ev" range={{ min: 0, max: 2 }} step={0.05} />
         </Box>
         <Box id="colour" title="retouch.colour" names={COLOUR} s={s}>
+          <PickWhite />
           {s.saved.shotKelvin ? (
             <Setting
               path="temperature_kelvin"
@@ -489,7 +492,7 @@ export function RetouchBar() {
         icon="paste"
         id="retouch-paste"
         disabled={!clip}
-        onClick={() => clip && adjust((a) => pasted(a, clip))}
+        onClick={() => void pasteHere()}
       />
       <IconButton
         label={t("retouch.reset")}

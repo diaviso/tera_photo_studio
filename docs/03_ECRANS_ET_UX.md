@@ -17,6 +17,22 @@ Topbar projet, import, recherche, filtres, bascule grid/liste, compteur sélecti
 Au premier plan : grande photo, aperçu A/B, quatre contrôles essentiels « Lumière », « Couleur », « Détail », « Résolution » ; bouton « Analyser » -> diagnostics, recommandations modifiables, mode identité visible en permanence. État avant import : importer. Assistants : Amélioration naturelle, reportage, drone, archive, studio. Après analyse, présenter actions et niveau d'intervention, pas d'application irréversible. Choisir résultat, inspecter visage à 100 %, exporter.
 ### Studio — mode Expert
 Toolbar : retour bibliothèque, variantes, A/B, crop/redresser, masque/pinceau, auto, zoom, export. Inspecteur sections : Histogramme/clipping, optique et RAW, exposure, WB, tone curve, color mixer, color grading, détails, upscale, masques, identité, provenance. Chaque section reset, copier sélectivement, entrer valeurs, avant/après section. Filmstrip sélection multi. Historique versions en panneau. Preview résolution adaptée à la fenêtre ; indication « Aperçu »/« Rendu 1:1 » ; rendu 1:1 tuilé si grande image.
+### Studio livré en 0.3
+Un seul Studio, le même en mode Simple et en mode Expert. La photo occupe l'écran, les autres photos sont en bande dessous, et les outils à droite tiennent en **six onglets** :
+
+| Onglet | Ce qu'il contient |
+|---|---|
+| Retoucher | protection des visages, répartition des tons, lumière, couleur, courbes, mélangeur de huit couleurs, couleur des ombres et des lumières, noir et blanc, table de couleurs, netteté et bruit, effets, historique |
+| Cadrer | proportions et sens, redressement, quarts de tour, miroir, lignes qui penchent ; le cadre se tire à la souris ou se déplace avec les flèches |
+| Zones | dégradé, ovale ou pinceau ; sept réglages par zone, seize zones au plus |
+| Agrandir | multiplier, grand côté ou cadre ; résultats et leur contrôle |
+| Exporter | la photo à sa taille ou un résultat ; format, qualité, profondeur, couleurs, informations, nom déjà pris, dossier |
+| Photo | étoiles, choix, fiche de la photo |
+
+- **Protection** : un curseur s'arrête à sa borne ; un réglage fermé porte un bouclier et dit pourquoi. « Il n'y a personne sur cette photo » ouvre tout ; « Remettre la protection » revient en arrière.
+- **Enregistrement** : automatique, une étape par geste. Annuler, rétablir, copier, coller et revenir à la photo d'origine restent sous les trois premiers onglets. L'historique garde toutes les étapes.
+- **Avant et après** : volet, côte à côte, ou la touche `P`. Un résultat calculé avant la dernière retouche le dit.
+- **Pas encore là** : « Analyser » et les assistants (P6), pipette pour la balance des blancs, alerte quand le cadre coupe un sujet, masque coloré, copie d'une seule partie des réglages.
 
 ### Revue identité / qualité
 Afficher résultat candidat, original, masks source/output alignés, visage par visage avec identifiant local temporaire (Visage 1, 2...), paramètres appliqués et raisons si ambigu. Boutons « conserver original de la zone », « recommencer conservateur », « ajuster masque », « rejeter », « valider » uniquement si politique le permet. Si Strict échoue à validation automatique, pas de bouton outrepasser. Une image traitée en « protection complète » n'arrive pas ici : elle est valide et porte la mention « Traité en classique : protection complète », avec un lien « Confirmer les zones pour utiliser l'IA ». L'utilisateur peut basculer mode par choix explicite, créer une nouvelle révision et refaire calcul. Mode documentaire n'autorise pas la bascule. Indiquer synthèse et limites. Masques invisibles sur export final.

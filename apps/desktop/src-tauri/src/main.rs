@@ -71,6 +71,7 @@ commands! {
     coverage_confirm = "coverage.confirm",
     recipe_get = "recipe.get",
     recipe_validate = "recipe.validate",
+    recipe_pick_white = "recipe.pickWhite",
     recipe_commit = "recipe.commit",
     recipe_history = "recipe.history",
     recipe_restore = "recipe.restore",

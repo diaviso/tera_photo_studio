@@ -3,7 +3,7 @@
 import time
 
 from gestes import fresh, idle, prints, ready
-from PIL import Image, ImageChops, ImageStat
+from PIL import Image, ImageChops, ImageDraw, ImageStat
 from pilot import wait
 from scenery import SRGB, scene
 
@@ -11,15 +11,18 @@ from scenery import SRGB, scene
 LATENCY = """const [css, count] = arguments, slider = document.querySelector(css), pen = CanvasRenderingContext2D.prototype;
 const off = OffscreenCanvasRenderingContext2D.prototype, put = off.putImageData, draw = pen.drawImage;
 const set = Object.getOwnPropertyDescriptor(HTMLInputElement.prototype, 'value').set;
-let arrived = false, seen = null;
-off.putImageData = function (...a) { arrived = true; return put.apply(this, a); };
+let asked = false, arrived = false, seen = null;
+// Seule compte une image demandée après le geste : la fin du geste précédent peut arriver entre-temps.
+const send = window.fetch;
+window.fetch = function (to, ...more) { if (String(to).includes('preview_request')) asked = true; return send.call(this, to, ...more); };
+off.putImageData = function (...a) { arrived ||= asked; return put.apply(this, a); };
 pen.drawImage = function (...a) { draw.apply(this, a); if (arrived && this.canvas.closest('.stage')) seen?.(performance.now()); };
 const move = (v) => { set.call(slider, v); slider.dispatchEvent(new Event('input', { bubbles: true })); };
 const rest = (ms) => new Promise((r) => setTimeout(r, ms)), low = Number(slider.min), high = Number(slider.max), times = [];
 return (async () => {
   try {
     for (let i = 0; i < count; i++) {
-      arrived = false;
+      asked = arrived = false;
       const from = performance.now(), shown = new Promise((r) => { seen = r; });
       move(low + ((high - low) * ((i * 7) % 20)) / 20);
       times.push((await Promise.race([shown, rest(5000).then(() => from + 5000)])) - from);
@@ -27,7 +30,7 @@ return (async () => {
       await rest(200); // le temps que l'image d'ensemble finisse derrière
     }
     const drag = [];
-    seen = (at) => { drag.push(at); arrived = false; };
+    seen = (at) => { drag.push(at); asked = arrived = false; };
     const begun = performance.now();
     for (let i = 0; performance.now() - begun < 3000; i++) {
       move(low + (high - low) * (0.5 + Math.sin(i / 25) / 2));
@@ -35,7 +38,7 @@ return (async () => {
     }
     seen = null;
     return { times, drag: drag.map((at) => at - begun) };
-  } finally { off.putImageData = put; pen.drawImage = draw; }
+  } finally { off.putImageData = put; pen.drawImage = draw; window.fetch = send; }
 })()"""
 
 
@@ -131,6 +134,12 @@ def editing(start, work, report):
         brighter = light(app)
         report["lumiere"] = [round(plain, 1), round(brighter, 1)]
         assert brighter > plain * 1.15, report
+        # Bouton de la souris relâché hors de la fenêtre : l'enregistrement se fait quand même.
+        app.js("dispatchEvent(new PointerEvent('pointerdown'))")
+        app.js("const s = document.querySelector('[data-id=\"dial-tint\"]'); s.focus()")
+        app.press("right")
+        app.press("left")
+        saved(app)
         dial(app, "dial-saturation", "-20")
         app.press("z", "ctrl")
         saved(app)
@@ -151,8 +160,26 @@ def editing(start, work, report):
         app.click('[data-id="retouch-paste"]')
         saved(app)
         assert level(app, "dial-exposure_ev") == 0.8, "réglages collés"
+        # Copiés d'une photo sans personne, les réglages trop forts sont réduits, et l'écran dit lesquels.
+        app.click('[data-id="nobody"]')
+        time.sleep(0.6)
+        dial(app, "dial-contrast", "90")
+        assert level(app, "dial-contrast") == 90, "« personne » n'ouvre plus le contraste"
+        app.click('[data-id="retouch-copy"]')
+        app.press("pagedown")
+        time.sleep(0.8)
+        ready(app)
+        app.click('[data-id="retouch-paste"]')
+        said = lambda: app.js("return document.querySelector('.toasts')?.textContent") or ""  # noqa: E731
+        wait(
+            "réduction annoncée",
+            lambda: "aux limites de la protection\u00a0: Contraste" in said() or "aux limites de la protection : Contraste" in said(),
+            10,
+        )
+        saved(app)
+        assert level(app, "dial-contrast") == report["contraste_borne"], "réglage collé sans être borné"
         app.click('[data-id="nav-library"]')
-        wait("photos retouchées", lambda: app.js("return document.querySelectorAll('.tile [data-edited]').length") == 2, 10)
+        wait("photos retouchées", lambda: app.js("return document.querySelectorAll('.tile [data-edited]').length") == 3, 10)
     with start(data) as app:  # tout est gardé après une fermeture
         wait("photos", lambda: app.exists(".tile"))
         app.click(".tile")
@@ -265,6 +292,79 @@ def areas(start, work, report):
         assert abs(back - plain[0]) < 3, "la photo protégée doit revenir sans zones"
 
 
+def picker(start, work, report):
+    """Pipette : un mur gris sous une lampe chaude redevient gris, à la souris, puis au clavier."""
+    source = work / "sources/pipette-1"
+    if not (source / "mur.png").exists():
+        source.mkdir(parents=True, exist_ok=True)
+        image = scene(61, 1500, 1000)
+        draw = ImageDraw.Draw(image)
+        draw.rectangle([600, 400, 900, 600], fill=(196, 182, 160))
+        draw.rectangle([100, 400, 400, 600], fill=(255, 255, 255))
+        image.save(source / "mur.png", icc_profile=SRGB)
+    before = prints(source)
+
+    def cast(app):
+        """Écart entre les trois couleurs au milieu du mur, tel qu'il est affiché."""
+        r, g, b = app.js(
+            """const c = document.querySelector('.stage canvas');
+            return [...c.getContext('2d').getImageData(c.width >> 1, c.height >> 1, 1, 1).data].slice(0, 3)"""
+        )
+        return max(r, g, b) - min(r, g, b)
+
+    def said(app):
+        return app.js("return document.querySelector('.toasts')?.textContent") or ""
+
+    def held(app):
+        return app.exists('[data-id="white-picker"]')
+
+    with start(fresh(work, "pipette")) as app:
+        opened(app, source, 1)
+        x, y, w, h = app.js("const r = document.querySelector('.stage').getBoundingClientRect(); return [r.x, r.y, r.width, r.height]")
+        middle, wide = (x + w / 2, y + h / 2), min(w, h * 1.5, 1500)
+        report["mur"] = cast(app)
+        assert report["mur"] > 25, report
+        app.press("b")
+        wait("pipette en main", lambda: held(app), 5)
+        app.point(("pointerMove", (middle[0] + 20, middle[1])), ("pointerMove", middle))
+        wait("loupe", lambda: app.exists('[data-id="white-lens"][data-shown="true"]'), 5)
+        time.sleep(0.4)
+        app.screenshot(work / "captures/pipette.png")
+        # Sur du blanc brûlé, l'écran explique et garde la pipette.
+        app.point(("pointerMove", (middle[0] - wide / 3, middle[1])), ("pointerDown",), ("pointerUp",))
+        wait("blanc refusé", lambda: "trop clair" in said(app), 10)
+        assert held(app), "la pipette ne doit pas se ranger après un refus"
+        app.press("escape")
+        wait("pipette rangée", lambda: not held(app), 5)
+        assert level(app, "dial-temperature_shift") == 0, "Échap ne doit rien changer"
+        # La protection borne la correction : l'écran le dit, ou le mur est déjà gris.
+        app.click('[data-id="pick-white"]')
+        app.point(("pointerMove", middle), ("pointerDown",), ("pointerUp",))
+        wait("pipette rangée", lambda: not held(app), 10)
+        saved(app)
+        report["protege"] = [level(app, "dial-temperature_shift"), level(app, "dial-tint"), cast(app)]
+        assert report["protege"][0] < 0, "la température doit se refroidir"
+        assert report["protege"][2] < report["mur"], report
+        assert report["protege"][2] <= 2 or "limites de la protection" in said(app), "réduction passée sous silence"
+        app.press("z", "ctrl")
+        saved(app)
+        assert level(app, "dial-temperature_shift") == 0, "Ctrl+Z doit défaire la pipette d'un coup"
+        app.click('[data-id="nobody"]')
+        time.sleep(0.6)
+        # Au clavier : la loupe part du milieu de la photo.
+        app.press("b")
+        wait("pipette en main", lambda: held(app), 5)
+        app.press("right")
+        app.press("left")
+        app.press("enter")
+        wait("pipette rangée", lambda: not held(app), 10)
+        saved(app)
+        report["libre"] = [level(app, "dial-temperature_shift"), level(app, "dial-tint"), cast(app)]
+        assert report["libre"][2] <= 2, "le mur doit être gris"
+        app.screenshot(work / "captures/pipette-gris.png")
+    assert prints(source) == before, "original modifié"
+
+
 def raw(start, work, report):
     """De vrais fichiers RAW du domaine public, s'ils sont là : ouvrir, régler, exporter."""
     kept = work.parent / "raw"
@@ -284,8 +384,10 @@ def raw(start, work, report):
         app.screenshot(work / "captures/brut.png")
         file = export(app, out, "tiff", first=True)
         with Image.open(file) as image:
-            report["export"] = [file.name, image.size]
+            depth = image.tag_v2[258]
+            report["export"] = [file.name, image.size, depth]
             assert min(image.size) > 2000, image.size
+            assert depth == (16, 16, 16), f"TIFF attendu en 16 bits par couleur, vu {depth}"
     assert prints(source) == before, "original modifié"
 
 
@@ -311,4 +413,4 @@ def latency(start, work, report):
         assert not slow, f"aperçu trop lent : {slow}"
 
 
-RETOUCH = {"retouche": editing, "cadre": framing, "zones": areas, "brut": raw, "apercu": latency}
+RETOUCH = {"retouche": editing, "cadre": framing, "zones": areas, "pipette": picker, "brut": raw, "apercu": latency}

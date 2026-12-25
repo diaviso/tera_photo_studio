@@ -48,7 +48,8 @@ export function ExportChoices() {
       <Segments
         label={t("export.format")}
         value={c.format}
-        onChange={(format) => set({ format })}
+        // Le TIFF sert à garder ou à imprimer : 16 bits d'office.
+        onChange={(format) => set({ format, bitDepth: format === "tiff" ? 16 : 8 })}
         options={[
           { value: "jpeg", label: "JPEG" },
           { value: "png", label: "PNG" },

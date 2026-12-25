@@ -16,18 +16,28 @@ fn every_tiff_variant_gives_the_same_pixels() {
     let mut w = Worker::new("tiff");
     let (info, plain) = w.open("tiff/plain.tif");
     assert_eq!((info.width, info.height, info.channels), (240, 160, 3));
-    for name in ["lzw-predictor", "tiled", "bigtiff", "bigendian"] {
+    for name in ["lzw-predictor", "tiled", "bigtiff", "bigendian", "libtiff"] {
         let (_, other) = w.open(&format!("tiff/{name}.tif"));
         assert_eq!(worst(&other, &plain), 0.0, "{name}");
     }
-    for refused in ["planar", "cmyk"] {
+    for (refused, reason) in [
+        ("planar", "import.separate_planes"),
+        ("cmyk", "import.print_colours"),
+        ("palette", "import.unusual_colours"),
+        ("float", "import.unusual_depth"),
+    ] {
         w.put(&format!("tiff/{refused}.tif"), "in.bin");
-        assert_eq!(
-            w.decode("in.bin", "out.tpr", false),
-            Err(ErrorCode::FormatUnsupported),
-            "{refused}"
-        );
+        let refusal = w.decode("in.bin", "out.tpr", false);
+        assert_eq!(refusal, Err(ErrorCode::FormatUnsupported), "{refused}");
+        assert_eq!(w.reason.as_deref(), Some(reason), "{refused}");
     }
+    // Une autre page est signalée ; une copie réduite de la première, non.
+    w.put("tiff/two-pages.tif", "two.bin");
+    let told = w.decode("two.bin", "two.tpr", false).unwrap();
+    assert_eq!(told, ["image.first_page_only"]);
+    w.put("tiff/with-preview.tif", "one.bin");
+    assert!(w.decode("one.bin", "one.tpr", false).unwrap().is_empty());
+    assert_eq!(worst(&w.pixels("two.tpr").1, &w.pixels("one.tpr").1), 0.0);
     // Le même dégradé en PNG et en TIFF, avec son profil.
     assert_eq!(
         worst(&w.open("tonal/ramp16.tif").1, &w.open("tonal/ramp16.png").1),
@@ -52,6 +62,7 @@ fn webp_opens_upright_and_an_animation_is_refused() {
         w.decode("in.bin", "out.tpr", false),
         Err(ErrorCode::FormatUnsupported)
     );
+    assert_eq!(w.reason.as_deref(), Some("import.animated"));
 }
 
 /// Dégradé de couleurs vives, transparent d'un côté.

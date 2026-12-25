@@ -103,10 +103,11 @@ test("demandes d'aperçu : dans l'image, jamais agrandies, jamais trop grandes",
           for (const at of [0, 0.5, 1]) {
             const wish = { scale, centerX: reference.width * at, centerY: reference.height * at };
             const view = geometry.settle(wish, reference, screen);
-            for (const v of [
-              geometry.visible(image, view, reference, screen),
-              geometry.overview(image),
-            ]) {
+            const seen = geometry.visible(image, view, reference, screen);
+            const light = geometry.lighter(seen, 1.5);
+            assert.ok(light.output.width * light.output.height <= 810_000);
+            assert.ok(light.output.width <= seen.output.width);
+            for (const v of [seen, light, geometry.overview(image)]) {
               const where = JSON.stringify([image, screen, factor, scale, v]);
               assert.ok(v.x >= 0 && v.y >= 0, where);
               assert.ok(v.x + v.size.width <= image.width, where);

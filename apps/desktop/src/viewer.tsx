@@ -5,6 +5,7 @@ import {
   type ReactNode,
   useCallback,
   useEffect,
+  useLayoutEffect,
   useRef,
   useState,
 } from "react";
@@ -51,6 +52,8 @@ interface Shown {
 type Change = (v: geometry.View, image: PixelSize, pane: PixelSize) => geometry.View;
 
 const close = (a: number, b: number) => Math.abs(a / b - 1) < 1e-3;
+/** Sans nouveau réglage depuis ce temps, le geste est fini. */
+const CALM = 160;
 
 export function Viewer(props: {
   assetId: string;
@@ -66,6 +69,8 @@ export function Viewer(props: {
   framing?: string;
   /** Dessin posé sur la photo : cadre, zones. */
   overlay?: ((place: Place) => ReactNode) | undefined;
+  /** Ce dessin a des poignées jusque sur les bords de la photo : il lui faut de la place. */
+  handles?: boolean;
   /** Chaque nouvelle image de `after`. */
   onPicture?: ((picture: Picture) => void) | undefined;
 }) {
@@ -81,8 +86,7 @@ export function Viewer(props: {
   const view = useRef<Shown | null>(null);
   const framed = useRef(framing);
   const [place, setPlace] = useState<Place | null>(null);
-  /** Le cadre et les zones ont des poignées jusque sur les bords de la photo. */
-  const margin = overlay ? 28 * devicePixelRatio : 0;
+  const margin = overlay && (props.handles ?? true) ? 28 * devicePixelRatio : 0;
   const marked = useStore(clipping);
   const [stage, setStage] = useState<PixelSize | null>(null);
   const [divider, setDivider] = useState(0.5);
@@ -97,6 +101,11 @@ export function Viewer(props: {
   const frame = useRef(0);
   /** Zoom animé en cours : de quoi l'arrêter, et sa destination. */
   const glide = useRef<{ stop: () => void; to: geometry.View } | null>(null);
+
+  /** Fin du geste en cours. D'ici là, une image allégée suit la main. */
+  const calm = useRef(0);
+  const { key, version } = after;
+  const settled = useRef({ key, version });
 
   const later = useCallback(() => {
     if (frame.current) return;
@@ -116,8 +125,13 @@ export function Viewer(props: {
     if (!layer.overview) area = whole;
     // Pendant un zoom animé, seule la destination mérite un calcul.
     else if (glide.current) return;
-    else if (layer.wanted && !fits(layer.detail, layer.wanted)) area = layer.wanted;
-    else if (!current(layer.overview)) area = whole;
+    else {
+      const moving = performance.now() < calm.current;
+      const full = layer.wanted;
+      const wanted = full && moving ? geometry.lighter(full, devicePixelRatio) : full;
+      if (wanted && !fits(layer.detail, wanted)) area = wanted;
+      else if (!moving && !current(layer.overview)) area = whole;
+    }
     if (!area) return;
     layer.busy = true;
     const picture = await request(assetId, shot, area, pane);
@@ -128,9 +142,11 @@ export function Viewer(props: {
       const first = !layer.overview;
       if (area === whole) layer.overview = picture;
       else layer.detail = picture;
-      if (first || area !== whole) onSeen.current?.(shot, picture);
+      // L'image d'abord, ses mesures ensuite.
+      if (first || area !== whole) setTimeout(() => onSeen.current?.(shot, picture));
     }
-    if (layers.current.get(shot.key) === layer) later();
+    // Tout de suite : un réglage plus récent attend peut-être son image.
+    if (layers.current.get(shot.key) === layer) redraw.current();
   };
   const onSeen = useRef<((shot: Shot, picture: Picture) => void) | null>(null);
   onSeen.current = (shot, picture) => {
@@ -238,6 +254,17 @@ export function Viewer(props: {
     setBroken(failed);
     setShown(ready ? `${mode}/${after.key}` : null);
   };
+
+  // Avant tout dessin : la première demande d'un geste doit déjà être légère.
+  useLayoutEffect(() => {
+    const old = settled.current;
+    settled.current = { key, version };
+    if (old.key !== key || old.version === version) return;
+    calm.current = performance.now() + CALM;
+    redraw.current();
+    const timer = setTimeout(later, CALM + 5);
+    return () => clearTimeout(timer);
+  }, [key, version, later]);
 
   // biome-ignore lint/correctness/useExhaustiveDependencies: tout changement se redessine.
   useEffect(later, [stage, divider, mode, before, after, framing, marked, memory, later, !overlay]);

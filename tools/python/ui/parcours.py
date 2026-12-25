@@ -3,9 +3,9 @@
 python -I tools/python/ui/parcours.py <programme.exe> <msedgedriver.exe> <dossier de travail> <essai>…
 
 Essais : `une`, `lot:100`, `lot:500`, `coupure`, `annuler`, `fermer`, `deux`, `affichage`,
-`scenes` (moments importants, deux thèmes), `captures` (tailles d'écran), et ceux de la
+`scenes` (moments importants, deux thèmes), `captures:fr` et `captures:en` (tailles d'écran), et ceux de la
 photothèque : `tri`, `doublons`, `introuvables`, `reglages`, `stockage`, `sauvegardes`, `ecrans`, `ancien`, `grand` ;
-et ceux de la retouche : `retouche`, `cadre`, `zones`, `brut`, `apercu`.
+et ceux de la retouche : `retouche`, `cadre`, `zones`, `pipette`, `brut`, `apercu`.
 Images de synthèse seulement. Le bilan de chaque essai est ajouté à `bilan.json`.
 """
 
@@ -379,44 +379,56 @@ def scenes(start, work, report):
     assert not problems, problems
 
 
-def captures(start, work, report):
-    """Quatre tailles, deux thèmes, deux langues, et l'écran réglé à 200 %."""
-    source = photos(work / "sources/lot-30", 30)
-    data = fresh(work, "captures")
-    folder = work / "captures/tailles"
-    folder.mkdir(parents=True, exist_ok=True)
-    problems = []
-    for scale in (None, 2):
-        with start(data, scale=scale) as app:
-            if scale is None:
-                import_folder(app, source, 30, 60)
-                app.click(".tile")
-                app.click('[data-id="open-studio"]')
-                ready(app)
-                app.click('[data-id="tab-enlarge"]')
-                app.click('[data-id="enlarge-start"]')
-                wait("résultat", lambda app=app: app.exists(".divider"), 60)
-            else:
-                wait("photos", lambda app=app: app.exists(".tile"))
-                app.click(".tile")
-                app.click('[data-id="open-studio"]')
-            sizes = [(1024, 600), (1280, 720), (1440, 900), (1920, 1080)] if scale is None else [(860, 500)]
-            for theme in ("dark", "light"):
-                app.click('[data-id="nav-settings"]')
-                app.click(f'input[value="{theme}"]')
-                for width, height in sizes:
-                    real = app.resize(width, height)
-                    for screen in ("library", "studio", "jobs", "settings"):
-                        app.click(f'[data-id="nav-{screen}"]')
-                        if screen == "studio":
-                            ready(app)
-                        time.sleep(0.4)
-                        name = f"{theme}-{width}x{height}{'-200' if scale else ''}-{screen}"
-                        app.screenshot(folder / f"{name}.png")
-                        problems += [f"{name} : {p}" for p in overflow(app)]
-                    report[f"{width}x{height}"] = real
-    report["debordements"] = problems
-    assert not problems, problems
+TABS = ("retouch", "crop", "zones", "enlarge", "export", "info")
+
+
+def captures(language):
+    """Tous les écrans : quatre tailles, deux thèmes, et la fenêtre réglée à 200 %."""
+
+    def run(start, work, report):
+        source = photos(work / "sources/lot-30", 30)
+        data = fresh(work, f"captures-{language}")
+        folder = work / "captures/tailles" / language
+        folder.mkdir(parents=True, exist_ok=True)
+        problems = []
+        for scale in (None, 2):
+            with start(data, scale=scale) as app:
+                if scale is None:
+                    import_folder(app, source, 30, 60)
+                    app.click('[data-id="nav-settings"]')
+                    app.click(f'input[value="{language}"]')
+                    app.click('[data-id="nav-library"]')
+                    app.click(".tile")
+                    app.click('[data-id="open-studio"]')
+                    ready(app)
+                    app.click('[data-id="tab-enlarge"]')
+                    app.click('[data-id="enlarge-start"]')
+                    wait("résultat", lambda app=app: app.exists(".divider"), 60)
+                else:
+                    wait("photos", lambda app=app: app.exists(".tile"))
+                    app.click(".tile")
+                    app.click('[data-id="open-studio"]')
+                sizes = [(1024, 600), (1280, 720), (1440, 900), (1920, 1080)] if scale is None else [(860, 500)]
+                for theme in ("dark", "light"):
+                    app.click('[data-id="nav-settings"]')
+                    app.click(f'input[value="{theme}"]')
+                    for width, height in sizes:
+                        report[f"{width}x{height}"] = app.resize(width, height)
+                        shown = [("library", None), ("jobs", None), ("settings", None)]
+                        for screen, tab in shown + [("studio", t) for t in TABS]:
+                            app.click(f'[data-id="nav-{screen}"]')
+                            if tab == TABS[0]:
+                                ready(app)
+                            if tab:
+                                app.click(f'[data-id="tab-{tab}"]')
+                            time.sleep(0.25)
+                            name = f"{theme}-{width}x{height}{'-200' if scale else ''}-{tab or screen}"
+                            app.screenshot(folder / f"{name}.png")
+                            problems += [f"{name} : {p}" for p in overflow(app)]
+        report["debordements"] = problems
+        assert not problems, problems
+
+    return run
 
 
 def main():
@@ -425,12 +437,13 @@ def main():
     work = Path(work).resolve()
     (work / "captures").mkdir(parents=True, exist_ok=True)
     known = {"une": one, "coupure": cut, "annuler": cancel, "fermer": closing, "arret": shutdown, "deux": twice}
-    known |= {"affichage": display, "scenes": scenes, "captures": captures} | KNOWN | RETOUCH
+    known |= {"affichage": display, "scenes": scenes} | KNOWN | RETOUCH
+    made = {"lot": lambda n: batch(int(n)), "captures": lambda n: captures(n or "fr")}
     results = work / "bilan.json"
     failed = False
     for name in wanted:
         kind, _, count = name.partition(":")
-        run = batch(int(count)) if kind == "lot" else known[kind]
+        run = made[kind](count) if kind in made else known[kind]
         report, begun = {}, time.monotonic()
         try:
             run(lambda data, **more: App(program, driver, data, **more), work, report)

@@ -8,17 +8,19 @@ use std::sync::Arc;
 use rayon::prelude::*;
 use tp_image_core::color::{Gamut, Output, decode as to_linear, encode as to_screen};
 use tp_image_core::develop::{Developed, Developer, Facts, Recipe};
+use tp_image_core::geometry::Geometry;
 use tp_image_core::lut::{self, Lut};
 use tp_image_core::raster::{Info, Memory, Reader, Rows, Space, Writer};
 use tp_image_core::resample::{Kernel, Plan};
 use tp_image_core::view::{Pyramid, Region};
+use tp_image_core::white::{self, Spot};
 use tp_protocol::common::{
     BitDepth, DisplayText, MediaType, OutputColor, OutputFormat, PhotoDate, PixelSize,
     RenditionSpec,
 };
 use tp_protocol::worker::{
     DevelopThumbnailParams, Development, PhotoMetrics, PreviewParams, ProbeInfo, ResampleKernel,
-    ResampleParams, ThumbnailParams,
+    ResampleParams, SampleParams, ThumbnailParams,
 };
 
 use crate::codec::{self, Header, Samples, Tags};
@@ -36,7 +38,7 @@ pub type Tick<'a> = tp_image_core::Progress<'a>;
 fn read(path: &Path) -> Result<Vec<u8>> {
     let file = File::open(path)?;
     if file.metadata()?.len() > MAX_FILE {
-        return Err(unsupported("fichier trop gros"));
+        return Err(unsupported("fichier trop gros").because("import.too_large"));
     }
     let mut bytes = Vec::new();
     file.take(MAX_FILE).read_to_end(&mut bytes)?;
@@ -79,7 +81,13 @@ struct Photo {
 }
 
 impl Photo {
-    fn open(path: &Path, max_pixels: u32, encoded: bool, fast: bool) -> Result<(Self, bool)> {
+    /// Rend aussi ce qu'il faut signaler à l'utilisateur, en clés de texte.
+    fn open(
+        path: &Path,
+        max_pixels: u32,
+        encoded: bool,
+        fast: bool,
+    ) -> Result<(Self, Vec<&'static str>)> {
         let (header, samples) = codec::decode(&read(path)?, max_pixels, fast)?;
         let input = icc::input(header.icc.as_deref(), header.channels < 3);
         let orientation = if encoded { 1 } else { header.orientation };
@@ -105,6 +113,10 @@ impl Photo {
                 None => v,
             }
         };
+        let notes = [
+            (input.ignored && !encoded, "image.icc_ignored"),
+            (header.more_pages, "image.first_page_only"),
+        ];
         let photo = Self {
             info: Info::new(w, h, channels, space)?,
             table: (0..=max).map(value).collect(),
@@ -113,7 +125,8 @@ impl Photo {
             source,
             orientation,
         };
-        Ok((photo, input.ignored && !encoded))
+        let notes = notes.into_iter().filter(|n| n.0).map(|n| n.1);
+        Ok((photo, notes.collect()))
     }
 
     /// Position dans le fichier du pixel redressé (x, y).
@@ -208,14 +221,6 @@ pub struct Produced {
     pub warnings: Vec<&'static str>,
 }
 
-fn warnings(ignored: bool) -> Vec<&'static str> {
-    if ignored {
-        vec!["image.icc_ignored"]
-    } else {
-        Vec::new()
-    }
-}
-
 pub fn decode(
     input: &Path,
     output: &Path,
@@ -223,14 +228,14 @@ pub fn decode(
     encoded: bool,
     tick: Tick<'_>,
 ) -> Result<Produced> {
-    let (mut photo, ignored) = Photo::open(input, max, encoded, false)?;
+    let (mut photo, warnings) = Photo::open(input, max, encoded, false)?;
     let info = photo.info;
     let plan = Plan::new(info, info.width, info.height)?;
     let sha256 = plan.write(&mut photo, Writer::create(output, info)?, tick)?;
     Ok(Produced {
         sha256,
         size: size(info.width, info.height),
-        warnings: warnings(ignored),
+        warnings,
     })
 }
 
@@ -318,7 +323,7 @@ pub fn thumbnail(
     p: ThumbnailParams,
     tick: Tick<'_>,
 ) -> Result<(Produced, PhotoMetrics)> {
-    let (mut photo, ignored) = Photo::open(input, p.max_pixels, false, true)?;
+    let (mut photo, warnings) = Photo::open(input, p.max_pixels, false, true)?;
     let mut middle = reduced(&mut photo, measure::EDGE.max(p.long_edge), tick)?;
     drop(photo);
     let measured = measure::photo(&middle);
@@ -344,7 +349,7 @@ pub fn thumbnail(
     let produced = Produced {
         sha256: hash(output)?,
         size: size(info.width, info.height),
-        warnings: warnings(ignored),
+        warnings,
     };
     Ok((produced, measured))
 }
@@ -392,7 +397,8 @@ pub fn develop_thumbnail(
         tags,
         &mut |line| {
             let from = lines.next().ok_or(damaged("lignes manquantes"))?;
-            for (o, p) in line.chunks_exact_mut(3).zip(from.as_chunks::<4>().0) {
+            let points = from.as_chunks::<4>().0;
+            for (o, p) in line.as_chunks_mut::<3>().0.iter_mut().zip(points) {
                 let a = f32::from(p[3]) / 255.0;
                 for (o, v) in o.iter_mut().zip(p) {
                     // Sans transparence, l'image est posée sur du blanc.
@@ -572,13 +578,39 @@ impl Viewer {
         let lut = self.table(lut)?;
         let mut open = self.take(image, tick)?;
         let out = open.render(lut, p);
+        self.keep(open);
+        out
+    }
+
+    /// Couleur d'un endroit de la photo, lue dans ses vrais pixels.
+    pub fn sample(&mut self, image: Named<'_>, p: &SampleParams, tick: Tick<'_>) -> Result<Spot> {
+        let mut open = self.take(image, tick)?;
+        let out = open.sample(p);
+        self.keep(open);
+        out
+    }
+
+    fn keep(&mut self, open: Open) {
         self.open.insert(0, open);
         self.open.truncate(KEPT);
-        out
     }
 }
 
 impl Open {
+    fn sample(&mut self, p: &SampleParams) -> Result<Spot> {
+        let info = self.reader.info();
+        let at = &p.point;
+        let geometry = if at.uncropped {
+            Geometry::uncropped(&p.adjustments, info.width, info.height)
+        } else {
+            Geometry::fitted(&p.adjustments, info.width, info.height)
+        };
+        let shown = geometry.size();
+        let (w, h) = (f64::from(shown.width), f64::from(shown.height));
+        let centre = geometry.source(at.x.0 * w, at.y.0 * h);
+        Ok(white::spot(&mut self.reader, centre, at.radius * w.max(h))?)
+    }
+
     fn render(&mut self, lut: Option<Lut>, p: &PreviewParams) -> Result<Vec<u8>> {
         let v = &p.viewport;
         let region = Region {

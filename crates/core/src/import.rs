@@ -376,7 +376,9 @@ pub fn walk(
         }
         let extension = extension(&path);
         if LATER.contains(&extension.as_str()) {
-            skipped(&shown, "files.unsupported");
+            let phone = ["heic", "heif", "hif"].contains(&extension.as_str());
+            let key = ["files.unsupported", "files.heic"][usize::from(phone)];
+            skipped(&shown, key);
         } else if OPENED.contains(&extension.as_str()) || RAW.contains(&extension.as_str()) {
             match path.to_str() {
                 Some(p) if files.len() < MAX_FILES => files.push(p.to_owned()),

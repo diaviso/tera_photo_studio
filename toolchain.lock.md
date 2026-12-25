@@ -37,5 +37,12 @@ Les versions exactes des bibliothèques sont dans `Cargo.lock`, `pnpm-lock.yaml`
 | lcms2 | 6.3.0 | profils de couleur |
 | React, Vite, Biome | 19.3.1, 8.4.4, 2.6.11 | interface ; les deux derniers en développement seulement |
 
+## Bibliothèques ajoutées en 0.3
+| Bibliothèque | Version | Usage |
+|---|---|---|
+| LibRaw, libjpeg-turbo, zlib | 0.22.2, 3.2.2, 1.3.2 | lecture des RAW ; compilées par `scripts/libraw.ps1` en une seule DLL, avec CMake et Ninja de Visual Studio |
+| tiff, flate2 | 0.11.3, 1.1.11 | lecture et écriture des TIFF |
+| image-webp | 0.2.5 | lecture et écriture des WebP, sans perte à l'écriture |
+
 ## Python de développement
 Contrôles et images de test : `tools/python/requirements.txt`, avec empreintes (numpy 2.5.5, opencv-python-headless 5.1.0.95, pillow 13.0.0, tifffile 2026.12.12, imagecodecs 2026.11.11, ruff 0.17.8). Pour refaire les essais P0 : onnx 1.24.0, onnxruntime-directml 1.24.4, rawpy 0.28.0.

@@ -16,6 +16,8 @@ pub struct Worker {
     pub send: ChildStdin,
     pub receive: BufReader<ChildStdout>,
     pub dir: PathBuf,
+    /// Raison du dernier refus.
+    pub reason: Option<String>,
 }
 
 /// Le moteur cherche `tp-raw.dll` à côté de lui : la mettre là si elle a été construite
@@ -79,6 +81,7 @@ impl Worker {
             receive: BufReader::new(child.stdout.take().unwrap()),
             child,
             dir,
+            reason: None,
         }
     }
 
@@ -98,7 +101,10 @@ impl Worker {
         loop {
             match self.message() {
                 WorkerMessage::Success(s) => return Ok(s.result),
-                WorkerMessage::Failure(f) => return Err(f.error.data.code),
+                WorkerMessage::Failure(f) => {
+                    self.reason = f.error.data.reason.map(|r| r.0);
+                    return Err(f.error.data.code);
+                }
                 WorkerMessage::Notification(_) => {}
             }
         }

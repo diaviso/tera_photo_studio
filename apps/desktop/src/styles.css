@@ -1,6 +1,8 @@
 /* Jetons du document 02 « Spectral » : une couleur par action, un fond neutre autour des photos. */
 :root {
   color-scheme: dark;
+  /* Marge de côté des panneaux. */
+  --edge: 16px;
   --canvas: #0b0e13;
   --surface: #141920;
   --elevated: #1b232d;
@@ -694,7 +696,7 @@ textarea {
   display: flex;
   flex-direction: column;
   gap: 10px;
-  padding: 14px 16px;
+  padding: 14px var(--edge);
   border-bottom: 1px solid var(--border);
 }
 
@@ -718,7 +720,7 @@ textarea {
   flex-direction: column;
   align-items: stretch;
   gap: 14px;
-  padding: 0 16px;
+  padding: 0 var(--edge);
 }
 
 .panel h2 {
@@ -1126,6 +1128,19 @@ input[type="range"]:hover::-webkit-slider-thumb {
 
 .choices .muted {
   margin-left: auto;
+}
+
+/* Une note en toutes lettres passe sous la taille, alignée avec elle. */
+.choices label:has(.under) {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr);
+  gap: 0 8px;
+}
+
+.choices .under {
+  grid-column: 2;
+  font-size: 12px;
+  line-height: 16px;
 }
 
 .bar {
@@ -2468,7 +2483,7 @@ li.pill {
   height: 13px;
 }
 
-.button.square[aria-pressed="true"] {
+.button[aria-pressed="true"] {
   background: var(--sort-wash);
   color: var(--sort);
 }
@@ -3948,7 +3963,7 @@ textarea.input {
 .groups {
   display: flex;
   flex-direction: column;
-  margin: 0 -16px;
+  margin: 0 calc(-1 * var(--edge));
 }
 
 .group-box {
@@ -4282,7 +4297,7 @@ textarea.input {
 }
 
 .side .panel > .group-box {
-  margin: -14px -16px 0;
+  margin: -14px calc(-1 * var(--edge)) 0;
   border-top: 0;
 }
 
@@ -4338,6 +4353,97 @@ textarea.input {
 .segments.cards[data-group="shape"] input + span {
   min-height: 38px;
   font-size: 13px;
+}
+
+/* ── Pipette ────────────────────────────────────────────────────────────────────────────── */
+
+.stage[data-picking="true"] canvas {
+  cursor: crosshair;
+}
+
+.picker {
+  position: absolute;
+  inset: 0;
+}
+
+.lens {
+  position: absolute;
+  width: 124px;
+  height: 124px;
+  margin: -62px 0 0 -62px;
+  padding: 0;
+  overflow: hidden;
+  border: 2px solid #fff;
+  border-radius: 50%;
+  background: var(--stage);
+  box-shadow:
+    0 0 0 1px rgb(0 0 0 / 55%),
+    0 10px 28px rgb(0 0 0 / 45%);
+  opacity: 0;
+  scale: 0.7;
+  pointer-events: none;
+  transition:
+    opacity var(--quick) ease,
+    scale var(--normal) var(--ease);
+}
+
+.lens[data-shown="true"] {
+  opacity: 1;
+  scale: 1;
+}
+
+.lens:focus-visible {
+  outline: 2.5px solid var(--focus);
+  outline-offset: 2px;
+}
+
+.lens canvas {
+  display: block;
+  width: 100%;
+  height: 100%;
+}
+
+/* Endroit exact dont la couleur sera lue. */
+.lens i {
+  position: absolute;
+  top: 50%;
+  left: 50%;
+  width: min(var(--spot, 60px), 112px);
+  aspect-ratio: 1;
+  border: 1.5px solid #fff;
+  border-radius: 50%;
+  box-shadow:
+    0 0 0 1px rgb(0 0 0 / 65%),
+    inset 0 0 0 1px rgb(0 0 0 / 65%);
+  translate: -50% -50%;
+}
+
+.picker[data-busy="true"] .lens i {
+  animation: reading 700ms ease-in-out infinite alternate;
+}
+
+@keyframes reading {
+  to {
+    scale: 0.8;
+    opacity: 0.6;
+  }
+}
+
+.picker .hint {
+  position: absolute;
+  bottom: 14px;
+  left: 50%;
+  display: flex;
+  gap: 8px;
+  align-items: center;
+  max-width: calc(100% - 28px);
+  margin: 0;
+  padding: 7px 14px;
+  border-radius: 99px;
+  background: rgb(11 14 19 / 86%);
+  color: #f2f5f8;
+  translate: -50% 0;
+  animation: rise var(--normal) var(--ease);
 }
 
 /* ── Cadre et zones, dessinés sur la photo ──────────────────────────────────────────────── */
@@ -4690,6 +4796,10 @@ textarea.input {
 
 /* Petite fenêtre, ou grand agrandissement de l'écran : un panneau à la fois. */
 @media (max-width: 1180px) {
+  :root {
+    --edge: 12px;
+  }
+
   #root {
     grid-template-columns: 84px minmax(0, 1fr);
   }
@@ -4716,8 +4826,28 @@ textarea.input {
     grid-template-columns: 196px minmax(0, 1fr);
   }
 
-  .side-head .segments .icon {
+  .side-head .segments .icon,
+  .side-body .flags .icon {
     display: none;
+  }
+
+  .side-head .segments.tabs > div {
+    gap: 0;
+    padding: 2px;
+  }
+
+  .side-head .segments.tabs input + span {
+    padding: 6px 3px;
+  }
+
+  .sizes {
+    grid-template-columns: 60px minmax(0, 1fr);
+    gap: 10px;
+    padding: 10px;
+  }
+
+  .sizes-drawing {
+    height: 60px;
   }
 
   .toasts {

@@ -16,6 +16,7 @@ mod guard;
 mod import;
 mod jobs;
 mod library;
+mod mode;
 mod names;
 mod organize;
 mod people;
@@ -60,10 +61,14 @@ pub trait Host: Send + Sync + 'static {
     fn show(&self, generation: u32, pixels: &[u8]) -> Option<u32>;
     /// Montre un fichier dans l'Explorateur.
     fn reveal(&self, file: &Path);
+    /// Boîte de Windows, jamais la page (ADR-04). Vrai seulement si l'utilisateur accepte ;
+    /// fermer la boîte est un refus.
+    fn confirm(&self, question: &Question<'_>) -> bool;
 }
 
 pub use db::SCHEMA;
 pub use import::photo_extensions;
+pub use mode::Question;
 pub use people::People;
 
 pub struct Config {
@@ -147,6 +152,8 @@ pub(crate) struct Inner {
     groups: Mutex<duplicates::Cache>,
     /// Une seule copie du catalogue à la fois.
     saving: Mutex<()>,
+    /// Une seule question à l'écran à la fois.
+    asking: Mutex<()>,
     /// Originaux dont la présence est à vérifier.
     to_look: Mutex<Vec<AssetId>>,
     look_wake: Condvar,
@@ -225,6 +232,7 @@ impl Core {
             undo: Mutex::default(),
             groups: Mutex::default(),
             saving: Mutex::default(),
+            asking: Mutex::default(),
             to_look: Mutex::default(),
             look_wake: Condvar::new(),
             revision: AtomicU64::new(1),

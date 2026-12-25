@@ -134,6 +134,7 @@ impl Inner {
             "profile.import" => out(self.import_profiles(&read(q)?)?),
             "profile.remove" => out(self.remove_profile(&read(q)?)?),
             "recipe.commit" => out(self.commit_recipe(&read(q)?)?),
+            "identity.setMode" => out(self.set_mode(&read(q)?)?),
             "preview.request" => out(self.request_preview(read(q)?)?),
             "preview.cancel" => {
                 let r: PreviewCancelRequest = read(q)?;

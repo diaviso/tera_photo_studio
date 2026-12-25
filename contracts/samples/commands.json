@@ -1146,13 +1146,13 @@
     "action": "require_review",
     "measures": [
      {
-      "key": "guard.measure.colour_mean",
+      "key": "guard.colour_mean",
       "value": 5.2,
       "min": 0,
       "max": 4
      },
      {
-      "key": "guard.measure.detail",
+      "key": "guard.detail_kept",
       "value": 1.04,
       "min": 0.8,
       "max": 1.25
@@ -2535,13 +2535,13 @@
      "action": "require_review",
      "measures": [
       {
-       "key": "guard.measure.colour_mean",
+       "key": "guard.colour_mean",
        "value": 5.2,
        "min": 0,
        "max": 4
       },
       {
-       "key": "guard.measure.detail",
+       "key": "guard.detail_kept",
        "value": 1.04,
        "min": 0.8,
        "max": 1.25
@@ -2575,13 +2575,13 @@
      "action": "require_review",
      "measures": [
       {
-       "key": "guard.measure.colour_mean",
+       "key": "guard.colour_mean",
        "value": 5.2,
        "min": 0,
        "max": 4
       },
       {
-       "key": "guard.measure.detail",
+       "key": "guard.detail_kept",
        "value": 1.04,
        "min": 0.8,
        "max": 1.25
@@ -2714,13 +2714,13 @@
      ],
      "measures": [
       {
-       "key": "guard.measure.colour_mean",
+       "key": "guard.colour_mean",
        "value": 5.2,
        "min": 0,
        "max": 4
       },
       {
-       "key": "guard.measure.detail",
+       "key": "guard.detail_kept",
        "value": 1.04,
        "min": 0.8,
        "max": 1.25
@@ -2844,13 +2844,13 @@
      ],
      "measures": [
       {
-       "key": "guard.measure.colour_mean",
+       "key": "guard.colour_mean",
        "value": 5.2,
        "min": 0,
        "max": 4
       },
       {
-       "key": "guard.measure.detail",
+       "key": "guard.detail_kept",
        "value": 1.04,
        "min": 0.8,
        "max": 1.25

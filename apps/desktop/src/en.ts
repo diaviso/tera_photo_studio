@@ -131,6 +131,7 @@ export const en: Record<Key, string> = {
   "state.cancelled": "Cancelled",
   "state.retry_wait": "Trying again shortly",
   "state.failed": "Failed",
+  "state.needs_review": "Needs review",
   "state.other": "Preparing",
 
   "phase.prepare": "Preparing",
@@ -933,6 +934,27 @@ export const en: Record<Key, string> = {
   "guard.will_be_measured":
     "A person may be affected: the difference will be measured on the result.",
   "guard.documentary_forbids": "Documentary mode forbids this operation on the whole photo.",
+  "guard.zone_changed": "A protected person would have been changed.",
+  "guard.within_measure": "On people, the measured difference stays small.",
+  "guard.colour_moved": "On people, light or colour clearly moves away from the photo.",
+  "guard.detail_moved": "On people, fine details clearly move away from the photo.",
+  "guard.colour_mean": "Average colour difference",
+  "guard.colour_max": "Largest colour difference",
+  "guard.detail_kept": "Fine details, compared with the photo",
+  "guard.accepted": "You accepted this result.",
+  "guard.refused": "You refused this result.",
+  "errors.question_open": "Answer the question already on screen first.",
+  "errors.documentary_forbidden": "Documentary mode forbids this setting. Nothing was changed.",
+  "errors.weaker_mode":
+    "This result comes from a less protective mode than the photo's. Enlarge the photo again.",
+  "errors.people_changed":
+    "What is known about the people in this photo has changed since this result. Enlarge the photo again.",
+  "errors.review_required":
+    "This result needs your opinion: compare it with the photo, then accept or refuse it.",
+  "errors.review_refused": "You refused this result.",
+  "errors.guard_unknown": "This check no longer exists.",
+  "errors.no_review": "This result does not need your opinion.",
+  "errors.report_exists": "A report already has this name in the folder.",
   "errors.outside_limits": "These settings go beyond the limits that protect a face.",
   "errors.restoration_unavailable":
     "Restoration mode does not exist yet: it needs an AI that is not installed.",

@@ -28,6 +28,11 @@ const PRO_STRETCH: f64 = 0.05;
 /// Courbe et lumière permises en Documentaire ; la perspective y est interdite.
 const DOCUMENTARY_CURVE: f64 = 0.075;
 const DOCUMENTARY_KELVIN: f64 = 800.0;
+/// Aucune IA de restauration n'est livrée : le mode n'a rien à permettre.
+pub const UNAVAILABLE: Fault = Fault::new(
+    ErrorCode::ModelUnavailable,
+    "errors.restoration_unavailable",
+);
 /// Taille d'une recette enregistrée.
 pub const MAX_RECIPE: usize = 256 << 10;
 
@@ -411,8 +416,7 @@ impl Rules {
     /// Ramène la recette à ce qui est permis et rend la liste de ce qui a changé.
     pub fn check(&self, asked: &Adjustments) -> Result<Checked> {
         if self.mode == IdentityMode::Restoration {
-            let code = ErrorCode::ModelUnavailable;
-            return Err(Fault::new(code, "errors.restoration_unavailable"));
+            return Err(UNAVAILABLE);
         }
         let zone = self.zone();
         let (adjustments, changes, geometry) = self.hold(asked, zone)?;

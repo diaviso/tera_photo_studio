@@ -7,13 +7,14 @@ use rusqlite::{Connection, OptionalExtension};
 use tp_protocol::adjustments::Adjustments;
 use tp_protocol::commands::*;
 use tp_protocol::common::*;
+use tp_protocol::identity::PolicyAction;
 use tp_protocol::recipe::*;
 
 use crate::Inner;
 use crate::commands::{next, position};
 use crate::db::{Word, list, word};
 use crate::fault::{Fault, Result};
-use crate::policy::{Checked, MAX_RECIPE, key, settings};
+use crate::policy::{Checked, MAX_RECIPE, Rules, key, settings};
 use crate::time::{now_ms, text};
 use crate::upscale::digest;
 
@@ -49,13 +50,19 @@ pub fn current_revision(db: &Connection, asset: AssetId) -> Result<RevisionId> {
         .ok_or(Fault::missing("errors.photo_unknown"))
 }
 
+/// Une étape de l'historique, avant sa recette.
+pub struct Revision {
+    pub asset: AssetId,
+    pub parent: Option<RevisionId>,
+    pub mode: IdentityMode,
+    pub kind: RecipeStepKind,
+}
+
 /// Enregistre une recette, sans en faire la recette courante.
 pub fn insert_revision(
     db: &Connection,
     id: RevisionId,
-    asset: AssetId,
-    parent: Option<RevisionId>,
-    mode: IdentityMode,
+    step: &Revision,
     adjustments: &Adjustments,
 ) -> Result<String> {
     let recipe = serde_json::to_string(adjustments)?;
@@ -65,18 +72,30 @@ pub fn insert_revision(
     let hash = digest(&recipe);
     db.execute(
         "INSERT INTO revisions(id, asset_id, parent_id, recipe_json, recipe_hash, policy_mode,
-           created_at) VALUES (?1, ?2, ?3, ?4, ?5, ?6, ?7)",
+           created_at, kind) VALUES (?1, ?2, ?3, ?4, ?5, ?6, ?7, ?8)",
         (
             word(&id),
-            word(&asset),
-            parent.map(|p| word(&p)),
+            word(&step.asset),
+            step.parent.map(|p| word(&p)),
             &recipe,
             &hash,
-            word(&mode),
+            word(&step.mode),
             now_ms(),
+            word(&step.kind),
         ),
     )?;
     Ok(hash)
+}
+
+/// Enregistre une recette et la donne à la photo.
+pub fn make_current(db: &Connection, step: &Revision, adjustments: &Adjustments) -> Result<()> {
+    let id = RevisionId::random();
+    let hash = insert_revision(db, id, step, adjustments)?;
+    db.execute(
+        "UPDATE assets SET current_revision_id = ?2, edited = ?3 WHERE id = ?1",
+        (word(&step.asset), word(&id), hash != neutral_hash()),
+    )?;
+    Ok(())
 }
 
 /// Donne cette recette à la photo, dans le même mode. Une recette identique ne crée rien.
@@ -93,12 +112,13 @@ fn change(
     if known == digest(&recipe) {
         return Ok(false);
     }
-    let id = RevisionId::random();
-    let hash = insert_revision(db, id, asset, Some(current), mode, adjustments)?;
-    db.execute(
-        "UPDATE assets SET current_revision_id = ?2, edited = ?3 WHERE id = ?1",
-        (word(&asset), word(&id), hash != neutral_hash()),
-    )?;
+    let step = Revision {
+        asset,
+        parent: Some(current),
+        mode,
+        kind: RecipeStepKind::Edit,
+    };
+    make_current(db, &step, adjustments)?;
     Ok(true)
 }
 
@@ -145,6 +165,16 @@ fn shown(c: Checked) -> RecipeCheck {
     }
 }
 
+/// `checked` : contrôle de la recette demandée, qui dit ce qui a été ramené aux bornes.
+fn told(snapshot: RecipeSnapshot, rules: &Rules, checked: Checked) -> RecipeState {
+    RecipeState {
+        check: shown(checked),
+        limits: rules.limits(),
+        shot_kelvin: rules.shot_kelvin,
+        snapshot,
+    }
+}
+
 /// Différences entre deux recettes, dans l'ordre alphabétique.
 fn edits(before: &Adjustments, after: &Adjustments) -> Result<Vec<RecipeEdit>> {
     let (old, new) = (settings(before)?, settings(after)?);
@@ -162,23 +192,22 @@ fn edits(before: &Adjustments, after: &Adjustments) -> Result<Vec<RecipeEdit>> {
 }
 
 impl Inner {
-    fn state(&self, db: &Connection, asset: AssetId) -> Result<RecipeState> {
+    pub fn state(&self, db: &Connection, asset: AssetId) -> Result<RecipeState> {
         let (snapshot, rules) = (snapshot(db, asset)?, self.rules(db, asset)?);
-        Ok(RecipeState {
-            check: shown(rules.check(&snapshot.adjustments)?),
-            limits: rules.limits(),
-            shot_kelvin: rules.shot_kelvin,
-            snapshot,
-        })
+        let checked = rules.check(&snapshot.adjustments)?;
+        Ok(told(snapshot, &rules, checked))
     }
 
-    /// Ramène la retouche courante aux bornes d'aujourd'hui, s'il le faut.
-    pub fn tighten(&self, db: &Connection, asset: AssetId) -> Result<bool> {
+    /// Ramène la retouche courante aux bornes d'aujourd'hui, et rend ce qui a changé.
+    pub fn tighten(&self, db: &Connection, asset: AssetId) -> Result<Vec<RecipeChange>> {
         let current = current_revision(db, asset)?;
-        let checked = self
-            .rules(db, asset)?
-            .check(&recipe_of(db, asset, current)?)?;
-        Ok(!checked.changes.is_empty() && change(db, asset, current, &checked.adjustments)?)
+        let recipe = recipe_of(db, asset, current)?;
+        let checked = self.rules(db, asset)?.check(&recipe)?;
+        let held = !checked.changes.is_empty();
+        if held && change(db, asset, current, &checked.adjustments)? {
+            return Ok(checked.changes);
+        }
+        Ok(Vec::new())
     }
 
     pub fn recipe(&self, r: &RecipeGetRequest) -> Result<RecipeState> {
@@ -196,12 +225,15 @@ impl Inner {
                 return Err(Fault::invalid("errors.changed_meanwhile"));
             }
             crate::profiles::known(db, &r.adjustments)?;
-            let kept = self
-                .rules(db, r.asset_id)?
-                .check(&r.adjustments)?
-                .adjustments;
-            let changed = change(db, r.asset_id, current, &kept)?;
-            Ok((self.state(db, r.asset_id)?, changed))
+            let rules = self.rules(db, r.asset_id)?;
+            let checked = rules.check(&r.adjustments)?;
+            // En Documentaire, une opération interdite ne s'enregistre pas, même en partie.
+            if checked.decision.action == PolicyAction::Deny {
+                let code = ErrorCode::GuardRejected;
+                return Err(Fault::new(code, "errors.documentary_forbidden"));
+            }
+            let changed = change(db, r.asset_id, current, &checked.adjustments)?;
+            Ok((told(snapshot(db, r.asset_id)?, &rules, checked), changed))
         })?;
         if changed {
             self.redraw_thumbs();
@@ -209,7 +241,8 @@ impl Inner {
         Ok(state)
     }
 
-    /// Reprend une recette passée, ramenée aux bornes d'aujourd'hui.
+    /// Reprend une recette passée, ramenée aux bornes d'aujourd'hui. Le mode ne revient pas
+    /// avec elle : seule `identity.setMode` le change.
     pub fn restore_recipe(&self, r: &RecipeRestoreRequest) -> Result<RecipeState> {
         let adjustments = self.db(|db| recipe_of(db, r.asset_id, r.revision_id))?;
         self.commit_recipe(&RecipeCommitRequest {
@@ -221,21 +254,28 @@ impl Inner {
 
     pub fn recipe_history(&self, r: &RecipeHistoryRequest) -> Result<RecipeHistoryResponse> {
         let before = position(r.cursor.as_ref())?;
-        let sql = "SELECT r.rowid, r.id, r.created_at, r.recipe_json, p.recipe_json
+        let sql = "SELECT r.rowid, r.id, r.created_at, r.recipe_json, p.recipe_json, r.kind,
+                     r.policy_mode
                    FROM revisions r LEFT JOIN revisions p ON p.id = r.parent_id
                    WHERE r.asset_id = ?1 AND r.rowid < ?2 ORDER BY r.rowid DESC LIMIT ?3";
-        type Read = (i64, RevisionId, i64, String, Option<String>);
+        type Read = (
+            (i64, RevisionId, i64),
+            (String, Option<String>),
+            (RecipeStepKind, IdentityMode),
+        );
         let (current, rows) = self.db(|db| {
             let current = current_revision(db, r.asset_id)?;
             let mut q = db.prepare(sql)?;
             let rows = q.query_map((word(&r.asset_id), before, r.limit), |r| {
                 let id = r.get::<_, Word<_>>(1)?.0;
-                Ok((r.get(0)?, id, r.get(2)?, r.get(3)?, r.get(4)?))
+                let (kind, mode) = (r.get::<_, Word<_>>(5)?.0, r.get::<_, Word<_>>(6)?.0);
+                let recipes = (r.get(3)?, r.get(4)?);
+                Ok(((r.get(0)?, id, r.get(2)?), recipes, (kind, mode)))
             })?;
             Ok((current, rows.collect::<rusqlite::Result<Vec<Read>>>()?))
         })?;
         let mut items = Vec::new();
-        for (rank, revision_id, created_at, recipe, parent) in rows {
+        for ((rank, revision_id, created_at), (recipe, parent), (kind, identity_mode)) in rows {
             let parent = parent.as_deref().unwrap_or("{}");
             let mut edits = edits(
                 &serde_json::from_str(parent)?,
@@ -247,6 +287,8 @@ impl Inner {
                 revision_id,
                 created_at: text(created_at),
                 current: revision_id == current,
+                kind,
+                identity_mode,
                 edits,
                 edit_count,
             };
@@ -282,7 +324,7 @@ impl Inner {
     /// L'utilisateur dit s'il y a des personnes. Se dédire ramène la retouche aux bornes.
     pub fn confirm_coverage(&self, r: &CoverageConfirmRequest) -> Result<CoverageConfirmResponse> {
         let ids = list(&r.asset_ids);
-        let limited = self.transaction(|db| {
+        let (limited, changes) = self.transaction(|db| {
             crate::library::known(db, &r.asset_ids)?;
             // Avec un masque, la même recette ne rend plus la même image.
             let sql = "UPDATE assets SET thumb_hash = '' WHERE edited = 1
@@ -297,7 +339,7 @@ impl Inner {
                        confirmed_at = ?3 WHERE nobody = 0",
                     (&ids, word(&CoverageState::Confirmed), now_ms()),
                 )?;
-                return Ok(0);
+                return Ok((0, Vec::new()));
             }
             let drop = "DELETE FROM coverage WHERE asset_id IN (SELECT value FROM json_each(?1))";
             db.execute(drop, [&ids])?;
@@ -308,11 +350,16 @@ impl Inner {
                 let rows = q.query_map([&ids], |r| Ok(r.get::<_, Word<_>>(0)?.0))?;
                 rows.collect::<rusqlite::Result<_>>()?
             };
-            let mut limited = 0;
+            let (mut limited, mut changes) = (0, Vec::new());
             for asset in edited {
-                limited += u32::from(self.tighten(db, asset)?);
+                changes = self.tighten(db, asset)?;
+                limited += u32::from(!changes.is_empty());
             }
-            Ok(limited)
+            if r.asset_ids.len() > 1 {
+                // Plusieurs photos : la liste d'une seule d'entre elles tromperait.
+                changes = Vec::new();
+            }
+            Ok((limited, changes))
         })?;
         self.redraw_thumbs();
         self.touch();
@@ -321,6 +368,7 @@ impl Inner {
             items: self.coverage(first)?,
             count: r.asset_ids.len() as u32,
             limited,
+            changes,
         })
     }
 }

@@ -25,14 +25,14 @@ Les valeurs marquées ◆ sont des **valeurs de départ**. Elles s'appliquent te
 |---|---|---|---|---|---|---|
 | Lumière et couleur uniformes | A | oui, bornée | identique | oui | oui | oui, bornée |
 | Noir et blanc | A | oui, tracé | identique | oui | oui | oui, tracé |
-| Lumière et couleur locales | A | non | oui | oui, bornée | oui | non |
+| Lumière et couleur locales | A | non | oui | oui, bornée ◆ (ci-dessous) | oui | non |
 | Vignettage optique corrigé par profil | A | oui | identique | oui | oui | oui |
 | Vignette créative | A | oui, uniforme | identique | oui | oui | non |
 | Recadrage, rotation, profil optique | géométrie | oui, commune à B | identique | oui | oui | oui, indiqué |
 | Perspective manuelle | géométrie | étirement ramené à 3 % ◆ | identique | ≤ 5 % ◆ | ≤ 5 % ◆ | non |
 | Agrandissement ou réduction classique | B | oui | oui | oui | oui | oui |
 | Pixels chauds, aberration chromatique | B | oui | oui | oui | oui | oui |
-| Débruitage classique uniforme | B | luma ≤ 0,35 ◆, chroma ≤ 0,60 ◆ | identique | oui, bornée | oui | non |
+| Débruitage classique uniforme | B | luma ≤ 0,35 ◆, chroma ≤ 0,60 ◆ | identique | luma ≤ 0,50 ◆, chroma ≤ 0,80 ◆ | oui | non |
 | Anti-blocs uniforme | B | ≤ 0,30 ◆ | identique | ≤ 0,50 ◆ | oui | non |
 | Netteté | B | non | ≤ 0,20 ◆ si zone protégée | ≤ 0,15 ◆ | ≤ 0,30 ◆ | non |
 | Défloutage classique | B | non | ≤ 0,30 ◆ | ≤ 0,20 ◆ | ≤ 0,30 ◆ | non |
@@ -47,7 +47,7 @@ Les valeurs marquées ◆ sont des **valeurs de départ**. Elles s'appliquent te
 | Remodelage, lissage de peau, agrandissement des yeux | — | jamais | jamais | jamais | jamais | jamais |
 | Filigrane | rendu | non | oui | non | non | oui, hors zone, indiqué |
 
-Hors zone, PRO et RESTAURATION suivent la colonne « STRICT, hors zone », avec les domaines complets du doc 04 pour les classes A et B. RESTAURATION sur un visage exige toujours le consentement et la revue du doc 05. Une opération « oui » reste soumise au contrôle final.
+Hors zone, PRO et RESTAURATION suivent la colonne « STRICT, hors zone », avec les domaines complets du doc 04 pour la classe A. Pour la classe B, netteté et défloutage gardent leurs bornes hors zone, 0,20 et 0,30 ◆, tant que la fiabilité du masque n'est pas mesurée ([ADR-17](../ADR/ADR-17-modes-0.4.md)). RESTAURATION sur un visage exige toujours le consentement et la revue du doc 05. Une opération « oui » reste soumise au contrôle final.
 
 ## Bornes des réglages uniformes ◆
 | Réglage | STRICT avec personne ou couverture non confirmée | DOCUMENTAIRE |
@@ -84,6 +84,47 @@ En 1.0, ces réglages sont des courbes ponctuelles (classe A). Une version local
 
 ## Cas du RAW
 La référence B d'un RAW est son développement classique avec la recette courante : aucun « original » affichable n'existe avant ce développement. Un débruitage RAW appris est de classe C ou D et reste donc interdit en zone protégée.
+
+## Précisions des modes PRO et DOCUMENTAIRE, appliquées depuis la 0.4 ◆
+En PRO, les réglages uniformes de classe A gardent les domaines complets du doc 04 : ils s'appliquent aussi à la référence B. Une zone locale posée sur une zone protégée ne dépasse jamais ce que le Documentaire permet à la photo entière.
+
+| Réglage d'une zone, en PRO, sur une zone protégée | Borne |
+|---|---|
+| Exposition | ± 0,5 EV |
+| Contraste | ± 15 |
+| Hautes lumières, ombres | ± 30 |
+| Balance des blancs, teinte | ± 10 |
+| Saturation | ± 10 |
+
+Des zones superposées partagent la borne d'une seule : au même endroit, leur total n'est jamais plus fort. Le contrôle final mesure ensuite l'écart réel.
+
+| Réglage, en DOCUMENTAIRE | Borne |
+|---|---|
+| Balance des blancs d'une photo déjà développée | − 18 à + 23 sur l'échelle du curseur, soit ± 800 K autour de la lumière du jour |
+| Teinte (vert – magenta) | ± 16 |
+| Courbes | écart de 0,075 au plus avec la droite |
+| Exposition et exposition automatique | se partagent 1 EV |
+
+En Documentaire, un réglage permis mais trop fort est ramené à sa borne et annoncé. Une opération interdite est refusée, et rien n'est enregistré.
+
+## Où sont les pixels protégés
+| Ce que l'on sait de la photo | Zone protégée |
+|---|---|
+| l'utilisateur a confirmé qu'il n'y a personne | aucune ; Strict et Pro ouvrent les domaines complets |
+| masque des personnes présent, intact, et couverture `CONFIRMED` ou `RELIABLE` | le masque ; ailleurs, la colonne « hors zone » |
+| tout autre cas | toute la photo |
+
+Avec un masque, le moteur suit deux recettes : celle demandée autour des personnes, et la même, ramenée aux bornes de la zone protégée, sur elles. Le Documentaire s'applique partout, même sans personne.
+
+## Décision du backend
+| Décision | Quand |
+|---|---|
+| `allow` | la recette s'applique telle quelle |
+| `use_conservative` | un réglage est ramené à sa borne, ou les personnes reçoivent moins que le reste |
+| `require_review` | le résultat attend l'avis de l'utilisateur (doc 05) |
+| `deny` | opération interdite en Documentaire, résultat rejeté ou mode indisponible |
+
+Chaque décision porte ses raisons. RESTAURATION est refusée tant qu'aucune IA de restauration n'est installée.
 
 ## Tests
 Un test par cellule de la matrice : l'opération permise s'exécute, l'opération interdite est refusée **par le backend**, même si la demande est forgée. Un test par borne : valeur limite acceptée, valeur au-delà refusée.

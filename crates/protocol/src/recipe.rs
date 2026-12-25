@@ -8,6 +8,13 @@ use crate::adjustments::{Adjustments, CropRect, Kelvin, Percent};
 use crate::commands::{CoverageItem, JobReportItem, RecipeSnapshot, unique};
 use crate::common::*;
 use crate::decode::{Contract, Problem};
+use crate::identity::{PolicyDecision, ProtectedZone};
+
+words! {
+    /// Raison d'une étape. `variant` : née en quittant le mode Documentaire, dont l'étape
+    /// reste telle quelle dans l'historique.
+    RecipeStepKind { Edit, Mode, Variant }
+}
 
 dto! {
     /// Domaine permis à un réglage. Deux zéros : réglage indisponible.
@@ -17,9 +24,13 @@ dto! {
         coverage: CoverageState,
         /// Vrai si l'utilisateur a confirmé qu'il n'y a personne sur la photo.
         nobody: bool,
+        zone: ProtectedZone,
         /// Réglages bornés (doc 19). Les autres gardent tout leur domaine.
         #[schemars(length(max = 64))]
         limits: Vec<RecipeLimit>,
+        /// Bornes plus serrées qui restent celles des personnes, quand un masque les délimite.
+        #[schemars(length(max = 64))]
+        people: Vec<RecipeLimit>,
     }
     RecipeGetRequest { asset_id: AssetId }
     RecipeState {
@@ -35,6 +46,7 @@ dto! {
     RecipeChange { key: MessageKey, asked: f64, kept: f64 }
     /// Recette telle qu'elle peut être appliquée. Rien n'est réduit en silence.
     RecipeCheck {
+        decision: PolicyDecision,
         adjustments: Adjustments,
         #[schemars(length(max = 64))]
         changes: Vec<RecipeChange>,
@@ -79,6 +91,8 @@ dto! {
         revision_id: RevisionId,
         created_at: Timestamp,
         current: bool,
+        kind: RecipeStepKind,
+        identity_mode: IdentityMode,
         #[schemars(length(max = 12))]
         edits: Vec<RecipeEdit>,
         /// Nombre exact de réglages modifiés.
@@ -108,6 +122,9 @@ dto! {
         count: u32,
         /// Photos dont la retouche a dû être ramenée aux bornes.
         limited: u32,
+        /// Réglages ramenés, quand la demande ne porte que sur une photo.
+        #[schemars(length(max = 64))]
+        changes: Vec<RecipeChange>,
     }
 
     /// Table de couleurs importée (`.cube`).

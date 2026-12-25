@@ -13,7 +13,6 @@ use tp_protocol::worker::*;
 use crate::engine::{Engine, Request};
 use crate::fault::{Fault, Result};
 use crate::preview::Wanted;
-use crate::recipe::rules;
 use crate::store::{Task, store_name, time_limit};
 use crate::{Inner, lock};
 
@@ -41,7 +40,7 @@ pub struct Spot {
 
 impl Inner {
     pub fn pick_white(&self, r: &RecipePickWhiteRequest) -> Result<RecipePickWhiteResponse> {
-        let rules = self.db(|db| rules(db, r.asset_id))?;
+        let rules = self.db(|db| self.rules(db, r.asset_id))?;
         let (reply, answer) = sync_channel(1);
         let asked = Asked {
             asset: r.asset_id,
@@ -123,6 +122,8 @@ impl Inner {
         let base = base?;
         let request = Request {
             job,
+            // Rien n'est retouché : seul le cadrage sert.
+            mode: IdentityMode::Strict,
             step: Operation::ImageSample(Box::new(SampleParams {
                 adjustments: asked.adjustments.clone(),
                 point: asked.point.clone(),

@@ -131,6 +131,7 @@ export const fr = {
   "state.cancelled": "Annulé",
   "state.retry_wait": "Nouvel essai dans un instant",
   "state.failed": "Échec",
+  "state.needs_review": "À vérifier",
   "state.other": "En préparation",
 
   "phase.prepare": "Préparation",
@@ -953,7 +954,37 @@ export const fr = {
   "guard.nobody": "Vous avez indiqué qu'il n'y a personne sur cette photo.",
   "guard.within_limits": "Les retouches restent dans les limites qui protègent un visage.",
   "guard.outside_limits": "Les retouches dépassent les limites qui protègent un visage.",
+  "guard.brought_back": "Des réglages dépassaient la limite du mode\u00a0: ils y ont été ramenés.",
+  "guard.people_spared": "Les personnes ne reçoivent pas la netteté, le défloutage ni les zones.",
+  "guard.people_softened": "Les personnes reçoivent une retouche plus douce que le reste.",
+  "guard.will_be_measured":
+    "Une personne peut être touchée\u00a0: l'écart sera mesuré sur le résultat.",
+  "guard.documentary_forbids": "Le mode Documentaire interdit cette opération sur toute la photo.",
+  "guard.zone_changed": "Une personne protégée aurait été modifiée.",
+  "guard.within_measure": "Sur les personnes, l'écart mesuré reste faible.",
+  "guard.colour_moved":
+    "Sur les personnes, la lumière ou la couleur s'écarte nettement de la photo.",
+  "guard.detail_moved": "Sur les personnes, les détails fins s'écartent nettement de la photo.",
+  "guard.colour_mean": "Écart de couleur moyen",
+  "guard.colour_max": "Plus grand écart de couleur",
+  "guard.detail_kept": "Détails fins, par rapport à la photo",
+  "guard.accepted": "Vous avez accepté ce résultat.",
+  "guard.refused": "Vous avez refusé ce résultat.",
+  "errors.question_open": "Répondez d'abord à la question déjà affichée.",
+  "errors.documentary_forbidden": "Le mode Documentaire interdit ce réglage. Rien n'a été changé.",
+  "errors.weaker_mode":
+    "Ce résultat vient d'un mode moins protecteur que celui de la photo. Agrandissez-la de nouveau.",
+  "errors.people_changed":
+    "Ce que l'on sait des personnes sur cette photo a changé depuis ce résultat. Agrandissez-la de nouveau.",
+  "errors.review_required":
+    "Ce résultat attend votre avis\u00a0: comparez-le à la photo, puis acceptez-le ou refusez-le.",
+  "errors.review_refused": "Vous avez refusé ce résultat.",
+  "errors.guard_unknown": "Ce contrôle n'existe plus.",
+  "errors.no_review": "Ce résultat n'attend pas votre avis.",
+  "errors.report_exists": "Un rapport porte déjà ce nom dans le dossier.",
   "errors.outside_limits": "Ces réglages dépassent les limites qui protègent un visage.",
+  "errors.restoration_unavailable":
+    "Le mode Restauration n'existe pas encore\u00a0: il demande une IA qui n'est pas installée.",
   "errors.profile_unknown": "Cette table de couleurs n'est plus dans l'application.",
   "errors.recipe_too_large": "Cette retouche est trop longue. Supprimez quelques zones peintes.",
   "errors.revision_unknown": "Cette étape n'existe plus.",

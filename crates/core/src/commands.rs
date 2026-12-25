@@ -135,6 +135,7 @@ impl Inner {
             "profile.remove" => out(self.remove_profile(&read(q)?)?),
             "recipe.pickWhite" => out(self.pick_white(&read(q)?)?),
             "recipe.commit" => out(self.commit_recipe(&read(q)?)?),
+            "identity.setMode" => out(self.set_mode(&read(q)?)?),
             "preview.request" => out(self.request_preview(read(q)?)?),
             "preview.cancel" => {
                 let r: PreviewCancelRequest = read(q)?;
@@ -160,6 +161,7 @@ impl Inner {
                 out(self.retry(r.job_id, r.expected_version)?)
             }
             "guard.get" => out(self.guard_report(&read(q)?)?),
+            "guard.review" => out(self.review_guard(&read(q)?)?),
             "export.plan" => out(self.plan_export(&read(q)?)?),
             "export.start" => out(self.start_export(&read(q)?)?),
             "export.cancel" => {

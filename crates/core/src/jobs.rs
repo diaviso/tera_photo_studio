@@ -9,7 +9,9 @@ use std::time::{Duration, Instant};
 use rusqlite::{Connection, OptionalExtension, Row};
 use tp_protocol::commands::{JobKind, JobReport, JobReportItem, JobState, JobSummary};
 use tp_protocol::common::*;
-use tp_protocol::events::{BatchStateChanged, EventBody, JobPhase, JobProgress, JobStateChanged};
+use tp_protocol::events::{
+    BatchStateChanged, EventBody, JobPhase, JobProgress, JobStateChanged, ReviewRequired,
+};
 
 use crate::db::{Word, word};
 use crate::engine::Engine;
@@ -36,6 +38,8 @@ pub struct Job {
 #[derive(Default)]
 pub struct Outcome {
     pub artifact: Option<ArtifactId>,
+    /// Raison pour laquelle ce résultat attend l'avis de l'utilisateur.
+    pub review: Option<&'static str>,
 }
 
 pub const SUMMARY: &str = "SELECT j.seq, j.id, j.kind, j.batch_id, j.asset_id, j.state, j.version,
@@ -108,7 +112,9 @@ pub fn insert(
     Ok(id)
 }
 
-const OVER: &str = "('completed', 'cancelled', 'failed')";
+/// États où plus rien ne se calcule. Un résultat à vérifier attend l'utilisateur, pas
+/// l'ordinateur.
+pub const OVER: &str = "('completed', 'needs_review', 'cancelled', 'failed')";
 
 impl Inner {
     pub fn wake(&self) {
@@ -363,7 +369,10 @@ impl Inner {
         {
             self.write_log(&format!("job.{}", word(&job.kind)), e.key);
         }
+        let outcome = result.unwrap_or_default();
+        let review = outcome.artifact.zip(outcome.review);
         let (state, wait) = match &error {
+            None if review.is_some() => (JobState::NeedsReview, 0),
             None => (JobState::Completed, 0),
             // Fermeture de l'application : le travail reprendra, sans compter un essai.
             Some(e) if *e == Fault::CANCELLED && self.stopping() => (JobState::Queued, 0),
@@ -378,7 +387,6 @@ impl Inner {
             JobState::Failed | JobState::RetryWait => error.map(|e| e.code),
             _ => None,
         };
-        let artifact = result.ok().and_then(|o| o.artifact);
         let version = self.db(|db| {
             db.execute(
                 "UPDATE jobs SET state = ?2, version = version + 1, error_code = ?3,
@@ -389,7 +397,7 @@ impl Inner {
                     word(&state),
                     shown.map(|c| word(&c)),
                     now_ms() + wait,
-                    artifact.map(|a| word(&a)),
+                    outcome.artifact.map(|a| word(&a)),
                     elapsed.as_millis() as i64,
                     u32::from(state == JobState::Queued),
                     now_ms(),
@@ -398,6 +406,13 @@ impl Inner {
             Ok(read(db, job.id)?.version)
         })?;
         self.announce(job.id, state, version, shown);
+        if let Some((artifact_id, reason)) = review {
+            self.emit(EventBody::GuardReviewRequired(ReviewRequired {
+                job_id: job.id,
+                artifact_id,
+                reason_key: MessageKey(reason.into()),
+            }));
+        }
         // La photo rejoint les « agrandies ».
         if state == JobState::Completed && job.kind == JobKind::Upscale {
             self.touch();
@@ -405,10 +420,45 @@ impl Inner {
         Ok(())
     }
 
+    /// L'avis de l'utilisateur termine le travail qui a fait ce résultat. Il peut changer
+    /// d'avis : le dernier compte.
+    pub fn settle(
+        &self,
+        db: &Connection,
+        artifact: ArtifactId,
+        accepted: bool,
+    ) -> Result<Option<JobSummary>> {
+        let state = if accepted {
+            JobState::Completed
+        } else {
+            JobState::Cancelled
+        };
+        let sql = "SELECT id FROM jobs WHERE artifact_id = ?1 AND state != ?2
+                   AND state IN ('completed', 'needs_review', 'cancelled')";
+        let found = db.query_row(sql, (word(&artifact), word(&state)), |r| {
+            Ok(r.get::<_, Word<_>>(0)?.0)
+        });
+        let Some(id) = found.optional()? else {
+            return Ok(None);
+        };
+        db.execute(
+            "UPDATE jobs SET state = ?2, version = version + 1, updated_at = ?3 WHERE id = ?1",
+            (word(&id), word(&state), now_ms()),
+        )?;
+        Ok(Some(read(db, id)?))
+    }
+
+    pub fn settled(&self, job: &JobSummary) {
+        self.announce(job.job_id, job.state, job.version, None);
+        self.announce_batch(job.batch_id);
+        self.touch();
+    }
+
     fn announce_batch(&self, batch: Option<BatchId>) {
         let Some(batch_id) = batch else { return };
         let sql = "SELECT count(*), sum(state = 'completed'), sum(state = 'failed'),
-                   sum(state = 'cancelled') FROM jobs WHERE batch_id = ?1";
+                   sum(state = 'cancelled'), sum(state = 'needs_review')
+                   FROM jobs WHERE batch_id = ?1";
         let counts = self.db(|db| {
             Ok(db.query_row(sql, [word(&batch_id)], |r| {
                 Ok(BatchStateChanged {
@@ -417,7 +467,7 @@ impl Inner {
                     completed: r.get(1)?,
                     failed: r.get(2)?,
                     cancelled: r.get(3)?,
-                    needs_review: 0,
+                    needs_review: r.get(4)?,
                 })
             })?)
         });

@@ -14,6 +14,7 @@ use tp_protocol::adjustments::Adjustments;
 use tp_protocol::commands::{GrantKind, JobAccepted, JobKind};
 use tp_protocol::common::*;
 use tp_protocol::events::JobPhase;
+use tp_protocol::recipe::RecipeStepKind;
 
 use crate::analyze::{inspect, record};
 use crate::db::{Word, word};
@@ -21,7 +22,7 @@ use crate::fault::{Fault, Result};
 use crate::jobs::{Job, Outcome, insert, note, reject};
 use crate::organize::{add_to_project, read_project};
 use crate::places::{Found, locate, modified, name, path_key};
-use crate::recipe::{insert_revision, neutral_hash};
+use crate::recipe::{Revision, insert_revision, neutral_hash};
 use crate::store::Task;
 use crate::time::{now_ms, photo_ms};
 use crate::{Inner, lock};
@@ -311,7 +312,14 @@ impl Inner {
                     neutral_hash(),
                 ],
             )?;
-            insert_revision(db, revision, id, None, &Adjustments::default())?;
+            // Toute nouvelle photo est protégée au plus fort, d'où qu'elle vienne.
+            let first = Revision {
+                asset: id,
+                parent: None,
+                mode: IdentityMode::Strict,
+                kind: RecipeStepKind::Edit,
+            };
+            insert_revision(db, revision, &first, &Adjustments::default())?;
             record(db, id, Some(&seen.measured))?;
             body.project.map_or(Ok(()), |p| add_to_project(db, p, id))?;
             locate(db, id, &found)

@@ -100,12 +100,16 @@ pub struct ReduceParams {
     pub long_edge: u32,
 }
 
-/// Recette à appliquer à la photo décodée. Si elle utilise une table de couleurs,
-/// le fichier `.cube` est la deuxième entrée.
+/// Recette à appliquer à la photo décodée, première entrée. Suivent, dans cet ordre, la
+/// table de couleurs `.cube` si la recette en utilise une, et le masque des personnes si
+/// `people` est présent.
 #[derive(Clone, Debug, Default, PartialEq, Serialize, Deserialize, JsonSchema)]
 #[serde(rename_all = "camelCase", deny_unknown_fields)]
 pub struct Development {
     pub adjustments: Adjustments,
+    /// Recette des personnes délimitées par le masque : la même, avec moins de netteté, de
+    /// défloutage et de retouche locale. `null` : la recette vaut partout.
+    pub people: Option<Adjustments>,
     /// Lumière notée par l'appareil ; RAW seulement.
     #[schemars(range(min = 1000.0, max = 40_000.0))]
     pub shot_kelvin: Option<f64>,
@@ -444,7 +448,16 @@ pub enum WorkerMessage {
     Notification(WorkerNotification),
 }
 
-const DEVELOPMENT: &str = "/params/step/params/development/adjustments";
+impl Development {
+    fn problems(&self) -> Vec<Problem> {
+        let at = |field: &str| format!("/params/step/params/development/{field}");
+        let mut out = self.adjustments.problems(&at("adjustments"));
+        if let Some(people) = &self.people {
+            out.extend(people.problems(&at("people")));
+        }
+        out
+    }
+}
 
 impl Contract for WorkerCommand {
     fn problems(&self) -> Vec<Problem> {
@@ -460,15 +473,15 @@ impl Contract for WorkerCommand {
                 false
             }
             Operation::PreviewRender(p) => {
-                out.extend(p.development.adjustments.problems(DEVELOPMENT));
+                out.extend(p.development.problems());
                 false
             }
             Operation::DevelopThumbnail(p) => {
-                out.extend(p.development.adjustments.problems(DEVELOPMENT));
+                out.extend(p.development.problems());
                 true
             }
             Operation::ClassicResample(p) => {
-                out.extend(p.development.adjustments.problems(DEVELOPMENT));
+                out.extend(p.development.problems());
                 true
             }
             Operation::ImageEncode(p) => {

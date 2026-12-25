@@ -224,7 +224,7 @@
     },
     {
       "name": "recipe.pickWhite",
-      "phase": "P3",
+      "phase": "P4",
       "request": "RecipePickWhiteRequest",
       "response": "RecipePickWhiteResponse"
     },
@@ -249,8 +249,8 @@
     {
       "name": "identity.setMode",
       "phase": "P4",
-      "request": null,
-      "response": null
+      "request": "IdentitySetModeRequest",
+      "response": "IdentitySetModeResponse"
     },
     {
       "name": "preview.request",
@@ -429,8 +429,8 @@
     {
       "name": "guard.review",
       "phase": "P4",
-      "request": null,
-      "response": null
+      "request": "GuardReviewRequest",
+      "response": "GuardReviewResponse"
     },
     {
       "name": "export.plan",
@@ -441,8 +441,8 @@
     {
       "name": "provenance.get",
       "phase": "P4",
-      "request": null,
-      "response": null
+      "request": "ProvenanceGetRequest",
+      "response": "ProvenanceReport"
     },
     {
       "name": "export.start",

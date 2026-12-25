@@ -172,8 +172,10 @@ const ASSET: &str = "SELECT a.id, a.name, a.media_type, a.width, a.height, a.siz
     a.imported_at, a.source, a.rating, a.flag, a.taken_ms, a.camera, a.content_sha256,
     a.orientation, a.bit_depth, a.icc_name, a.has_alpha, a.has_gps, a.current_revision_id,
     d.blurry, d.dark, d.bright, d.sharpness, d.brightness, d.black, d.white,
-    m.width, m.height, a.edited, a.thumb_version, c.state FROM assets a
+    m.width, m.height, a.edited, a.thumb_version, coalesce(c.state, p.state), v.policy_mode
+    FROM assets a JOIN revisions v ON v.id = a.current_revision_id
     LEFT JOIN diagnostics d ON d.asset_id = a.id LEFT JOIN coverage c ON c.asset_id = a.id
+    LEFT JOIN people p ON p.asset_id = a.id
     LEFT JOIN artifacts m ON m.id = (SELECT j.artifact_id
     FROM jobs j WHERE j.asset_id = a.id AND j.kind = 'upscale' AND j.state = 'completed'
     AND j.artifact_id IS NOT NULL
@@ -237,7 +239,7 @@ fn detail(r: &Row<'_>) -> rusqlite::Result<AssetDetail> {
         has_alpha: r.get("has_alpha")?,
         has_gps: r.get("has_gps")?,
         current_revision_id: Some(r.get::<_, Word<_>>("current_revision_id")?.0),
-        identity_mode: IdentityMode::Strict,
+        identity_mode: r.get::<_, Word<_>>("policy_mode")?.0,
         places: Vec::new(),
         analysis,
     })

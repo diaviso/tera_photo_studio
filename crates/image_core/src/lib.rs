@@ -8,6 +8,7 @@ pub mod lut;
 pub mod mask;
 pub mod raster;
 pub mod resample;
+pub mod shield;
 pub mod spatial;
 pub mod tone;
 pub mod view;

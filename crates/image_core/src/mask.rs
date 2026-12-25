@@ -6,8 +6,13 @@
 use rayon::prelude::*;
 use tp_protocol::adjustments::{Mask, MaskShape, Position, Stroke};
 
+use crate::shield::Shield;
+use crate::tone::Rgb;
+
 /// Grand côté de la carte où se dessine un pinceau.
 const EDGE: f32 = 2048.0;
+/// Le même, pour une simple estimation.
+const SKETCH: f32 = 256.0;
 
 enum Shape {
     /// Carte calculée une fois, puis interpolée.
@@ -40,13 +45,48 @@ fn smooth(t: f32) -> f32 {
     t * t * (3.0 - 2.0 * t)
 }
 
+/// Couleur à la limite d'une zone protégée, tenue à `held`. Aux deux bouts, un seul des deux
+/// calculs est fait : ce qui vaut autour des personnes ne peut rien changer sur elles.
+pub fn mixed(held: f32, around: impl FnOnce() -> Rgb, people: impl FnOnce() -> Rgb) -> Rgb {
+    if held <= 0.0 {
+        return around();
+    }
+    if held >= 1.0 {
+        return people();
+    }
+    let (a, b) = (around(), people());
+    std::array::from_fn(|i| a[i] + (b[i] - a[i]) * held)
+}
+
 impl Shade {
     pub fn new(mask: &Mask, width: u32, height: u32) -> Self {
+        Self::drawn(mask, width, height, EDGE)
+    }
+
+    /// Dessin grossier : assez pour savoir où des zones se superposent, et vite fait.
+    pub fn sketch(mask: &Mask, width: u32, height: u32) -> Self {
+        Self::drawn(mask, width, height, SKETCH)
+    }
+
+    /// Plein partout.
+    pub fn everywhere() -> Self {
+        Self {
+            shape: Shape::Map {
+                width: 1,
+                height: 1,
+                values: vec![1.0],
+            },
+            invert: false,
+            aspect: [1.0; 2],
+        }
+    }
+
+    fn drawn(mask: &Mask, width: u32, height: u32, edge: f32) -> Self {
         let long = width.max(height) as f32;
         let aspect = [width as f32 / long, height as f32 / long];
         let place = |p: &Position| [p.0[0] as f32 * aspect[0], p.0[1] as f32 * aspect[1]];
         let shape = match &mask.shape {
-            MaskShape::Brush { strokes } => brush(strokes, aspect),
+            MaskShape::Brush { strokes } => brush(strokes, aspect, edge),
             MaskShape::Linear { from, to } => {
                 let (a, b) = (place(from), place(to));
                 let d = [b[0] - a[0], b[1] - a[1]];
@@ -76,6 +116,31 @@ impl Shade {
             shape,
             invert: mask.invert,
             aspect,
+        }
+    }
+
+    /// Zones protégées d'une photo, pour [`crate::develop::Recipe::protect`]. Une carte
+    /// incomplète protège tout.
+    pub fn guard(shield: &Shield) -> Self {
+        let (width, height) = shield.size();
+        let shape = if shield.is_complete() {
+            let share = |c: &u8| f32::from(*c) / 255.0;
+            Shape::Map {
+                width: width as usize,
+                height: height as usize,
+                values: shield.cells().iter().map(share).collect(),
+            }
+        } else {
+            Shape::Map {
+                width: 1,
+                height: 1,
+                values: vec![1.0],
+            }
+        };
+        Self {
+            shape,
+            invert: false,
+            aspect: [1.0; 2],
         }
     }
 
@@ -122,16 +187,16 @@ pub fn sample(values: &[f32], width: usize, height: usize, x: f32, y: f32) -> f3
     top + (low - top) * fy
 }
 
-fn brush(strokes: &[Stroke], aspect: [f32; 2]) -> Shape {
-    let width = (aspect[0] * EDGE).round().max(1.0) as usize;
-    let height = (aspect[1] * EDGE).round().max(1.0) as usize;
+fn brush(strokes: &[Stroke], aspect: [f32; 2], edge: f32) -> Shape {
+    let width = (aspect[0] * edge).round().max(1.0) as usize;
+    let height = (aspect[1] * edge).round().max(1.0) as usize;
     let mut values = vec![0.0f32; width * height];
     // Chaque trait, en pixels de la carte.
     let lines: Vec<(Vec<[f32; 2]>, f32, f32, bool)> = strokes
         .iter()
         .map(|s| {
             let at = |p: &Position| [p.0[0] as f32 * width as f32, p.0[1] as f32 * height as f32];
-            let radius = (s.radius as f32 * EDGE).max(0.5);
+            let radius = (s.radius as f32 * edge).max(0.5);
             let soft = (s.feather.0 as f32 * radius).max(1.0);
             (s.points.iter().map(at).collect(), radius, soft, s.erase)
         })

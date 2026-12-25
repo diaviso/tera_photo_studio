@@ -19,6 +19,7 @@ use crate::Inner;
 use crate::db::{Word, word};
 use crate::fault::{Fault, Result};
 use crate::jobs::{empty_report, reject};
+use crate::people::Allowed;
 use crate::time::{now_ms, text};
 
 /// Dix teintes de peau de référence, de la plus claire à la plus foncée
@@ -36,11 +37,21 @@ const SKIN: [[u8; 3]; 10] = [
     [0x29, 0x24, 0x20],
 ];
 
-/// Recette prête à être envoyée au moteur, et sa table de couleurs.
+/// Recette prête à être envoyée au moteur, avec les fichiers qui l'accompagnent : leur nom et
+/// leur empreinte, vus du moteur.
 pub struct Look {
     pub development: Development,
-    /// Fichier et empreinte, vus du moteur.
-    pub table: Option<(String, String)>,
+    pub mode: IdentityMode,
+    table: Option<(String, String)>,
+    mask: Option<(String, String)>,
+}
+
+impl Look {
+    /// Entrées du moteur pour cette photo, dans l'ordre du contrat.
+    pub fn inputs(&self, photo: (String, String)) -> Vec<(String, String)> {
+        let files = [Some(photo), self.table.clone(), self.mask.clone()];
+        files.into_iter().flatten().collect()
+    }
 }
 
 /// Écart moyen de la table sur ces teintes, en ΔE (OKLab × 100).
@@ -170,20 +181,23 @@ impl Inner {
         self.list_profiles()
     }
 
-    /// Prépare une recette pour le moteur. La table est écrite là où il peut la lire ;
-    /// il vérifie son empreinte.
-    pub fn prepare(&self, asset: AssetId, adjustments: Adjustments) -> Result<Look> {
-        let shot_kelvin = self.db(|db| Ok(crate::recipe::rules(db, asset)?.shot_kelvin))?;
-        let table = match &adjustments.lut {
+    /// Prépare une retouche pour le moteur : table de couleurs et masque sont copiés là où il
+    /// peut les lire.
+    pub fn prepare(&self, a: &Allowed) -> Result<Look> {
+        let table = match &a.adjustments.lut {
             None => None,
             Some(used) => Some(self.table(used.profile_id)?),
         };
+        let mask = a.used_mask().map(|m| self.lend_mask(m)).transpose()?;
         Ok(Look {
             development: Development {
-                adjustments,
-                shot_kelvin,
+                adjustments: a.adjustments.clone(),
+                people: a.people.clone(),
+                shot_kelvin: a.rules.shot_kelvin,
             },
+            mode: a.rules.mode,
             table,
+            mask,
         })
     }
 

@@ -66,6 +66,7 @@ pub fn time_limit(pixels: u64) -> Duration {
 }
 
 impl Task<'_> {
+    /// Opération sans recette : lire, mesurer, écrire.
     pub fn run(
         &mut self,
         inner: &Inner,
@@ -74,8 +75,22 @@ impl Task<'_> {
         output: Option<&str>,
         pixels: u64,
     ) -> Result<WorkerResult> {
+        self.run_in(IdentityMode::Strict, inner, step, inputs, output, pixels)
+    }
+
+    /// Opération qui suit la recette d'une photo, dans son mode.
+    pub fn run_in(
+        &mut self,
+        mode: IdentityMode,
+        inner: &Inner,
+        step: Operation,
+        inputs: Vec<(String, String)>,
+        output: Option<&str>,
+        pixels: u64,
+    ) -> Result<WorkerResult> {
         let request = Request {
             job: self.job,
+            mode,
             step,
             inputs,
             output: output.map(|o| self.path(o)),
@@ -321,6 +336,7 @@ impl Inner {
         fs::create_dir_all(&jobs)?;
         // Réécrites à la demande depuis le catalogue.
         let _ = fs::remove_dir_all(self.folders.work.join("luts"));
+        self.sweep_masks()?;
         let store = self.folders.work.join("store");
         fs::create_dir_all(&store)?;
         let sql = "SELECT id, size_bytes FROM artifacts WHERE stored = 1";
@@ -375,7 +391,7 @@ impl Inner {
         })?;
         fs::create_dir_all(self.folders.job(task.job))?;
         let (asset, sha256, size, revision) = row;
-        let (pin, _) = self.enlarge(task, (asset, revision), size, id, |db, new, _| {
+        let made = self.enlarge(task, (asset, revision), size, id, |db, new, _| {
             if new != sha256 {
                 // Le moteur a changé depuis : ce n'est plus la même image.
                 return Err(Fault::new(
@@ -386,7 +402,8 @@ impl Inner {
             db.execute("UPDATE artifacts SET stored = 1 WHERE id = ?1", [word(&id)])?;
             Ok(())
         })?;
-        Ok(pin)
+        // La même image, au bit près : le contrôle et l'avis déjà notés valent toujours.
+        Ok(made.pin)
     }
 }
 

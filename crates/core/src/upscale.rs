@@ -4,22 +4,27 @@ use std::sync::Arc;
 
 use rusqlite::{Connection, OptionalExtension};
 use sha2::{Digest, Sha256};
-use tp_image_core::develop::{Developed, Developer, Facts, Recipe};
+use tp_export_guard::{check_master, compare};
+use tp_image_core::develop::{Developed, Developer, Facts, Recipe, uniform};
 use tp_image_core::geometry::Geometry;
-use tp_image_core::raster::{Rows, hex};
-use tp_protocol::adjustments::Adjustments;
+use tp_image_core::lut::Lut;
+use tp_image_core::raster::{Reader, Rows, hex};
 use tp_protocol::commands::*;
 use tp_protocol::common::*;
 use tp_protocol::events::JobPhase;
+use tp_protocol::identity::ProtectedZone;
+use tp_protocol::provenance::ProvenanceEngine;
 use tp_protocol::worker::*;
 
 use crate::Inner;
 use crate::db::{Word, word};
 use crate::fault::{Fault, Result};
+use crate::guard::Judged;
 use crate::jobs::{Job, Outcome, insert};
+use crate::people::Allowed;
 use crate::recipe::{current_revision, recipe_of};
 use crate::size::{pixels, target, work_bytes};
-use crate::store::{Pin, Task};
+use crate::store::{Pin, Task, open_locked, store_name};
 use crate::time::now_ms;
 
 /// Seul parcours livré en 0.1.
@@ -146,7 +151,8 @@ impl Inner {
         let sql = "SELECT sum(ms), sum(px) FROM (
             SELECT j.elapsed_ms AS ms, a.width * a.height AS px FROM jobs j
             JOIN artifacts a ON a.id = j.artifact_id
-            WHERE j.kind = 'upscale' AND j.state = 'completed' ORDER BY j.seq DESC LIMIT 20)";
+            WHERE j.kind = 'upscale' AND j.state IN ('completed', 'needs_review')
+            ORDER BY j.seq DESC LIMIT 20)";
         let (ms, px): (Option<u64>, Option<u64>) =
             self.db(|db| Ok(db.query_row(sql, [], |r| Ok((r.get(0)?, r.get(1)?)))?))?;
         let rate = ms.zip(px).filter(|(_, px)| *px > 0);
@@ -195,9 +201,8 @@ impl Inner {
 
     pub fn upscale(&self, task: &mut Task<'_>, job: &Job) -> Result<Outcome> {
         let s: Step = serde_json::from_str(&job.body)?;
-        let mut baseline = None;
         let mut entered = false;
-        let (_, base) = {
+        let made = {
             // L'interface voit le passage au contrôle au moment où il commence.
             let progress = &mut *task.progress;
             let mut watch = |phase, done, total| {
@@ -231,14 +236,19 @@ impl Inner {
                         now_ms(),
                     ),
                 )?;
-                baseline = Some(sha.to_owned());
                 Ok(())
             })?
         };
-        let sha = baseline.unwrap_or_default();
-        self.db(|db| self.record_guard(db, (s.artifact, None), &sha, &base, None))?;
+        self.transaction(|db| {
+            let sql = "UPDATE artifacts SET engine = ?2 WHERE id = ?1";
+            let engine = made.engine.as_ref().map(serde_json::to_string);
+            db.execute(sql, (word(&s.artifact), engine.transpose()?))?;
+            let (result, base) = (&made.pin.sha256, &made.base);
+            self.record_guard(db, (s.artifact, None), result, base, &made.judged)
+        })?;
         Ok(Outcome {
             artifact: Some(s.artifact),
+            review: made.judged.doubt(),
         })
     }
 
@@ -250,8 +260,7 @@ impl Inner {
         Ok((shown.size(), channels))
     }
 
-    /// Développe et agrandit, contrôle, puis range. Rend le résultat et l'empreinte de
-    /// sa référence.
+    /// Développe et agrandit, contrôle, puis range.
     pub fn enlarge(
         &self,
         task: &mut Task<'_>,
@@ -259,9 +268,9 @@ impl Inner {
         size: PixelSize,
         id: ArtifactId,
         record: impl FnOnce(&Connection, &str, u64) -> Result<()>,
-    ) -> Result<(Pin<'_>, String)> {
-        let recipe = self.permitted(asset, revision)?;
-        let look = self.prepare(asset, recipe)?;
+    ) -> Result<Enlarged<'_>> {
+        let allowed = self.db(|db| self.permitted(db, asset, revision))?;
+        let look = self.prepare(&allowed)?;
         let base = self.base(task, asset)?;
         let (from, channels) = self.developed_size(asset, revision)?;
         self.make_room(work_bytes(size, channels))?;
@@ -275,58 +284,93 @@ impl Inner {
             target: size,
             kernel,
         }));
-        let mut inputs = vec![(crate::store::store_name(base.id), base.sha256.clone())];
-        inputs.extend(look.table.clone());
-        let result = task.run(self, step, inputs, Some("master.tpr"), pixels(size))?;
+        let inputs = look.inputs((store_name(base.id), base.sha256.clone()));
+        let output = Some("master.tpr");
+        let result = task.run_in(look.mode, self, step, inputs, output, pixels(size))?;
+        let engine = task.engine.identity(&self.launcher);
 
-        // Contrôle indépendant : le cœur refait tout le calcul (doc 05).
-        let mut reference = self.open_image(&base)?;
         let (mut made, sha256) = self.receive(task, "master.tpr", &result, size)?;
-        let verdict = {
-            let adjustments = &look.development.adjustments;
-            let native = (reference.info().width, reference.info().height);
-            let mut facts = Facts::default();
-            facts.complete(&mut reference, adjustments)?;
-            let recipe = Recipe {
-                kelvin: look.development.shot_kelvin,
-                lut: self.trusted_table(&look)?,
-                ..Recipe::new(adjustments)
-            };
-            let developer = Developer::new(&recipe, native, &Arc::new(facts), 0)?;
-            let mut developed = Developed::new(&mut reference, &developer)?;
-            let (progress, cancelled) = (&mut *task.progress, task.cancelled);
-            let mut tick = |done, total| {
-                progress(JobPhase::Check, done, total);
-                !cancelled()
-            };
-            tp_export_guard::check_master(&mut developed, &mut made, &mut tick)?
-        };
-        if let Some(reason) = verdict {
+        let table = self.trusted_table(&look)?;
+        let judged = self.judge(task, &allowed, table, &base, &mut made)?;
+        if let Some(reason) = judged.refusal() {
             self.write_log("guard", reason);
             return Err(REFUSED);
         }
-        drop((made, reference));
-        let pin = self.keep(task, "master.tpr", id, sha256, record)?;
-        Ok((pin, base.sha256.clone()))
+        drop(made);
+        Ok(Enlarged {
+            pin: self.keep(task, "master.tpr", id, sha256, record)?,
+            base: base.sha256.clone(),
+            judged,
+            engine,
+        })
     }
 
-    /// Recette de cette révision, si les bornes d'aujourd'hui la permettent encore.
-    pub fn permitted(&self, asset: AssetId, revision: RevisionId) -> Result<Adjustments> {
-        let (recipe, allowed) = self.db(|db| {
-            let recipe = recipe_of(db, asset, revision)?;
-            let allowed = self.rules(db, asset)?.allows(&recipe)?;
-            Ok((recipe, allowed))
-        })?;
-        if allowed {
-            Ok(recipe)
-        } else {
-            self.write_log("guard", "guard.outside_limits");
-            Err(Fault::new(
-                ErrorCode::GuardRejected,
-                "errors.outside_limits",
-            ))
+    /// Contrôle indépendant : le cœur refait tout le calcul, avec ses propres exemplaires du
+    /// masque et de la table de couleurs (doc 05).
+    fn judge(
+        &self,
+        task: &mut Task<'_>,
+        a: &Allowed,
+        table: Option<Lut>,
+        base: &Pin<'_>,
+        made: &mut Reader,
+    ) -> Result<Judged> {
+        let mut source = self.open_image(base)?;
+        let native = (source.info().width, source.info().height);
+        let mut facts = Facts::default();
+        facts.complete(&mut source, &a.adjustments)?;
+        let facts = Arc::new(facts);
+        let recipe = Recipe {
+            kelvin: a.rules.shot_kelvin,
+            lut: table.clone(),
+            protect: a.used_mask().map(|m| Arc::clone(&m.shade)),
+            people: a.people.as_ref(),
+            ..Recipe::new(&a.adjustments)
+        };
+        let developer = Developer::new(&recipe, native, &facts, 0)?;
+        let mut developed = Developed::new(&mut source, &developer)?;
+
+        // Une retouche locale demande une seconde comparaison, là où quelqu'un est protégé.
+        let look_closer = a.is_local() && a.rules.zone() != ProtectedZone::Nobody;
+        let rows = made.info().height;
+        let more = if look_closer { developer.size().1 } else { 0 };
+        let (progress, cancelled) = (&mut *task.progress, task.cancelled);
+        let mut tick = |done| {
+            progress(JobPhase::Check, done, rows + more);
+            !cancelled()
+        };
+        let exact = check_master(&mut developed, made, &mut |done, _| tick(done))?;
+        if exact.is_some() || !look_closer {
+            return Ok(Judged::new(a, exact, None));
         }
+        let plain = uniform(&a.adjustments);
+        let recipe = Recipe {
+            kelvin: a.rules.shot_kelvin,
+            lut: table,
+            ..Recipe::new(&plain)
+        };
+        let reference = Developer::new(&recipe, native, &facts, 0)?;
+        // `source` retient le fichier : c'est bien l'image dont l'empreinte vient d'être vérifiée.
+        let mut again = Reader::from_file(open_locked(&self.store_file(base.id))?)?;
+        let mut untouched = Developed::new(&mut again, &reference)?;
+        let held = |i, j| match &a.mask {
+            Some(m) => developer.holds(&m.shade, i, j),
+            None => true,
+        };
+        let mut tick = |done, _| tick(rows + done);
+        let shift = compare(&mut untouched, &mut developed, &held, &mut tick)?;
+        let exact = shift.is_none().then_some("guard.wrong_shape");
+        Ok(Judged::new(a, exact, shift.as_ref()))
     }
+}
+
+/// Résultat contrôlé et rangé.
+pub struct Enlarged<'a> {
+    pub pin: Pin<'a>,
+    /// Empreinte de la photo décodée dont il vient.
+    pub base: String,
+    pub judged: Judged,
+    pub engine: Option<ProvenanceEngine>,
 }
 
 pub const REFUSED: Fault = Fault::new(ErrorCode::GuardRejected, "errors.guard_rejected");

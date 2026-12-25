@@ -16,6 +16,7 @@ use std::sync::{Arc, Mutex};
 
 use rusqlite::{Connection, OptionalExtension};
 use sha2::{Digest, Sha256};
+use tp_image_core::develop::uniform;
 use tp_image_core::mask::Shade;
 use tp_image_core::raster::hex;
 use tp_image_core::shield::Shield;
@@ -49,9 +50,23 @@ const MAX_MASK: u64 = 2 << 20;
 pub struct Allowed {
     pub rules: Rules,
     pub adjustments: Adjustments,
-    /// Ce que les personnes reçoivent à la place, et le masque qui les délimite : jamais l'un
-    /// sans l'autre.
-    pub people: Option<(Adjustments, Arc<Mask>)>,
+    /// Ce que les personnes reçoivent à la place, quand c'est plus doux.
+    pub people: Option<Adjustments>,
+    /// Masque qui les délimite : présent si et seulement si elles seules sont protégées.
+    pub mask: Option<Arc<Mask>>,
+}
+
+impl Allowed {
+    /// Masque dont le calcul a besoin. S'il manquait à une recette qui en demande un, le
+    /// moteur et le contrôle la refuseraient : rien ne se calcule sans protection.
+    pub fn used_mask(&self) -> Option<&Arc<Mask>> {
+        self.people.as_ref().and(self.mask.as_ref())
+    }
+
+    /// Une partie de la retouche change d'un endroit à l'autre de la photo.
+    pub fn is_local(&self) -> bool {
+        uniform(&self.adjustments) != self.adjustments
+    }
 }
 
 /// Masque vérifié, prêt à servir : ses zones suffisent, le reste de la photo est libre.
@@ -175,7 +190,8 @@ impl Inner {
         Ok(Allowed {
             rules,
             adjustments: checked.adjustments,
-            people: checked.people.zip(mask),
+            people: checked.people,
+            mask,
         })
     }
 
@@ -192,11 +208,11 @@ impl Inner {
         let checked = rules.check(&adjustments)?;
         let within = checked.changes.is_empty();
         let people = checked.people.filter(|_| within);
-        let people = people.map(|held| softened(&adjustments, held));
         let allowed = Allowed {
             rules,
+            people: people.map(|held| softened(&adjustments, held)),
             adjustments,
-            people: people.zip(mask),
+            mask,
         };
         Ok((allowed, within))
     }

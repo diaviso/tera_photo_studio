@@ -440,10 +440,7 @@ impl Rules {
             reasons.push("guard.brought_back");
         }
         if people.is_some() {
-            reasons.push(match self.mode {
-                IdentityMode::Pro => "guard.people_softened",
-                _ => "guard.people_spared",
-            });
+            reasons.push(self.milder());
         }
         let action = match reasons.first() {
             Some(_) if refused => PolicyAction::Deny,
@@ -466,6 +463,14 @@ impl Rules {
             changes,
             geometry,
         })
+    }
+
+    /// Ce que reçoivent les personnes quand le reste de la photo reçoit davantage.
+    pub fn milder(&self) -> &'static str {
+        match self.mode {
+            IdentityMode::Pro => "guard.people_softened",
+            _ => "guard.people_spared",
+        }
     }
 
     /// En Pro, une retouche locale peut toucher une personne : l'écart se mesure.
@@ -597,11 +602,6 @@ impl Rules {
         let kept = stretch(low);
         note("perspective", found, kept);
     }
-
-    /// Vrai si la recette respecte déjà toutes les bornes.
-    pub fn allows(&self, a: &Adjustments) -> Result<bool> {
-        Ok(self.check(a)?.changes.is_empty())
-    }
 }
 
 /// `whole`, avec ce que `held` prévoit pour les personnes : netteté, défloutage et zones. Le
@@ -651,6 +651,13 @@ pub fn settings(a: &Adjustments) -> Result<BTreeMap<String, (Option<f64>, String
 mod tests {
     use super::*;
     use serde_json::json;
+
+    impl Rules {
+        /// Vrai si la recette respecte déjà toutes les bornes.
+        fn allows(&self, a: &Adjustments) -> Result<bool> {
+            Ok(self.check(a)?.changes.is_empty())
+        }
+    }
 
     fn rules(nobody: bool) -> Rules {
         Rules {

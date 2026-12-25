@@ -51,7 +51,7 @@ impl Inner {
         let mut queue = lock(&self.previews);
         // Un nouveau clic remplace le précédent.
         queue.retain(|w| !matches!(w, Wanted::Sample(_)));
-        queue.push_front(Wanted::Sample(asked));
+        queue.push_front(Wanted::Sample(Box::new(asked)));
         drop(queue);
         self.preview_wake.notify_all();
         let spot = self.wait(&answer)?;

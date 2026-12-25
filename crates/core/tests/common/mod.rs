@@ -9,7 +9,7 @@ use std::time::{Duration, Instant, SystemTime};
 
 use serde_json::{Value, json};
 use sha2::{Digest, Sha256};
-use tp_core::{Config, Core, Host, StartError};
+use tp_core::{Config, Core, Host, Question, StartError};
 use tp_protocol::commands::PickerPurpose;
 use tp_protocol::events::EventMessage;
 
@@ -65,6 +65,9 @@ pub struct Screen {
     pub events: Mutex<Vec<Value>>,
     pub pixels: Mutex<Vec<Vec<u8>>>,
     pub revealed: Mutex<Vec<PathBuf>>,
+    /// Boîtes de Windows affichées, et réponses à leur donner, dans l'ordre.
+    pub questions: Mutex<Vec<String>>,
+    pub answers: Mutex<Vec<bool>>,
 }
 
 pub struct Window(Arc<Screen>);
@@ -84,6 +87,15 @@ impl Host for Window {
     }
     fn reveal(&self, file: &Path) {
         self.0.revealed.lock().unwrap().push(file.to_owned());
+    }
+    fn confirm(&self, question: &Question<'_>) -> bool {
+        self.0.questions.lock().unwrap().push(match question {
+            Question::WeakerMode { photo, from, to } => format!("{photo} : {from:?} vers {to:?}"),
+            Question::AcceptResult { photo } => format!("{photo} : accepter"),
+        });
+        // Sans réponse prévue, la boîte est fermée.
+        let mut answers = self.0.answers.lock().unwrap();
+        !answers.is_empty() && answers.remove(0)
     }
 }
 

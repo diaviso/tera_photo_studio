@@ -19,7 +19,7 @@ use crate::Inner;
 use crate::db::{Word, list, word};
 use crate::fault::{Fault, Result};
 use crate::import::{THUMB_EDGE, walk};
-use crate::jobs::{Job, Outcome, insert, reject};
+use crate::jobs::{Job, OVER, Outcome, insert, reject};
 use crate::places::{self, Found, locate, modified};
 use crate::size::MAX_PIXELS;
 use crate::store::Task;
@@ -181,9 +181,9 @@ impl Inner {
     /// Au démarrage : mesure ce qui ne l'est pas, sans retarder le reste.
     pub fn analyze_leftovers(&self) -> Result<()> {
         self.forget_lost_thumbs()?;
-        let sql = "SELECT count(*) FROM jobs WHERE kind = 'analyze'
-                   AND state NOT IN ('completed', 'cancelled', 'failed')";
-        let planned: u32 = self.db(|db| Ok(db.query_row(sql, [], |r| r.get(0))?))?;
+        let sql =
+            format!("SELECT count(*) FROM jobs WHERE kind = 'analyze' AND state NOT IN {OVER}");
+        let planned: u32 = self.db(|db| Ok(db.query_row(&sql, [], |r| r.get(0))?))?;
         if planned == 0 && !self.unanalyzed()?.is_empty() {
             self.plan_analysis(Vec::new())?;
         }

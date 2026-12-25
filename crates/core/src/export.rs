@@ -19,6 +19,7 @@ use crate::Inner;
 use crate::db::{Word, word};
 use crate::engine::hash_file;
 use crate::fault::{Fault, Result};
+use crate::guard::{Exportable, Judged};
 use crate::jobs::{Job, Outcome, insert, reject};
 use crate::names;
 use crate::size::pixels;
@@ -141,11 +142,11 @@ impl Inner {
         let mut taken = HashSet::new();
         let mut index = 0;
         for artifact in &r.artifact_ids {
-            let (source, size) = self.exportable(*artifact)?;
+            let Exportable { name, size, .. } = self.db(|db| self.exportable(db, *artifact))?;
             for (rank, rendition) in r.renditions.iter().enumerate() {
                 index += 1;
                 let e = extension(rendition.format);
-                let base = names::from_template(&r.name_template.0, &source, size, index);
+                let base = names::from_template(&r.name_template.0, &name, size, index);
                 // Deux photos de même nom, venues de deux dossiers.
                 let mut n = 1;
                 let mut stem = base.clone();
@@ -195,36 +196,6 @@ impl Inner {
             items: shown,
             total,
         })
-    }
-
-    /// Nom de la photo et taille du résultat, s'il a passé le contrôle.
-    fn exportable(&self, id: ArtifactId) -> Result<(String, PixelSize)> {
-        let sql = "SELECT a.width, a.height,
-            (SELECT name FROM assets p WHERE p.id = a.asset_id),
-            (SELECT verdict FROM guards g WHERE g.artifact_id = a.id AND g.export_id IS NULL
-             AND g.artifact_hash = a.sha256 ORDER BY seq DESC LIMIT 1),
-            a.asset_id, a.revision_id
-            FROM artifacts a WHERE a.id = ?1 AND a.kind = 'master'";
-        let row = self.db(|db| {
-            let row = db.query_row(sql, [word(&id)], |r| {
-                let size = PixelSize {
-                    width: r.get(0)?,
-                    height: r.get(1)?,
-                };
-                let (name, verdict) = (r.get::<_, Option<String>>(2)?, r.get(3)?);
-                let photo = (r.get::<_, Word<_>>(4)?.0, r.get::<_, Word<_>>(5)?.0);
-                Ok((name.unwrap_or_default(), size, verdict, photo))
-            });
-            row.optional()?
-                .ok_or(Fault::missing("errors.result_unknown"))
-        })?;
-        let (name, size, verdict, (asset, revision)): (_, _, Option<Word<GuardVerdict>>, _) = row;
-        if !verdict.is_some_and(|v| v.0 == GuardVerdict::Pass) {
-            return Err(REFUSED);
-        }
-        // Une personne a pu être signalée depuis.
-        self.permitted(asset, revision)?;
-        Ok((name, size))
     }
 
     pub fn start_export(&self, r: &ExportStartRequest) -> Result<ExportStartResponse> {
@@ -458,6 +429,8 @@ impl Inner {
             let name = names::numbered(stem, extension(e.rendition.format), n);
             // Noté avant d'agir : après une coupure, on saura si le fichier est sorti.
             self.db(|db| {
+                // Le mode, les personnes ou l'avis ont pu changer pendant le calcul.
+                self.exportable(db, e.artifact)?;
                 db.execute(
                     "UPDATE exports SET file_name = ?2, sha256 = ?3, guard_id = ?4,
                        state = 'verifying' WHERE id = ?1",
@@ -513,7 +486,7 @@ impl Inner {
     /// Écrit le fichier dans le dossier de travail, le relit et le contrôle.
     fn write_and_check(&self, task: &mut Task<'_>, e: &Pending) -> Result<Made> {
         let count = pixels(e.size);
-        self.exportable(e.artifact)?;
+        let allowed = self.db(|db| self.exportable(db, e.artifact))?.allowed;
         let master = self.master(task, e.artifact)?;
         let mut reference = self.open_image(&master)?;
         let sql = "SELECT asset_id FROM artifacts WHERE id = ?1";
@@ -566,14 +539,10 @@ impl Inner {
             let quality = e.rendition.quality;
             tp_export_guard::check_file(&mut reference, &mut back, out, quality, &mut tick)?
         };
+        let judged = Judged::new(&allowed, verdict, None);
         let guard = self.db(|db| {
-            self.record_guard(
-                db,
-                (e.artifact, Some(e.id)),
-                &sha256,
-                &master.sha256,
-                verdict,
-            )
+            let image = (e.artifact, Some(e.id));
+            self.record_guard(db, image, &sha256, &master.sha256, &judged)
         })?;
         drop(back);
         let _ = fs::remove_file(folder.join("read.tpr"));

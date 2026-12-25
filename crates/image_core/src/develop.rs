@@ -622,12 +622,8 @@ impl Developer {
         out
     }
 
-    /// Vrai si ce pixel rendu ne vient que de points entièrement protégés. Sans zones
-    /// protégées, toute la photo l'est.
-    pub fn holds(&self, i: u32, j: u32) -> bool {
-        let Some(protect) = &self.protect else {
-            return true;
-        };
+    /// Vrai si ce pixel rendu ne vient que de points entièrement couverts par `protect`.
+    pub fn holds(&self, protect: &Shade, i: u32, j: u32) -> bool {
         let full = |[x, y]: [f32; 2]| protect.at(x, y) >= 1.0;
         if !self.geometry.warps() {
             let (x, y) = self.copied(i, j);
@@ -1107,7 +1103,7 @@ mod tests {
                         let y = |y: f64| ((p[1] + y) / 200.0) as f32;
                         [-4.0, 0.0, 4.0].iter().all(|k| shade.at(x, y(*k)) == 0.0)
                     });
-                    if d.holds(i, j) {
+                    if d.holds(&shade, i, j) {
                         inside += 1;
                         assert_eq!(c, &alone[at], "{frame} : ({i}, {j}) sur une personne");
                     } else if far {
@@ -1144,10 +1140,5 @@ mod tests {
         ] {
             assert!(!try_with(other, Some(people())));
         }
-        let d = Developer::new(&Recipe::new(&asked), (300, 200), &facts, 0).unwrap();
-        assert!(
-            d.holds(0, 0) && d.holds(299, 199),
-            "sans zones, tout est protégé"
-        );
     }
 }

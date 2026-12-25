@@ -13,6 +13,7 @@ use tp_image_core::raster::hex;
 use tp_platform::sandbox::{Access, Pipes, Sandbox, Worker};
 use tp_protocol::common::*;
 use tp_protocol::events::JobPhase;
+use tp_protocol::provenance::ProvenanceEngine;
 use tp_protocol::worker::*;
 use tp_protocol::{MAX_MESSAGE_BYTES, decode};
 
@@ -21,6 +22,8 @@ use crate::fault::{Fault, Result};
 /// Lecture seule pour tous tant que le fichier est ouvert : personne ne l'échange.
 pub const SHARE_READ: u32 = 1;
 
+/// Nom du moteur dans les rapports.
+const NAME: &str = "tp-photo-engine";
 const START_LIMIT: Duration = Duration::from_secs(20);
 const CANCEL_LIMIT: Duration = Duration::from_secs(5);
 
@@ -233,9 +236,14 @@ impl Drop for Live {
 }
 
 impl Engine {
-    /// Version du moteur qui vient de travailler.
-    pub fn runtime(&self) -> Option<&Slug> {
-        self.live.as_ref().map(|l| &l.runtime)
+    /// Moteur qui vient de travailler, à noter avec son résultat.
+    pub fn identity(&self, launcher: &Launcher) -> Option<ProvenanceEngine> {
+        let live = self.live.as_ref()?;
+        Some(ProvenanceEngine {
+            name: Slug(NAME.into()),
+            version: DisplayText(live.runtime.0.clone()),
+            sha256: Sha256Hex(launcher.sha256.clone()),
+        })
     }
 
     /// Arrête le moteur et rend sa mémoire. Il repartira au prochain besoin.

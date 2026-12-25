@@ -11,6 +11,7 @@ use tp_protocol::library::*;
 
 use crate::db::{Word, list, word};
 use crate::fault::{Fault, Result};
+use crate::jobs::OVER;
 use crate::library::{Filter, everything, known};
 use crate::time::{now_ms, text};
 use crate::words::fold;
@@ -343,9 +344,8 @@ impl Inner {
             if count(&format!("assets WHERE id IN {IDS} AND removed_at IS NULL"))? > 0 {
                 return Err(Fault::invalid("errors.not_removed"));
             }
-            let over = "('completed', 'cancelled', 'failed')";
             let busy = format!(
-                "jobs WHERE state NOT IN {over} AND (asset_id IN {IDS} OR id IN
+                "jobs WHERE state NOT IN {OVER} AND (asset_id IN {IDS} OR id IN
                  (SELECT job_id FROM exports WHERE artifact_id IN {artifacts}))"
             );
             if count(&busy)? > 0 {

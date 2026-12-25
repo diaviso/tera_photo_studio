@@ -188,16 +188,16 @@ impl Inner {
             None => None,
             Some(used) => Some(self.table(used.profile_id)?),
         };
-        let people = a.people.as_ref();
+        let mask = a.used_mask().map(|m| self.lend_mask(m)).transpose()?;
         Ok(Look {
             development: Development {
                 adjustments: a.adjustments.clone(),
-                people: people.map(|(recipe, _)| recipe.clone()),
+                people: a.people.clone(),
                 shot_kelvin: a.rules.shot_kelvin,
             },
             mode: a.rules.mode,
             table,
-            mask: people.map(|(_, mask)| self.lend_mask(mask)).transpose()?,
+            mask,
         })
     }
 

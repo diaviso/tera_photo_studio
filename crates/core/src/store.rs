@@ -391,7 +391,7 @@ impl Inner {
         })?;
         fs::create_dir_all(self.folders.job(task.job))?;
         let (asset, sha256, size, revision) = row;
-        let (pin, _) = self.enlarge(task, (asset, revision), size, id, |db, new, _| {
+        let made = self.enlarge(task, (asset, revision), size, id, |db, new, _| {
             if new != sha256 {
                 // Le moteur a changé depuis : ce n'est plus la même image.
                 return Err(Fault::new(
@@ -402,7 +402,8 @@ impl Inner {
             db.execute("UPDATE artifacts SET stored = 1 WHERE id = ?1", [word(&id)])?;
             Ok(())
         })?;
-        Ok(pin)
+        // La même image, au bit près : le contrôle et l'avis déjà notés valent toujours.
+        Ok(made.pin)
     }
 }
 

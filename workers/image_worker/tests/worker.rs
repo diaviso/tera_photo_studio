@@ -29,7 +29,7 @@ fn says_hello_and_checks_itself() {
         },
     });
     assert!(
-        matches!(w.answer(), Ok(WorkerResult::Hello { operations, .. }) if operations.len() == 7)
+        matches!(w.answer(), Ok(WorkerResult::Hello { operations, .. }) if operations.len() == 8)
     );
     w.write(&WorkerCommand::SelfTest {
         jsonrpc,

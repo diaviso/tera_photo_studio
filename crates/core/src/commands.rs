@@ -161,6 +161,7 @@ impl Inner {
                 out(self.retry(r.job_id, r.expected_version)?)
             }
             "guard.get" => out(self.guard_report(&read(q)?)?),
+            "guard.review" => out(self.review_guard(&read(q)?)?),
             "export.plan" => out(self.plan_export(&read(q)?)?),
             "export.start" => out(self.start_export(&read(q)?)?),
             "export.cancel" => {

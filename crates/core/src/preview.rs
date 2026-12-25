@@ -37,9 +37,9 @@ pub struct Shown {
 }
 
 pub enum Wanted {
-    Show(Shown),
+    Show(Box<Shown>),
     /// Couleur d'un endroit, attendue par une commande.
-    Sample(crate::white::Asked),
+    Sample(Box<crate::white::Asked>),
 }
 
 pub type Requests = VecDeque<Wanted>;
@@ -67,11 +67,11 @@ impl Inner {
         let mut queue = lock(&self.previews);
         // Une vue dépassée du même volet ne sera pas calculée.
         queue.retain(|w| !matches!(w, Wanted::Show(s) if s.request.pane == r.pane));
-        queue.push_back(Wanted::Show(Shown {
+        queue.push_back(Wanted::Show(Box::new(Shown {
             id: accepted.preview_id,
             request: r,
             photo,
-        }));
+        })));
         drop(queue);
         self.preview_wake.notify_all();
         Ok(accepted)

@@ -50,6 +50,17 @@ impl Cut {
         }
     }
 
+    /// Tuiles carrées, pour une puce qui n'accepte qu'une taille. Une photo de 20 000 pixels de
+    /// large agrandie quatre fois demande alors près de 2 Go.
+    pub fn square(side: u32, margin: u32) -> Self {
+        let width = side.max(2 * margin + 32);
+        Self {
+            width,
+            height: width,
+            margin,
+        }
+    }
+
     fn step(&self) -> (u32, u32) {
         (self.width - 2 * self.margin, self.height - 2 * self.margin)
     }

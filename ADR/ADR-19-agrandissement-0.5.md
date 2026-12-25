@@ -38,18 +38,53 @@ La raison est annoncée avant de lancer quand elle est déjà connue, et toujour
 ### 5. La puce graphique
 Chaque puce est essayée sur une tuile et comparée au processeur avant de servir. Une puce bloquée est abandonnée après 15 secondes. Si elle tombe en panne en route, l'image commencée est effacée et tout est refait sur le processeur : aucune image ne vient de deux puces. Le rapport dit laquelle a servi, et pourquoi si ce n'est pas la puce graphique.
 
-@PUCE@
+Sur la puce Intel de cet ordinateur, ouvrir le modèle ne se terminait jamais. La cause est la « fusion du graphe » de DirectML : sans elle, la puce répond en moins d'une seconde. Elle est donc désactivée partout ; sur NVIDIA, 30 tuiles passent de 1,16 à 1,19 seconde.
+
+`DirectML.dll` n'est pas encore dans l'installateur. Sans elle, rien ne dit que la puce graphique servira.
 
 ### 6. Grandes photos et facteurs quelconques
 La photo est lue par rangées de tuiles ; aucune des deux images n'est entière en mémoire. Un facteur qui n'est ni 2 ni 4 passe par le modèle juste au-dessus, puis par un redimensionnement classique. Au-delà de 4, la méthode classique finit.
 
 ## Mesures
-@MESURES@
+Ordinateur d'essai : Core Ultra 9 275HX, 32 Go, NVIDIA RTX 5060 Laptop. Scènes dessinées. Durée du modèle seul, sans la préparation (3 à 5 secondes avec la puce, moins de 0,2 sans).
+
+| Photo | Agrandissement | NVIDIA | Processeur, 6 fils |
+|---|---|---:|---:|
+| 2 millions de pixels | ×2 | 0,8 s · 1,0 Go | 5,4 s · 0,15 Go |
+| 12 millions | ×2 | 4,3 s · 1,2 Go | 30 s · 0,24 Go |
+| 24 millions | ×2 | 8,7 s · 1,3 Go | non mesuré |
+| 2 millions | ×4 | 2,1 s · 1,4 Go | non mesuré |
+| 12 millions | ×4 | 11,8 s · 1,7 Go | non mesuré |
+
+La mémoire est celle de l'ordinateur prise par le moteur ; celle de la carte n'est pas mesurée.
+
+| Vérifié | Résultat |
+|---|---|
+| Ce que le modèle regarde autour d'un point | 18 pixels, ×2 et ×4 ; les tuiles débordent de 20 |
+| Écart entre découpages différents | 0, avec un modèle d'essai qui regarde aussi à 18 pixels |
+| Écart entre NVIDIA et processeur | 0,0003 au pire, sur une échelle de 0 à 255 |
+| Même demande deux fois | même image, au bit près |
+| Arrêt demandé en route | 0,06 seconde |
+| Personne sur la scène dessinée | 80 900 pixels identiques à la méthode classique, au bit près, dans le fichier exporté |
+| Raccord sur cette scène | 1,18 avec le dosage de 0,7, sans réduction |
+| Moteur arrêté de force en route | tout refait sur le processeur, raison notée |
+
+**Écart avec la photo.** C'est la moyenne, par carrés de 16 pixels, entre l'image du modèle et la référence ; 0 est la même image, 1 va du noir au blanc.
+
+| Scènes | Moyenne | Carré le plus éloigné |
+|---|---|---|
+| Sept images proches d'une photo, dont bruit et JPEG | 0,0014 à 0,0064 | 0,017 au plus |
+| Mires de traits et damiers d'un pixel | 0,048 à 0,064 | jusqu'à 0,21 |
+| Dégradé très coloré | 0,013 à 0,029 | 0,036 |
+| Image d'essai décalée de 16 pixels | 0,015 | 0,071 |
+
+Au-delà de 0,01 en moyenne ou de 0,04 pour un carré ◆, l'image du modèle est écartée et la méthode classique reste. Les mires et le dégradé le sont donc : le modèle y change nettement les tons.
 
 ## Ce qui n'est pas prouvé
 - **Aucune conclusion sur la qualité.** Tout est mesuré sur des scènes dessinées, sans visage réel ni vraie photo. L'avis de trois personnes de l'ADR-06 reste attendu.
 - L'auteur dit que le modèle ne nettoie pas les défauts d'un JPEG. Il peut les accentuer ; ce n'est pas mesuré.
-- Un seul ordinateur. Aucune puce AMD.
+- Les deux limites d'écart sont réglées sur des dessins. De vraies photos peuvent demander d'autres valeurs.
+- Un seul ordinateur. Aucune puce AMD. La puce Intel a répondu à la tuile d'essai, mais n'a pas agrandi de photo entière.
 
 ## Retour arrière
 Enlever les fichiers du modèle suffit : tout revient à la méthode classique, avec sa raison.

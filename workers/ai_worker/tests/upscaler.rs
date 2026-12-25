@@ -100,6 +100,40 @@ fn a_chip_lost_on_the_way_leaves_nothing_behind() {
     assert!(none.enlarge(&mut photo(), &path, TARGET, go).is_err());
 }
 
+/// La puce graphique n'accepte qu'une taille de tuile, quelle que soit la largeur de la photo.
+#[test]
+fn a_very_wide_photo_keeps_the_only_size_a_chip_accepts() {
+    struct Fixed(Fake);
+    impl Network for Fixed {
+        fn scale(&self) -> u32 {
+            2
+        }
+        fn run(&mut self, input: Vec<f32>, w: usize, h: usize) -> Option<Vec<f32>> {
+            ((w, h) == (512, 512)).then(|| self.0.run(input, w, h))?
+        }
+    }
+    let kind = ChipKind::Graphics;
+    let fixed = Device {
+        network: Box::new(Fixed(Fake {
+            gain: 1.0,
+            left: 999,
+        })),
+        side: 512,
+        ..device(kind, 1.0, 0)
+    };
+    let mut wide = Memory {
+        info: Info::new(20_000, 24, 3, Space::LinearSrgb).unwrap(),
+        samples: vec![0.25; 20_000 * 24 * 3],
+    };
+    let target = PixelSize {
+        width: 40_000,
+        height: 48,
+    };
+    let mut one = Upscaler::with(vec![fixed], 20);
+    let made = one.enlarge(&mut wide, &place("wide"), target, &mut |_, _| true);
+    assert_eq!(made.unwrap().chip.kind, kind);
+}
+
 #[test]
 fn stopping_between_two_tiles_leaves_nothing_behind() {
     let path = place("stopped");

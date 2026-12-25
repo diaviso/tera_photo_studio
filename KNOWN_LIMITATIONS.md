@@ -79,10 +79,13 @@ Version 0.4, 25 décembre 2026. Ce que l'application ne fait pas, ou fait à moi
 ## Résultat
 | Limite | Conséquence | Prévu |
 |---|---|---|
-| Agrandissement sans IA | plus grand et net, mais aucun détail nouveau | P5 |
+| L'agrandissement par IA est fait dans le moteur, pas encore à l'écran | on ne peut pas le demander dans l'application | P5 |
+| Le modèle estime les détails, il ne les connaît pas | un détail ajouté peut être faux ; le rapport le dit. Jamais sur une personne protégée | - |
+| Dégradés très colorés, mires et motifs d'un pixel | le modèle en change les tons ; l'application le voit et garde la méthode classique | - |
+| JPEG très compressé | l'IA ne nettoie pas ses défauts et pourrait les accentuer ; pas mesuré | P5 |
 | WebP écrit sans perte seulement | fichier plus lourd qu'un WebP avec perte, 16 383 pixels de côté au plus | - |
 | Aperçu en couleurs sRGB | un écran à couleurs étendues n'est pas exploité ; le fichier exporté peut garder des couleurs plus larges | P9 |
-| Calcul sur le processeur seulement | la carte graphique ne sert pas encore | P5 |
+| Carte graphique : seulement pour l'agrandissement par IA, essayé sur une carte NVIDIA | ailleurs, le processeur ; 12 millions de pixels en ×2 y demandent une demi-minute environ | P5 |
 | Images de travail limitées à 30 % de la place libre, de 2 à 60 Go, sauf autre choix dans les réglages | un ancien résultat peut être recalculé au moment de l'export, à l'identique | - |
 
 ## Licences

@@ -126,9 +126,10 @@ impl Rows for Watched<'_, '_> {
 }
 
 /// Limites de la dérive d'une image apprise, en valeurs perçues : moyenne des carrés de 16
-/// pixels de la photo, et le plus écarté.
+/// pixels de la photo, et le plus écarté. Mesurés sur des scènes dessinées : 0,0065 et 0,018 au
+/// plus quand le modèle est fidèle (ADR-19).
 pub const DRIFT_MEAN: f32 = 0.01;
-pub const DRIFT_WORST: f32 = 0.08;
+pub const DRIFT_WORST: f32 = 0.04;
 
 /// Contrôle d'un résultat qui porte un détail appris.
 #[derive(Clone, Copy, Debug)]

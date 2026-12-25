@@ -496,6 +496,8 @@ impl Inner {
         drop(learnt);
         std::fs::remove_file(folder.join(LEARNT))?;
         if let Some(reason) = reason {
+            let [mean, worst] = [seen.drift.mean, seen.drift.worst];
+            self.write_log("enhance", &format!("{reason} : {mean:.4}, {worst:.4}"));
             std::fs::remove_file(folder.join(MASTER))?;
             return Ok(Err(reason));
         }

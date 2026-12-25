@@ -53,9 +53,13 @@ pub struct Verdict {
 
 /// Visage net : assez sûr, et assez grand pour que cette confiance ait un sens.
 pub fn is_clear(face: &Found, (width, height): (u32, u32)) -> bool {
+    face.score >= CLEAR && short(face, (width, height)) >= SMALLEST
+}
+
+/// Plus petit côté, en pixels de l'échelle la plus fine.
+pub(crate) fn short(f: &Found, (width, height): (u32, u32)) -> f64 {
     let scale = f64::from(finest(width, height));
-    let side = (face.width * f64::from(width)).min(face.height * f64::from(height));
-    face.score >= CLEAR && side * scale >= SMALLEST
+    (f.width * f64::from(width)).min(f.height * f64::from(height)) * scale
 }
 
 /// Plus grand côté, en pixels.

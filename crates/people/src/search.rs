@@ -8,8 +8,9 @@ use tp_protocol::ai_worker::{LoadState, MAX_ZONES, ModelRole, ModelStatus};
 use tp_protocol::common::CoverageState;
 use tp_protocol::events::JobPhase;
 
+use crate::again;
 use crate::cover::{Ellipse, Zones, draw, least};
-use crate::coverage::{Evidence, Verdict, counted, judge};
+use crate::coverage::{Evidence, MAX_FACES, Verdict, counted, is_clear, judge, short};
 use crate::faces::{Abnormal, FaceDetector, Tensor, detector};
 use crate::found::Found;
 use crate::outline::{self, Look, Outline};
@@ -19,6 +20,10 @@ use crate::picture::{Picture, Window, finest, windows};
 /// Têtes dont on cherche le contour, les plus grandes d'abord. Au-delà, c'est une foule :
 /// les suivantes gardent une enveloppe large.
 const MOST_OUTLINES: usize = 16;
+
+/// Visages douteux regardés une seconde fois, les plus sûrs d'abord. Les suivants comptent
+/// sans autre examen.
+const MOST_DOUBTS: usize = 128;
 
 /// Ce qui exécute les modèles : le moteur isolé, ou un faux dans les essais.
 pub trait Networks {
@@ -232,6 +237,10 @@ pub fn analyse(
     let mut people = persons::gathered(&people, size);
     faces.truncate(MAX_ZONES);
     people.truncate(MAX_ZONES);
+    // Une foule reste une foule, quoi que deviennent ses visages douteux.
+    if faces.iter().filter(|f| is_clear(f, size)).count() <= MAX_FACES {
+        look_again(&mut run, photo, &mut faces)?;
+    }
     let verdict = judge(&Evidence {
         size,
         faces: &faces,
@@ -253,6 +262,37 @@ pub fn analyse(
         shield: draw(size, &zones, margin)?,
         verdict,
     })
+}
+
+/// Retire du compte les visages douteux qu'aucun détecteur ne revoit de près et redressés.
+/// Ils restent dans le masque. Une panne pendant ce regard ne retire rien.
+fn look_again(run: &mut Run<'_, '_>, photo: &Picture, faces: &mut Vec<Found>) -> Result<()> {
+    let size = photo.size();
+    let mut left = MOST_DOUBTS;
+    let mut kept = Vec::new();
+    for face in faces.iter() {
+        if is_clear(face, size) || left == 0 {
+            kept.push(*face);
+            continue;
+        }
+        left -= 1;
+        let roles: Vec<ModelRole> = run.models.iter().map(|m| m.role).collect();
+        let mut seen = false;
+        for d in roles.into_iter().filter_map(detector) {
+            if !seen {
+                let read = |i: usize, out: &[Tensor]| again::read(d, i, out);
+                let inputs = again::inputs(d, photo, face);
+                let views = run.ask(d.role(), inputs, read);
+                seen = !run.is_ready(d.role()) || again::holds(face, short(face, size), &views);
+            }
+        }
+        if seen {
+            kept.push(*face);
+        }
+        run.step(JobPhase::Process, 0)?;
+    }
+    *faces = kept;
+    Ok(())
 }
 
 /// Contours des plus grandes têtes. Ceux qui manquent laissent une enveloppe large.

@@ -22,6 +22,8 @@ const GREY: [u8; 3] = [90, 90, 90];
 const FACE: [u8; 3] = [250, 30, 30];
 /// Visage de profil ou dans l'ombre : le détecteur hésite.
 const DOUBT: [u8; 3] = [200, 30, 30];
+/// Feuillage ou étiquette : un visage douteux de loin, plus rien de près.
+const LURE: [u8; 3] = [170, 30, 30];
 const BODY: [u8; 3] = [30, 30, 250];
 const HAIR: [u8; 3] = [30, 250, 30];
 const MARGIN: f64 = 0.12;
@@ -163,7 +165,11 @@ fn visible(
         let (long, short) = (w.max(h), w.min(h));
         if long <= *limits.end() && short >= *limits.start() && long <= 3 * short {
             let cut = x == 0 || y == 0 || x + w == inner || y + h == rows;
-            let sure = pixels[(y + h / 2) * width + x + w / 2][0] > 230.0;
+            let red = pixels[(y + h / 2) * width + x + w / 2][0];
+            if red < 185.0 && long > 34 {
+                continue;
+            }
+            let sure = red > 230.0;
             out.push((
                 s,
                 if cut {
@@ -378,6 +384,50 @@ fn found(scene: &Scene, out: &Analysis, [x, y, w, h]: Block) -> Option<Found> {
 }
 
 /// Visages de 16 à 900 pixels, posés sur les jointures des fenêtres et ailleurs.
+/// Le visage douteux que rien ne confirme de près ne compte plus, mais reste protégé.
+#[test]
+fn a_lure_does_not_count_but_stays_protected() {
+    let lures = |mut scene: Scene| {
+        for i in 0..6 {
+            scene = scene.with(LURE, [60 + i * 130, 700, 24, 30]);
+        }
+        scene
+    };
+    for role in [FacesYunet, FacesBlazeface] {
+        let look = |scene: &Scene, after: usize| {
+            let mut net = fake(&[role, Persons, HeadParts]);
+            net.fault = Some((role, after, Fault::Silent));
+            let out = analyse(scene.photo(), &mut net, MARGIN, &mut |_, _, _| true).unwrap();
+            (out, net.calls)
+        };
+        let empty = lures(Scene::new(1200, 900));
+        let (out, calls) = look(&empty, usize::MAX);
+        assert_eq!(out.verdict.state, NoneFound, "{role:?}");
+        assert!(out.faces.is_empty());
+        let shade = Shade::guard(&out.shield.clone().completed());
+        assert_eq!(shade.at(72.0 / 1200.0, 715.0 / 900.0), 1.0);
+        assert_eq!(shade.at(0.5, 0.1), 0.0);
+
+        // Panne pendant ce second regard : le doute reste, et l'appareil est dit en panne.
+        let (out, _) = look(&empty, calls - 1);
+        assert_eq!(out.verdict.state, Uncertain);
+        assert!(!out.faces.is_empty());
+
+        // Un vrai visage douteux, lui, compte toujours.
+        let (out, _) = look(&empty.clone().with(DOUBT, [500, 300, 24, 30]), usize::MAX);
+        assert_eq!(out.verdict.state, Uncertain);
+        let real = Found::new(500.0 / 1200.0, 300.0 / 900.0, 0.02, 30.0 / 900.0, 1.0).unwrap();
+        assert!(!out.faces.is_empty());
+        assert!(out.faces.iter().all(|f| real.holds(f.center())));
+
+        let portrait = lures(Scene::new(1200, 900)).person(300, 100, 60);
+        let (out, _) = look(&portrait, usize::MAX);
+        assert_eq!(out.verdict.state, Reliable);
+        let shade = Shade::guard(&out.shield.clone().completed());
+        assert_eq!(shade.at(72.0 / 1200.0, 715.0 / 900.0), 1.0);
+    }
+}
+
 #[test]
 fn no_face_is_lost_where_windows_meet() {
     let detectors: [&[ModelRole]; 3] = [

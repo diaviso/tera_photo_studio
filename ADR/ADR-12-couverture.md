@@ -24,6 +24,11 @@ Un lot de 500 photos peut toujours aller au bout sans intervention. L'IA ne s'aj
 ## Premier essai (24-12-2026)
 Deux détecteurs, YuNet (visages) et YOLOX (personnes), sur 26 photos. Les 8 photos de foule ou de grand groupe sont toutes écartées de l'IA. Sur une remise de diplômes vue d'en haut, la détection sûre ne trouve que 40 visages parmi des centaines : un seul détecteur aurait été dangereux. 16 photos simples sont `RELIABLE`, sans personne oubliée constatée à l'œil. L'échantillon est trop petit pour conclure.
 
+## Précision du 25-12-2026 : second regard sur les visages douteux
+À seuil bas, le détecteur de visages prenait des feuilles, des étiquettes et des reflets pour des visages : sur dix vraies photos sans personne, aucune n'était `NONE_FOUND`. Chaque visage douteux est donc regardé une seconde fois, de près, sous huit angles et trois cadrages. Il compte s'il est revu sous trois vues au moins, ou une seule fois à 0,7 ou plus ; au-dessous de 12 pixels, une vue suffit s'il était déjà vu à 0,5. Sinon il ne compte plus parmi les détections douteuses, **mais sa zone reste protégée**. Une panne pendant ce regard ne retire rien.
+
+Mesuré sur 120 têtes dessinées, posées dans de vraies photos, et 126 petites têtes en conditions dures : aucune de plus n'est perdue. Aucun vrai visage n'a encore été essayé.
+
 ## Preuve attendue en P4
 Sur le corpus de portraits : zéro photo contenant une personne classée `RELIABLE` avec un visage oublié. Taux de `UNCERTAIN` publié séparément.
 

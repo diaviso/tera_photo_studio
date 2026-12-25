@@ -17,17 +17,20 @@ use tp_protocol::worker::*;
 
 use crate::Inner;
 use crate::db::{Word, word};
-use crate::engine::hash_file;
+use crate::engine::{Engine, hash_file};
 use crate::fault::{Fault, Result};
 use crate::guard::{Exportable, Judged};
-use crate::jobs::{Job, Outcome, insert, reject};
+use crate::jobs::{Job, Outcome, insert, note, reject};
 use crate::names;
 use crate::size::pixels;
-use crate::store::{Task, open_locked, store_name};
+use crate::store::{Task, as_told, open_locked, store_name};
 use crate::time::{now_ms, text};
 use crate::upscale::{REFUSED, open_plan, save_plan};
 
 const MAX_NUMBER: u32 = 10_000;
+/// Fin du nom d'un rapport : `photo.jpg` s'accompagne de `photo.jpg.provenance.json`.
+const BESIDE: &str = ".provenance.json";
+const REPORT_EXISTS: Fault = Fault::new(ErrorCode::InvalidInput, "errors.report_exists");
 
 #[derive(serde::Serialize, serde::Deserialize)]
 struct Item {
@@ -42,6 +45,9 @@ struct Item {
 struct Plan {
     folder: String,
     items: Vec<Item>,
+    /// Un rapport de provenance accompagne chaque fichier.
+    #[serde(default)]
+    provenance: bool,
 }
 
 fn extension(format: OutputFormat) -> &'static str {
@@ -121,6 +127,14 @@ struct Pending {
     size: PixelSize,
     state: ExportState,
     sha256: Option<String>,
+    provenance: bool,
+}
+
+impl Pending {
+    /// Un rapport porte déjà le nom qu'il faudrait au nôtre.
+    fn report_exists(&self, name: &str) -> bool {
+        self.provenance && beside(&self.folder, name).exists()
+    }
 }
 
 enum Done {
@@ -159,7 +173,8 @@ impl Inner {
                 shown.push(ExportPlanItem {
                     artifact_id: *artifact,
                     rendition: rank as u32,
-                    already_exists: folder.join(&file_name).exists(),
+                    already_exists: folder.join(&file_name).exists()
+                        || (r.provenance && beside(&folder, &file_name).exists()),
                     file_name: DisplayText(file_name),
                     size,
                     estimated_bytes: None,
@@ -188,6 +203,7 @@ impl Inner {
         let body = serde_json::to_string(&Plan {
             folder: folder.to_owned(),
             items: plan,
+            provenance: r.provenance,
         })?;
         let (plan_id, plan_hash) = self.db(|db| save_plan(db, "export", &body))?;
         Ok(ExportPlanResponse {
@@ -224,8 +240,8 @@ impl Inner {
                 let e = extension(i.rendition.format);
                 db.execute(
                     "INSERT INTO exports(id, job_id, artifact_id, rendition, folder, file_name,
-                       width, height, state, created_at)
-                     VALUES (?1, ?2, ?3, ?4, ?5, ?6, ?7, ?8, 'pending', ?9)",
+                       width, height, state, created_at, provenance)
+                     VALUES (?1, ?2, ?3, ?4, ?5, ?6, ?7, ?8, 'pending', ?9, ?10)",
                     (
                         word(&ExportId::random()),
                         word(&job_id),
@@ -236,6 +252,7 @@ impl Inner {
                         i.size.width,
                         i.size.height,
                         now_ms(),
+                        plan.provenance,
                     ),
                 )?;
             }
@@ -342,6 +359,9 @@ impl Inner {
     pub fn export(&self, task: &mut Task<'_>, job: &Job) -> Result<Outcome> {
         let skip = job.body == "skip";
         let rows = self.db(|db| pending(db, job.id))?;
+        // Un second moteur, qui ne voit jamais une photo d'origine, relit ce que le premier
+        // écrit : piégé par une photo, le premier ne peut pas mentir aussi à la relecture.
+        let mut second = Engine::default();
         let mut failure = None;
         for e in rows {
             if (task.cancelled)() {
@@ -350,10 +370,10 @@ impl Inner {
                 }
                 return Err(Fault::CANCELLED);
             }
-            let done = self.export_one(task, &e, skip);
+            let done = self.export_one(task, &mut second, &e, skip);
             // Après un échec, rien ne doit rester à côté des photos de l'utilisateur.
             if done.is_err() {
-                let _ = fs::remove_file(partial(&e));
+                clean(&e);
             }
             match done {
                 Ok(Done::Published) => self.announce_export(e.id, ExportState::Published, None),
@@ -402,19 +422,29 @@ impl Inner {
         self.save_report(job, &report, 0)
     }
 
-    fn export_one(&self, task: &mut Task<'_>, e: &Pending, skip: bool) -> Result<Done> {
-        if e.state == ExportState::Verifying && self.already_published(e)? {
+    fn export_one(
+        &self,
+        task: &mut Task<'_>,
+        second: &mut Engine,
+        e: &Pending,
+        skip: bool,
+    ) -> Result<Done> {
+        if e.state == ExportState::Verifying && self.already_published(task.job, e)? {
             return Ok(Done::Published);
         }
-        let _ = fs::remove_file(partial(e));
+        clean(e);
         if skip && e.folder.join(&e.file_name).exists() {
             return Ok(Done::Skipped);
+        }
+        // Le rapport d'une autre image ne doit pas passer pour celui de cette image.
+        if skip && e.report_exists(&e.file_name) {
+            return Err(REPORT_EXISTS);
         }
         if !e.folder.is_dir() {
             return Err(Fault::missing("errors.folder_missing"));
         }
         self.set_export(e.id, ExportState::Writing, None)?;
-        let made = self.write_and_check(task, e)?;
+        let made = self.write_and_check(task, second, e)?;
 
         let folder = self.folders.job(task.job);
         let source = folder.join(&made.name);
@@ -427,6 +457,12 @@ impl Inner {
         let stem = names::stem(&e.file_name);
         for n in 1..=MAX_NUMBER {
             let name = names::numbered(stem, extension(e.rendition.format), n);
+            if e.report_exists(&name) {
+                if skip {
+                    return Err(REPORT_EXISTS);
+                }
+                continue;
+            }
             // Noté avant d'agir : après une coupure, on saura si le fichier est sorti.
             self.db(|db| {
                 // Le mode, les personnes ou l'avis ont pu changer pendant le calcul.
@@ -438,14 +474,19 @@ impl Inner {
                 )?;
                 Ok(())
             })?;
+            // Écrit d'abord sous un nom provisoire : s'il manque de la place, rien ne sort.
+            if e.provenance {
+                self.draft_report(e)?;
+            }
             match publish(&partial(e), &e.folder.join(&name)) {
                 Ok(()) => {
+                    self.put_report(task.job, e, &name)?;
                     self.mark_published(e.id)?;
                     (task.progress)(JobPhase::Publish, 1, 1);
                     return Ok(Done::Published);
                 }
                 Err(x) if x.kind() == ErrorKind::AlreadyExists && skip => {
-                    let _ = fs::remove_file(partial(e));
+                    clean(e);
                     return Ok(Done::Skipped);
                 }
                 Err(x) if x.kind() == ErrorKind::AlreadyExists => {}
@@ -453,6 +494,36 @@ impl Inner {
             }
         }
         Err(Fault::invalid("errors.too_many_copies"))
+    }
+
+    /// Rapport de provenance de ce fichier, sous un nom provisoire, dans son dossier.
+    fn draft_report(&self, e: &Pending) -> Result<()> {
+        let report = self.db(|db| self.file_report(db, e.id))?;
+        let text = serde_json::to_string_pretty(&report)? + "\n";
+        let mut file = File::create(draft(e))?;
+        file.write_all(text.as_bytes())?;
+        Ok(file.sync_all()?)
+    }
+
+    /// Pose le rapport à côté de l'image, qui vient de sortir. S'il ne peut plus l'être, elle
+    /// reste, et le bilan le dit.
+    fn put_report(&self, job: JobId, e: &Pending, name: &str) -> Result<()> {
+        if !e.provenance {
+            return Ok(());
+        }
+        let Err(refused) = publish(&draft(e), &beside(&e.folder, name)) else {
+            return Ok(());
+        };
+        let _ = fs::remove_file(draft(e));
+        let fault = match refused.kind() {
+            ErrorKind::AlreadyExists => REPORT_EXISTS,
+            _ => refused.into(),
+        };
+        self.write_log("export.file", fault.key);
+        let (mut report, _) = self.saved_report(job)?;
+        let missing = format!("{name}{BESIDE}");
+        note(&mut report, &missing, MessageKey(fault.key.into()));
+        self.save_report(job, &report, 0)
     }
 
     fn mark_published(&self, id: ExportId) -> Result<()> {
@@ -467,7 +538,7 @@ impl Inner {
     }
 
     /// Coupure entre le dernier renommage et l'écriture au catalogue.
-    fn already_published(&self, e: &Pending) -> Result<bool> {
+    fn already_published(&self, job: JobId, e: &Pending) -> Result<bool> {
         let Some(sha) = &e.sha256 else {
             return Ok(false);
         };
@@ -478,13 +549,30 @@ impl Inner {
             .and_then(|mut f| hash_file(&mut f))
             .is_ok_and(|found| found == *sha);
         if same {
+            // Le rapport a pu manquer de peu sa sortie.
+            if e.provenance {
+                self.draft_report(e)?;
+                let ours =
+                    fs::read(beside(&e.folder, &e.file_name)).ok() == fs::read(draft(e)).ok();
+                if ours {
+                    let _ = fs::remove_file(draft(e));
+                } else {
+                    self.put_report(job, e, &e.file_name)?;
+                }
+            }
             self.mark_published(e.id)?;
         }
         Ok(same)
     }
 
-    /// Écrit le fichier dans le dossier de travail, le relit et le contrôle.
-    fn write_and_check(&self, task: &mut Task<'_>, e: &Pending) -> Result<Made> {
+    /// Écrit le fichier dans le dossier de travail, le fait relire par l'autre moteur, et le
+    /// contrôle.
+    fn write_and_check(
+        &self,
+        task: &mut Task<'_>,
+        second: &mut Engine,
+        e: &Pending,
+    ) -> Result<Made> {
         let count = pixels(e.size);
         let allowed = self.db(|db| self.exportable(db, e.artifact))?.allowed;
         let master = self.master(task, e.artifact)?;
@@ -508,17 +596,24 @@ impl Inner {
         let encode = Operation::ImageEncode(EncodeParams {
             rendition: e.rendition.clone(),
         });
-        task.run(self, encode, inputs, Some(&name), count)?;
+        let told = task.run(self, encode, inputs, Some(&name), count)?;
 
         // À partir d'ici, le moteur ne peut plus modifier ce fichier.
         let mut written = open_locked(&folder.join(&name))?;
         let sha256 = hash_file(&mut written)?;
+        as_told(&told, &sha256, e.size)?;
         let decode = Operation::ImageDecode(DecodeParams {
             max_pixels: crate::size::MAX_PIXELS,
             keep_encoded: true,
         });
         let input = vec![(task.path(&name), sha256.clone())];
-        let result = task.run(self, decode, input, Some("read.tpr"), count)?;
+        let mut again = Task {
+            engine: second,
+            job: task.job,
+            cancelled: task.cancelled,
+            progress: &mut *task.progress,
+        };
+        let result = again.run(self, decode, input, Some("read.tpr"), count)?;
         let (mut back, _) = self.receive(task, "read.tpr", &result, e.size)?;
         let out = Output {
             gamut: match e.rendition.color {
@@ -568,8 +663,25 @@ fn partial(e: &Pending) -> PathBuf {
     e.folder.join(format!(".teraphoto-{}.partial", e.id.0))
 }
 
+/// Rapport en attente de son nom.
+fn draft(e: &Pending) -> PathBuf {
+    partial(e).with_extension("json")
+}
+
+/// Rapport d'un fichier : à côté de lui, sous le même nom.
+fn beside(folder: &Path, name: &str) -> PathBuf {
+    folder.join(format!("{name}{BESIDE}"))
+}
+
+/// Efface ce qui n'a pas trouvé sa place dans le dossier de l'utilisateur.
+fn clean(e: &Pending) {
+    let _ = fs::remove_file(partial(e));
+    let _ = fs::remove_file(draft(e));
+}
+
 fn pending(db: &Connection, job: JobId) -> Result<Vec<Pending>> {
-    let sql = "SELECT id, artifact_id, rendition, folder, file_name, width, height, state, sha256
+    let sql = "SELECT id, artifact_id, rendition, folder, file_name, width, height, state, sha256,
+                 provenance
                FROM exports WHERE job_id = ?1 AND state IN ('pending', 'writing', 'verifying')
                ORDER BY seq";
     let mut q = db.prepare(sql)?;
@@ -588,6 +700,7 @@ fn pending(db: &Connection, job: JobId) -> Result<Vec<Pending>> {
             },
             state: r.get::<_, Word<_>>(7)?.0,
             sha256: r.get(8)?,
+            provenance: r.get(9)?,
         };
         Ok(row)
     })?;

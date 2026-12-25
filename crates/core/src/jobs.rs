@@ -378,7 +378,8 @@ impl Inner {
             Some(e) if *e == Fault::CANCELLED && self.stopping() => (JobState::Queued, 0),
             Some(e) if *e == Fault::LATER => (JobState::Queued, 0),
             Some(e) if *e == Fault::CANCELLED => (JobState::Cancelled, 0),
-            Some(e) if e.transient() && job.attempt < ATTEMPTS => {
+            // Un export note l'échec de chaque fichier : le relancer revient à l'utilisateur.
+            Some(e) if e.transient() && job.attempt < ATTEMPTS && job.kind != JobKind::Export => {
                 (JobState::RetryWait, 1000 << job.attempt)
             }
             Some(_) => (JobState::Failed, 0),

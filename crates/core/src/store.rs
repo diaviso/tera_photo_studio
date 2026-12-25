@@ -120,6 +120,13 @@ pub fn open_locked(path: &std::path::Path) -> Result<File> {
     options.map_err(|_| Fault::new(ErrorCode::Internal, "errors.work_file"))
 }
 
+/// La réponse du moteur doit décrire le fichier que le cœur a lu lui-même.
+pub fn as_told(result: &WorkerResult, sha256: &str, size: PixelSize) -> Result<()> {
+    let honest = matches!(result, WorkerResult::File { sha256: s, size: z, .. }
+        if s.0 == sha256 && *z == size);
+    if honest { Ok(()) } else { Err(Fault::ENGINE) }
+}
+
 impl Inner {
     pub fn store_file(&self, id: ArtifactId) -> PathBuf {
         self.folders.work.join(store_name(id))
@@ -233,9 +240,8 @@ impl Inner {
         let path = self.folders.job(task.job).join(name);
         let mut reader = Reader::from_file(open_locked(&path)?)?;
         let (sha256, info) = (reader.sha256()?, reader.info());
-        let honest = matches!(result, WorkerResult::File { sha256: s, size: z, .. }
-            if s.0 == sha256 && *z == size);
-        if !honest || (info.width, info.height) != (size.width, size.height) {
+        as_told(result, &sha256, size)?;
+        if (info.width, info.height) != (size.width, size.height) {
             return Err(Fault::ENGINE);
         }
         Ok((reader, sha256))

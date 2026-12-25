@@ -17,7 +17,7 @@ use std::sync::{Arc, Mutex};
 use rusqlite::{Connection, OptionalExtension};
 use sha2::{Digest, Sha256};
 use tp_image_core::develop::uniform;
-use tp_image_core::mask::Shade;
+use tp_image_core::mask::{Shade, widened};
 use tp_image_core::raster::hex;
 use tp_image_core::shield::Shield;
 use tp_protocol::adjustments::Adjustments;
@@ -73,11 +73,12 @@ impl Allowed {
 pub struct Mask {
     /// Empreinte du fichier rangé au catalogue.
     pub stored: String,
-    /// Copie prêtée au moteur, et son empreinte.
+    /// Copie prêtée au moteur, et son empreinte. Ses zones débordent un peu, pour qu'un
+    /// agrandissement ne mêle rien du décor à une personne.
     lent: Vec<u8>,
     sha256: String,
     pub shade: Arc<Shade>,
-    shield: Shield,
+    photo: PixelSize,
 }
 
 /// Une seule cellule entièrement protégée suffit. Sans aucune, la carte ne garde personne.
@@ -94,8 +95,9 @@ fn file(folder: &Path, sha256: &str) -> PathBuf {
 }
 
 impl Masks {
-    fn load(&self, folder: &Path, sha256: &str) -> Option<Arc<Mask>> {
-        if let Some(m) = lock(&self.0).as_ref().filter(|m| m.stored == sha256) {
+    fn load(&self, folder: &Path, sha256: &str, photo: PixelSize) -> Option<Arc<Mask>> {
+        let same = |m: &&Arc<Mask>| m.stored == sha256 && m.photo == photo;
+        if let Some(m) = lock(&self.0).as_ref().filter(same) {
             return Some(Arc::clone(m));
         }
         let mut bytes = Vec::new();
@@ -104,14 +106,18 @@ impl Masks {
         if bytes.len() as u64 > MAX_MASK || hex(&Sha256::digest(&bytes)) != sha256 {
             return None;
         }
-        let shield = Shield::decode(&bytes).ok().filter(protects)?.completed();
+        let fits = |s: &Shield| s.fits(photo.width, photo.height) && protects(s);
+        let shield = Shield::decode(&bytes).ok().filter(fits)?;
+        let shield = widened(&shield, photo.width, photo.height)
+            .ok()?
+            .completed();
         let lent = shield.encode();
         let mask = Arc::new(Mask {
             stored: sha256.to_owned(),
             sha256: hex(&Sha256::digest(&lent)),
             lent,
             shade: Arc::new(Shade::guard(&shield)),
-            shield,
+            photo,
         });
         *lock(&self.0) = Some(Arc::clone(&mask));
         Some(mask)
@@ -169,9 +175,8 @@ impl Inner {
             None => "errors.photo_unknown",
         };
         let (mut rules, sha256) = row.optional()?.ok_or(Fault::missing(unknown))?;
-        let mask = sha256
-            .and_then(|sha256| self.masks.load(&self.folders.masks, &sha256))
-            .filter(|m| m.shield.fits(rules.size.width, rules.size.height));
+        let folder = &self.folders.masks;
+        let mask = sha256.and_then(|sha256| self.masks.load(folder, &sha256, rules.size));
         rules.mask = mask.is_some();
         Ok((
             rules,
@@ -239,7 +244,8 @@ impl Inner {
     /// Copie du masque là où le moteur peut la lire, et son empreinte. Le contrôle, lui, ne se
     /// sert que de l'exemplaire vérifié ici.
     pub fn lend_mask(&self, mask: &Mask) -> Result<(String, String)> {
-        let name = format!("masks/{}.mask", mask.stored);
+        let PixelSize { width, height } = mask.photo;
+        let name = format!("masks/{}-{width}x{height}.mask", mask.stored);
         let path = self.folders.work.join(&name);
         if !path.is_file() {
             publish(&path, &mask.lent)?;
@@ -306,15 +312,21 @@ impl Inner {
         Ok(())
     }
 
-    /// Efface ces masques, sauf ceux qui servent encore à une photo.
+    /// Efface ces masques et leurs copies, sauf ceux qui servent encore à une photo.
     pub fn forget_masks(&self, hashes: Vec<String>) -> Result<()> {
         let sql = "SELECT 1 FROM people WHERE mask_sha256 = ?1";
         self.db(|db| {
             for sha256 in hashes {
-                if !db.prepare_cached(sql)?.exists([&sha256])? {
-                    self.masks.forget(&sha256);
-                    let _ = fs::remove_file(file(&self.folders.masks, &sha256));
-                    let _ = fs::remove_file(file(&self.folders.work.join("masks"), &sha256));
+                if db.prepare_cached(sql)?.exists([&sha256])? {
+                    continue;
+                }
+                self.masks.forget(&sha256);
+                let _ = fs::remove_file(file(&self.folders.masks, &sha256));
+                let copies = fs::read_dir(self.folders.work.join("masks"));
+                for f in copies.into_iter().flatten().flatten() {
+                    if f.file_name().to_string_lossy().starts_with(&sha256) {
+                        let _ = fs::remove_file(f.path());
+                    }
                 }
             }
             Ok(())

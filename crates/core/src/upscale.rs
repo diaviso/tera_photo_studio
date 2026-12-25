@@ -9,6 +9,7 @@ use tp_image_core::develop::{Developed, Developer, Facts, Recipe, uniform};
 use tp_image_core::geometry::Geometry;
 use tp_image_core::lut::Lut;
 use tp_image_core::raster::{Reader, Rows, hex};
+use tp_protocol::adjustments::Adjustments;
 use tp_protocol::commands::*;
 use tp_protocol::common::*;
 use tp_protocol::events::JobPhase;
@@ -240,9 +241,19 @@ impl Inner {
             })?
         };
         self.transaction(|db| {
-            let sql = "UPDATE artifacts SET engine = ?2 WHERE id = ?1";
-            let engine = made.engine.as_ref().map(serde_json::to_string);
-            db.execute(sql, (word(&s.artifact), engine.transpose()?))?;
+            // Ce que le rapport de provenance dira : noté maintenant, jamais redéduit.
+            let sql = "UPDATE artifacts SET engine = ?2, people_json = ?3 WHERE id = ?1";
+            let engine = made
+                .engine
+                .as_ref()
+                .map(serde_json::to_string)
+                .transpose()?;
+            let people = made
+                .people
+                .as_ref()
+                .map(serde_json::to_string)
+                .transpose()?;
+            db.execute(sql, (word(&s.artifact), engine, people))?;
             let (result, base) = (&made.pin.sha256, &made.base);
             self.record_guard(db, (s.artifact, None), result, base, &made.judged)
         })?;
@@ -300,6 +311,7 @@ impl Inner {
         Ok(Enlarged {
             pin: self.keep(task, "master.tpr", id, sha256, record)?,
             base: base.sha256.clone(),
+            people: allowed.people,
             judged,
             engine,
         })
@@ -369,6 +381,8 @@ pub struct Enlarged<'a> {
     pub pin: Pin<'a>,
     /// Empreinte de la photo décodée dont il vient.
     pub base: String,
+    /// Recette plus douce suivie sur les personnes.
+    pub people: Option<Adjustments>,
     pub judged: Judged,
     pub engine: Option<ProvenanceEngine>,
 }

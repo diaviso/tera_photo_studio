@@ -25,6 +25,7 @@ mod places;
 mod policy;
 mod preview;
 mod profiles;
+mod provenance;
 mod recipe;
 mod settings;
 mod size;

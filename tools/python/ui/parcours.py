@@ -5,7 +5,7 @@ python -I tools/python/ui/parcours.py <programme.exe> <msedgedriver.exe> <dossie
 Essais : `une`, `lot:100`, `lot:500`, `coupure`, `annuler`, `fermer`, `deux`, `affichage`,
 `scenes` (moments importants, deux thèmes), `captures:fr` et `captures:en` (tailles d'écran), et ceux de la
 photothèque : `tri`, `doublons`, `introuvables`, `reglages`, `stockage`, `sauvegardes`, `ecrans`, `ancien`, `grand` ;
-et ceux de la retouche : `retouche`, `cadre`, `zones`, `brut`, `apercu`.
+et ceux de la retouche : `retouche`, `cadre`, `zones`, `pipette`, `brut`, `apercu`.
 Images de synthèse seulement. Le bilan de chaque essai est ajouté à `bilan.json`.
 """
 

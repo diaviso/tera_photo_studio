@@ -39,7 +39,7 @@ Références primaires consultées le 23 décembre 2026 pour décisions principa
 | [NAFNet, licence](https://github.com/megvii-research/NAFNet/blob/main/LICENSE), [SwinIR, licence](https://github.com/JingyunLiang/SwinIR/blob/main/LICENSE) | MIT et Apache-2.0 pour le code |
 | [MediaPipe, segmentation](https://ai.google.dev/edge/mediapipe/solutions/vision/image_segmenter) | modèles cheveux et multiclasse existants ; licence des poids **non vérifiée** |
 | [Windows ML, paquet NuGet 2.6.93](https://www.nuget.org/packages/Microsoft.Windows.AI.MachineLearning) | contient ONNX Runtime 1.30.1 et DirectML ; redistribution permise sous les conditions de Microsoft, qui prévoient une collecte de données et des obligations envers l'utilisateur final |
-| [LibRaw 0.22.2](https://github.com/LibRaw/LibRaw) | LGPL-2.1 ou CDDL-1.0 au choix ; compilé ici en DLL séparée |
+| [LibRaw 0.22.2](https://github.com/LibRaw/LibRaw) | LGPL-2.1 ou CDDL-1.0 au choix ; compilé ici en DLL séparée ; **CDDL-1.0 retenue** en 0.3 ([ADR-16](../ADR/ADR-16-retouche-0.3.md)) |
 | [raw.pixls.us](https://raw.pixls.us/) | fichiers RAW réels ; seuls ceux marqués CC0 sont utilisés |
 | [Windows, extension HEVC](https://support.microsoft.com/en-au/windows/photos-app-video-editor-error-can-t-view-this-file-type-173ae0be-2b7d-d413-589e-84ccca0de02e) | affichée 0,99 $ ; nécessaire avec l'extension HEIF pour lire les photos d'iPhone |
 | [OpenCV Zoo](https://github.com/opencv/opencv_zoo) | YOLOX, EfficientSAM, LaMa sous Apache-2.0 ; YuNet, NAFNet sous MIT, par dossier |
@@ -48,6 +48,15 @@ Références primaires consultées le 23 décembre 2026 pour décisions principa
 | [ONNX Runtime, CUDA](https://onnxruntime.ai/docs/execution-providers/CUDA-ExecutionProvider.html) | CUDA 13 par défaut depuis la 1.27 |
 | [Microsoft, options de signature](https://learn.microsoft.com/en-us/windows/apps/package-and-deploy/code-signing-options) | pays admis au service de signature |
 | [Tauri, WebDriver](https://v2.tauri.app/develop/tests/webdriver/) | pilote Edge de même version que l'environnement testé |
+
+### Utilisé par la version 0.3, relevé du 25-12-2026
+| Source | Usage et licence |
+|---|---|
+| [libjpeg-turbo 3.2.2](https://github.com/libjpeg-turbo/libjpeg-turbo), [zlib 1.3.2](https://github.com/madler/zlib) | liées avec LibRaw dans la même DLL, sans modification ; licences IJG et BSD-3-Clause, et Zlib. `scripts/libraw.ps1` vérifie l'empreinte de chaque version |
+| Bibliothèques Rust `tiff` 0.11.3, `image-webp` 0.2.5, `flate2` 1.1.11 | TIFF, WebP et compression ; MIT, ou MIT et Apache-2.0 au choix |
+| Adobe Cube LUT 1.0 | format des tables de couleurs `.cube` |
+| Méthodes publiées, programmées dans `crates/image_core` et `crates/raw` | OKLab (Björn Ottosson, domaine public), adaptation de Bradford, températures de Krystek (1985) et McCamy (1992), courbes de Fritsch et Carlson, filtre guidé (He, Sun et Tang), défloutage de Richardson et Lucy |
+| Échelle de teintes de peau Monk, publiée par Google | dix couleurs de référence pour mesurer l'effet d'une table ; licence à relire avant toute diffusion |
 
 ## Documentation à qualifier en P0, puis P8 pour les fournisseurs (pas attestée intégralement ici)
 [Tauri](https://v2.tauri.app/), [SQLite](https://sqlite.org/), [Little CMS](https://www.littlecms.com/), [OpenCV](https://docs.opencv.org/) (tests), [fal](https://docs.fal.ai/), [Stability](https://platform.stability.ai/), [Microsoft Credential Management](https://learn.microsoft.com/windows/win32/secauthn/credentials-management). Docs exactes, prix/rétention, droits, endpoints, auth avant intégration. LaMa, détecteur de personnes, segmentation tête/cheveux, codecs et ICC : trouver sources officielles et confirmer licences.

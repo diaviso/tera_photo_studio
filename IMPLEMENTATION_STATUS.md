@@ -1,6 +1,6 @@
 # Registre de réalisation
 
-Mis à jour à chaque phase. Les versions 0.1 et 0.2 entament treize fonctions, toutes `PARTIAL` : aucune ne passe tous ses tests avant les phases indiquées. Le code des essais P0, dans `tools/essais_p0/`, est jetable.
+Mis à jour à chaque phase. Les versions 0.1 à 0.3 entament dix-neuf fonctions, toutes `PARTIAL` : aucune ne passe encore tous ses tests. Sept devaient être complètes en 0.3 (F02, F05, F06, F14, F15, F24, F34) ; ce qui leur manque est dans le [bilan de P3](docs/16_PLAN_IMPLEMENTATION.md#bilan-de-p3). Le code des essais P0, dans `tools/essais_p0/`, est jetable.
 
 - `PARTIAL` : une étape est livrée et testée. `VERIFIED` : tous les tests liés sont passés en entier. `BLOCKED` : le motif est écrit.
 - **Livrée en** : phase où la fonction est complète. **Vérifiable en** : phase où son dernier test lié peut passer en entier. T27 et T31, qui portent sur toutes les fonctions, s'ajoutent en P10.
@@ -11,7 +11,7 @@ Mis à jour à chaque phase. Les versions 0.1 et 0.2 entament treize fonctions, 
 |---|---|---|---|---|
 | E1 | L'application s'installe-t-elle sans droits administrateur ? | PARTIAL | ADR-08, `scripts/install-test.ps1` | oui, désinstallation comprise ; restent compte standard distinct et PC déconnecté |
 | E2 | L'aperçu est-il assez rapide dans la vraie fenêtre ? | VERIFIED | ADR-01 ; `test_ui.py` | oui : 28 à 30 ms p95 pour une cible de 150, sur la machine de référence |
-| E3 | Les 16 bits, les RAW et les couleurs sont-ils exacts ? | PARTIAL | ADR-02, ADR-03 | 16 bits et couleurs exacts ; RAW selon l'appareil ; HEIC bloqué (extensions absentes) ; WebP non testé |
+| E3 | Les 16 bits, les RAW et les couleurs sont-ils exacts ? | PARTIAL | ADR-02, ADR-03 ; `workers/image_worker/tests/formats.rs`, `raw.rs` | 16 bits, TIFF, WebP et couleurs exacts ; RAW : 10 fichiers réels lus sur 13, 3 refusés car trop récents ; aucun CR3 ni RAF d'un appareil reconnu ; HEIC `BLOCKED` (extensions absentes de ce Windows N) |
 | E4 | L'accélération GPU marche-t-elle par Windows ML ? | VERIFIED | ADR-05 | oui sur NVIDIA et Intel, réseau refusé au programme ; AMD non testé |
 | E5 | Les workers sont-ils réellement isolés ? | VERIFIED | ADR-04 | oui, GPU compris |
 | E6 | Le raccord visage/fond est-il invisible ? | PARTIAL | ADR-06 : 34 cas mesurés | technique validée ; avis de trois personnes attendu |
@@ -23,27 +23,27 @@ Mis à jour à chaque phase. Les versions 0.1 et 0.2 entament treize fonctions, 
 |---|---|---|---|
 | Dépôt Git et contrôle automatique | PARTIAL | `scripts/check.ps1 -EnLigne` : 17 contrôles bons ; 9 pannes volontaires sur 9 détectées le 24-12-2026 | contrôle local ; pas d'exécution sur un serveur, faute d'hébergement choisi |
 | Outils verrouillés | VERIFIED | `scripts/setup.ps1`, [toolchain.lock.md](toolchain.lock.md) | - |
-| Schémas de contrats | VERIFIED | `cargo test -p tp-protocol` : 13 tests ; [ADR-13](ADR/ADR-13-contrats.md) | commandes de la version 0.1 ; les autres sont écrites dans leur phase |
-| Images de test | VERIFIED | `tools/python/fixtures/verify.py` : 64 fichiers relus par d'autres bibliothèques | aucune personne : ne valide pas la détection des visages |
+| Schémas de contrats | VERIFIED | `cargo test -p tp-protocol` : 13 tests ; [ADR-13](ADR/ADR-13-contrats.md) | commandes des versions 0.1 à 0.3 ; les autres sont écrites dans leur phase |
+| Images de test | VERIFIED | `tools/python/fixtures/verify.py` : 69 fichiers relus par d'autres bibliothèques | aucune personne : ne valide pas la détection des visages |
 
 ## Fonctions
 | ID | Fonction | Entamée en | Livrée en | Vérifiable en | Tests | Statut | Implémentation | Preuve | Blocage |
 |---|---|---|---|---|---|---|---|---|---|
 | F01 | Bienvenue, tutoriel court, choix stockage, détection GPU/RAM/disque | P1 | P2 | P9 | T01 | PARTIAL | `screens/welcome.tsx`, `screens/settings.tsx` : accueil en trois pages, matériel, langue, place et dossier de travail | essais `scenes`, `ecrans`, `stockage` | - |
-| F02 | Import dossiers/fichiers, glisser-déposer, import récursif contrôlé | P1 | P3 | P9 | T02, T26 | PARTIAL | `crates/core/src/import.rs` : JPEG et PNG, par fichier, dossier et sous-dossiers ou dépôt dans la fenêtre | `hostile_files_never_stop_an_import`, `moved_originals_are_found_by_content_only`, essais `une`, `tri`, `lot:500` | - |
+| F02 | Import dossiers/fichiers, glisser-déposer, import récursif contrôlé | P1 | P3 | P9 | T02, T26 | PARTIAL | `crates/core/src/import.rs` : JPEG, PNG, TIFF, WebP et RAW, par fichier, dossier et sous-dossiers ou dépôt dans la fenêtre | `hostile_files_never_stop_an_import`, `moved_originals_are_found_by_content_only`, `every_tiff_variant_gives_the_same_pixels`, `webp_opens_upright_and_an_animation_is_refused`, essais `une`, `tri`, `lot:500`, `brut` | HEIC : extensions de Microsoft absentes |
 | F03 | Photothèque, projets/collections, filtres, recherche, notes, étoiles, flags | P2 | P2 | P7 | T02, T29 | PARTIAL | `crates/core/src/library.rs`, `organize.rs` : projets, albums, albums dynamiques, étiquettes, notes, étoiles, choix, recherche, filtres, retrait, annulation | `everything_can_be_arranged_found_and_undone`, `a_catalogue_of_ten_thousand_from_the_first_version`, essai `tri` | - |
 | F04 | Tri intelligent : doublons, flou, exposition, scènes proches | P2 | P6 | P6 | T02, T10 | PARTIAL | `workers/image_worker/src/measure.rs`, `crates/core/src/duplicates.rs` : flou, lumière, copies, ressemblances, rafales ; pas de scènes proches | `the_order_within_a_second_changes_nothing`, essai `doublons` | - |
-| F05 | Développement RAW/dématriçage et métadonnées EXIF/IPTC/XMP | P3 | P3 | P3 | T03 | NOT_STARTED | - | - | - |
-| F06 | Retouche manuelle globale : lumière, contraste, WB, couleur, courbes, HSL, détail,… | P3 | P3 | P3 | T04, T30, T35 | NOT_STARTED | - | - | - |
-| F07 | Masques manuels, sujet/portrait/ciel (si moteur), zones, pinceau, feather, exclusion | P3 | P5 | P5 | T05, T09 | NOT_STARTED | - | - | - |
-| F08 | Upscale ×2/×3/×4/×8, long côté 2K/4K/8K/16K, dimensions libres, modes fit/fill/pad | P1 | P5 | P7 | T06, T28, T32 | PARTIAL | `crates/image_core/src/resample.rs`, `crates/core/src/upscale.rs` : ×2 à ×8, grand côté, cadre ; sans IA | `cargo test -p tp-image-core -p tp-image-worker`, essai `lot:500` | - |
-| F09 | Denoise chroma/luma, deblur modéré, netteté, deblock, anti-halo, moiré/CA et hot pixels | P3 | P5 | P5 | T07 | NOT_STARTED | - | - | - |
+| F05 | Développement RAW/dématriçage et métadonnées EXIF/IPTC/XMP | P3 | P3 | P3 | T03 | PARTIAL | `crates/raw`, `workers/image_worker/src/raw.rs` : développement par LibRaw, lumière notée par l'appareil, orientation, EXIF ; ni IPTC, ni XMP | `real_raw_files_1` à `real_raw_files_4`, `a_raw_photo_goes_all_the_way`, `a_replaced_raw_reader_is_never_loaded`, essai `brut` | CR3 et RAF : aucun fichier d'un appareil reconnu |
+| F06 | Retouche manuelle globale : lumière, contraste, WB, couleur, courbes, HSL, détail,… | P3 | P3 | P3 | T04, T30, T35 | PARTIAL | `crates/image_core/src/tone.rs`, `spatial.rs`, `develop.rs`, `panels/retouch.tsx` : lumière, balance, couleur, courbes, mélangeur, détail, vignette, grain, perspective ; pas de pipette | `neutral_recipe_returns_the_photo_untouched`, `every_light_setting_keeps_the_order_of_greys`, `a_reduced_preview_looks_like_the_final_image`, essais `retouche`, `apercu` | - |
+| F07 | Masques manuels, sujet/portrait/ciel (si moteur), zones, pinceau, feather, exclusion | P3 | P5 | P5 | T05, T09 | PARTIAL | `crates/image_core/src/mask.rs`, `panels/zones.tsx` : dégradé, ovale, pinceau, gomme, inversion ; ni sujet, ni ciel, ni zone coloriée sur la photo ; fermé tant qu'une personne peut être là | `a_brush_paints_erases_and_fades_at_its_edge`, `gradients_are_full_on_one_side_and_absent_on_the_other`, essai `zones` | - |
+| F08 | Upscale ×2/×3/×4/×8, long côté 2K/4K/8K/16K, dimensions libres, modes fit/fill/pad | P1 | P5 | P7 | T06, T28, T32 | PARTIAL | `crates/image_core/src/resample.rs`, `crates/core/src/upscale.rs` : ×2 à ×8, grand côté, cadre, à partir de la photo retouchée ; ni IA, ni marges ou remplissage | `cargo test -p tp-image-core -p tp-image-worker`, `a_photo_is_edited_enlarged_and_exported`, essais `une`, `lot:500` | - |
+| F09 | Denoise chroma/luma, deblur modéré, netteté, deblock, anti-halo, moiré/CA et hot pixels | P3 | P5 | P5 | T07 | PARTIAL | `crates/image_core/src/spatial.rs` : bruit, netteté, défloutage, carrés du JPEG, franges colorées, points brillants ; pas de moiré ; seul l'effet sur le bruit est mesuré | `noise_goes_away_and_edges_stay`, `the_same_pixel_never_depends_on_how_the_work_is_cut` | - |
 | F10 | IdentityLock Strict / Pro / Restauration, multi-visages, contrôle local | P1 | P5 | P7 | T08, T32, T33, T34 | PARTIAL | `crates/export_guard` : mode Strict sans IA, contrôle de chaque pixel ; aucune détection de visage | `one_photo_from_import_to_export`, essai `une` | - |
 | F11 | Portraits (texture, lumière, tonalité), peau naturellement préservée | P4 | P4 | P5 | T08 | NOT_STARTED | - | - | - |
 | F12 | Restauration archives, poussières/rayures, taches, recolorisation optionnelle | P5 | P5 | P5 | T09 | NOT_STARTED | - | - | - |
 | F13 | Détourage, nettoyage, inpainting, remplacement fond | P5 | P5 | P5 | T09 | NOT_STARTED | - | - | - |
-| F14 | Étalonnage pro : LUT, profils, courbes, split tone, histogramme, gamut et soft proof estimatif | P3 | P3 | P6 | T03, T10 | NOT_STARTED | - | - | - |
-| F15 | Comparateur A/B, split, côte à côte, clignotement manuel, zoom verrouillé, loupe 1:1,… | P1 | P3 | P3 | T11 | PARTIAL | `viewer.tsx` : volet, côte à côte, original, résultat, zoom, fonds, clavier | essais `une`, `scenes` | - |
+| F14 | Étalonnage pro : LUT, profils, courbes, split tone, histogramme, gamut et soft proof estimatif | P3 | P3 | P6 | T03, T10 | PARTIAL | `crates/image_core/src/lut.rs`, `crates/core/src/profiles.rs` : tables `.cube`, courbes, virage partiel, histogramme, zones sans détail ; ni profil ICC importé, ni alerte de couleurs perdues, ni épreuve à l'écran | `identity_and_known_tables`, `one_dimension_and_domain`, `a_colour_table_is_imported_used_and_removed` | - |
+| F15 | Comparateur A/B, split, côte à côte, clignotement manuel, zoom verrouillé, loupe 1:1,… | P1 | P3 | P3 | T11 | PARTIAL | `viewer.tsx` : volet, côte à côte, avant et après d'une touche, original, résultat au choix, zoom, taille réelle, fonds, clavier ; pas de cartes de zones | essais `une`, `scenes`, `captures` | - |
 | F16 | Presets originaux, catalogue, favoris, import/export JSON, LUT compatibles | P6 | P6 | P6 | T12 | NOT_STARTED | - | - | - |
 | F17 | Assistant automatique : diagnostic, suggestions, niveau d'intervention, scores explicables | P6 | P6 | P6 | T13 | NOT_STARTED | - | - | - |
 | F18 | Traitement par lots, file, prévisualisation échantillon, réglages adaptatifs, exclusions | P7 | P7 | P7 | T14, T28, T29, T33 | NOT_STARTED | - | - | - |
@@ -51,8 +51,8 @@ Mis à jour à chaque phase. Les versions 0.1 et 0.2 entament treize fonctions, 
 | F20 | Gestionnaire de modèles locaux : liste, installer, désinstaller, validation, test, versions | P5 | P5 | P7 | T16, T28 | NOT_STARTED | - | - | - |
 | F21 | Fournisseurs cloud BYOK, estimation, santé, limites, test de clé et consentement | P8 | P8 | P8 | T17 | NOT_STARTED | - | - | - |
 | F22 | Plugins déclaratifs, MCP optionnels, import de workflow | P8 | P8 | P8 | T18 | NOT_STARTED | - | - | - |
-| F23 | Export multi-profils JPEG/PNG/TIFF/WebP, profondeur/qualité/ICC/EXIF, nommage | P1 | P7 | P9 | T19, T26, T34 | PARTIAL | `crates/core/src/export.rs` : JPEG et PNG 8 ou 16 bits, qualité, couleurs, informations, noms sans écrasement | `publishing_never_replaces_a_file`, essais `une`, `lot:500` | - |
-| F24 | Historique non destructif, variantes, snapshots, copie sélective | P1 | P3 | P3 | T04, T30 | PARTIAL | `crates/core/src/upscale.rs` : révisions enregistrées et résultats successifs par photo | `evicted_results_are_recomputed_identically` | - |
+| F23 | Export multi-profils JPEG/PNG/TIFF/WebP, profondeur/qualité/ICC/EXIF, nommage | P1 | P7 | P9 | T19, T26, T34 | PARTIAL | `crates/core/src/export.rs` : JPEG, WebP sans perte, PNG et TIFF en 8 ou 16 bits, quatre espaces de couleur, informations, noms sans écrasement ; pas de modèle de nom au choix | `publishing_never_replaces_a_file`, `every_lossless_export_comes_back_identical`, `a_tiff_or_webp_export_keeps_the_shot_but_not_the_place`, essais `une`, `lot:500`, `retouche` | - |
+| F24 | Historique non destructif, variantes, snapshots, copie sélective | P1 | P3 | P3 | T04, T30 | PARTIAL | `crates/core/src/recipe.rs`, `retouch/session.ts`, `panels/history.tsx` : historique complet, retour à une étape, annuler et refaire, réglages copiés d'une photo à l'autre ; ni variantes, ni choix des réglages à coller | `a_photo_is_edited_enlarged_and_exported`, `evicted_results_are_recomputed_identically`, essai `retouche` | - |
 | F25 | Paramètres complets : interface, cache, mémoire, GPU, stockage, confidentialité, clavier,… | P2 | P9 | P9 | T20 | PARTIAL | `screens/settings.tsx`, `crates/core/src/settings.rs` : affichage, bibliothèque, stockage, export, sauvegardes, remise à zéro par section | `settings_last_and_come_back_one_by_one`, essais `reglages`, `stockage` | - |
 | F26 | Sauvegarde/restauration catalogue + recettes, relocalisation sources | P2 | P9 | P9 | T20, T26 | PARTIAL | `crates/core/src/backup.rs`, `analyze.rs` : sauvegarde, vérification, originaux retrouvés par contenu ; restauration à la main | `killed_while_saving`, `a_backup_put_back_by_hand_finds_its_thumbnails`, essais `sauvegardes`, `introuvables` | - |
 | F27 | Recherche commandes, aide locale, raccourcis, bascule simple/expert, FR/EN | P2 | P9 | P9 | T01, T21 | PARTIAL | `palette.tsx`, `screens/help.tsx` : recherche d'actions, aide, raccourcis, simple ou expert, français et anglais | essais `ecrans`, `scenes` | - |
@@ -62,7 +62,7 @@ Mis à jour à chaque phase. Les versions 0.1 et 0.2 entament treize fonctions, 
 | F31 | Fonction « Rendu appareil » et rendu series | P6 | P6 | P6 | T10 | NOT_STARTED | - | - | - |
 | F32 | Mode documentaire/institutionnel | P4 | P4 | P5 | T08, T25 | NOT_STARTED | - | - | - |
 | F33 | Panneau de contrôle qualité | P4 | P4 | P5 | T08, T23 | NOT_STARTED | - | - | - |
-| F34 | Outils composition : orientation, recadrage, redressement, ratio social, grille | P3 | P3 | P3 | T05 | NOT_STARTED | - | - | - |
+| F34 | Outils composition : orientation, recadrage, redressement, ratio social, grille | P3 | P3 | P3 | T05 | PARTIAL | `crates/image_core/src/geometry.rs`, `panels/crop.tsx` : quarts de tour, miroir, redressement avec grille, lignes qui penchent, proportions ; ne prévient pas si un sujet est coupé | `crop_is_exact_and_a_tilted_frame_never_shows_an_empty_corner`, `a_square_stays_a_square_wherever_it_is`, essai `cadre` | - |
 | F35 | Export presse & réseaux, nommage, planches-contact d'aperçus | P7 | P7 | P7 | T19, T34 | NOT_STARTED | - | - | - |
 
 ## Livrables de P1

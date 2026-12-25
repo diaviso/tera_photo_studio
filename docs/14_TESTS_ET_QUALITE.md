@@ -1,9 +1,9 @@
 # 14 — Stratégie qualité et tests d'acceptation
 
 ## Infrastructure
-Rust cargo test + clippy, TypeScript typecheck/lint/Vitest, références de calcul Python (pytest, ruff) pour comparer `image_core` à NumPy/OpenCV, fixtures synthétiques et sous licence. Contrat JSON Schema tests shared across TS/Rust, tests snapshot migration. E2E UI Tauri sur Windows via tooling WebDriver qualifié en P0 (expérience E8 ; pilote Edge de même version que WebView2) ; tests Playwright en dev WebView/mocks seulement pour logique UI, jamais preuve d'installation. Tests integration exécutent workers réels. Simulations réseau par serveur test local dans tests isolés, jamais en production. Test provider réel seulement compte/clé autorisés, budget explicite et fixture non personnelle. Enregistrer commande, OS, versions, résultat et preuve.
+Rust cargo test + clippy, TypeScript typecheck, Biome et essais Node (`node --test`), images de test relues en Python par d'autres bibliothèques (Pillow, OpenCV, tifffile), fixtures synthétiques et sous licence. Les réglages de la 0.3 sont vérifiés dans les essais Rust par des valeurs connues ; leur comparaison à une référence NumPy/OpenCV, voulue par l'[ADR-01](../ADR/ADR-01-stack.md), reste à faire avec T07. Contrat JSON Schema tests shared across TS/Rust, tests snapshot migration. E2E UI Tauri sur Windows via tooling WebDriver qualifié en P0 (expérience E8 ; pilote Edge de même version que WebView2) ; tests Playwright en dev WebView/mocks seulement pour logique UI, jamais preuve d'installation. Tests integration exécutent workers réels. Simulations réseau par serveur test local dans tests isolés, jamais en production. Test provider réel seulement compte/clé autorisés, budget explicite et fixture non personnelle. Enregistrer commande, OS, versions, résultat et preuve.
 
-**Essais de l'application réelle**, livrés en P1 : `python -I tools/python/ui/parcours.py <programme> <pilote Edge> <dossier de travail> <essais…>`. Ils cliquent dans l'application construite, avec de vraies boîtes Windows, des images calculées et des données à part. Chaque essai vérifie à la fin que le programme est sorti de la mémoire, pas seulement que sa fenêtre a disparu. Plusieurs essais peuvent tourner ensemble, chacun dans son dossier de travail, sauf `deux`, qui cherche une fenêtre par son titre.
+**Essais de l'application réelle**, livrés en P1 et complétés à chaque phase : `python -I tools/python/ui/parcours.py <programme> <pilote Edge> <dossier de travail> <essais…>`. Ils cliquent dans l'application construite, avec de vraies boîtes Windows, des images calculées et des données à part. Seul `brut` ouvre de vraies photos : des RAW du domaine public, gardés hors du dépôt. Chaque essai vérifie à la fin que le programme est sorti de la mémoire, pas seulement que sa fenêtre a disparu. Plusieurs essais peuvent tourner ensemble, chacun dans son dossier de travail, sauf `deux`, qui cherche une fenêtre par son titre.
 
 | Essai | Ce qu'il prouve |
 |---|---|
@@ -15,10 +15,22 @@ Rust cargo test + clippy, TypeScript typecheck/lint/Vitest, références de calc
 | `arret` | Windows ferme toutes les fenêtres du programme : il sort vraiment |
 | `affichage` | le programme d'affichage s'arrête, la page revient |
 | `lot:N` | N photos importées, agrandies, exportées ; originaux inchangés |
-| `scenes`, `captures` | images des écrans, tailles, thèmes, langues, 200 % ; aucun texte coupé |
+| `scenes`, `captures:fr`, `captures:en` | images des écrans et des six onglets du Studio, tailles, thèmes, langues, 200 % ; aucun texte coupé |
+| `tri` | cent fichiers : étoiles, choix, étiquettes, albums, projets, recherche, retrait, annulation ; tout est retrouvé après fermeture |
+| `doublons` | ressemblances, rafales, copies : comparer, garder la meilleure, annuler |
+| `introuvables` | dossier déplacé et renommé : photos retrouvées par leur contenu, jamais par leur nom |
+| `reglages`, `stockage` | réglages gardés puis remis à zéro ; images de travail dans un autre dossier |
+| `sauvegardes` | sauvegarde ici et ailleurs ; copie abîmée refusée |
+| `ecrans` | photothèque, du plus petit écran au plus grand, deux langues |
+| `ancien` | vrai catalogue de la version 0.1 repris, avec une copie faite avant |
+| `retouche` | réglages, borne tenue, annulation, collage sur une autre photo, réouverture ; la même photo dans quatre formats |
+| `cadre` | quart de tour, cadre tiré, carré, redressement : la taille annoncée est celle du fichier |
+| `zones` | fermées tant qu'une personne peut être là ; dégradé, pinceau ; la protection remise les retire |
+| `brut` | trois vrais RAW importés, un réglé puis exporté en TIFF ; lancer d'abord `tools/libraw/fichiers.py` |
+| `apercu` | T35 : temps entre un curseur et la photo redessinée, photo de 24 mégapixels |
 
 ## Corpus
-Les images calculées existent : [fixtures](../fixtures/README.md), 64 fichiers avec empreinte et comportement attendu. Les portraits restent à réunir (H3, H4).
+Les images calculées existent : [fixtures](../fixtures/README.md), 69 fichiers avec empreinte et comportement attendu. Treize vrais RAW du domaine public s'y ajoutent, hors du dépôt. Les portraits restent à réunir (H3, H4).
 
 Gradients 16 bits, color chart calibrée, checkerboard, edges anti-ringing, texte, bruit synthétique, compression, moiré, alpha, EXIF 1–8, RAW sous licence, TIFF malformés, images très larges, grayscale. Portraits consentis/synthétiques diversifiés, scènes foule, groupe, profil, cheveux, basse lumière, archives ; régions protégées manuelles de référence ; pas de base biométrique. Ground truth : haute résolution dégradée avec downsample/noise/compression reproductible ; PSNR/SSIM après alignement. Revue humaine : fidélité visages, artefacts, couleurs, détails, grain. Pas de seuil marketing arbitraire.
 

@@ -6,6 +6,8 @@
 use rayon::prelude::*;
 use tp_protocol::adjustments::{Mask, MaskShape, Position, Stroke};
 
+use crate::shield::Shield;
+
 /// Grand côté de la carte où se dessine un pinceau.
 const EDGE: f32 = 2048.0;
 
@@ -76,6 +78,31 @@ impl Shade {
             shape,
             invert: mask.invert,
             aspect,
+        }
+    }
+
+    /// Zones protégées d'une photo, pour [`crate::develop::Recipe::protect`]. Une carte
+    /// incomplète protège tout.
+    pub fn guard(shield: &Shield) -> Self {
+        let (width, height) = shield.size();
+        let shape = if shield.is_complete() {
+            let share = |c: &u8| f32::from(*c) / 255.0;
+            Shape::Map {
+                width: width as usize,
+                height: height as usize,
+                values: shield.cells().iter().map(share).collect(),
+            }
+        } else {
+            Shape::Map {
+                width: 1,
+                height: 1,
+                values: vec![1.0],
+            }
+        };
+        Self {
+            shape,
+            invert: false,
+            aspect: [1.0; 2],
         }
     }
 

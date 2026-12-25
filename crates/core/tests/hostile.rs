@@ -173,10 +173,15 @@ fn a_hostile_engine_gets_nothing_false_out() {
         (&json!("failed"), &json!("INTERNAL"))
     );
 
-    // Un fichier d'export faux, et un moteur qui jure ensuite qu'il est juste.
+    // Un fichier d'export faux, un moteur qui jure ensuite qu'il est juste, et des pixels
+    // justes sous une étiquette fausse : un visage retourné, d'autres couleurs, un lieu.
     let lies = [
         ("pixel", "GUARD_REJECTED"),
         ("deux-fois", "GUARD_REJECTED"),
+        ("format", "GUARD_REJECTED"),
+        ("sens", "GUARD_REJECTED"),
+        ("profil", "GUARD_REJECTED"),
+        ("position", "GUARD_REJECTED"),
         ("absent", "INTERNAL"),
         ("autre-réponse", "INTERNAL"),
     ];

@@ -343,6 +343,24 @@ fn a_preview_sends_pixels_and_an_existing_file_is_never_replaced() {
 }
 
 #[test]
+fn a_file_read_back_is_one_of_ours() {
+    let mut w = Worker::new("relecture");
+    // Un export porte toujours l'un de nos profils ; une photo, ce qu'elle veut.
+    w.put("protection/scene.png", "in.bin");
+    assert_eq!(w.decode("in.bin", "photo.tpr", false), Ok(vec![]));
+    let foreign = vec!["image.icc_ignored".to_owned()];
+    assert_eq!(w.decode("in.bin", "export.tpr", true), Ok(foreign));
+    // Le lecteur RAW n'est même pas appelé.
+    let mut raw = b"IIRO".to_vec();
+    raw.resize(4096, 0);
+    fs::write(w.dir.join("in.bin"), raw).unwrap();
+    let raw = w.decode("in.bin", "raw.tpr", false);
+    assert_eq!(raw, Err(ErrorCode::FormatUnsupported));
+    let raw = w.decode("in.bin", "raw.tpr", true);
+    assert_eq!(raw, Err(ErrorCode::InvalidInput));
+}
+
+#[test]
 fn a_long_job_stops_when_asked() {
     let mut w = Worker::new("cancel");
     let info = Info::new(3000, 2000, 3, Space::LinearSrgb).unwrap();

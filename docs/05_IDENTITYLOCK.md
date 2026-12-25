@@ -43,7 +43,7 @@ Décisions, seuils et mesures : [ADR-17](../ADR/ADR-17-modes-0.4.md). Aucune IA 
 - **Strict** : sur une personne délimitée, chaque valeur est celle de la photo sans aucune retouche locale. Vérifié jusque dans le fichier PNG de 16 bits, la photo étant tournée, recadrée, agrandie ou réduite. Un JPEG est comparé avec une tolérance : sa compression change légèrement tous les pixels.
 - **Pro** : l'écart de couleur et de détails sur les personnes est mesuré ; au-delà des seuils, le résultat attend un avis, lié à son empreinte et confirmé dans une boîte de Windows. Un rejet ne se rattrape pas.
 - **Documentaire** : une opération interdite est refusée même si la demande est forgée ou glissée dans le catalogue. En sortir demande un accord et crée une étape « variante ».
-- **Moteur hostile** : un faux moteur, réservé aux essais, déplace un visage, lisse une peau, change une seule valeur, ment sur la taille, l'empreinte ou le fichier. Tout est refusé avant publication ; l'original et le catalogue lui sont fermés.
+- **Moteur hostile** : un faux moteur, réservé aux essais, déplace un visage, lisse une peau, change une seule valeur, ment sur la taille, l'empreinte ou le fichier, ou écrit un export aux pixels justes mais retourné, aux couleurs fausses ou localisé. Tout est refusé avant publication ; l'original et le catalogue lui sont fermés.
 - **Provenance** : un rapport par résultat, et par fichier exporté si l'utilisateur le demande.
 
 La comparaison des traits du visage, facultative en Pro (étape 6), n'est pas faite : aucune retouche locale de la 0.4 ne déplace un pixel.

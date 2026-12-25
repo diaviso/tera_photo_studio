@@ -30,7 +30,7 @@ use crate::exif::Exif;
 use crate::icc::{self, Source};
 use crate::measure;
 use crate::tiff;
-use crate::{Result, damaged, unsupported};
+use crate::{Result, damaged, raw, unsupported};
 
 /// Un fichier compressé plus gros que cela n'est pas une photo.
 const MAX_FILE: u64 = 1 << 30;
@@ -83,14 +83,20 @@ struct Photo {
 }
 
 impl Photo {
-    /// Rend aussi ce qu'il faut signaler à l'utilisateur, en clés de texte.
+    /// Rend aussi ce qu'il faut signaler à l'utilisateur, en clés de texte. `encoded` :
+    /// relecture d'un export, qui n'est jamais un RAW et porte l'un de nos profils.
     fn open(
         path: &Path,
         max_pixels: u32,
         encoded: bool,
         fast: bool,
     ) -> Result<(Self, Vec<&'static str>)> {
-        let (header, samples) = codec::decode(&read(path)?, max_pixels, fast)?;
+        let bytes = read(path)?;
+        if encoded && raw::is_raw(&bytes) {
+            return Err(damaged("un export n'est pas un RAW"));
+        }
+        let (header, samples) = codec::decode(&bytes, max_pixels, fast)?;
+        let foreign = encoded && !header.icc.as_deref().is_some_and(icc::is_ours);
         let input = icc::input(header.icc.as_deref(), header.channels < 3);
         let orientation = if encoded { 1 } else { header.orientation };
         let (w, h) = if orientation > 4 {
@@ -116,7 +122,7 @@ impl Photo {
             }
         };
         let notes = [
-            (input.ignored && !encoded, "image.icc_ignored"),
+            (input.ignored && !encoded || foreign, "image.icc_ignored"),
             (header.more_pages, "image.first_page_only"),
         ];
         let photo = Self {

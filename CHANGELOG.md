@@ -9,7 +9,7 @@ Décisions et mesures : [ADR-17](ADR/ADR-17-modes-0.4.md). Limites : [KNOWN_LIMI
 - En Pro, éclaircir légèrement une personne ou lui donner un peu de netteté. L'écart est mesuré ; un résultat trop loin de la photo attend un avis avant de sortir.
 - En Documentaire, tout ce qui change le contenu est refusé.
 - Savoir ce qui a été fait à chaque résultat : réglages, moteur, mode, contrôle. Ce rapport peut s'écrire à côté de chaque fichier exporté ; il ne dit rien du propriétaire ni des personnes.
-- Chaque fichier exporté est relu par un second moteur, qui n'a jamais vu la photo d'origine.
+- Chaque fichier exporté est relu par un second moteur, qui n'a jamais vu la photo d'origine : ses pixels, mais aussi son format, son orientation, son profil de couleur et l'absence de position GPS.
 - Corrigé en cours d'étape : un export pouvait finir « terminé » sans aucun fichier si le moteur photo tombait en panne ; le bord d'une personne pouvait recevoir un peu de la retouche du décor à l'agrandissement.
 
 ## Version 0.3 — en essai (25 décembre 2026)

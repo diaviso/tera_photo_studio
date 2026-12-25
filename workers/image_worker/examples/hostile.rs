@@ -243,10 +243,9 @@ impl<W: Write> Liar<W> {
                 *sha256 = redo_png(&file, |info, _| {
                     let mut profile = info.icc_profile.take().unwrap().into_owned();
                     // Le rouge et le vert échangés, sous le même nom.
-                    let find = |name: &[u8]| {
-                        let at = profile[128..].chunks_exact(4).position(|t| t == name);
-                        128 + at.unwrap() * 4
-                    };
+                    let words = profile[128..].as_chunks::<4>().0;
+                    let find =
+                        |name: &[u8; 4]| 128 + words.iter().position(|w| w == name).unwrap() * 4;
                     let (red, green) = (find(b"rXYZ"), find(b"gXYZ"));
                     for i in 0..4 {
                         profile.swap(red + i, green + i);

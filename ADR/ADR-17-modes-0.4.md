@@ -61,7 +61,7 @@ Avis demandés, sur 39 images : 34 livrées avec Windows et cinq de synthèse, *
 | Zone de − 0,2 ; − 0,5 EV | 0 ; 38 |
 | Zone à la borne : contraste, hautes lumières, ombres, balance, teinte ou saturation | 0 |
 
-Un geste léger ne demande donc rien, un geste proche de la borne demande presque toujours. La mesure se refait avec l'essai `measure_what_pro_does_to_a_person`.
+Un geste léger ne demande donc rien. À la borne, une zone d'exposition demande presque toujours un avis, la netteté ou le défloutage environ une fois sur deux, les autres réglages de zone jamais à eux seuls. La mesure se refait avec l'essai `measure_what_pro_does_to_a_person`.
 
 ### 8. L'avis de l'utilisateur
 Accepter se confirme dans une boîte de Windows ; refuser, non. L'avis vaut pour ce résultat exact, reconnu à son empreinte, et pour ce contrôle. Il peut changer : le dernier compte. Il ne rattrape jamais un résultat rejeté. Il ne suffit plus si le mode, les bornes ou les personnes connues ont changé depuis.

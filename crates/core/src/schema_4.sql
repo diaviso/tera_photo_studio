@@ -9,6 +9,7 @@ CREATE TABLE people(
   asset_id TEXT PRIMARY KEY REFERENCES assets(id),
   state TEXT NOT NULL CHECK(state IN ('RELIABLE', 'NONE_FOUND', 'UNCERTAIN')),
   detector TEXT NOT NULL, mask_sha256 TEXT, found_at INTEGER NOT NULL) STRICT;
+CREATE INDEX people_mask ON people(mask_sha256);
 
 -- Pixels protégés au moment du contrôle, masque utilisé, écarts mesurés (JSON).
 ALTER TABLE guards ADD COLUMN zone TEXT NOT NULL DEFAULT 'whole'

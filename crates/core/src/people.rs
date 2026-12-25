@@ -1,9 +1,14 @@
 //! Personnes trouvées sur une photo : état de couverture, détecteur, masque de protection.
 //!
-//! Le masque est un fichier privé, nommé d'après son empreinte et vérifié avant de servir.
-//! Absent, abîmé ou d'une autre forme que la photo, il ne sert plus : toute la photo
-//! redevient protégée (ADR-12). Il se recalcule, et n'est donc pas dans les sauvegardes.
+//! Le masque est un fichier privé, gardé tel que le détecteur l'a rendu, nommé d'après son
+//! empreinte et vérifié avant de servir. Absent, abîmé, vide ou d'une autre forme que la
+//! photo, il ne sert plus : toute la photo redevient protégée (ADR-12). Il se recalcule, et
+//! n'est donc pas dans les sauvegardes.
+//!
+//! Ce fichier ne dit jamais lui-même qu'il suffit : seul le cœur en décide, d'après la
+//! couverture, au moment de servir.
 
+use std::collections::HashSet;
 use std::fs::{self, File};
 use std::io::Read;
 use std::path::{Path, PathBuf};
@@ -11,8 +16,9 @@ use std::sync::{Arc, Mutex};
 
 use rusqlite::{Connection, OptionalExtension};
 use sha2::{Digest, Sha256};
-use tp_image_core::mask::{Cover, MAX_COVER, Shade};
+use tp_image_core::mask::Shade;
 use tp_image_core::raster::hex;
+use tp_image_core::shield::Shield;
 use tp_protocol::common::*;
 use tp_protocol::identity::ProtectedZone;
 
@@ -28,14 +34,27 @@ pub struct People {
     pub state: CoverageState,
     /// Nom et version du détecteur.
     pub detector: Slug,
-    pub mask: Option<Cover>,
+    pub mask: Option<Shield>,
 }
 
-/// Masque vérifié, prêt à servir.
+/// Plus grand fichier de masque : une carte de 1024 sur 1024 sans rien qui se répète, et de
+/// la marge.
+const MAX_MASK: u64 = 2 << 20;
+
+/// Masque vérifié, prêt à servir : ses zones suffisent, le reste de la photo est libre.
 pub struct Mask {
+    /// Fichier rangé au catalogue.
+    stored: String,
+    /// Copie prêtée au moteur, et son empreinte.
+    lent: Vec<u8>,
     pub sha256: String,
     pub shade: Arc<Shade>,
-    cover: Cover,
+    shield: Shield,
+}
+
+/// Une seule cellule entièrement protégée suffit. Sans aucune, la carte ne garde personne.
+fn protects(shield: &Shield) -> bool {
+    shield.cells().contains(&Shield::FULL)
 }
 
 /// Dernier masque vérifié : la même photo est demandée sans cesse pendant une retouche.
@@ -48,23 +67,30 @@ fn file(folder: &Path, sha256: &str) -> PathBuf {
 
 impl Masks {
     fn load(&self, folder: &Path, sha256: &str) -> Option<Arc<Mask>> {
-        if let Some(m) = lock(&self.0).as_ref().filter(|m| m.sha256 == sha256) {
+        if let Some(m) = lock(&self.0).as_ref().filter(|m| m.stored == sha256) {
             return Some(Arc::clone(m));
         }
         let mut bytes = Vec::new();
         let opened = File::open(file(folder, sha256)).ok()?;
-        opened.take(MAX_COVER + 1).read_to_end(&mut bytes).ok()?;
-        if hex(&Sha256::digest(&bytes)) != sha256 {
+        opened.take(MAX_MASK + 1).read_to_end(&mut bytes).ok()?;
+        if bytes.len() as u64 > MAX_MASK || hex(&Sha256::digest(&bytes)) != sha256 {
             return None;
         }
-        let cover = Cover::from_bytes(&bytes).ok()?;
+        let shield = Shield::decode(&bytes).ok().filter(protects)?.completed();
+        let lent = shield.encode();
         let mask = Arc::new(Mask {
-            sha256: sha256.to_owned(),
-            shade: Arc::new(cover.shade()),
-            cover,
+            stored: sha256.to_owned(),
+            sha256: hex(&Sha256::digest(&lent)),
+            lent,
+            shade: Arc::new(Shade::guard(&shield)),
+            shield,
         });
         *lock(&self.0) = Some(Arc::clone(&mask));
         Some(mask)
+    }
+
+    fn forget(&self, sha256: &str) {
+        lock(&self.0).take_if(|m| m.stored == sha256);
     }
 }
 
@@ -117,7 +143,7 @@ impl Inner {
         let (mut rules, sha256) = row.optional()?.ok_or(Fault::missing(unknown))?;
         let mask = sha256
             .and_then(|sha256| self.masks.load(&self.folders.masks, &sha256))
-            .filter(|m| m.cover.fits(rules.size.width, rules.size.height));
+            .filter(|m| m.shield.fits(rules.size.width, rules.size.height));
         rules.mask = mask.is_some();
         Ok((
             rules,
@@ -129,12 +155,12 @@ impl Inner {
         Ok(self.subject(db, asset, None)?.0)
     }
 
-    /// Copie du masque là où le moteur peut le lire ; il vérifie son empreinte.
+    /// Copie du masque là où le moteur peut la lire ; il vérifie son empreinte.
     pub fn lend_mask(&self, mask: &Mask) -> Result<(String, String)> {
-        let name = format!("masks/{}.mask", mask.sha256);
+        let name = format!("masks/{}.mask", mask.stored);
         let path = self.folders.work.join(&name);
         if !path.is_file() {
-            publish(&path, &mask.cover.to_bytes())?;
+            publish(&path, &mask.lent)?;
         }
         Ok((name, mask.sha256.clone()))
     }
@@ -142,15 +168,16 @@ impl Inner {
     fn store_people(&self, asset: AssetId, found: &People) -> Result<()> {
         let refused = || Fault::invalid("errors.invalid_request");
         let size = self.asset_size(asset)?.0;
-        let wrong = |m: &Cover| !m.fits(size.width, size.height);
-        let empty = !found.mask.as_ref().is_some_and(Cover::protects);
+        let wrong = |m: &Shield| !m.fits(size.width, size.height);
+        let empty = !found.mask.as_ref().is_some_and(protects);
         if found.state == CoverageState::Confirmed
             || found.mask.as_ref().is_some_and(wrong)
             || (found.state == CoverageState::Reliable && empty)
         {
             return Err(refused());
         }
-        let bytes = found.mask.as_ref().map(Cover::to_bytes);
+        // Gardé tel quel : le cœur, pas ce fichier, dit si les zones suffisent.
+        let bytes = found.mask.as_ref().map(Shield::encode);
         let sha256 = bytes.as_ref().map(|b| hex(&Sha256::digest(b)));
         let before = self.transaction(|db| {
             // Écrit pendant que le catalogue est tenu : personne ne l'effacera entre-temps.
@@ -200,6 +227,7 @@ impl Inner {
         self.db(|db| {
             for sha256 in hashes {
                 if !db.prepare_cached(sql)?.exists([&sha256])? {
+                    self.masks.forget(&sha256);
                     let _ = fs::remove_file(file(&self.folders.masks, &sha256));
                     let _ = fs::remove_file(file(&self.folders.work.join("masks"), &sha256));
                 }
@@ -208,14 +236,29 @@ impl Inner {
         })
     }
 
-    /// Au démarrage : efface les masques qu'une coupure a laissés sans photo.
+    /// Au démarrage : efface les masques qu'une coupure a laissés sans photo, et oublie une
+    /// détection dont le masque a disparu, après la reprise d'une sauvegarde : elle est à
+    /// refaire.
     pub fn sweep_masks(&self) -> Result<()> {
         let _ = fs::remove_dir_all(self.folders.work.join("masks"));
-        let found = fs::read_dir(&self.folders.masks)?.flatten();
-        let names = found.map(|f| f.file_name().to_string_lossy().into_owned());
-        // Brouillons compris : leur nom ne cite aucun masque connu.
-        let hashes = names.map(|n| n.trim_end_matches(".mask").to_owned());
-        self.forget_masks(hashes.collect())
+        let sql = "SELECT DISTINCT mask_sha256 FROM people WHERE mask_sha256 IS NOT NULL";
+        self.transaction(|db| {
+            let mut q = db.prepare(sql)?;
+            let cited = q.query_map([], |r| r.get(0))?;
+            let mut cited: HashSet<String> = cited.collect::<rusqlite::Result<_>>()?;
+            for f in fs::read_dir(&self.folders.masks)?.flatten() {
+                let name = f.file_name().to_string_lossy().into_owned();
+                // Un brouillon interrompu n'a pas ce nom : il s'efface aussi.
+                let used = name.strip_suffix(".mask").is_some_and(|n| cited.remove(n));
+                if !used {
+                    let _ = fs::remove_file(f.path());
+                }
+            }
+            for lost in cited {
+                db.execute("DELETE FROM people WHERE mask_sha256 = ?1", [lost])?;
+            }
+            Ok(())
+        })
     }
 }
 

@@ -65,6 +65,7 @@ export function Shortcuts() {
         ["1", "keys.actual"],
         ["+ –", "keys.zoom"],
         ["P", "keys.compare"],
+        ["B", "white.pick"],
         [t("keys.pages"), "keys.strip"],
       ],
     ],

@@ -69,6 +69,8 @@ export function Viewer(props: {
   framing?: string;
   /** Dessin posé sur la photo : cadre, zones. */
   overlay?: ((place: Place) => ReactNode) | undefined;
+  /** Ce dessin a des poignées jusque sur les bords de la photo : il lui faut de la place. */
+  handles?: boolean;
   /** Chaque nouvelle image de `after`. */
   onPicture?: ((picture: Picture) => void) | undefined;
 }) {
@@ -84,8 +86,7 @@ export function Viewer(props: {
   const view = useRef<Shown | null>(null);
   const framed = useRef(framing);
   const [place, setPlace] = useState<Place | null>(null);
-  /** Le cadre et les zones ont des poignées jusque sur les bords de la photo. */
-  const margin = overlay ? 28 * devicePixelRatio : 0;
+  const margin = overlay && (props.handles ?? true) ? 28 * devicePixelRatio : 0;
   const marked = useStore(clipping);
   const [stage, setStage] = useState<PixelSize | null>(null);
   const [divider, setDivider] = useState(0.5);

@@ -47,7 +47,7 @@ L'export prépare d'abord l'image à sa taille, retouches comprises, avec le mê
 ### 10. L'aperçu applique la même recette à une photo réduite
 La photo est réduite de moitié en moitié, une fois ; la recette s'applique ensuite, avec le même code, à la réduction juste au-dessus de la taille de l'écran. En vue réduite, les défauts d'un pixel et les carrés du JPEG n'existent plus : ces réglages n'y sont pas calculés. Netteté, bruit et flou se jugent à 100 %.
 
-Pendant un geste, la fenêtre demande une image allégée : un pixel par point de page, soit 2,25 fois moins sur un écran réglé à 150 %, et 800 000 au plus. L'image complète la remplace 0,16 seconde après le dernier changement. C'est le repli prévu pour l'expérience E2 dans le [plan](../docs/16_PLAN_IMPLEMENTATION.md). L'écran ne signale pas cette courte attente.
+Pendant un geste, la fenêtre demande une image allégée : un pixel par point de page, soit 2,25 fois moins sur un écran réglé à 150 %, et 800 000 au plus. L'image complète est demandée 0,16 seconde après le dernier changement, puis la remplace. C'est le repli prévu pour l'expérience E2 dans le [plan](../docs/16_PLAN_IMPLEMENTATION.md). L'écran ne signale pas cette courte attente.
 
 ## Conséquences
 - La recette ouvre la voie aux modèles de réglages (P6) et au traitement par lots (P7).

@@ -32,7 +32,7 @@ Version 0.3, 25 décembre 2026. Ce que l'application ne fait pas, ou fait à moi
 | « Visages protégés » veut dire « limites de prudence » | l'éclairage et le teint changent avec le reste de la photo, dans ces limites, et la réduction du bruit peut adoucir la peau | P4 |
 | Netteté, bruit et flou se jugent à 100 % | sur la photo entière, réduite à l'écran, leur effet se voit mal | - |
 | Vitesse des curseurs mesurée sur un seul ordinateur, rapide (24 fils) | sur une photo de 24 millions de pixels : 13 à 20 images par seconde, presque toujours en 0,11 seconde ou moins, 0,16 au pire. Un ordinateur modeste sera plus lent, comme une photo où tous les réglages et la réduction du bruit servent à la fois | mesure sur un ordinateur modeste avant P9 |
-| La photo affichée est allégée pendant qu'un curseur bouge | elle est un peu moins fine, sans que l'écran le dise ; l'image complète revient 0,16 seconde après le dernier mouvement, le temps de la calculer en plus | - |
+| La photo affichée est allégée pendant qu'un curseur bouge | elle est un peu moins fine, sans que l'écran le dise ; l'image complète est calculée 0,16 seconde après le dernier mouvement | - |
 | Le défloutage ne rattrape qu'un flou léger et régulier | une photo bougée ou mal mise au point reste floue | - |
 | Seul l'effet de la réduction du bruit est mesuré par un essai | netteté, défloutage, voile, carrés du JPEG, points brillants et franges colorées s'appliquent, sans preuve chiffrée qu'ils améliorent la photo : juger à 100 % avant d'exporter | P5 |
 | La netteté se calcule avant l'agrandissement | elle n'est pas adaptée à la taille du fichier final | P5 |

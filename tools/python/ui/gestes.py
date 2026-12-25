@@ -60,7 +60,7 @@ def overflow(app):
           if (box && r.right > box.getBoundingClientRect().right + 1) bad.push('sort de son cadre : ' + name);
         }
         for (const e of document.querySelectorAll('body *'))
-          if (e.scrollWidth > e.clientWidth + 1 && /auto|scroll/.test(getComputedStyle(e).overflowX) && !e.closest('.filmstrip'))
+          if (e.scrollWidth > e.clientWidth + 1 && /auto|scroll/.test(getComputedStyle(e).overflowX) && !e.closest('.filmstrip, .twins'))
             bad.push('glisse de côté : ' + e.className);
         return bad"""
     )

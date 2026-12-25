@@ -232,6 +232,11 @@
       "development": {
        "adjustments": {
         "exposure_ev": 0.5,
+        "temperature_kelvin": 5000,
+        "sharpen_amount": 0.2
+       },
+       "people": {
+        "exposure_ev": 0.5,
         "temperature_kelvin": 5000
        },
        "shotKelvin": 5200
@@ -246,6 +251,10 @@
     "inputs": [
      {
       "path": "inputs/source.jpg",
+      "sha256": "0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef"
+     },
+     {
+      "path": "masks/people.mask",
       "sha256": "0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef"
      }
     ],
@@ -278,6 +287,7 @@
        "adjustments": {
         "contrast": 10
        },
+       "people": null,
        "shotKelvin": null
       },
       "uncropped": false,
@@ -417,6 +427,7 @@
          "amount": 0.6
         }
        },
+       "people": null,
        "shotKelvin": null
       },
       "longEdge": 512

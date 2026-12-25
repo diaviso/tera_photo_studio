@@ -13,7 +13,7 @@ use tp_protocol::events::JobPhase;
 use tp_protocol::worker::*;
 use tp_protocol::{MAX_MESSAGE_BYTES, decode};
 
-use crate::ops::{self, Produced, Viewer};
+use crate::ops::{self, Extras, Named, Produced, Viewer};
 use crate::{Result, damaged};
 
 const PROGRESS_EVERY: Duration = Duration::from_millis(100);
@@ -97,7 +97,7 @@ fn hello() -> Result<WorkerResult> {
     Ok(WorkerResult::Hello {
         protocol_version: ProtocolV1,
         build_hash: Sha256Hex(ops::hash(&std::env::current_exe()?)?),
-        runtime_id: Slug("image-core-3".into()),
+        runtime_id: Slug("image-core-5".into()),
         operations: vec![
             OperationName::ImageProbe,
             OperationName::ImageDecode,
@@ -107,6 +107,35 @@ fn hello() -> Result<WorkerResult> {
             OperationName::PreviewRender,
             OperationName::ImageEncode,
         ],
+    })
+}
+
+fn named(input: &WorkerInput) -> Named<'_> {
+    (input.sha256.0.as_str(), Path::new(input.path.as_str()))
+}
+
+/// Fichiers d'une recette, dans l'ordre du contrat. Aucun ne manque, aucun n'est en trop.
+fn extras<'a>(d: &Development, inputs: &'a [WorkerInput]) -> Result<Extras<Named<'a>>> {
+    let mut rest = inputs.iter().skip(1).map(named);
+    let mut next = |wanted: bool| match wanted {
+        true => rest.next().map(Some).ok_or(damaged("entrée absente")),
+        false => Ok(None),
+    };
+    let found = Extras {
+        lut: next(d.adjustments.lut.is_some())?,
+        mask: next(d.people.is_some())?,
+    };
+    if rest.next().is_some() {
+        return Err(damaged("entrée en trop"));
+    }
+    Ok(found)
+}
+
+fn paths<'a>(d: &Development, inputs: &'a [WorkerInput]) -> Result<Extras<&'a Path>> {
+    let found = extras(d, inputs)?;
+    Ok(Extras {
+        lut: found.lut.map(|n| n.1),
+        mask: found.mask.map(|n| n.1),
     })
 }
 
@@ -218,10 +247,10 @@ impl<W: Write> Service<W> {
                 });
             }
             (Operation::PreviewRender(v), _) => {
-                let named = |i: usize, path| Some((p.inputs.get(i)?.sha256.0.as_str(), path));
-                let image = named(0, input).ok_or(damaged("aucune entrée"))?;
-                let lut = second.and_then(|path| named(1, path));
-                *pixels = self.viewer.render(image, lut, v, &mut tick)?;
+                let image = p.inputs.first().map(named);
+                let image = image.ok_or(damaged("aucune entrée"))?;
+                let extras = extras(&v.development, &p.inputs)?;
+                *pixels = self.viewer.render(image, extras, v, &mut tick)?;
                 return Ok(WorkerResult::PreviewFrame {
                     generation: v.generation,
                     size: v.viewport.output,
@@ -241,10 +270,12 @@ impl<W: Write> Service<W> {
                 r
             }
             (Operation::ClassicResample(r), Some(o)) => {
-                ops::cleaned(o, ops::resample(input, second, o, r, &mut tick))?
+                let extras = paths(&r.development, &p.inputs)?;
+                ops::cleaned(o, ops::resample(input, extras, o, r, &mut tick))?
             }
             (Operation::DevelopThumbnail(t), Some(o)) => {
-                ops::cleaned(o, ops::develop_thumbnail(input, second, o, t, &mut tick))?
+                let extras = paths(&t.development, &p.inputs)?;
+                ops::cleaned(o, ops::develop_thumbnail(input, extras, o, t, &mut tick))?
             }
             (Operation::ImageEncode(e), Some(o)) => {
                 ops::cleaned(o, ops::encode(input, second, o, &e.rendition, &mut tick))?

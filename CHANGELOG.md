@@ -4,6 +4,7 @@
 Retoucher sérieusement une photo, RAW compris. Décisions : [ADR-16](ADR/ADR-16-retouche-0.3.md). Limites : [KNOWN_LIMITATIONS.md](KNOWN_LIMITATIONS.md).
 
 - Retoucher : lumière, couleur, courbes, huit couleurs réglables une par une, couleur des ombres et des lumières, noir et blanc, netteté, bruit, voile, vignette, grain. L'original ne change jamais.
+- Voir chaque réglage pendant que l'on bouge le curseur : l'image est allégée le temps du geste, puis redevient complète.
 - Juger : avant et après, volet, côte à côte, répartition des tons, zones brûlées ou bouchées montrées sur la photo.
 - Revenir en arrière : Ctrl+Z, Ctrl+Y et un historique qui garde chaque étape, même après la fermeture.
 - Cadrer : proportions, redressement, quarts de tour, miroir, lignes qui penchent. Le cadre ne montre jamais de coin vide.
@@ -16,6 +17,7 @@ Retoucher sérieusement une photo, RAW compris. Décisions : [ADR-16](ADR/ADR-16
 - Contrôler avant l'export : toute la retouche est recalculée et comparée, puis le fichier est relu.
 - Un catalogue plus ancien s'ouvre directement ; une copie en est faite avant.
 - Pas encore là : les photos HEIC des iPhone.
+- Corrigé en cours d'étape : l'aperçu était lent sur une grande photo ; une retouche pouvait rester sans être enregistrée si le bouton de la souris était relâché hors de la fenêtre.
 
 ## Version 0.2 — en essai (0.2.0-essai.1, 25 décembre 2026)
 Gérer une vraie photothèque. Décisions : [ADR-15](ADR/ADR-15-phototheque-0.2.md). Limites : [KNOWN_LIMITATIONS.md](KNOWN_LIMITATIONS.md).

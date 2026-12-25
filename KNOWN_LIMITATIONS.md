@@ -34,6 +34,7 @@ Version 0.3, 25 décembre 2026. Ce que l'application ne fait pas, ou fait à moi
 | Vitesse des curseurs mesurée sur un seul ordinateur, rapide (24 fils) | sur une photo de 24 millions de pixels : 13 à 20 images par seconde, presque toujours en 0,11 seconde ou moins, 0,16 au pire. Un ordinateur modeste sera plus lent, comme une photo où tous les réglages et la réduction du bruit servent à la fois | mesure sur un ordinateur modeste avant P9 |
 | La photo affichée est allégée pendant qu'un curseur bouge | elle est un peu moins fine, sans que l'écran le dise ; l'image complète revient 0,16 seconde après le dernier mouvement, le temps de la calculer en plus | - |
 | Le défloutage ne rattrape qu'un flou léger et régulier | une photo bougée ou mal mise au point reste floue | - |
+| Seul l'effet de la réduction du bruit est mesuré par un essai | netteté, défloutage, voile, carrés du JPEG, points brillants et franges colorées s'appliquent, sans preuve chiffrée qu'ils améliorent la photo : juger à 100 % avant d'exporter | P5 |
 | La netteté se calcule avant l'agrandissement | elle n'est pas adaptée à la taille du fichier final | P5 |
 | Ni moiré, ni déformation d'objectif corrigés | seules les franges colorées le sont | P5 pour le moiré |
 | Pas de pipette pour la balance des blancs | régler la température et la teinte à l'œil | à replanifier |

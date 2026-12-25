@@ -3,11 +3,11 @@
 python -I tools/python/ui/parcours.py <programme.exe> <msedgedriver.exe> <dossier de travail> <essai>…
 
 Essais : `une`, `lot:100`, `lot:500`, `coupure`, `annuler`, `fermer`, `deux`, `affichage`,
-`scenes` (moments importants, deux thèmes) et `captures` (tailles d'écran).
+`scenes` (moments importants, deux thèmes), `captures` (tailles d'écran), et ceux de la
+photothèque : `tri`, `doublons`, `introuvables`, `reglages`, `stockage`, `sauvegardes`, `grand`.
 Images de synthèse seulement. Le bilan de chaque essai est ajouté à `bilan.json`.
 """
 
-import hashlib
 import json
 import shutil
 import subprocess
@@ -18,6 +18,8 @@ from pathlib import Path
 from PIL import Image
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
+from gestes import enlarge_all, fresh, idle, import_folder, overflow, prints, ready
+from phototheque import KNOWN
 from pilot import App, wait, windows
 from scenery import SRGB, scene
 
@@ -36,38 +38,6 @@ def photos(folder, count, width=1200, height=800):
     return folder
 
 
-def prints(folder):
-    """Empreinte et date de chaque original : rien ne doit bouger."""
-    files = [p for p in Path(folder).rglob("*") if p.is_file()]
-    return {str(p): (hashlib.sha256(p.read_bytes()).hexdigest(), p.stat().st_mtime_ns) for p in files}
-
-
-def import_folder(app, folder, count, seconds):
-    app.press("o", "ctrl", "shift")
-    app.choose(folder, folder=True)
-    app.click('[data-id="nav-library"]')
-    wait("import", lambda: (app.text('[data-id="photo-count"]') or "").startswith(str(count)), seconds)
-    idle(app, seconds)
-
-
-def enlarge_all(app):
-    """Le panneau d'une sélection multiple s'ouvre sur le tri : passer à l'agrandissement."""
-    app.click('.side input[value="enlarge"]')
-    app.click('[data-id="enlarge-start"]')
-
-
-def idle(app, seconds):
-    """Attend la fin de tous les travaux affichés dans le rail."""
-    wait("fin des travaux", lambda: not app.exists(".rail .badge"), seconds, 0.3)
-
-
-def fresh(work, name):
-    data = work / "donnees" / name
-    if data.exists():
-        shutil.rmtree(data)
-    return data
-
-
 def look(app):
     """Moyenne et contraste de ce que montre la visionneuse."""
     return app.js(
@@ -76,11 +46,6 @@ def look(app):
         for (let i = 0; i < d.length; i += 4 * 37) { if (d[i + 3]) seen++; s += d[i + 1]; q += d[i + 1] ** 2; n++; }
         return [s / n, Math.sqrt(q / n - (s / n) ** 2), seen / n]"""
     )
-
-
-def ready(app):
-    wait("aperçu", lambda: app.exists('[data-id="stage"][data-state="ready"]'))
-    time.sleep(0.5)
 
 
 def check_export(file, size, gps):
@@ -449,29 +414,13 @@ def captures(start, work, report):
     assert not problems, problems
 
 
-def overflow(app):
-    """Textes coupés ou éléments sortis de la fenêtre."""
-    return app.js(
-        """const bad = [];
-        if (document.documentElement.scrollWidth > innerWidth) bad.push('page trop large');
-        for (const e of document.querySelectorAll('button, label, h1, h2, dt, dd, legend, .side, .toolbar')) {
-          const r = e.getBoundingClientRect(), s = getComputedStyle(e);
-          if (!r.width || s.clipPath !== 'none' || e.closest('.rail, .twins')) continue;
-          const name = (e.textContent.trim() || e.getAttribute('aria-label') || e.className).slice(0, 40);
-          if (r.right > innerWidth + 1 || r.left < -1) bad.push('hors écran : ' + name);
-          if (e.scrollWidth > e.clientWidth + 1 && s.textOverflow !== 'ellipsis') bad.push('coupé : ' + name);
-        }
-        return bad"""
-    )
-
-
 def main():
     sys.stdout.reconfigure(encoding="utf-8")
     program, driver, work, *wanted = sys.argv[1:]
     work = Path(work).resolve()
     (work / "captures").mkdir(parents=True, exist_ok=True)
     known = {"une": one, "coupure": cut, "annuler": cancel, "fermer": closing, "arret": shutdown, "deux": twice}
-    known |= {"affichage": display, "scenes": scenes, "captures": captures}
+    known |= {"affichage": display, "scenes": scenes, "captures": captures} | KNOWN
     results = work / "bilan.json"
     failed = False
     for name in wanted:

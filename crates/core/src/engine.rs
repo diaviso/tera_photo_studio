@@ -118,10 +118,18 @@ impl Launcher {
         }
         // Sans effet possible dans Program Files, où ce droit existe déjà.
         let _ = self.sandbox.grant(&self.program, Access::RunFile);
-        let (worker, pipes) = self
-            .sandbox
-            .spawn(&self.program, &[], &self.folder, self.max_memory)
-            .map_err(|_| Fault::new(ErrorCode::Internal, "errors.engine_blocked"))?;
+        // Windows refuse un court instant quand une autre copie de l'application prépare
+        // l'isolation au même moment : insister un peu avant de renoncer.
+        let mut tries = 0;
+        let (worker, pipes) = loop {
+            let limit = self.max_memory;
+            match self.sandbox.spawn(&self.program, &[], &self.folder, limit) {
+                Ok(started) => break started,
+                Err(_) if tries < 10 => tries += 1,
+                Err(_) => return Err(Fault::new(ErrorCode::Internal, "errors.engine_blocked")),
+            }
+            thread::sleep(Duration::from_millis(100));
+        };
         let Pipes {
             to_worker,
             from_worker,

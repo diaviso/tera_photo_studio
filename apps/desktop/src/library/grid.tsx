@@ -334,13 +334,26 @@ export function Photos({ removed }: { removed: boolean }) {
     if (view.to > view.from) need(view.from, view.to);
   }, [view.from, view.to, items]);
 
+  // Un bouton qui disparaît (« Annuler » d'un message) laisse le clavier sans personne.
+  const { box } = view;
+  useEffect(() => {
+    if (!box) return;
+    const adopt = (e: globalThis.KeyboardEvent) => {
+      if (e.target !== document.body) return;
+      e.stopImmediatePropagation();
+      box.focus({ preventScroll: true });
+      if (!box.dispatchEvent(new globalThis.KeyboardEvent("keydown", e))) e.preventDefault();
+    };
+    window.addEventListener("keydown", adopt, true);
+    return () => window.removeEventListener("keydown", adopt, true);
+  }, [box]);
+
   const step = (by: number, e: KeyboardEvent) => {
     e.preventDefault();
     const next = Math.min(Math.max(at + by, 0), total - 1);
     if (e.ctrlKey) focus.set(next);
     else void pick(next, e.shiftKey ? "range" : "one").catch(fail);
     const top = Math.floor(next / view.columns) * view.line;
-    const { box } = view;
     if (box && top < box.scrollTop) box.scrollTop = top;
     if (box && top + view.line > box.scrollTop + box.clientHeight - GAP)
       box.scrollTop = top + view.line - box.clientHeight + GAP * 2;
@@ -348,7 +361,7 @@ export function Photos({ removed }: { removed: boolean }) {
 
   const onKey = (e: KeyboardEvent) => {
     const across = list ? 0 : 1;
-    const page = view.columns * Math.max(1, Math.floor((view.box?.clientHeight ?? 0) / view.line));
+    const page = view.columns * Math.max(1, Math.floor((box?.clientHeight ?? 0) / view.line));
     const moves: Record<string, number> = {
       ArrowRight: across,
       ArrowLeft: -across,
@@ -402,6 +415,8 @@ export function Photos({ removed }: { removed: boolean }) {
         data-list={list}
         data-dragging={dragging !== null}
         onKeyDown={onKey}
+        // Le clavier reste à la grille : une vignette peut disparaître avec le focus.
+        onClick={() => box?.focus({ preventScroll: true })}
       >
         {!loaded && (
           <div className="skeletons" aria-hidden="true">
@@ -444,7 +459,7 @@ export function Photos({ removed }: { removed: boolean }) {
           items={photoActions(t, [...chosen], removed)}
           onClose={() => {
             setMenu(null);
-            view.box?.focus({ preventScroll: true });
+            box?.focus({ preventScroll: true });
           }}
         />
       )}

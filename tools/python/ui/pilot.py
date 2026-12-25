@@ -5,9 +5,11 @@ boîtes de fichiers et la taille de la fenêtre. Pillow pour les captures de la 
 """
 
 import base64
+import contextlib
 import ctypes
 import json
 import os
+import socket
 import subprocess
 import time
 import urllib.error
@@ -31,7 +33,18 @@ USER32.EnumChildWindows.argtypes = [wintypes.HWND, CALLBACK, wintypes.LPARAM]
 SYNCHRONIZE = 0x100000
 WM_SETTEXT, WM_CLOSE, BM_CLICK = 0x000C, 0x0010, 0x00F5
 FILE_NAME, FOLDER_NAME, OK, CANCEL = 0x047C, 0x0480, 1, 2
-KEYS = {"enter": "\ue007", "escape": "\ue00c", "left": "\ue012", "up": "\ue013", "right": "\ue014", "down": "\ue015", "tab": "\ue004"}
+KEYS = {
+    "enter": "\ue007",
+    "escape": "\ue00c",
+    "left": "\ue012",
+    "up": "\ue013",
+    "right": "\ue014",
+    "down": "\ue015",
+    "tab": "\ue004",
+    "delete": "\ue017",
+    "end": "\ue010",
+    "home": "\ue011",
+}
 MODIFIERS = {"ctrl": "\ue009", "shift": "\ue008"}
 
 
@@ -97,7 +110,8 @@ class App:
 
     def __init__(self, program, driver, data, scale=None, intro=False):
         self.program, self.data = Path(program).resolve(), Path(data).resolve()
-        self.port = 9600 + os.getpid() % 300
+        with socket.create_server(("127.0.0.1", 0)) as free:  # plusieurs essais peuvent tourner ensemble
+            self.port = free.getsockname()[1]
         env = dict(os.environ)
         if scale:
             env["WEBVIEW2_ADDITIONAL_BROWSER_ARGUMENTS"] = f"--force-device-scale-factor={scale}"
@@ -125,7 +139,10 @@ class App:
     def __enter__(self):
         return self
 
-    def __exit__(self, *_):
+    def __exit__(self, failure, *_):
+        if failure and self.running():
+            with contextlib.suppress(AssertionError, OSError):  # la vraie erreur passe d'abord
+                self.screenshot(self.data.parent / f"echec-{self.data.name}.png")
         self.close()
 
     def _ready(self):
@@ -167,6 +184,32 @@ class App:
         index = wait(f"{css} « {text} »", lambda: self.js(script, css, text) + 1) - 1
         found = self.ask("POST", self.session + "/elements", {"using": "css selector", "value": css})
         self.ask("POST", f"{self.session}/element/{next(iter(found[index].values()))}/click", {})
+
+    def point(self, *steps):
+        """Gestes de la souris : ("pointerMove", css ou (x, y)), ("pointerDown",), ("pointerUp",)."""
+        actions = []
+        for kind, *where in steps:
+            step = {"type": kind}
+            if kind == "pointerMove":
+                target = where[0]
+                if isinstance(target, str):
+                    script = "const r = document.querySelector(arguments[0]).getBoundingClientRect();"
+                    target = self.js(script + "return [r.x + r.width / 2, r.y + r.height / 2]", target)
+                step |= {"x": round(target[0]), "y": round(target[1]), "duration": 60, "origin": "viewport"}
+            else:
+                step["button"] = 0
+            actions.append(step)
+        source = {"type": "pointer", "id": "souris", "parameters": {"pointerType": "mouse"}, "actions": actions}
+        self.ask("POST", self.session + "/actions", {"actions": [source]})
+
+    def drag(self, source, target):
+        """Glisse un élément sur un autre, qui peut n'apparaître qu'une fois le geste commencé."""
+        self.point(("pointerMove", source), ("pointerDown",))
+        x, y = self.js("const r = document.querySelector(arguments[0]).getBoundingClientRect(); return [r.x + 40, r.y + 40]", source)
+        self.point(("pointerMove", (x, y)))
+        wait(f"cible {target}", lambda: self.exists(target), 3)
+        self.point(("pointerMove", target))
+        self.point(("pointerMove", target), ("pointerUp",))
 
     def type(self, css, text):
         self.click(css)

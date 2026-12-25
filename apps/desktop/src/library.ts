@@ -343,7 +343,18 @@ export function inProject(ids: string[], project: Project, member: boolean): voi
 export async function remove(ids: string[]): Promise<void> {
   if (ids.length === 0) return;
   const say = (n: number) => current().count("did.removed", n);
-  if (await arrange(() => call("asset.remove", { assetIds: ids }), say)) unselect(ids);
+  const gone = new Set(ids);
+  const ranks = [...listing.get().items].flatMap(([rank, a]) =>
+    gone.has(a.assetId) ? [rank] : [],
+  );
+  if (!(await arrange(() => call("asset.remove", { assetIds: ids }), say))) return;
+  unselect(ids);
+  if (groups.get() || ranks.length === 0 || selection.get().size > 0) return;
+  // La suivante prend la place : on trie sans relâcher le clavier.
+  await reloadPhotos().catch(fail);
+  const { total } = listing.get();
+  if (total > 0 && selection.get().size === 0)
+    await pick(Math.min(...ranks, total - 1), "one").catch(fail);
 }
 
 export async function restore(ids: string[]): Promise<void> {

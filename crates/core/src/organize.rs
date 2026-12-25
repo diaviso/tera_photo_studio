@@ -11,6 +11,7 @@ use tp_protocol::library::*;
 
 use crate::db::{Word, list, word};
 use crate::fault::{Fault, Result};
+use crate::jobs::OVER;
 use crate::library::{Filter, everything, known};
 use crate::time::{now_ms, text};
 use crate::words::fold;
@@ -334,7 +335,7 @@ impl Inner {
     pub fn purge_assets(&self, r: &AssetIdsRequest) -> Result<ChangeReceipt> {
         let assets = list(&r.asset_ids);
         let artifacts = format!("(SELECT id FROM artifacts WHERE asset_id IN {IDS})");
-        let files = self.transaction(|db| {
+        let (files, masks) = self.transaction(|db| {
             known(db, &r.asset_ids)?;
             let count = |sql: &str| -> Result<u32> {
                 let sql = format!("SELECT count(*) FROM {sql}");
@@ -343,21 +344,26 @@ impl Inner {
             if count(&format!("assets WHERE id IN {IDS} AND removed_at IS NULL"))? > 0 {
                 return Err(Fault::invalid("errors.not_removed"));
             }
-            let over = "('completed', 'cancelled', 'failed')";
             let busy = format!(
-                "jobs WHERE state NOT IN {over} AND (asset_id IN {IDS} OR id IN
+                "jobs WHERE state NOT IN {OVER} AND (asset_id IN {IDS} OR id IN
                  (SELECT job_id FROM exports WHERE artifact_id IN {artifacts}))"
             );
             if count(&busy)? > 0 {
                 return Err(Fault::invalid("errors.photo_busy"));
             }
-            let files = ids(
-                db,
-                &format!("SELECT id FROM artifacts WHERE asset_id IN {IDS}"),
-                &[assets.clone().into()],
-            )?;
+            let list = |sql: &str| ids(db, &format!("{sql} IN {IDS}"), &[assets.clone().into()]);
+            let files = list("SELECT id FROM artifacts WHERE asset_id")?;
+            let mut masks =
+                list("SELECT mask_sha256 FROM people WHERE mask_sha256 IS NOT NULL AND asset_id")?;
+            masks.extend(list(
+                "SELECT mask_sha256 FROM coverage WHERE mask_sha256 IS NOT NULL AND asset_id",
+            )?);
             for sql in [
                 format!("UPDATE exports SET guard_id = NULL WHERE artifact_id IN {artifacts}"),
+                format!(
+                    "DELETE FROM reviews WHERE guard_id IN
+                     (SELECT id FROM guards WHERE artifact_id IN {artifacts})"
+                ),
                 format!("DELETE FROM guards WHERE artifact_id IN {artifacts}"),
                 format!("DELETE FROM exports WHERE artifact_id IN {artifacts}"),
                 format!("DELETE FROM jobs WHERE asset_id IN {IDS}"),
@@ -368,6 +374,7 @@ impl Inner {
                 format!("DELETE FROM project_assets WHERE asset_id IN {IDS}"),
                 format!("DELETE FROM diagnostics WHERE asset_id IN {IDS}"),
                 format!("DELETE FROM coverage WHERE asset_id IN {IDS}"),
+                format!("DELETE FROM people WHERE asset_id IN {IDS}"),
                 format!("DELETE FROM asset_locations WHERE asset_id IN {IDS}"),
                 format!("UPDATE revisions SET parent_id = NULL WHERE asset_id IN {IDS}"),
                 format!("DELETE FROM revisions WHERE asset_id IN {IDS}"),
@@ -380,8 +387,9 @@ impl Inner {
                 [],
             )?;
             places::prune_folders(db)?;
-            Ok(files)
+            Ok((files, masks))
         })?;
+        self.forget_masks(masks)?;
         // Une annulation pourrait citer des photos qui n'existent plus.
         lock(&self.undo).clear();
         for id in &r.asset_ids {

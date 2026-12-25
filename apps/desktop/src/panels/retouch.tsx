@@ -5,14 +5,14 @@ import { type ReactNode, useEffect, useState } from "react";
 import { call } from "../api.ts";
 import { type Key, useText } from "../i18n.ts";
 import { Icon } from "../icons.tsx";
-import { kept } from "../nav.ts";
+import { kept, tab } from "../nav.ts";
 import { fail, toast } from "../notices.ts";
+import { answer, answering } from "../people/session.ts";
 import { Dial, Group } from "../retouch/dial.tsx";
 import { Histogram } from "../retouch/histogram.tsx";
-import { limitOf, type Range, read, touched, without, write } from "../retouch/recipe.ts";
+import { limitOf, type Range, read, softOf, touched, without, write } from "../retouch/recipe.ts";
 import {
   adjust,
-  confirmNobody,
   copied,
   pasteHere,
   type Session,
@@ -46,7 +46,8 @@ export function Setting(props: {
   if (!s) return null;
   const { path, part = false, neutral = 0 } = props;
   const k = part ? 100 : 1;
-  const limit = limitOf(s.saved.limits, path);
+  const scaled = (r: Range | null) => r && { min: r.min * k, max: r.max * k };
+  const { limits } = s.saved;
   const [step, track, format] = [props.step, props.track, props.format];
   return (
     <Dial
@@ -55,7 +56,8 @@ export function Setting(props: {
       value={(read(s.draft, path) ?? neutral) * k}
       neutral={neutral * k}
       range={props.range ?? (part ? PART : HUNDRED)}
-      limit={limit && { min: limit.min * k, max: limit.max * k }}
+      limit={scaled(limitOf(limits, path))}
+      soft={scaled(softOf(limits, path))}
       {...(step && { step })}
       {...(track && { track })}
       {...(format && { format })}
@@ -318,37 +320,53 @@ function Box(props: {
   );
 }
 
-/** Ce que la protection des visages limite, et comment la lever quand elle est sans objet. */
+/** Ce que la protection limite sur cette photo, et comment la lever quand elle est sans objet. */
 export function Protection({ s }: { s: Session }) {
   const t = useText();
-  const [busy, setBusy] = useState(false);
-  const { nobody } = s.saved.limits;
-  const say = async (now: boolean) => {
-    setBusy(true);
-    try {
-      const limited = await confirmNobody([s.assetId], now);
-      if (limited > 0) toast(t("protection.limited"));
-    } catch (e) {
-      fail(e);
-    } finally {
-      setBusy(false);
-    }
-  };
+  const busy = useStore(answering);
+  const { nobody, zone, identityMode } = s.saved.limits;
+  const state =
+    identityMode === "DOCUMENTARY"
+      ? "documentary"
+      : nobody
+        ? "off"
+        : zone === "people"
+          ? "people"
+          : "all";
   return (
-    <div className={`guard ${nobody ? "" : "good"}`} data-id="protection">
+    <div
+      className={`guard ${state === "off" ? "" : "good"}`}
+      data-id="protection"
+      data-state={state}
+    >
       <Icon name="shield" />
       <div>
-        <strong>{t(nobody ? "protection.off" : "protection.on")}</strong>
-        <p>{t(nobody ? "protection.off_text" : "protection.on_text")}</p>
-        <button
-          type="button"
-          className="link"
-          disabled={busy}
-          data-id={nobody ? "protect" : "nobody"}
-          onClick={() => void say(!nobody)}
-        >
-          {t(nobody ? "protection.put_back" : "protection.nobody")}
-        </button>
+        <p className="verdict">
+          <strong>{t(`protection.${state}`)}</strong>
+          {identityMode === "PRO" && <span className="pill">{t("mode.pro")}</span>}
+        </p>
+        <p>{t(`protection.${state}_text`)}</p>
+        <p className="links">
+          <button
+            type="button"
+            className="link"
+            data-id="see-people"
+            onClick={() => tab.set("people")}
+          >
+            {t("protection.see")}
+          </button>
+          {zone !== "people" && (
+            <button
+              type="button"
+              className="link"
+              disabled={busy}
+              data-id={nobody ? "protect" : "nobody"}
+              onClick={() => void answer(nobody ? "forget" : "nobody")}
+            >
+              {t(nobody ? "protection.put_back" : "protection.nobody")}
+            </button>
+          )}
+        </p>
       </div>
     </div>
   );

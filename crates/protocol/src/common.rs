@@ -236,6 +236,8 @@ constants! {
     Inherit = "inherit", &str,
     /// Espace de travail (ADR-02).
     LinearSrgbUnbounded = "linear-srgb-unbounded", &str,
+    /// Reconnaît un rapport de provenance.
+    ProvenanceFormat = "teraphoto-provenance", &str,
 }
 
 /// Objet vide.

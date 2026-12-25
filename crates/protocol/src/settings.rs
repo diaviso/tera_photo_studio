@@ -58,6 +58,9 @@ dto! {
         bit_depth: BitDepth,
         metadata: MetadataPolicy,
         collision: CollisionPolicy,
+        /// Un rapport de provenance accompagne chaque fichier.
+        #[serde(default)]
+        provenance: bool,
     }
     BackupSettings {
         /// Une copie par jour d'utilisation.
@@ -213,6 +216,7 @@ impl Default for Settings {
                 bit_depth: BitDepth::Eight,
                 metadata: MetadataPolicy::WithoutGps,
                 collision: CollisionPolicy::Rename,
+                provenance: false,
             },
             backup: BackupSettings {
                 daily: true,

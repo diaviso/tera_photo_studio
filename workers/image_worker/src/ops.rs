@@ -10,8 +10,10 @@ use tp_image_core::color::{Gamut, Output, decode as to_linear, encode as to_scre
 use tp_image_core::develop::{Developed, Developer, Facts, Recipe};
 use tp_image_core::geometry::Geometry;
 use tp_image_core::lut::{self, Lut};
+use tp_image_core::mask::Shade;
 use tp_image_core::raster::{Info, Memory, Reader, Rows, Space, Writer};
 use tp_image_core::resample::{Kernel, Plan};
+use tp_image_core::shield::Shield;
 use tp_image_core::view::{Pyramid, Region};
 use tp_image_core::white::{self, Spot};
 use tp_protocol::common::{
@@ -28,7 +30,7 @@ use crate::exif::Exif;
 use crate::icc::{self, Source};
 use crate::measure;
 use crate::tiff;
-use crate::{Result, damaged, unsupported};
+use crate::{Result, damaged, raw, unsupported};
 
 /// Un fichier compressé plus gros que cela n'est pas une photo.
 const MAX_FILE: u64 = 1 << 30;
@@ -81,14 +83,20 @@ struct Photo {
 }
 
 impl Photo {
-    /// Rend aussi ce qu'il faut signaler à l'utilisateur, en clés de texte.
+    /// Rend aussi ce qu'il faut signaler à l'utilisateur, en clés de texte. `encoded` :
+    /// relecture d'un export, qui n'est jamais un RAW et porte l'un de nos profils.
     fn open(
         path: &Path,
         max_pixels: u32,
         encoded: bool,
         fast: bool,
     ) -> Result<(Self, Vec<&'static str>)> {
-        let (header, samples) = codec::decode(&read(path)?, max_pixels, fast)?;
+        let bytes = read(path)?;
+        if encoded && raw::is_raw(&bytes) {
+            return Err(damaged("un export n'est pas un RAW"));
+        }
+        let (header, samples) = codec::decode(&bytes, max_pixels, fast)?;
+        let foreign = encoded && !header.icc.as_deref().is_some_and(icc::is_ours);
         let input = icc::input(header.icc.as_deref(), header.channels < 3);
         let orientation = if encoded { 1 } else { header.orientation };
         let (w, h) = if orientation > 4 {
@@ -114,7 +122,7 @@ impl Photo {
             }
         };
         let notes = [
-            (input.ignored && !encoded, "image.icc_ignored"),
+            (input.ignored && !encoded || foreign, "image.icc_ignored"),
             (header.more_pages, "image.first_page_only"),
         ];
         let photo = Self {
@@ -260,13 +268,63 @@ fn table(path: Option<&Path>) -> Result<Option<Lut>> {
     Ok(Some(Lut::parse(&fs::read_to_string(path)?)?))
 }
 
-fn recipe(d: &Development, lut: Option<Lut>) -> Result<Recipe<'_>> {
-    if d.adjustments.lut.is_some() != lut.is_some() {
+/// Plus grand fichier de masque lu.
+const MAX_MASK: u64 = 2 << 20;
+
+/// Masque des personnes. Une carte qui n'est pas complète protège toute la photo.
+fn shield(path: &Path) -> Result<Shield> {
+    let mut bytes = Vec::new();
+    File::open(path)?
+        .take(MAX_MASK + 1)
+        .read_to_end(&mut bytes)?;
+    if bytes.len() as u64 > MAX_MASK {
+        return Err(damaged("masque trop gros"));
+    }
+    Ok(Shield::decode(&bytes)?)
+}
+
+/// Fichiers qui accompagnent une recette : table de couleurs, masque des personnes.
+#[derive(Clone, Copy, Default)]
+pub struct Extras<T> {
+    pub lut: Option<T>,
+    pub mask: Option<T>,
+}
+
+/// Les mêmes, lus.
+#[derive(Default)]
+struct Ready {
+    lut: Option<Lut>,
+    protect: Option<Arc<Shade>>,
+}
+
+impl Ready {
+    fn read(extras: Extras<&Path>, photo: Info) -> Result<Self> {
+        let mask = extras.mask.map(shield).transpose()?;
+        if mask
+            .as_ref()
+            .is_some_and(|m| !m.fits(photo.width, photo.height))
+        {
+            return Err(damaged("masque d'une autre photo"));
+        }
+        Ok(Self {
+            lut: table(extras.lut)?,
+            protect: mask.map(|m| Arc::new(Shade::guard(&m))),
+        })
+    }
+}
+
+fn recipe(d: &Development, ready: Ready) -> Result<Recipe<'_>> {
+    if d.adjustments.lut.is_some() != ready.lut.is_some() {
         return Err(damaged("table de couleurs absente"));
+    }
+    if d.people.is_some() != ready.protect.is_some() {
+        return Err(damaged("masque absent"));
     }
     Ok(Recipe {
         kelvin: d.shot_kelvin,
-        lut,
+        lut: ready.lut,
+        protect: ready.protect,
+        people: d.people.as_ref(),
         ..Recipe::new(&d.adjustments)
     })
 }
@@ -274,7 +332,7 @@ fn recipe(d: &Development, lut: Option<Lut>) -> Result<Recipe<'_>> {
 /// Développe la photo, puis l'amène à sa taille. `lut` : table de couleurs de la recette.
 pub fn resample(
     input: &Path,
-    lut: Option<&Path>,
+    extras: Extras<&Path>,
     output: &Path,
     p: &ResampleParams,
     tick: Tick<'_>,
@@ -282,7 +340,7 @@ pub fn resample(
     let mut photo = Reader::open(input)?;
     let (info, mut facts) = (photo.info(), Facts::default());
     facts.complete(&mut photo, &p.development.adjustments)?;
-    let recipe = recipe(&p.development, table(lut)?)?;
+    let recipe = recipe(&p.development, Ready::read(extras, info)?)?;
     let developer = Developer::new(&recipe, (info.width, info.height), &Arc::new(facts), 0)?;
     let mut source = Developed::new(&mut photo, &developer)?;
     let plan = Plan::new(source.info(), p.target.width, p.target.height)?;
@@ -374,7 +432,7 @@ pub fn thumbnail(
 /// Vignette de la photo retouchée, à partir de la photo décodée.
 pub fn develop_thumbnail(
     input: &Path,
-    lut: Option<&Path>,
+    extras: Extras<&Path>,
     output: &Path,
     p: &DevelopThumbnailParams,
     tick: Tick<'_>,
@@ -384,7 +442,8 @@ pub fn develop_thumbnail(
     let pyramid = Pyramid::build(&mut photo, tick)?;
     let mut facts = Facts::default();
     facts.complete(&mut photo, &p.development.adjustments)?;
-    let (facts, recipe) = (Arc::new(facts), recipe(&p.development, table(lut)?)?);
+    let ready = Ready::read(extras, native)?;
+    let (facts, recipe) = (Arc::new(facts), recipe(&p.development, ready)?);
     let native = (native.width, native.height);
     let whole = Developer::new(&recipe, native, &facts, 0)?
         .geometry()
@@ -548,11 +607,18 @@ struct Open {
     facts: Arc<Facts>,
 }
 
-/// Dernières images regardées, et dernière table de couleurs.
+struct Mask {
+    key: String,
+    shield: Shield,
+    shade: Arc<Shade>,
+}
+
+/// Dernières images regardées, dernière table de couleurs et dernier masque.
 #[derive(Default)]
 pub struct Viewer {
     open: Vec<Open>,
     lut: Option<(String, Lut)>,
+    mask: Option<Mask>,
 }
 
 /// Images gardées prêtes : l'original et le résultat de deux photos.
@@ -572,6 +638,28 @@ impl Viewer {
         Ok(self.lut.as_ref().map(|l| l.1.clone()))
     }
 
+    fn protect(&mut self, file: Option<Named<'_>>, photo: Info) -> Result<Option<Arc<Shade>>> {
+        let Some((key, path)) = file else {
+            return Ok(None);
+        };
+        let mask = match self.mask.take().filter(|m| m.key == key) {
+            Some(known) => known,
+            None => {
+                let shield = shield(path)?;
+                Mask {
+                    key: key.to_owned(),
+                    shade: Arc::new(Shade::guard(&shield)),
+                    shield,
+                }
+            }
+        };
+        if !mask.shield.fits(photo.width, photo.height) {
+            return Err(damaged("masque d'une autre photo"));
+        }
+        let mask = self.mask.insert(mask);
+        Ok(Some(Arc::clone(&mask.shade)))
+    }
+
     fn take(&mut self, (key, path): Named<'_>, tick: Tick<'_>) -> Result<Open> {
         if let Some(i) = self.open.iter().position(|e| e.key == key) {
             return Ok(self.open.remove(i));
@@ -588,13 +676,14 @@ impl Viewer {
     pub fn render(
         &mut self,
         image: Named<'_>,
-        lut: Option<Named<'_>>,
+        extras: Extras<Named<'_>>,
         p: &PreviewParams,
         tick: Tick<'_>,
     ) -> Result<Vec<u8>> {
-        let lut = self.table(lut)?;
+        let lut = self.table(extras.lut)?;
         let mut open = self.take(image, tick)?;
-        let out = open.render(lut, p);
+        let protect = self.protect(extras.mask, open.reader.info());
+        let out = protect.and_then(|protect| open.render(Ready { lut, protect }, p));
         self.keep(open);
         out
     }
@@ -628,7 +717,7 @@ impl Open {
         Ok(white::spot(&mut self.reader, centre, at.radius * w.max(h))?)
     }
 
-    fn render(&mut self, lut: Option<Lut>, p: &PreviewParams) -> Result<Vec<u8>> {
+    fn render(&mut self, ready: Ready, p: &PreviewParams) -> Result<Vec<u8>> {
         let v = &p.viewport;
         let region = Region {
             x: v.x,
@@ -645,7 +734,7 @@ impl Open {
         let info = self.reader.info();
         let recipe = Recipe {
             uncropped: p.uncropped,
-            ..recipe(&p.development, lut)?
+            ..recipe(&p.development, ready)?
         };
         let native = (info.width, info.height);
         let depth = self.pyramid.depth(&region);

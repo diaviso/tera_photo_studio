@@ -2089,10 +2089,29 @@
       "pattern": "^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$",
       "type": "string"
     },
+    "CoverageAnswer": {
+      "description": "Ce que l'utilisateur dit d'une photo : personne n'y est, les zones montrées couvrent\ntout le monde, ou rien, et l'avis de l'application revient.",
+      "enum": [
+        "nobody",
+        "zones",
+        "forget"
+      ],
+      "type": "string"
+    },
     "CoverageConfirmRequest": {
       "additionalProperties": false,
-      "description": "`nobody` : l'utilisateur confirme qu'aucune personne n'est sur ces photos.",
       "properties": {
+        "added": {
+          "description": "Zones ajoutées à celles de l'application. Avec `zones`, et pour une seule photo.",
+          "items": {
+            "$ref": "#/$defs/HeadZone"
+          },
+          "maxItems": 100,
+          "type": "array"
+        },
+        "answer": {
+          "$ref": "#/$defs/CoverageAnswer"
+        },
         "assetIds": {
           "items": {
             "$ref": "#/$defs/AssetId"
@@ -2100,20 +2119,26 @@
           "maxItems": 10000,
           "minItems": 1,
           "type": "array"
-        },
-        "nobody": {
-          "type": "boolean"
         }
       },
       "required": [
         "assetIds",
-        "nobody"
+        "answer",
+        "added"
       ],
       "type": "object"
     },
     "CoverageConfirmResponse": {
       "additionalProperties": false,
       "properties": {
+        "changes": {
+          "description": "Réglages ramenés, quand la demande ne porte que sur une photo.",
+          "items": {
+            "$ref": "#/$defs/RecipeChange"
+          },
+          "maxItems": 64,
+          "type": "array"
+        },
         "count": {
           "format": "uint32",
           "minimum": 0,
@@ -2132,12 +2157,20 @@
           "format": "uint32",
           "minimum": 0,
           "type": "integer"
+        },
+        "skipped": {
+          "description": "Photos laissées telles quelles : l'application y a vu quelqu'un, ou n'a aucune\nzone à confirmer. Elles se règlent une par une.",
+          "format": "uint32",
+          "minimum": 0,
+          "type": "integer"
         }
       },
       "required": [
         "items",
         "count",
-        "limited"
+        "skipped",
+        "limited",
+        "changes"
       ],
       "type": "object"
     },
@@ -2190,14 +2223,62 @@
             }
           ]
         },
+        "reasonKeys": {
+          "description": "Pourquoi la photo est incertaine, en clés de texte.",
+          "items": {
+            "$ref": "#/$defs/MessageKey"
+          },
+          "maxItems": 16,
+          "type": "array"
+        },
+        "searched": {
+          "description": "Faux tant que l'application n'a pas regardé la photo.",
+          "type": "boolean"
+        },
         "state": {
           "$ref": "#/$defs/CoverageState"
         }
       },
       "required": [
         "assetId",
-        "state"
+        "state",
+        "searched",
+        "reasonKeys"
       ],
+      "type": "object"
+    },
+    "CoverageSearchRequest": {
+      "additionalProperties": false,
+      "description": "Vide : toutes les photos qui n'ont pas encore été regardées. Sinon, celles-ci le sont\nde nouveau.",
+      "properties": {
+        "assetIds": {
+          "items": {
+            "$ref": "#/$defs/AssetId"
+          },
+          "maxItems": 10000,
+          "type": "array"
+        }
+      },
+      "required": [
+        "assetIds"
+      ],
+      "type": "object"
+    },
+    "CoverageSearchResponse": {
+      "additionalProperties": false,
+      "description": "`null` : il ne reste rien à regarder.",
+      "properties": {
+        "jobId": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/JobId"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        }
+      },
       "type": "object"
     },
     "CoverageState": {
@@ -2209,6 +2290,33 @@
         "UNCERTAIN"
       ],
       "type": "string"
+    },
+    "CoverageZonesResponse": {
+      "additionalProperties": false,
+      "properties": {
+        "added": {
+          "items": {
+            "$ref": "#/$defs/HeadZone"
+          },
+          "maxItems": 100,
+          "type": "array"
+        },
+        "map": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/ZoneMap"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "description": "Zones trouvées ou confirmées. `null` : rien n'a été trouvé."
+        }
+      },
+      "required": [
+        "added"
+      ],
+      "type": "object"
     },
     "CropRect": {
       "additionalProperties": false,
@@ -2347,10 +2455,21 @@
     },
     "Development": {
       "additionalProperties": false,
-      "description": "Recette à appliquer à la photo décodée. Si elle utilise une table de couleurs,\nle fichier `.cube` est la deuxième entrée.",
+      "description": "Recette à appliquer à la photo décodée, première entrée. Suivent, dans cet ordre, la\ntable de couleurs `.cube` si la recette en utilise une, et le masque des personnes si\n`people` est présent.",
       "properties": {
         "adjustments": {
           "$ref": "#/$defs/Adjustments"
+        },
+        "people": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/Adjustments"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "description": "Recette des personnes délimitées par le masque : la même, avec moins de netteté, de\ndéfloutage et de retouche locale. `null` : la recette vaut partout."
         },
         "shotKelvin": {
           "description": "Lumière notée par l'appareil ; RAW seulement.",
@@ -3011,6 +3130,11 @@
         "nameTemplate": {
           "$ref": "#/$defs/NameTemplate"
         },
+        "provenance": {
+          "default": false,
+          "description": "Écrit aussi, à côté de chaque fichier, son rapport de provenance en JSON.",
+          "type": "boolean"
+        },
         "renditions": {
           "items": {
             "$ref": "#/$defs/RenditionSpec"
@@ -3092,6 +3216,11 @@
         },
         "metadata": {
           "$ref": "#/$defs/MetadataPolicy"
+        },
+        "provenance": {
+          "default": false,
+          "description": "Un rapport de provenance accompagne chaque fichier.",
+          "type": "boolean"
         },
         "quality": {
           "format": "uint32",
@@ -3462,11 +3591,57 @@
       "pattern": "^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$",
       "type": "string"
     },
+    "GuardMeasure": {
+      "additionalProperties": false,
+      "description": "Écart avec la même photo sans ses retouches locales, et ce qui passe sans avis.",
+      "properties": {
+        "key": {
+          "$ref": "#/$defs/MessageKey"
+        },
+        "max": {
+          "format": "double",
+          "type": "number"
+        },
+        "min": {
+          "format": "double",
+          "type": "number"
+        },
+        "value": {
+          "format": "double",
+          "type": "number"
+        }
+      },
+      "required": [
+        "key",
+        "value",
+        "min",
+        "max"
+      ],
+      "type": "object"
+    },
     "GuardReport": {
       "additionalProperties": false,
       "properties": {
+        "action": {
+          "$ref": "#/$defs/PolicyAction"
+        },
         "artifactId": {
           "$ref": "#/$defs/ArtifactId"
+        },
+        "artifactSha256": {
+          "$ref": "#/$defs/Sha256Hex",
+          "description": "Empreinte de l'image contrôlée : tout avis porte sur elle."
+        },
+        "blockedKey": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/MessageKey"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "description": "Ce qui empêche d'exporter ce résultat aujourd'hui. `null` : il peut l'être."
         },
         "checkedAt": {
           "$ref": "#/$defs/Timestamp"
@@ -3484,6 +3659,25 @@
         "identityMode": {
           "$ref": "#/$defs/IdentityMode"
         },
+        "maskSha256": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/Sha256Hex"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "description": "Carte des personnes telle que le détecteur l'a rendue, si elle a servi."
+        },
+        "measures": {
+          "description": "Vide si rien n'était à mesurer.",
+          "items": {
+            "$ref": "#/$defs/GuardMeasure"
+          },
+          "maxItems": 16,
+          "type": "array"
+        },
         "policyVersion": {
           "$ref": "#/$defs/Slug"
         },
@@ -3494,20 +3688,93 @@
           "maxItems": 32,
           "type": "array"
         },
+        "review": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/GuardReview"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
         "verdict": {
           "$ref": "#/$defs/GuardVerdict"
+        },
+        "zone": {
+          "$ref": "#/$defs/ProtectedZone"
         }
       },
       "required": [
         "guardId",
         "artifactId",
+        "artifactSha256",
         "policyVersion",
         "identityMode",
         "coverage",
+        "zone",
         "classicOnly",
         "verdict",
+        "action",
         "reasonKeys",
+        "measures",
         "checkedAt"
+      ],
+      "type": "object"
+    },
+    "GuardReview": {
+      "additionalProperties": false,
+      "description": "Avis de l'utilisateur sur ce résultat exact.",
+      "properties": {
+        "decision": {
+          "$ref": "#/$defs/ReviewDecision"
+        },
+        "reviewedAt": {
+          "$ref": "#/$defs/Timestamp"
+        }
+      },
+      "required": [
+        "decision",
+        "reviewedAt"
+      ],
+      "type": "object"
+    },
+    "GuardReviewRequest": {
+      "additionalProperties": false,
+      "description": "Accepter demande une confirmation, dans une boîte affichée par le cœur. Un résultat\nrejeté ne se rattrape pas.",
+      "properties": {
+        "artifactSha256": {
+          "$ref": "#/$defs/Sha256Hex",
+          "description": "Empreinte du résultat montré à l'utilisateur."
+        },
+        "decision": {
+          "$ref": "#/$defs/ReviewDecision"
+        },
+        "guardId": {
+          "$ref": "#/$defs/GuardId"
+        }
+      },
+      "required": [
+        "guardId",
+        "artifactSha256",
+        "decision"
+      ],
+      "type": "object"
+    },
+    "GuardReviewResponse": {
+      "additionalProperties": false,
+      "properties": {
+        "applied": {
+          "description": "Faux si l'utilisateur n'a pas confirmé : rien n'a changé.",
+          "type": "boolean"
+        },
+        "report": {
+          "$ref": "#/$defs/GuardReport"
+        }
+      },
+      "required": [
+        "applied",
+        "report"
       ],
       "type": "object"
     },
@@ -3518,6 +3785,44 @@
         "REJECT"
       ],
       "type": "string"
+    },
+    "HeadZone": {
+      "additionalProperties": false,
+      "description": "Tête montrée à la main : une ellipse, en fractions de la photo entière et redressée.",
+      "properties": {
+        "halfHeight": {
+          "format": "double",
+          "maximum": 1.0,
+          "minimum": 0.002,
+          "type": "number"
+        },
+        "halfWidth": {
+          "description": "Demi-largeur et demi-hauteur, en part du grand côté de la photo.",
+          "format": "double",
+          "maximum": 1.0,
+          "minimum": 0.002,
+          "type": "number"
+        },
+        "x": {
+          "format": "double",
+          "maximum": 1.0,
+          "minimum": 0.0,
+          "type": "number"
+        },
+        "y": {
+          "format": "double",
+          "maximum": 1.0,
+          "minimum": 0.0,
+          "type": "number"
+        }
+      },
+      "required": [
+        "x",
+        "y",
+        "halfWidth",
+        "halfHeight"
+      ],
+      "type": "object"
     },
     "HelloParams": {
       "additionalProperties": false,
@@ -3635,6 +3940,53 @@
       ],
       "type": "string"
     },
+    "IdentitySetModeRequest": {
+      "additionalProperties": false,
+      "description": "Seule commande qui change le mode d'une photo. Un mode moins protecteur demande une\nconfirmation, dans une boîte affichée par le cœur.",
+      "properties": {
+        "assetId": {
+          "$ref": "#/$defs/AssetId"
+        },
+        "expectedRevisionId": {
+          "$ref": "#/$defs/RevisionId"
+        },
+        "mode": {
+          "$ref": "#/$defs/IdentityMode"
+        }
+      },
+      "required": [
+        "assetId",
+        "mode",
+        "expectedRevisionId"
+      ],
+      "type": "object"
+    },
+    "IdentitySetModeResponse": {
+      "additionalProperties": false,
+      "properties": {
+        "applied": {
+          "description": "Faux si l'utilisateur a refusé : rien n'a changé.",
+          "type": "boolean"
+        },
+        "changes": {
+          "description": "Réglages ramenés aux bornes du nouveau mode.",
+          "items": {
+            "$ref": "#/$defs/RecipeChange"
+          },
+          "maxItems": 64,
+          "type": "array"
+        },
+        "state": {
+          "$ref": "#/$defs/RecipeState"
+        }
+      },
+      "required": [
+        "applied",
+        "state",
+        "changes"
+      ],
+      "type": "object"
+    },
     "IfUnavailable": {
       "oneOf": [
         {
@@ -3689,7 +4041,8 @@
         "develop",
         "export",
         "analyze",
-        "relink"
+        "relink",
+        "people"
       ],
       "type": "string"
     },
@@ -3991,6 +4344,11 @@
           "minimum": 0,
           "type": "integer"
         },
+        "nobodySeen": {
+          "format": "uint32",
+          "minimum": 0,
+          "type": "integer"
+        },
         "picked": {
           "format": "uint32",
           "minimum": 0,
@@ -4034,6 +4392,7 @@
         "picked",
         "rejected",
         "toCheck",
+        "nobodySeen",
         "enlarged",
         "missing",
         "removed",
@@ -4159,6 +4518,11 @@
         {
           "const": "to_check",
           "description": "Signalées par l'analyse et pas encore décidées.",
+          "type": "string"
+        },
+        {
+          "const": "nobody_seen",
+          "description": "L'application n'y a vu personne, et l'utilisateur ne l'a pas encore confirmé.",
           "type": "string"
         },
         {
@@ -5692,6 +6056,36 @@
       ],
       "type": "object"
     },
+    "PolicyAction": {
+      "description": "`use_conservative` : appliqué, mais plus doucement que demandé.",
+      "enum": [
+        "allow",
+        "deny",
+        "require_review",
+        "use_conservative"
+      ],
+      "type": "string"
+    },
+    "PolicyDecision": {
+      "additionalProperties": false,
+      "properties": {
+        "action": {
+          "$ref": "#/$defs/PolicyAction"
+        },
+        "reasonKeys": {
+          "items": {
+            "$ref": "#/$defs/MessageKey"
+          },
+          "maxItems": 32,
+          "type": "array"
+        }
+      },
+      "required": [
+        "action",
+        "reasonKeys"
+      ],
+      "type": "object"
+    },
     "PolicyDefault": {
       "enum": [
         "policy_default"
@@ -6334,6 +6728,329 @@
       ],
       "type": "object"
     },
+    "ProtectedZone": {
+      "description": "Pixels protégés : toute la photo, les personnes délimitées par un masque vérifié, ou\naucun parce que l'utilisateur a confirmé qu'il n'y a personne.",
+      "enum": [
+        "whole",
+        "people",
+        "nobody"
+      ],
+      "type": "string"
+    },
+    "ProvenanceEngine": {
+      "additionalProperties": false,
+      "description": "Programme qui a calculé l'image. Le contrôle a ensuite refait tout le calcul.",
+      "properties": {
+        "name": {
+          "$ref": "#/$defs/Slug"
+        },
+        "sha256": {
+          "$ref": "#/$defs/Sha256Hex"
+        },
+        "version": {
+          "$ref": "#/$defs/DisplayText"
+        }
+      },
+      "required": [
+        "name",
+        "version",
+        "sha256"
+      ],
+      "type": "object"
+    },
+    "ProvenanceFile": {
+      "additionalProperties": false,
+      "description": "Fichier exporté, relu et comparé au résultat.",
+      "properties": {
+        "bitDepth": {
+          "$ref": "#/$defs/BitDepth"
+        },
+        "color": {
+          "$ref": "#/$defs/OutputColor"
+        },
+        "format": {
+          "$ref": "#/$defs/OutputFormat"
+        },
+        "quality": {
+          "description": "JPEG seulement.",
+          "format": "uint32",
+          "maximum": 100,
+          "minimum": 1,
+          "type": [
+            "integer",
+            "null"
+          ]
+        },
+        "sha256": {
+          "$ref": "#/$defs/Sha256Hex"
+        },
+        "verdict": {
+          "$ref": "#/$defs/GuardVerdict"
+        }
+      },
+      "required": [
+        "sha256",
+        "format",
+        "bitDepth",
+        "color",
+        "verdict"
+      ],
+      "type": "object"
+    },
+    "ProvenanceGetRequest": {
+      "additionalProperties": false,
+      "description": "Un résultat, ou un fichier déjà exporté : un seul des deux.",
+      "properties": {
+        "artifactId": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/ArtifactId"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "exportId": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/ExportId"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        }
+      },
+      "type": "object"
+    },
+    "ProvenanceGuard": {
+      "additionalProperties": false,
+      "properties": {
+        "action": {
+          "$ref": "#/$defs/PolicyAction"
+        },
+        "checkedAt": {
+          "$ref": "#/$defs/Timestamp"
+        },
+        "coverage": {
+          "$ref": "#/$defs/CoverageState"
+        },
+        "identityMode": {
+          "$ref": "#/$defs/IdentityMode"
+        },
+        "measures": {
+          "items": {
+            "$ref": "#/$defs/GuardMeasure"
+          },
+          "maxItems": 16,
+          "type": "array"
+        },
+        "policyVersion": {
+          "$ref": "#/$defs/Slug"
+        },
+        "reasonKeys": {
+          "items": {
+            "$ref": "#/$defs/MessageKey"
+          },
+          "maxItems": 32,
+          "type": "array"
+        },
+        "review": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/GuardReview"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "verdict": {
+          "$ref": "#/$defs/GuardVerdict"
+        },
+        "zone": {
+          "$ref": "#/$defs/ProtectedZone"
+        }
+      },
+      "required": [
+        "policyVersion",
+        "identityMode",
+        "coverage",
+        "zone",
+        "verdict",
+        "action",
+        "reasonKeys",
+        "measures",
+        "checkedAt"
+      ],
+      "type": "object"
+    },
+    "ProvenanceOperation": {
+      "additionalProperties": false,
+      "properties": {
+        "class": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/OperationClass"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "description": "Classe du doc 19 ; `null` pour le cadrage, commun à toute l'image."
+        },
+        "curve": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/Curve"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "key": {
+          "$ref": "#/$defs/MessageKey",
+          "description": "Réglage, nommé comme dans la recette ; `provenance.raw_developed` : lecture d'un\nRAW ; `provenance.enlarged` ou `provenance.reduced` : changement de taille, dont la\nvaleur est le rapport des largeurs."
+        },
+        "onPeople": {
+          "description": "Valeur appliquée sur les personnes délimitées, quand elle est plus douce.",
+          "format": "double",
+          "type": [
+            "number",
+            "null"
+          ]
+        },
+        "tableSha256": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/Sha256Hex"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "description": "Table de couleurs utilisée."
+        },
+        "value": {
+          "description": "`null` : réglage mis en marche, ou décrit par sa courbe.",
+          "format": "double",
+          "type": [
+            "number",
+            "null"
+          ]
+        },
+        "zone": {
+          "description": "Rang d'une zone dessinée à la main ; `null` : toute la photo.",
+          "format": "uint32",
+          "maximum": 16,
+          "minimum": 1,
+          "type": [
+            "integer",
+            "null"
+          ]
+        }
+      },
+      "required": [
+        "key"
+      ],
+      "type": "object"
+    },
+    "ProvenanceReport": {
+      "additionalProperties": false,
+      "properties": {
+        "application": {
+          "$ref": "#/$defs/DisplayText"
+        },
+        "createdAt": {
+          "$ref": "#/$defs/Timestamp",
+          "description": "Date du calcul du résultat."
+        },
+        "engine": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/ProvenanceEngine"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "description": "`null` : résultat fait avant la 0.4, qui ne le notait pas."
+        },
+        "file": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/ProvenanceFile"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "finalSize": {
+          "$ref": "#/$defs/PixelSize"
+        },
+        "format": {
+          "const": "teraphoto-provenance"
+        },
+        "guard": {
+          "$ref": "#/$defs/ProvenanceGuard"
+        },
+        "inventedDetails": {
+          "description": "Vrai si une IA a pu inventer un détail. Aucune ne le peut en 0.4.",
+          "type": "boolean"
+        },
+        "operations": {
+          "description": "Lecture du RAW, puis réglages dans l'ordre alphabétique, puis changement de taille.",
+          "items": {
+            "$ref": "#/$defs/ProvenanceOperation"
+          },
+          "maxItems": 512,
+          "type": "array"
+        },
+        "originalSize": {
+          "$ref": "#/$defs/PixelSize",
+          "description": "Taille de la photo redressée."
+        },
+        "schemaVersion": {
+          "const": 1
+        },
+        "statement": {
+          "$ref": "#/$defs/ProvenanceStatement"
+        }
+      },
+      "required": [
+        "format",
+        "schemaVersion",
+        "application",
+        "createdAt",
+        "originalSize",
+        "finalSize",
+        "operations",
+        "guard",
+        "inventedDetails",
+        "statement"
+      ],
+      "type": "object"
+    },
+    "ProvenanceStatement": {
+      "additionalProperties": false,
+      "description": "La même phrase, pour qui lit le fichier sans l'application.",
+      "properties": {
+        "en": {
+          "$ref": "#/$defs/DisplayText"
+        },
+        "fr": {
+          "$ref": "#/$defs/DisplayText"
+        }
+      },
+      "required": [
+        "fr",
+        "en"
+      ],
+      "type": "object"
+    },
     "Provider": {
       "description": "Moteur de calcul (ADR-05).",
       "enum": [
@@ -6502,6 +7219,13 @@
           "$ref": "#/$defs/CropRect",
           "description": "Cadre retenu, en fractions de `frame`."
         },
+        "cutsPeople": {
+          "description": "Un bord du cadre traverse une zone où quelqu'un a été vu.",
+          "type": "boolean"
+        },
+        "decision": {
+          "$ref": "#/$defs/PolicyDecision"
+        },
         "frame": {
           "$ref": "#/$defs/PixelSize",
           "description": "Taille de la photo tournée, avant recadrage."
@@ -6512,11 +7236,13 @@
         }
       },
       "required": [
+        "decision",
         "adjustments",
         "changes",
         "size",
         "frame",
-        "crop"
+        "crop",
+        "cutsPeople"
       ],
       "type": "object"
     },
@@ -6685,13 +7411,26 @@
         "nobody": {
           "description": "Vrai si l'utilisateur a confirmé qu'il n'y a personne sur la photo.",
           "type": "boolean"
+        },
+        "people": {
+          "description": "Bornes plus serrées qui restent celles des personnes, quand un masque les délimite.",
+          "items": {
+            "$ref": "#/$defs/RecipeLimit"
+          },
+          "maxItems": 64,
+          "type": "array"
+        },
+        "zone": {
+          "$ref": "#/$defs/ProtectedZone"
         }
       },
       "required": [
         "identityMode",
         "coverage",
         "nobody",
-        "limits"
+        "zone",
+        "limits",
+        "people"
       ],
       "type": "object"
     },
@@ -6877,6 +7616,12 @@
           "maxItems": 12,
           "type": "array"
         },
+        "identityMode": {
+          "$ref": "#/$defs/IdentityMode"
+        },
+        "kind": {
+          "$ref": "#/$defs/RecipeStepKind"
+        },
         "revisionId": {
           "$ref": "#/$defs/RevisionId"
         }
@@ -6885,10 +7630,21 @@
         "revisionId",
         "createdAt",
         "current",
+        "kind",
+        "identityMode",
         "edits",
         "editCount"
       ],
       "type": "object"
+    },
+    "RecipeStepKind": {
+      "description": "Raison d'une étape. `variant` : née en quittant le mode Documentaire, dont l'étape\nreste telle quelle dans l'historique.",
+      "enum": [
+        "edit",
+        "mode",
+        "variant"
+      ],
+      "type": "string"
     },
     "RecipeValidateRequest": {
       "additionalProperties": false,
@@ -7106,6 +7862,13 @@
         "ifUnavailable"
       ],
       "type": "object"
+    },
+    "ReviewDecision": {
+      "enum": [
+        "accept",
+        "refuse"
+      ],
+      "type": "string"
     },
     "ReviewRequired": {
       "additionalProperties": false,
@@ -8439,6 +9202,36 @@
       "required": [
         "workflowId",
         "version"
+      ],
+      "type": "object"
+    },
+    "ZoneMap": {
+      "additionalProperties": false,
+      "description": "Carte de ce qui est protégé, une valeur de 0 à 255 par cellule, ligne par ligne.",
+      "properties": {
+        "cells": {
+          "description": "En base 64.",
+          "maxLength": 349528,
+          "pattern": "^[A-Za-z0-9+/]*={0,2}$",
+          "type": "string"
+        },
+        "height": {
+          "format": "uint32",
+          "maximum": 512,
+          "minimum": 1,
+          "type": "integer"
+        },
+        "width": {
+          "format": "uint32",
+          "maximum": 512,
+          "minimum": 1,
+          "type": "integer"
+        }
+      },
+      "required": [
+        "width",
+        "height",
+        "cells"
       ],
       "type": "object"
     }

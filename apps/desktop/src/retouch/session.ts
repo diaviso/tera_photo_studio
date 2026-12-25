@@ -1,6 +1,15 @@
 /** Retouche en cours : ce que l'on voit, ce que le cœur a gardé, et comment revenir. */
 
-import type { Adjustments, RecipeCheck, RecipeState } from "@teraphoto/contracts";
+import type {
+  Adjustments,
+  CoverageAnswer,
+  CoverageConfirmResponse,
+  HeadZone,
+  IdentityMode,
+  RecipeChange,
+  RecipeCheck,
+  RecipeState,
+} from "@teraphoto/contracts";
 import { call } from "../api.ts";
 import { current } from "../i18n.ts";
 import { revision } from "../library.ts";
@@ -233,16 +242,32 @@ export async function restore(revisionId: string): Promise<void> {
   }
 }
 
-/** Dit s'il n'y a personne sur ces photos. Rend le nombre de retouches ramenées aux bornes. */
-export async function confirmNobody(assetIds: string[], nobody: boolean): Promise<number> {
+/** L'utilisateur dit qui est sur ces photos. La retouche ouverte suit ses nouvelles bornes. */
+export async function confirmCoverage(
+  assetIds: string[],
+  answer: CoverageAnswer,
+  added: HeadZone[] = [],
+): Promise<CoverageConfirmResponse> {
   await flush();
-  const { limited } = await call("coverage.confirm", { assetIds, nobody });
+  const done = await call("coverage.confirm", { assetIds, answer, added });
   const s = session.get();
   if (s && assetIds.includes(s.assetId)) {
     const saved = await call("recipe.get", { assetId: s.assetId });
     update(s.assetId, () => ({ ...start(s.assetId, saved), past: s.past }));
   }
-  return limited;
+  return done;
+}
+
+/** Demande un autre mode pour la photo ouverte. Rend les réglages ramenés à ses bornes. */
+export async function switchMode(mode: IdentityMode): Promise<RecipeChange[]> {
+  await flush();
+  const s = session.get();
+  if (!s) return [];
+  const { assetId } = s;
+  const expectedRevisionId = s.saved.snapshot.revisionId;
+  const { state, changes } = await call("identity.setMode", { assetId, mode, expectedRevisionId });
+  update(assetId, () => ({ ...start(assetId, state), past: s.past }));
+  return changes;
 }
 
 /** Réglages que la protection réduirait, par leur nom. Vide : tout est gardé tel quel. */
@@ -291,10 +316,13 @@ export async function pasteOn(assetIds: string[]): Promise<void> {
   }
 }
 
+/** Dit qu'il n'y a personne sur ces photos ; celles où quelqu'un a été vu restent protégées. */
 export async function nobodyOn(assetIds: string[]): Promise<void> {
+  const t = current();
   try {
-    await confirmNobody(assetIds, true);
-    toast(current().count("toast.nobody", assetIds.length), "good");
+    const { count, skipped } = await confirmCoverage(assetIds, "nobody");
+    if (count > 0) toast(t.count("toast.nobody", count), "good");
+    if (skipped > 0) toast(t.count("toast.someone_seen", skipped));
   } catch (e) {
     fail(e);
   }

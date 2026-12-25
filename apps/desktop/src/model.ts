@@ -8,7 +8,7 @@ export interface Group {
 }
 
 export function isOver(job: JobSummary): boolean {
-  return ["completed", "cancelled", "failed"].includes(job.state);
+  return ["completed", "needs_review", "cancelled", "failed"].includes(job.state);
 }
 
 /** Un lot tient sur une carte ; un lot coupé par la pagination attend la suite. */
@@ -38,11 +38,12 @@ export const PHASES: Record<JobKind, JobPhase[]> = {
   export: ["encode", "check", "publish"],
   analyze: ["decode"],
   relink: ["prepare", "check"],
+  people: ["process"],
 };
 
 /** Travaux qui portent sur des photos à compter, et non sur une seule. */
 export function counted(kind: JobKind): boolean {
-  return kind === "import" || kind === "analyze" || kind === "relink";
+  return ["import", "analyze", "people", "relink"].includes(kind);
 }
 
 export interface Status {
@@ -59,6 +60,8 @@ export interface Status {
   skipped: number;
   cancelled: number;
   failed: number;
+  /** Résultats qui attendent l'avis de l'utilisateur. */
+  review: number;
 }
 
 export function status(group: Group, steps: ReadonlyMap<string, JobProgress>): Status {
@@ -95,6 +98,7 @@ export function status(group: Group, steps: ReadonlyMap<string, JobProgress>): S
     skipped: single ? report.skipped : 0,
     cancelled: count("cancelled"),
     failed: single ? report.failed : count("failed"),
+    review: count("needs_review"),
   };
 }
 

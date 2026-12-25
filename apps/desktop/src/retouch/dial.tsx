@@ -14,6 +14,8 @@ export interface DialProps {
   step?: number;
   /** Bornes de la protection, à l'intérieur de `range`. */
   limit?: Range | null;
+  /** Bornes plus serrées que gardent les personnes. */
+  soft?: Range | null;
   unit?: string;
   /** Couleurs de la piste, quand elles disent ce que fait le réglage. */
   track?: string;
@@ -33,8 +35,9 @@ export function forbidden(limit: Range | null | undefined): boolean {
 export function Dial(props: DialProps) {
   const t = useText();
   const id = useId();
+  const why = useId();
   const [typed, setTyped] = useState<string | null>(null);
-  const { neutral = 0, step = 1, limit, onChange } = props;
+  const { neutral = 0, step = 1, limit, soft, onChange } = props;
   const range = limit && !forbidden(limit) ? limit : props.range;
   const locked = forbidden(limit);
   const value = clamp(props.value, range);
@@ -47,6 +50,15 @@ export function Dial(props: DialProps) {
     });
   const signed = range.min < 0 && value > 0 ? `+${plain(value)}` : plain(value);
   const at = (n: number) => (clamp(n, range) - range.min) / (range.max - range.min);
+  const say = props.format ?? ((n: number) => (range.min < 0 && n > 0 ? `+${plain(n)}` : plain(n)));
+  const kept = soft ? clamp(value, soft) : value;
+  const note = locked
+    ? t("recipe.locked")
+    : kept !== value
+      ? t("recipe.softer", { n: say(kept) })
+      : range === limit && value !== neutral && (value === range.min || value === range.max)
+        ? t("recipe.at_limit")
+        : null;
   const finish = () => {
     const n = Number(typed?.replace(",", ".").replace(/[^\d.+-]/g, ""));
     if (typed !== null && typed.trim() !== "" && Number.isFinite(n)) onChange(clamp(n, range));
@@ -64,7 +76,6 @@ export function Dial(props: DialProps) {
       data-changed={value !== neutral}
       data-locked={locked}
       data-tinted={!!props.track}
-      title={locked ? t("recipe.locked") : undefined}
     >
       <div className="dial-head">
         <label htmlFor={id}>{props.label}</label>
@@ -119,10 +130,17 @@ export function Dial(props: DialProps) {
         disabled={locked}
         style={style}
         aria-valuetext={props.format?.(value) ?? signed}
+        aria-describedby={note ? why : undefined}
         data-id={props.id}
         onChange={(e) => onChange(Number(e.target.value))}
         onDoubleClick={() => onChange(neutral)}
       />
+      {note && (
+        <p className="dial-note" id={why}>
+          {!locked && <Icon name="shield" />}
+          {note}
+        </p>
+      )}
     </div>
   );
 }

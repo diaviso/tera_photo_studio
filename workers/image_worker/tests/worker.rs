@@ -10,6 +10,8 @@ use std::path::PathBuf;
 use common::{Worker, fixture, rendition, worst};
 use tp_image_core::color::{Gamut, Output, decode as linear};
 use tp_image_core::raster::{Info, Reader, Rows, Space, Writer};
+use tp_image_core::shield::Shield;
+use tp_protocol::adjustments::Adjustments;
 use tp_protocol::commands::Viewport;
 use tp_protocol::common::*;
 use tp_protocol::worker::*;
@@ -341,6 +343,24 @@ fn a_preview_sends_pixels_and_an_existing_file_is_never_replaced() {
 }
 
 #[test]
+fn a_file_read_back_is_one_of_ours() {
+    let mut w = Worker::new("relecture");
+    // Un export porte toujours l'un de nos profils ; une photo, ce qu'elle veut.
+    w.put("protection/scene.png", "in.bin");
+    assert_eq!(w.decode("in.bin", "photo.tpr", false), Ok(vec![]));
+    let foreign = vec!["image.icc_ignored".to_owned()];
+    assert_eq!(w.decode("in.bin", "export.tpr", true), Ok(foreign));
+    // Le lecteur RAW n'est même pas appelé.
+    let mut raw = b"IIRO".to_vec();
+    raw.resize(4096, 0);
+    fs::write(w.dir.join("in.bin"), raw).unwrap();
+    let raw = w.decode("in.bin", "raw.tpr", false);
+    assert_eq!(raw, Err(ErrorCode::FormatUnsupported));
+    let raw = w.decode("in.bin", "raw.tpr", true);
+    assert_eq!(raw, Err(ErrorCode::InvalidInput));
+}
+
+#[test]
 fn a_long_job_stops_when_asked() {
     let mut w = Worker::new("cancel");
     let info = Info::new(3000, 2000, 3, Space::LinearSrgb).unwrap();
@@ -482,4 +502,127 @@ fn a_photo_is_reduced_for_the_search_of_people() {
     // Une petite photo garde sa taille et ses valeurs, une grande est ramenée à la limite.
     assert_eq!(run(reduce(4096), "seen.tpr"), (whole, straight));
     assert_eq!(run(reduce(80), "small.tpr").0, (80, 48));
+}
+
+/// Deux recettes et un masque : les personnes reçoivent la leur, au bit près. Rien ne manque
+/// ni ne dépasse dans la demande.
+#[test]
+fn a_mask_keeps_people_out_of_the_local_work() {
+    let mut w = Worker::new("people");
+    let (info, _) = w.open("quality/truth.png");
+    w.decode("in.bin", "a.tpr", false).unwrap();
+    let (width, height) = Shield::size_for(info.width, info.height).unwrap();
+    let inside = |x: u32, y: u32| {
+        (width / 4..width / 2).contains(&x) && (height / 4..height / 2).contains(&y)
+    };
+    let cells = (0..width * height).map(|i| u8::from(inside(i % width, i / width)) * 255);
+    let map = Shield::new(width, height, cells.collect()).unwrap();
+    fs::write(w.dir.join("people.mask"), map.clone().completed().encode()).unwrap();
+    fs::write(w.dir.join("open.mask"), map.encode()).unwrap();
+    let mut damaged = map.completed().encode();
+    damaged[40] ^= 1;
+    fs::write(w.dir.join("damaged.mask"), damaged).unwrap();
+    let narrow = Shield::new(1024, 1, vec![255; 1024]).unwrap().completed();
+    fs::write(w.dir.join("other.mask"), narrow.encode()).unwrap();
+
+    let of = |text: &str| serde_json::from_str::<Adjustments>(text).unwrap();
+    let strong = of(r#"{"exposure_ev": 0.3, "sharpen_amount": 1, "masks": [{
+        "shape": {"kind": "linear", "from": [0, 1.9], "to": [0, 2]}, "invert": false,
+        "disabled": false, "adjustments": {"exposure_ev": 0.5}}]}"#);
+    let soft = of(r#"{"exposure_ev": 0.3}"#);
+    let develop = |a: &Adjustments, people: Option<&Adjustments>| Development {
+        adjustments: a.clone(),
+        people: people.cloned(),
+        shot_kelvin: None,
+    };
+    let size = PixelSize {
+        width: info.width,
+        height: info.height,
+    };
+    let mut made = |a: &Adjustments, people: Option<&Adjustments>, inputs: &[&str]| {
+        let step = Operation::ClassicResample(Box::new(ResampleParams {
+            development: develop(a, people),
+            target: size,
+            kernel: ResampleKernel::Lanczos3Clamped,
+        }));
+        w.run(step, inputs, Some("o.tpr"))?;
+        let pixels = w.pixels("o.tpr").1;
+        fs::remove_file(w.dir.join("o.tpr")).unwrap();
+        Ok::<_, ErrorCode>(pixels)
+    };
+    let around = made(&strong, None, &["a.tpr"]).unwrap();
+    let held = made(&soft, None, &["a.tpr"]).unwrap();
+    let both = made(&strong, Some(&soft), &["a.tpr", "people.mask"]).unwrap();
+    let (mut people, mut others) = (0, 0);
+    for (n, c) in both.chunks(3).enumerate() {
+        let (x, y) = (n as u32 % info.width, n as u32 / info.width);
+        let at = |v: u32, n: u32| f64::from(v) / f64::from(n);
+        let (u, v) = (at(x, info.width), at(y, info.height));
+        let here = n * 3..n * 3 + 3;
+        if (0.26..0.49).contains(&u) && (0.26..0.49).contains(&v) {
+            people += 1;
+            assert_eq!(c, &held[here], "({x}, {y}) sur la personne");
+        } else if !(0.2..0.55).contains(&u) || !(0.2..0.55).contains(&v) {
+            others += 1;
+            assert_eq!(c, &around[here], "({x}, {y}) loin d'elle");
+        }
+    }
+    assert!(people > 1000 && others > 10_000);
+    assert!(worst(&around, &held) > 10.0);
+    // Une carte qui ne dit pas être complète protège toute la photo.
+    assert_eq!(
+        made(&strong, Some(&soft), &["a.tpr", "open.mask"]).unwrap(),
+        held
+    );
+
+    let brighter = of(r#"{"exposure_ev": 0.4}"#);
+    for (people, inputs, why) in [
+        (Some(&soft), &["a.tpr"] as &[&str], "masque absent"),
+        (None, &["a.tpr", "people.mask"], "masque sans recette"),
+        (
+            Some(&soft),
+            &["a.tpr", "people.mask", "open.mask"],
+            "fichier en trop",
+        ),
+        (Some(&soft), &["a.tpr", "damaged.mask"], "masque abîmé"),
+        (
+            Some(&soft),
+            &["a.tpr", "other.mask"],
+            "masque d'une autre photo",
+        ),
+        (
+            Some(&brighter),
+            &["a.tpr", "people.mask"],
+            "autre recette, pas plus douce",
+        ),
+    ] {
+        let refused = made(&strong, people, inputs);
+        assert_eq!(refused, Err(ErrorCode::InvalidInput), "{why}");
+    }
+
+    // L'aperçu suit la même règle.
+    let mut shown = |a: &Adjustments, people: Option<&Adjustments>, inputs: &[&str]| {
+        let step = Operation::PreviewRender(Box::new(PreviewParams {
+            development: develop(a, people),
+            uncropped: false,
+            viewport: Viewport {
+                x: 0,
+                y: 0,
+                size,
+                output: size,
+            },
+            generation: 1,
+        }));
+        w.run(step, inputs, None).unwrap();
+        let mut pixels = vec![0u8; info.pixels() as usize * 4];
+        w.receive.read_exact(&mut pixels).unwrap();
+        pixels
+    };
+    let held = shown(&soft, None, &["a.tpr"]);
+    for mask in ["people.mask", "open.mask"] {
+        let both = shown(&strong, Some(&soft), &["a.tpr", mask]);
+        let here = (info.height * 3 / 8 * info.width + info.width * 3 / 8) as usize * 4;
+        assert_eq!(both[here..here + 40], held[here..here + 40]);
+        assert_eq!(both == held, mask == "open.mask");
+    }
 }

@@ -8,6 +8,7 @@ import { fileURLToPath } from "node:url";
 import { spoken } from "../src/api.ts";
 import { en } from "../src/en.ts";
 import { fr } from "../src/fr.ts";
+import { decoded, drawn, finer, sensible, tinted, USUAL } from "../src/people/zones.ts";
 import { pull, shaped, shift } from "../src/retouch/crop.ts";
 import { added, moved, STRAIGHT, straight, value } from "../src/retouch/curve.ts";
 import { mirrored, pasted, read, rotated, turns, without, write } from "../src/retouch/recipe.ts";
@@ -33,16 +34,18 @@ test("les deux langues ont les mêmes textes, avec les mêmes valeurs", () => {
 
 test("tout message du cœur est traduit", () => {
   const found = new Set<string>();
-  const folders = ["core", "export_guard", "image_core", "platform"].map((c) => `crates/${c}/src`);
+  const folders = ["core", "export_guard", "image_core", "people", "platform"].map(
+    (c) => `crates/${c}/src`,
+  );
   for (const text of [...folders, "workers/image_worker/src"].flatMap((f) => sources(f, ".rs"))) {
     for (const m of text.matchAll(
-      /"((?:errors|files|plan|guard|image|formats|export|backup)\.[a-z0-9_]+)"/g,
+      /"((?:errors|files|plan|guard|image|formats|export|backup|coverage|provenance)\.[a-z0-9_]+)"/g,
     ))
       if (m[1]) found.add(m[1]);
   }
   // Noms de commandes et mots du journal, qui ne sont pas des messages.
   const others =
-    /^(export\.(file|plan|start|cancel|list|reveal)|guard\.get|image\.\w+\.\w+|errors\.source|backup\.(create|list|restore))$/;
+    /^(export\.(file|plan|start|cancel|list|reveal)|(guard|provenance)\.get|image\.\w+\.\w+|errors\.source|backup\.(create|list|restore)|coverage\.(confirm|get|search|zones))$/;
   const missing = [...found].filter((k) => !others.test(k) && !Object.hasOwn(fr, k));
   assert.ok(found.size > 40);
   assert.deepEqual(missing, []);
@@ -56,10 +59,14 @@ test("aucun texte ne reste sans usage", () => {
   const all = code.join("\n");
   // Familles composées à l'exécution : `state.${…}`, ou envoyées par le cœur.
   const dynamic =
-    /^(nav|state|phase|code|errors|files|image|formats|plan|guard|view|group|section|help|empty|signal|recipe|hue)\.|_one$|^jobs\.(import|analyze|upscale|develop|export|relink)$|^backup\.(damaged|too_recent|no_manifest)$|^library\.(missing|changed)$|^(jobs|studio)\.(import|upscale|export|black|grey|white)$|^report\.|^crop\.handle_|^zones\.(linear|radial|brush)$|^export\.about_/;
+    /^(nav|state|phase|code|errors|files|image|formats|plan|guard|view|group|section|help|empty|signal|recipe|hue)\.|_one$|^jobs\.(import|analyze|upscale|develop|export|relink|people)$|^backup\.(damaged|too_recent|no_manifest)$|^library\.(missing|changed)$|^(jobs|studio)\.(import|upscale|export|black|grey|white)$|^report\.|^crop\.handle_|^zones\.(linear|radial|brush)$|^export\.about_|^coverage\.|^(protection|people)\.\w+$|^mode\.\w+$|^provenance\.(raw_developed|enlarged|reduced)$/;
   const unused = Object.keys(fr).filter((k) => !dynamic.test(k) && !all.includes(`"${k}"`));
   // L'export prévient des limites d'un format par un message du cœur.
   assert.deepEqual(unused, ["export.too_large_for_jpeg", "export.too_large_for_webp"]);
+  // Toute rubrique d'aide écrite est montrée.
+  const written = Object.keys(fr).filter((k) => /^help\.\w+_text$/.test(k));
+  const hidden = written.filter((k) => !all.includes(`{ id: "${k.slice(5, -5)}", icon:`));
+  assert.deepEqual(hidden, []);
 });
 
 test("cadrage : l'image reste à l'écran et le point visé ne bouge pas", () => {
@@ -281,4 +288,45 @@ test("la fenêtre a le droit de demander chaque commande du cœur", () => {
     names.filter((n) => !allowed.has(`allow-${n.replaceAll("_", "-")}`)),
     [],
   );
+});
+
+test("têtes montrées à la main : à la bonne place, dans la photo, jamais trop petites", () => {
+  const photo = { width: 4000, height: 2000 };
+  const head = drawn({ x: 0.6, y: 0.5 }, { x: 0.4, y: 0.1 }, photo);
+  const near = (a: number, b: number) => assert.ok(Math.abs(a - b) < 1e-9, `${a} ${b}`);
+  near(head.x, 0.5);
+  near(head.y, 0.3);
+  // Demi-tailles en part du grand côté : 400 et 400 pixels sur 4000.
+  near(head.halfWidth, 0.1);
+  near(head.halfHeight, 0.1);
+  assert.deepEqual(drawn({ x: 0.2, y: 0.2 }, { x: 0.2, y: 0.2 }, photo), {
+    x: 0.2,
+    y: 0.2,
+    ...USUAL,
+  });
+  const kept = sensible({ x: -1, y: 3, halfWidth: 0, halfHeight: 9 });
+  assert.deepEqual([kept.x, kept.y], [0, 1]);
+  assert.ok(kept.halfWidth > 0 && kept.halfHeight <= 0.5);
+});
+
+test("voile : rien hors des zones, un trait au bord, pas de trait au bord de la photo", () => {
+  const data = new Uint8Array(25);
+  for (const y of [0, 1, 2, 3]) for (const x of [1, 2, 3]) data[y * 5 + x] = 255;
+  const cells = decoded({
+    width: 5,
+    height: 5,
+    cells: btoa(String.fromCharCode(...data)),
+  });
+  const alpha = (x: number, y: number) => tinted(cells, [1, 2, 3])[(y * 5 + x) * 4 + 3] ?? 0;
+  assert.equal(alpha(0, 0), 0);
+  assert.equal(alpha(2, 4), 0);
+  assert.equal(alpha(2, 0), alpha(2, 1));
+  assert.ok(alpha(1, 1) > alpha(2, 1) && alpha(2, 1) > 0);
+  assert.ok(alpha(2, 3) > alpha(2, 1));
+  const smooth = finer(cells, 4);
+  assert.deepEqual([smooth.width, smooth.height, smooth.data.length], [20, 20, 400]);
+  assert.equal(smooth.data[9 * 20 + 10], 255);
+  assert.equal(smooth.data[0], 0);
+  const between = smooth.data[9 * 20 + 4] ?? 0;
+  assert.ok(between > 0 && between < 255);
 });

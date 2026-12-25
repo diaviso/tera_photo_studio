@@ -1,0 +1,11 @@
+# Automatically generated - DO NOT EDIT!
+
+[[permission]]
+identifier = "allow-coverage-zones"
+description = "Enables the coverage_zones command without any pre-configured scope."
+commands.allow = ["coverage_zones"]
+
+[[permission]]
+identifier = "deny-coverage-zones"
+description = "Denies the coverage_zones command without any pre-configured scope."
+commands.deny = ["coverage_zones"]

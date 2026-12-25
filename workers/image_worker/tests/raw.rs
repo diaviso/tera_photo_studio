@@ -59,6 +59,9 @@ fn check(part: usize) {
         let whole = started.elapsed();
         let (found, pixels) = w.pixels("out.tpr");
         fs::remove_file(w.dir.join("out.tpr")).unwrap();
+        // Relu comme un export, il est refusé sans être ouvert.
+        let again = w.decode("in.bin", "out.tpr", true);
+        assert_eq!(again, Err(ErrorCode::InvalidInput), "{name}");
         assert_eq!(
             (found.width, found.height),
             (info.size.width, info.size.height)

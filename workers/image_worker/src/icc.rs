@@ -136,27 +136,30 @@ pub fn input(icc: Option<&[u8]>, gray: bool) -> Input {
     }
 }
 
+/// L'un de nos profils, à l'octet près.
+pub fn is_ours(icc: &[u8]) -> bool {
+    let same = |g| output(g).is_ok_and(|ours| ours == icc);
+    Gamut::ALL.into_iter().any(same)
+}
+
 /// Profil écrit dans un export. Toujours le même, à l'octet près.
 pub fn output(gamut: Gamut) -> Result<Vec<u8>> {
     let failed = |_| internal("profil de sortie impossible");
     // Forme paramétrique à cinq valeurs : une droite près du noir, puis une puissance.
     let bent = |p: [f64; 5]| ToneCurve::new_parametric(4, &p).map_err(failed);
     let srgb = [2.4, 1.0 / 1.055, 0.055 / 1.055, 1.0 / 12.92, 0.04045];
-    let (primaries, white, curve, name) = match gamut {
-        Gamut::Srgb => (SRGB, D65, bent(srgb)?, "sRGB"),
-        Gamut::DisplayP3 => (P3, D65, bent(srgb)?, "Display P3"),
-        Gamut::AdobeRgb => {
-            let curve = ToneCurve::new(ADOBE_GAMMA.into());
-            (ADOBE, D65, curve, "Adobe RGB (1998) compatible")
-        }
+    let (primaries, white, curve) = match gamut {
+        Gamut::Srgb => (SRGB, D65, bent(srgb)?),
+        Gamut::DisplayP3 => (P3, D65, bent(srgb)?),
+        Gamut::AdobeRgb => (ADOBE, D65, ToneCurve::new(ADOBE_GAMMA.into())),
         Gamut::Prophoto => {
             let curve = bent([1.8, 1.0, 0.0, 1.0 / 16.0, 1.0 / 32.0])?;
-            (PROPHOTO, D50, curve, "ProPhoto RGB compatible")
+            (PROPHOTO, D50, curve)
         }
     };
     let mut profile = rgb(primaries, &white, &curve)?;
     let mut text = MLU::new(1);
-    text.set_text(name, Locale::new("en_US"));
+    text.set_text(gamut.profile(), Locale::new("en_US"));
     profile.write_tag(TagSignature::ProfileDescriptionTag, Tag::MLU(&text));
     let mut bytes = profile.icc().map_err(failed)?;
     // La date de création rendrait deux exports identiques différents.

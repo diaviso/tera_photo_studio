@@ -1,0 +1,11 @@
+# Automatically generated - DO NOT EDIT!
+
+[[permission]]
+identifier = "allow-guard-review"
+description = "Enables the guard_review command without any pre-configured scope."
+commands.allow = ["guard_review"]
+
+[[permission]]
+identifier = "deny-guard-review"
+description = "Denies the guard_review command without any pre-configured scope."
+commands.deny = ["guard_review"]

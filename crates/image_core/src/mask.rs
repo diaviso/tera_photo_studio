@@ -6,10 +6,17 @@
 use rayon::prelude::*;
 use tp_protocol::adjustments::{Mask, MaskShape, Position, Stroke};
 
+use crate::Result;
 use crate::shield::Shield;
+use crate::tone::Rgb;
 
 /// Grand côté de la carte où se dessine un pinceau.
 const EDGE: f32 = 2048.0;
+/// Le même, pour une simple estimation.
+const SKETCH: f32 = 256.0;
+/// Jusqu'où un pixel rendu va chercher ses voisins, en pixels de la photo : trois pour
+/// l'agrandissement, trois pour une rotation.
+const REACH: f64 = 6.0;
 
 enum Shape {
     /// Carte calculée une fois, puis interpolée.
@@ -42,13 +49,74 @@ fn smooth(t: f32) -> f32 {
     t * t * (3.0 - 2.0 * t)
 }
 
+/// Couleur à la limite d'une zone protégée, tenue à `held`. Aux deux bouts, un seul des deux
+/// calculs est fait : ce qui vaut autour des personnes ne peut rien changer sur elles.
+pub fn mixed(held: f32, around: impl FnOnce() -> Rgb, people: impl FnOnce() -> Rgb) -> Rgb {
+    if held <= 0.0 {
+        return around();
+    }
+    if held >= 1.0 {
+        return people();
+    }
+    let (a, b) = (around(), people());
+    std::array::from_fn(|i| a[i] + (b[i] - a[i]) * held)
+}
+
+/// Carte dont les zones débordent de ce que l'agrandissement et la rotation mélangent. Un
+/// point protégé le reste alors jusque dans le résultat ; la pente vers le décor recule
+/// d'autant. `width` et `height` : taille de la photo.
+pub fn widened(shield: &Shield, width: u32, height: u32) -> Result<Shield> {
+    let cell = f64::from(width.max(height).max(1)) / f64::from(Shield::EDGE);
+    // Une cellule de plus : la force d'un point se lit entre quatre cellules.
+    let reach = (REACH / cell).ceil() as usize + 1;
+    let (w, h) = shield.size();
+    let across = spread(shield.cells(), w as usize, reach);
+    Shield::new(w, h, spread(&across, h as usize, reach))
+}
+
+/// Plus grande valeur à `reach` cellules au plus, le long de chaque ligne. Rend la carte
+/// couchée : la seconde fois, elle se redresse.
+fn spread(cells: &[u8], width: usize, reach: usize) -> Vec<u8> {
+    let height = cells.len() / width;
+    let mut out = vec![0; cells.len()];
+    for (y, row) in cells.chunks_exact(width).enumerate() {
+        for x in 0..width {
+            let near = &row[x.saturating_sub(reach)..(x + reach + 1).min(width)];
+            out[x * height + y] = near.iter().fold(0, |a, b| a.max(*b));
+        }
+    }
+    out
+}
+
 impl Shade {
     pub fn new(mask: &Mask, width: u32, height: u32) -> Self {
+        Self::drawn(mask, width, height, EDGE)
+    }
+
+    /// Dessin grossier : assez pour savoir où des zones se superposent, et vite fait.
+    pub fn sketch(mask: &Mask, width: u32, height: u32) -> Self {
+        Self::drawn(mask, width, height, SKETCH)
+    }
+
+    /// Plein partout.
+    pub fn everywhere() -> Self {
+        Self {
+            shape: Shape::Map {
+                width: 1,
+                height: 1,
+                values: vec![1.0],
+            },
+            invert: false,
+            aspect: [1.0; 2],
+        }
+    }
+
+    fn drawn(mask: &Mask, width: u32, height: u32, edge: f32) -> Self {
         let long = width.max(height) as f32;
         let aspect = [width as f32 / long, height as f32 / long];
         let place = |p: &Position| [p.0[0] as f32 * aspect[0], p.0[1] as f32 * aspect[1]];
         let shape = match &mask.shape {
-            MaskShape::Brush { strokes } => brush(strokes, aspect),
+            MaskShape::Brush { strokes } => brush(strokes, aspect, edge),
             MaskShape::Linear { from, to } => {
                 let (a, b) = (place(from), place(to));
                 let d = [b[0] - a[0], b[1] - a[1]];
@@ -149,16 +217,16 @@ pub fn sample(values: &[f32], width: usize, height: usize, x: f32, y: f32) -> f3
     top + (low - top) * fy
 }
 
-fn brush(strokes: &[Stroke], aspect: [f32; 2]) -> Shape {
-    let width = (aspect[0] * EDGE).round().max(1.0) as usize;
-    let height = (aspect[1] * EDGE).round().max(1.0) as usize;
+fn brush(strokes: &[Stroke], aspect: [f32; 2], edge: f32) -> Shape {
+    let width = (aspect[0] * edge).round().max(1.0) as usize;
+    let height = (aspect[1] * edge).round().max(1.0) as usize;
     let mut values = vec![0.0f32; width * height];
     // Chaque trait, en pixels de la carte.
     let lines: Vec<(Vec<[f32; 2]>, f32, f32, bool)> = strokes
         .iter()
         .map(|s| {
             let at = |p: &Position| [p.0[0] as f32 * width as f32, p.0[1] as f32 * height as f32];
-            let radius = (s.radius as f32 * EDGE).max(0.5);
+            let radius = (s.radius as f32 * edge).max(0.5);
             let soft = (s.feather.0 as f32 * radius).max(1.0);
             (s.points.iter().map(at).collect(), radius, soft, s.erase)
         })
@@ -253,5 +321,37 @@ mod tests {
         let oval = shade(shape, false);
         assert!(oval.at(0.5, 0.5) > 0.99 && oval.at(0.5, 0.85) > 0.0);
         assert_eq!(oval.at(0.65, 0.5), 0.0);
+    }
+
+    #[test]
+    fn widened_zones_cover_what_neighbours_reach() {
+        // Une photo de 512 sur 256 : deux cellules par pixel, donc treize cellules.
+        let (w, h) = Shield::size_for(512, 256).unwrap();
+        let mut cells = vec![0u8; (w * h) as usize];
+        let at = |x: u32, y: u32| (y * w + x) as usize;
+        (cells[at(500, 200)], cells[at(600, 200)], cells[at(0, 0)]) = (255, 90, 255);
+        let wide = widened(&Shield::new(w, h, cells).unwrap(), 512, 256).unwrap();
+        assert!(
+            !wide.is_complete(),
+            "seul le cœur décide qu'une carte suffit"
+        );
+        for (x, y, value) in [
+            (500, 200, 255),
+            (487, 187, 255),
+            (513, 213, 255),
+            (514, 200, 0),
+            (500, 214, 0),
+            (600, 213, 90),
+            (13, 13, 255),
+            (14, 0, 0),
+        ] {
+            assert_eq!(wide.cells()[at(x, y)], value, "({x}, {y})");
+        }
+        // À six pixels de là, dans toutes les directions, tout est encore protégé.
+        let shade = Shade::guard(&wide.completed());
+        for (dx, dy) in [(6.0, 0.0), (-6.0, 6.0), (0.0, -6.0), (6.0, 6.0)] {
+            let (x, y) = (500.5 / 2.0 + dx, 200.5 / 2.0 + dy);
+            assert_eq!(shade.at(x / 512.0, y / 256.0), 1.0, "({dx}, {dy})");
+        }
     }
 }

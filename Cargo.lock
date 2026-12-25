@@ -3653,6 +3653,7 @@ dependencies = [
  "tp-platform",
  "tp-protocol",
  "webview2-com",
+ "windows",
  "windows-core",
 ]
 
@@ -3892,6 +3893,7 @@ name = "tp-core"
 version = "0.3.0"
 dependencies = [
  "png",
+ "rayon",
  "rusqlite",
  "schemars 1.2.3",
  "serde",
@@ -3899,6 +3901,7 @@ dependencies = [
  "sha2",
  "tp-export-guard",
  "tp-image-core",
+ "tp-people",
  "tp-platform",
  "tp-protocol",
  "uuid",

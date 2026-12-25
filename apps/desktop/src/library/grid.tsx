@@ -25,6 +25,7 @@ import {
 import { isOver, status } from "../model.ts";
 import { opened, openPhoto } from "../nav.ts";
 import { fail } from "../notices.ts";
+import { search } from "../people/session.ts";
 import { copied, nobodyOn, pasteOn } from "../retouch/session.ts";
 import { change, type TileSize, useSettings } from "../settings.ts";
 import { useStore } from "../store.ts";
@@ -326,6 +327,7 @@ export function photoActions(
       run: () => void pasteOn(ids),
     },
     { label: t("actions.nobody"), icon: "shield", run: () => void nobodyOn(ids) },
+    { label: t("actions.search_people"), icon: "people", run: () => void search(ids) },
     null,
     { label: t("actions.analyze"), icon: "analyze", run: () => void analyze(ids) },
     { label: t("actions.relink"), icon: "relink", run: () => void searchOriginals(ids) },

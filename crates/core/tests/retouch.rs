@@ -5,62 +5,12 @@
 mod common;
 
 use std::fs;
-use std::time::{Duration, Instant};
+use std::time::Duration;
 
 use common::*;
 use rusqlite::Connection;
 use serde_json::{Value, json};
-
-impl App {
-    fn recipe(&self, id: &Value) -> Value {
-        self.ok("recipe.get", json!({"assetId": id}))
-    }
-
-    fn try_edit(&self, id: &Value, adjustments: Value) -> Result<Value, String> {
-        let current = self.recipe(id)["snapshot"]["revisionId"].clone();
-        let request = json!({"assetId": id, "expectedRevisionId": current,
-            "adjustments": adjustments});
-        self.call("recipe.commit", request)
-    }
-
-    fn edit(&self, id: &Value, adjustments: Value) -> Value {
-        self.try_edit(id, adjustments).unwrap()
-    }
-
-    fn nobody(&self, id: &Value, nobody: bool) -> Value {
-        let request = json!({"assetIds": [id], "nobody": nobody});
-        self.ok("coverage.confirm", request)
-    }
-
-    fn version(&self) -> u64 {
-        self.assets()[0]["thumbVersion"].as_u64().unwrap()
-    }
-
-    /// Attend une vignette plus récente que celle-ci.
-    fn redrawn(&self, id: &Value, than: u64) -> Vec<u8> {
-        let started = Instant::now();
-        while self.version() <= than {
-            assert!(started.elapsed() < Duration::from_secs(30));
-            std::thread::sleep(Duration::from_millis(20));
-        }
-        self.core.thumbnail(id.as_str().unwrap()).unwrap()
-    }
-
-    fn view(&self, id: &Value, size: (u32, u32), what: Value) -> Vec<u8> {
-        self.preview_of(id, size, size, what)
-    }
-}
-
-fn one(name: &str) -> (std::path::PathBuf, App, Value) {
-    let room = room(name);
-    let photo = room.join("photos/décor.png");
-    scene(&photo, 320, 240, 1, 0.0);
-    let app = open(&room);
-    app.import(vec![photo]);
-    app.settle();
-    let id = app.assets()[0]["assetId"].clone();
-    (room, app, id)
-}
+use tp_core::Shipped;
 
 #[test]
 fn a_photo_is_edited_enlarged_and_exported() {
@@ -408,7 +358,10 @@ fn a_replaced_raw_reader_is_never_loaded() {
     let fake = room.join("tp-raw.dll");
     fs::write(&fake, b"MZ pas un lecteur").unwrap();
     let mut config = config(&room);
-    config.raw = Some((fake, "0".repeat(64)));
+    config.raw = Some(Shipped {
+        path: fake,
+        sha256: "0".repeat(64),
+    });
     let app = try_open(config).unwrap();
     let formats = app.ok("system.capabilities", json!({}))["formats"].clone();
     let raw = formats.as_array().unwrap().iter();

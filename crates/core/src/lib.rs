@@ -7,21 +7,27 @@
 mod analyze;
 mod backup;
 mod commands;
+mod coverage;
 mod db;
 mod duplicates;
 mod engine;
 mod export;
 mod fault;
+mod finder;
+mod guard;
 mod import;
 mod jobs;
 mod library;
 mod link;
+mod mode;
 mod names;
 mod organize;
+mod people;
 mod places;
 mod policy;
 mod preview;
 mod profiles;
+mod provenance;
 mod recipe;
 mod settings;
 mod size;
@@ -46,11 +52,10 @@ use tp_platform::sandbox::{Access, Sandbox};
 use tp_protocol::commands::{GrantKind, PickerPurpose};
 use tp_protocol::common::*;
 use tp_protocol::events::{CatalogChanged, CatalogScope, EventBody, EventMessage};
-use tp_protocol::settings::Settings;
+use tp_protocol::settings::{Language, Settings};
 
 use engine::Launcher;
 use fault::{Fault, Result};
-use link::Shipped;
 
 /// Ce que le cœur demande à la fenêtre qui l'héberge.
 pub trait Host: Send + Sync + 'static {
@@ -61,19 +66,27 @@ pub trait Host: Send + Sync + 'static {
     fn show(&self, generation: u32, pixels: &[u8]) -> Option<u32>;
     /// Montre un fichier dans l'Explorateur.
     fn reveal(&self, file: &Path);
+    /// Boîte de Windows, jamais la page (ADR-04). Vrai seulement si l'utilisateur accepte ;
+    /// fermer la boîte est un refus.
+    fn confirm(&self, question: &Question<'_>, language: Language) -> bool;
 }
 
 pub use db::SCHEMA;
+pub use finder::{Detector, shipped_models};
 pub use import::photo_extensions;
+pub use link::Shipped;
+pub use mode::Question;
+pub use people::People;
 
 pub struct Config {
     /// Dossier de données de l'application.
     pub data: PathBuf,
-    /// Programme du moteur photo, et son empreinte connue à la construction.
-    pub worker: PathBuf,
-    pub worker_sha256: String,
-    /// Lecteur RAW, à côté du moteur, et son empreinte.
-    pub raw: Option<(PathBuf, String)>,
+    /// Moteur photo.
+    pub worker: Shipped,
+    /// Lecteur RAW, à côté du moteur photo.
+    pub raw: Option<Shipped>,
+    /// Moteur d'analyse. Absent : chaque photo reste entièrement protégée.
+    pub detector: Option<Detector>,
     pub version: String,
     /// Place accordée aux images de travail. `None` : selon le disque.
     pub store_limit: Option<u64>,
@@ -112,6 +125,8 @@ struct Folders {
     /// Seul dossier ouvert au moteur : `work/jobs` et `work/store`.
     work: PathBuf,
     thumbs: PathBuf,
+    /// Masques des personnes : ils ne quittent pas l'ordinateur.
+    masks: PathBuf,
     log: PathBuf,
     data: PathBuf,
     backups: PathBuf,
@@ -128,6 +143,7 @@ pub(crate) struct Inner {
     running: Mutex<HashMap<JobId, Arc<AtomicBool>>>,
     /// Images de travail utilisées en ce moment : jamais effacées.
     pinned: Mutex<HashMap<ArtifactId, u32>>,
+    masks: people::Masks,
     /// Photos en cours de décodage : une seule fois à la fois.
     decoding: Mutex<HashSet<AssetId>>,
     decoded: Condvar,
@@ -144,9 +160,15 @@ pub(crate) struct Inner {
     groups: Mutex<duplicates::Cache>,
     /// Une seule copie du catalogue à la fois.
     saving: Mutex<()>,
+    /// Une seule question à l'écran à la fois.
+    asking: Mutex<()>,
     /// Originaux dont la présence est à vérifier.
     to_look: Mutex<Vec<AssetId>>,
     look_wake: Condvar,
+    /// Photo ouverte à l'écran : la recherche des personnes commence par elle.
+    wanted: Mutex<Option<AssetId>>,
+    /// Des photos sont arrivées depuis le dernier regard de cette recherche.
+    people_due: AtomicBool,
     /// Croît à chaque changement du catalogue.
     revision: AtomicU64,
     sequence: Mutex<u64>,
@@ -171,11 +193,12 @@ impl Core {
         let mut folders = Folders {
             work: data.join("work"),
             thumbs: data.join("catalog").join("thumbs"),
+            masks: data.join("catalog").join("masks"),
             log: data.join("logs"),
             data: data.clone(),
             backups: data.join("backups"),
         };
-        for f in [&folders.thumbs, &folders.log, &folders.work] {
+        for f in [&folders.thumbs, &folders.masks, &folders.log, &folders.work] {
             fs::create_dir_all(f).map_err(folder)?;
         }
         let held = File::options()
@@ -206,14 +229,8 @@ impl Core {
         let _ = settings::clear_old_folders(&connection, &folders.work);
         let memory = tp_platform::system::memory() / 4 * 3;
         let launcher = Launcher {
-            program: Shipped {
-                path: config.worker.clone(),
-                sha256: config.worker_sha256.clone(),
-            },
-            raw: config
-                .raw
-                .clone()
-                .map(|(path, sha256)| Shipped { path, sha256 }),
+            program: config.worker.clone(),
+            raw: config.raw.clone(),
             sandbox,
             folder: folders.work.clone(),
             max_memory: memory.max(2 << 30),
@@ -227,13 +244,17 @@ impl Core {
             undo: Mutex::default(),
             groups: Mutex::default(),
             saving: Mutex::default(),
+            asking: Mutex::default(),
             to_look: Mutex::default(),
             look_wake: Condvar::new(),
+            wanted: Mutex::default(),
+            people_due: AtomicBool::new(false),
             revision: AtomicU64::new(1),
             db: Mutex::new(connection),
             grants: Mutex::default(),
             running: Mutex::default(),
             pinned: Mutex::default(),
+            masks: people::Masks::default(),
             decoding: Mutex::default(),
             decoded: Condvar::new(),
             previews: Mutex::default(),
@@ -273,6 +294,11 @@ impl Core {
     /// Travaux qui reprendront au prochain démarrage si l'on ferme maintenant.
     pub fn unfinished(&self) -> u32 {
         self.inner.unfinished().unwrap_or(0)
+    }
+
+    /// Travaux que l'utilisateur perdrait de vue en fermant l'application.
+    pub fn requested(&self) -> u32 {
+        self.inner.requested().unwrap_or(0)
     }
 
     /// Retire de Windows l'identité isolée, à la désinstallation.

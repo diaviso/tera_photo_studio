@@ -33,6 +33,18 @@ pub enum Gamut {
 pub const ADOBE_GAMMA: f32 = 563.0 / 256.0;
 
 impl Gamut {
+    pub const ALL: [Self; 4] = [Self::Srgb, Self::DisplayP3, Self::AdobeRgb, Self::Prophoto];
+
+    /// Nom du profil écrit dans un export.
+    pub fn profile(self) -> &'static str {
+        match self {
+            Self::Srgb => "sRGB",
+            Self::DisplayP3 => "Display P3",
+            Self::AdobeRgb => "Adobe RGB (1998) compatible",
+            Self::Prophoto => "ProPhoto RGB compatible",
+        }
+    }
+
     /// Courbe du fichier, pour une valeur entre 0 et 1.
     fn encode(self, v: f32) -> f32 {
         match self {

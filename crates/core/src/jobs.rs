@@ -9,11 +9,14 @@ use std::time::{Duration, Instant};
 use rusqlite::{Connection, OptionalExtension, Row};
 use tp_protocol::commands::{JobKind, JobReport, JobReportItem, JobState, JobSummary};
 use tp_protocol::common::*;
-use tp_protocol::events::{BatchStateChanged, EventBody, JobPhase, JobProgress, JobStateChanged};
+use tp_protocol::events::{
+    BatchStateChanged, EventBody, JobPhase, JobProgress, JobStateChanged, ReviewRequired,
+};
 
 use crate::db::{Word, word};
 use crate::engine::Engine;
 use crate::fault::{Fault, Result};
+use crate::finder::Finder;
 use crate::store::Task;
 use crate::time::{now_ms, text};
 use crate::{Inner, lock};
@@ -36,6 +39,8 @@ pub struct Job {
 #[derive(Default)]
 pub struct Outcome {
     pub artifact: Option<ArtifactId>,
+    /// Raison pour laquelle ce résultat attend l'avis de l'utilisateur.
+    pub review: Option<&'static str>,
 }
 
 pub const SUMMARY: &str = "SELECT j.seq, j.id, j.kind, j.batch_id, j.asset_id, j.state, j.version,
@@ -108,7 +113,9 @@ pub fn insert(
     Ok(id)
 }
 
-const OVER: &str = "('completed', 'cancelled', 'failed')";
+/// États où plus rien ne se calcule. Un résultat à vérifier attend l'utilisateur, pas
+/// l'ordinateur.
+pub const OVER: &str = "('completed', 'needs_review', 'cancelled', 'failed')";
 
 impl Inner {
     pub fn wake(&self) {
@@ -118,6 +125,16 @@ impl Inner {
 
     pub fn unfinished(&self) -> Result<u32> {
         let sql = format!("SELECT count(*) FROM jobs WHERE state NOT IN {OVER}");
+        self.db(|db| Ok(db.query_row(&sql, [], |r| r.get(0))?))
+    }
+
+    /// Travaux demandés par l'utilisateur. L'analyse et la recherche des personnes n'en sont
+    /// pas : elles reprennent seules à la prochaine ouverture.
+    pub fn requested(&self) -> Result<u32> {
+        let sql = format!(
+            "SELECT count(*) FROM jobs WHERE state NOT IN {OVER}
+             AND kind NOT IN ('analyze', 'people')"
+        );
         self.db(|db| Ok(db.query_row(&sql, [], |r| r.get(0))?))
     }
 
@@ -147,9 +164,10 @@ impl Inner {
 
     pub fn spawn_threads(self: &Arc<Self>) -> Vec<JoinHandle<()>> {
         // Importer des photos n'attend pas la fin d'un long lot.
-        let lanes: [(&str, &'static str); 2] = [
+        let lanes: [(&str, &'static str); 3] = [
             ("tp-import", "('import', 'relink', 'analyze')"),
             ("tp-process", "('upscale', 'develop', 'export')"),
+            ("tp-people", "('people')"),
         ];
         let mut threads: Vec<_> = lanes
             .into_iter()
@@ -168,7 +186,7 @@ impl Inner {
         threads
     }
 
-    /// Soins de fond : copie du jour, présence des originaux, photos à mesurer.
+    /// Soins de fond : copie du jour, présence des originaux, photos à mesurer et à regarder.
     fn care_lane(&self) {
         const EVERY: Duration = Duration::from_secs(3600);
         let note = |what: &str, done: Result<()>| {
@@ -179,6 +197,7 @@ impl Inner {
         note("backup.daily", self.daily_backup());
         note("sources", self.check_all_sources());
         note("analyze", self.analyze_leftovers());
+        note("people", self.seek_people());
         let mut last = Instant::now();
         while !self.stopping() {
             let mut asked = lock(&self.to_look);
@@ -222,13 +241,13 @@ impl Inner {
     }
 
     fn lane(&self, kinds: &str) {
-        let mut engine = Engine::default();
+        let (mut engine, mut finder) = (Engine::default(), Finder::default());
         let mut last_work = Instant::now();
         while !self.stopping() {
             let seen = *lock(&self.work_count);
             match self.claim(kinds) {
                 Ok(Some(job)) => {
-                    self.perform(&mut engine, &job);
+                    self.perform(&mut engine, &mut finder, &job);
                     last_work = Instant::now();
                 }
                 other => {
@@ -237,6 +256,7 @@ impl Inner {
                     }
                     if last_work.elapsed() > IDLE {
                         engine.stop();
+                        finder.stop();
                     }
                     let count = lock(&self.work_count);
                     if *count == seen {
@@ -294,7 +314,7 @@ impl Inner {
         }));
     }
 
-    fn perform(&self, engine: &mut Engine, job: &Job) {
+    fn perform(&self, engine: &mut Engine, finder: &mut Finder, job: &Job) {
         let flag = lock(&self.running)
             .get(&job.id)
             .cloned()
@@ -331,6 +351,7 @@ impl Inner {
                 JobKind::Export => self.export(&mut task, job),
                 JobKind::Analyze => self.analyze(&mut task, job),
                 JobKind::Relink => self.relink(&mut task, job),
+                JobKind::People => self.search_all(&mut task, finder, job),
             });
         let _ = fs::remove_dir_all(&folder);
         if let Err(e) = self.finish(job, result, started.elapsed()) {
@@ -338,6 +359,15 @@ impl Inner {
         }
         lock(&self.running).remove(&job.id);
         self.announce_batch(job.batch);
+        match job.kind {
+            JobKind::Import | JobKind::Relink => {
+                if let Err(e) = self.seek_people() {
+                    self.write_log("people", e.key);
+                }
+            }
+            JobKind::People => self.search_again(),
+            _ => {}
+        }
     }
 
     /// Passe au contrôle, sauf si une annulation vient d'être demandée.
@@ -363,13 +393,17 @@ impl Inner {
         {
             self.write_log(&format!("job.{}", word(&job.kind)), e.key);
         }
+        let outcome = result.unwrap_or_default();
+        let review = outcome.artifact.zip(outcome.review);
         let (state, wait) = match &error {
+            None if review.is_some() => (JobState::NeedsReview, 0),
             None => (JobState::Completed, 0),
             // Fermeture de l'application : le travail reprendra, sans compter un essai.
             Some(e) if *e == Fault::CANCELLED && self.stopping() => (JobState::Queued, 0),
             Some(e) if *e == Fault::LATER => (JobState::Queued, 0),
             Some(e) if *e == Fault::CANCELLED => (JobState::Cancelled, 0),
-            Some(e) if e.transient() && job.attempt < ATTEMPTS => {
+            // Un export note l'échec de chaque fichier : le relancer revient à l'utilisateur.
+            Some(e) if e.transient() && job.attempt < ATTEMPTS && job.kind != JobKind::Export => {
                 (JobState::RetryWait, 1000 << job.attempt)
             }
             Some(_) => (JobState::Failed, 0),
@@ -378,7 +412,6 @@ impl Inner {
             JobState::Failed | JobState::RetryWait => error.map(|e| e.code),
             _ => None,
         };
-        let artifact = result.ok().and_then(|o| o.artifact);
         let version = self.db(|db| {
             db.execute(
                 "UPDATE jobs SET state = ?2, version = version + 1, error_code = ?3,
@@ -389,7 +422,7 @@ impl Inner {
                     word(&state),
                     shown.map(|c| word(&c)),
                     now_ms() + wait,
-                    artifact.map(|a| word(&a)),
+                    outcome.artifact.map(|a| word(&a)),
                     elapsed.as_millis() as i64,
                     u32::from(state == JobState::Queued),
                     now_ms(),
@@ -398,6 +431,13 @@ impl Inner {
             Ok(read(db, job.id)?.version)
         })?;
         self.announce(job.id, state, version, shown);
+        if let Some((artifact_id, reason)) = review {
+            self.emit(EventBody::GuardReviewRequired(ReviewRequired {
+                job_id: job.id,
+                artifact_id,
+                reason_key: MessageKey(reason.into()),
+            }));
+        }
         // La photo rejoint les « agrandies ».
         if state == JobState::Completed && job.kind == JobKind::Upscale {
             self.touch();
@@ -405,10 +445,45 @@ impl Inner {
         Ok(())
     }
 
+    /// L'avis de l'utilisateur termine le travail qui a fait ce résultat. Il peut changer
+    /// d'avis : le dernier compte.
+    pub fn settle(
+        &self,
+        db: &Connection,
+        artifact: ArtifactId,
+        accepted: bool,
+    ) -> Result<Option<JobSummary>> {
+        let state = if accepted {
+            JobState::Completed
+        } else {
+            JobState::Cancelled
+        };
+        let sql = "SELECT id FROM jobs WHERE artifact_id = ?1 AND state != ?2
+                   AND state IN ('completed', 'needs_review', 'cancelled')";
+        let found = db.query_row(sql, (word(&artifact), word(&state)), |r| {
+            Ok(r.get::<_, Word<_>>(0)?.0)
+        });
+        let Some(id) = found.optional()? else {
+            return Ok(None);
+        };
+        db.execute(
+            "UPDATE jobs SET state = ?2, version = version + 1, updated_at = ?3 WHERE id = ?1",
+            (word(&id), word(&state), now_ms()),
+        )?;
+        Ok(Some(read(db, id)?))
+    }
+
+    pub fn settled(&self, job: &JobSummary) {
+        self.announce(job.job_id, job.state, job.version, None);
+        self.announce_batch(job.batch_id);
+        self.touch();
+    }
+
     fn announce_batch(&self, batch: Option<BatchId>) {
         let Some(batch_id) = batch else { return };
         let sql = "SELECT count(*), sum(state = 'completed'), sum(state = 'failed'),
-                   sum(state = 'cancelled') FROM jobs WHERE batch_id = ?1";
+                   sum(state = 'cancelled'), sum(state = 'needs_review')
+                   FROM jobs WHERE batch_id = ?1";
         let counts = self.db(|db| {
             Ok(db.query_row(sql, [word(&batch_id)], |r| {
                 Ok(BatchStateChanged {
@@ -417,7 +492,7 @@ impl Inner {
                     completed: r.get(1)?,
                     failed: r.get(2)?,
                     cancelled: r.get(3)?,
-                    needs_review: 0,
+                    needs_review: r.get(4)?,
                 })
             })?)
         });

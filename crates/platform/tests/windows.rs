@@ -71,7 +71,7 @@ impl Probe {
         let arguments = ["--quiet", "--exact", "probe", "--nocapture"];
         let work = dir.join("work");
         let (worker, pipes) = sandbox
-            .spawn(&program, &arguments, &work, 512 << 20)
+            .spawn(&program, &arguments, &work, 512 << 20, false)
             .unwrap();
         Self {
             worker,

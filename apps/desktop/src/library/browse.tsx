@@ -40,12 +40,13 @@ export const VIEWS: { view: LibraryView; icon: IconName; count: keyof LibraryCou
   { view: "picked", icon: "picked", count: "picked" },
   { view: "rejected", icon: "rejected", count: "rejected" },
   { view: "to_check", icon: "analyze", count: "toCheck" },
+  { view: "nobody_seen", icon: "people", count: "nobodySeen" },
   { view: "enlarged", icon: "upscale", count: "enlarged" },
   { view: "missing", icon: "warning", count: "missing" },
   { view: "removed", icon: "trash", count: "removed" },
 ];
 /** Absentes tant qu'elles sont vides : rien à y faire. */
-const RARE: LibraryView[] = ["missing", "removed"];
+const RARE: LibraryView[] = ["nobody_seen", "missing", "removed"];
 const DROPS: Partial<Record<LibraryView, string>> = {
   picked: "picked",
   rejected: "rejected",

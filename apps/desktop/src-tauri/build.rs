@@ -1,12 +1,27 @@
-//! Fixe l'empreinte du moteur photo et du lecteur RAW dans l'application, et n'autorise à la fenêtre que
-//! les commandes du contrat.
+//! Fixe dans l'application l'empreinte des programmes et des bibliothèques livrés avec elle, et
+//! n'autorise à la fenêtre que les commandes du contrat.
 
 use std::{env, error::Error, fs, path::Path};
 
 use sha2::{Digest, Sha256};
 
-const ENGINE: &str = "binaries/tp-photo-engine-x86_64-pc-windows-msvc.exe";
-const RAW: &str = "binaries/tp-raw.dll";
+/// Fichier livré, et nom de son empreinte dans l'application.
+const SHIPPED: [(&str, &str); 8] = [
+    (
+        "tp-photo-engine-x86_64-pc-windows-msvc.exe",
+        "TP_ENGINE_SHA256",
+    ),
+    ("tp-raw.dll", "TP_RAW_SHA256"),
+    (
+        "tp-ai-engine-x86_64-pc-windows-msvc.exe",
+        "TP_FINDER_SHA256",
+    ),
+    ("onnxruntime.dll", "TP_RUNTIME_SHA256"),
+    ("msvcp140.dll", "TP_MSVCP140_SHA256"),
+    ("msvcp140_1.dll", "TP_MSVCP140_1_SHA256"),
+    ("vcruntime140.dll", "TP_VCRUNTIME140_SHA256"),
+    ("vcruntime140_1.dll", "TP_VCRUNTIME140_1_SHA256"),
+];
 
 /// Nom de la fonction Rust d'une commande : `recipe.pickWhite` donne `recipe_pick_white`.
 fn function(name: &str) -> String {
@@ -24,9 +39,10 @@ fn function(name: &str) -> String {
 
 fn main() -> Result<(), Box<dyn Error>> {
     // Sans eux, l'application compile pour les contrôles mais ne traite rien.
-    for (file, name) in [(ENGINE, "TP_ENGINE_SHA256"), (RAW, "TP_RAW_SHA256")] {
+    for (file, name) in SHIPPED {
+        let file = format!("binaries/{file}");
         println!("cargo:rerun-if-changed={file}");
-        let hash = match fs::read(file) {
+        let hash = match fs::read(&file) {
             Ok(bytes) => Sha256::digest(bytes)
                 .iter()
                 .map(|b| format!("{b:02x}"))

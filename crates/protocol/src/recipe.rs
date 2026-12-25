@@ -8,6 +8,16 @@ use crate::adjustments::{Adjustments, CropRect, Kelvin, Percent};
 use crate::commands::{CoverageItem, JobReportItem, RecipeSnapshot, unique};
 use crate::common::*;
 use crate::decode::{Contract, Problem};
+use crate::identity::{PolicyDecision, ProtectedZone};
+
+words! {
+    /// Raison d'une étape. `variant` : née en quittant le mode Documentaire, dont l'étape
+    /// reste telle quelle dans l'historique.
+    RecipeStepKind { Edit, Mode, Variant }
+    /// Ce que l'utilisateur dit d'une photo : personne n'y est, les zones montrées couvrent
+    /// tout le monde, ou rien, et l'avis de l'application revient.
+    CoverageAnswer { Nobody, Zones, Forget }
+}
 
 dto! {
     /// Domaine permis à un réglage. Deux zéros : réglage indisponible.
@@ -17,9 +27,13 @@ dto! {
         coverage: CoverageState,
         /// Vrai si l'utilisateur a confirmé qu'il n'y a personne sur la photo.
         nobody: bool,
+        zone: ProtectedZone,
         /// Réglages bornés (doc 19). Les autres gardent tout leur domaine.
         #[schemars(length(max = 64))]
         limits: Vec<RecipeLimit>,
+        /// Bornes plus serrées qui restent celles des personnes, quand un masque les délimite.
+        #[schemars(length(max = 64))]
+        people: Vec<RecipeLimit>,
     }
     RecipeGetRequest { asset_id: AssetId }
     RecipeState {
@@ -35,6 +49,7 @@ dto! {
     RecipeChange { key: MessageKey, asked: f64, kept: f64 }
     /// Recette telle qu'elle peut être appliquée. Rien n'est réduit en silence.
     RecipeCheck {
+        decision: PolicyDecision,
         adjustments: Adjustments,
         #[schemars(length(max = 64))]
         changes: Vec<RecipeChange>,
@@ -44,6 +59,8 @@ dto! {
         frame: PixelSize,
         /// Cadre retenu, en fractions de `frame`.
         crop: CropRect,
+        /// Un bord du cadre traverse une zone où quelqu'un a été vu.
+        cuts_people: bool,
     }
     /// Endroit de l'image montrée que l'utilisateur désigne.
     PointedAt {
@@ -79,6 +96,8 @@ dto! {
         revision_id: RevisionId,
         created_at: Timestamp,
         current: bool,
+        kind: RecipeStepKind,
+        identity_mode: IdentityMode,
         #[schemars(length(max = 12))]
         edits: Vec<RecipeEdit>,
         /// Nombre exact de réglages modifiés.
@@ -95,19 +114,55 @@ dto! {
         expected_revision_id: RevisionId,
     }
 
-    /// `nobody` : l'utilisateur confirme qu'aucune personne n'est sur ces photos.
+    /// Tête montrée à la main : une ellipse, en fractions de la photo entière et redressée.
+    HeadZone {
+        #[schemars(range(min = 0.0, max = 1.0))]
+        x: f64,
+        #[schemars(range(min = 0.0, max = 1.0))]
+        y: f64,
+        /// Demi-largeur et demi-hauteur, en part du grand côté de la photo.
+        #[schemars(range(min = 0.002, max = 1.0))]
+        half_width: f64,
+        #[schemars(range(min = 0.002, max = 1.0))]
+        half_height: f64,
+    }
+    /// Carte de ce qui est protégé, une valeur de 0 à 255 par cellule, ligne par ligne.
+    ZoneMap {
+        #[schemars(range(min = 1, max = 512))]
+        width: u32,
+        #[schemars(range(min = 1, max = 512))]
+        height: u32,
+        /// En base 64.
+        #[schemars(length(max = 349_528), regex(pattern = "^[A-Za-z0-9+/]*={0,2}$"))]
+        cells: String,
+    }
+    CoverageZonesResponse {
+        /// Zones trouvées ou confirmées. `null` : rien n'a été trouvé.
+        map: Option<ZoneMap>,
+        #[schemars(length(max = 100))]
+        added: Vec<HeadZone>,
+    }
     CoverageConfirmRequest {
         #[schemars(length(min = 1, max = 10_000))]
         asset_ids: Vec<AssetId>,
-        nobody: bool,
+        answer: CoverageAnswer,
+        /// Zones ajoutées à celles de l'application. Avec `zones`, et pour une seule photo.
+        #[schemars(length(max = 100))]
+        added: Vec<HeadZone>,
     }
     CoverageConfirmResponse {
         /// Premières photos seulement ; `count` est exact.
         #[schemars(length(max = 200))]
         items: Vec<CoverageItem>,
         count: u32,
+        /// Photos laissées telles quelles : l'application y a vu quelqu'un, ou n'a aucune
+        /// zone à confirmer. Elles se règlent une par une.
+        skipped: u32,
         /// Photos dont la retouche a dû être ramenée aux bornes.
         limited: u32,
+        /// Réglages ramenés, quand la demande ne porte que sur une photo.
+        #[schemars(length(max = 64))]
+        changes: Vec<RecipeChange>,
     }
 
     /// Table de couleurs importée (`.cube`).
@@ -136,7 +191,7 @@ dto! {
 contracts! {
     RecipeGetRequest, RecipeState, RecipeCheck, RecipePickWhiteResponse,
     RecipeHistoryRequest, RecipeHistoryResponse,
-    RecipeRestoreRequest, CoverageConfirmResponse, ProfileListResponse, ProfileImportResponse,
+    RecipeRestoreRequest, CoverageConfirmResponse, CoverageZonesResponse, ProfileListResponse, ProfileImportResponse,
     ProfileRemoveRequest,
 }
 
@@ -154,7 +209,13 @@ impl Contract for RecipePickWhiteRequest {
 
 impl Contract for CoverageConfirmRequest {
     fn problems(&self) -> Vec<Problem> {
-        unique(&self.asset_ids, "/assetIds")
+        let mut out = unique(&self.asset_ids, "/assetIds");
+        let alone = self.answer == CoverageAnswer::Zones && self.asset_ids.len() == 1;
+        if !self.added.is_empty() && !alone {
+            let m = "zones ajoutées sans confirmation d'une seule photo";
+            out.push(Problem::new("/added", m));
+        }
+        out
     }
 }
 

@@ -125,8 +125,13 @@ impl Inner {
                 let items = self.coverage(&r.asset_ids)?;
                 out(CoverageGetResponse { items })
             }
+            "coverage.search" => out(self.search_people(&read(q)?)?),
+            "coverage.zones" => {
+                let r: AssetGetRequest = read(q)?;
+                out(self.coverage_zones(r.asset_id)?)
+            }
             "coverage.confirm" => out(self.confirm_coverage(&read(q)?)?),
-            "recipe.get" => out(self.recipe(&read(q)?)?),
+            "recipe.get" => out(self.open_recipe(&read(q)?)?),
             "recipe.validate" => out(self.validate_recipe(&read(q)?)?),
             "recipe.history" => out(self.recipe_history(&read(q)?)?),
             "recipe.restore" => out(self.restore_recipe(&read(q)?)?),
@@ -135,6 +140,7 @@ impl Inner {
             "profile.remove" => out(self.remove_profile(&read(q)?)?),
             "recipe.pickWhite" => out(self.pick_white(&read(q)?)?),
             "recipe.commit" => out(self.commit_recipe(&read(q)?)?),
+            "identity.setMode" => out(self.set_mode(&read(q)?)?),
             "preview.request" => out(self.request_preview(read(q)?)?),
             "preview.cancel" => {
                 let r: PreviewCancelRequest = read(q)?;
@@ -160,6 +166,8 @@ impl Inner {
                 out(self.retry(r.job_id, r.expected_version)?)
             }
             "guard.get" => out(self.guard_report(&read(q)?)?),
+            "guard.review" => out(self.review_guard(&read(q)?)?),
+            "provenance.get" => out(self.provenance(&read(q)?)?),
             "export.plan" => out(self.plan_export(&read(q)?)?),
             "export.start" => out(self.start_export(&read(q)?)?),
             "export.cancel" => {

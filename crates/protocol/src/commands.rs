@@ -11,7 +11,9 @@ use serde::{Deserialize, Serialize};
 use crate::adjustments::Adjustments;
 use crate::common::*;
 use crate::decode::{Contract, ContractError, Problem, decode};
+use crate::identity::*;
 use crate::library::*;
+use crate::provenance::*;
 use crate::recipe::*;
 use crate::settings::*;
 use crate::workflow::WorkflowRef;
@@ -33,7 +35,7 @@ words! {
     CollisionPolicy { Rename, Skip, Replace }
     GpuVendor { Nvidia, Intel, Amd, Other }
     /// `develop` : la photo retouchée, à sa taille.
-    JobKind { Import, Upscale, Develop, Export, Analyze, Relink }
+    JobKind { Import, Upscale, Develop, Export, Analyze, Relink, People }
 }
 
 dto! {
@@ -145,8 +147,19 @@ dto! {
         asset_id: AssetId,
         state: CoverageState,
         confirmed_at: Option<Timestamp>,
+        /// Faux tant que l'application n'a pas regardé la photo.
+        searched: bool,
+        /// Pourquoi la photo est incertaine, en clés de texte.
+        #[schemars(length(max = 16))]
+        reason_keys: Vec<MessageKey>,
     }
     CoverageGetResponse { #[schemars(length(max = 200))] items: Vec<CoverageItem> }
+
+    /// Vide : toutes les photos qui n'ont pas encore été regardées. Sinon, celles-ci le sont
+    /// de nouveau.
+    CoverageSearchRequest { #[schemars(length(max = 10_000))] asset_ids: Vec<AssetId> }
+    /// `null` : il ne reste rien à regarder.
+    CoverageSearchResponse { job_id: Option<JobId> }
 
     /// Le mode de protection n'est pas un paramètre : il est hérité, et ne change
     /// que par `identity.setMode`.
@@ -303,21 +316,6 @@ dto! {
     QueueGetRequest { job_id: JobId }
     QueueChangeRequest { job_id: JobId, expected_version: u32 }
 
-    GuardGetRequest { artifact_id: ArtifactId }
-    GuardReport {
-        guard_id: GuardId,
-        artifact_id: ArtifactId,
-        policy_version: Slug,
-        identity_mode: IdentityMode,
-        coverage: CoverageState,
-        /// Aucune IA n'a touché l'image (ADR-12).
-        classic_only: bool,
-        verdict: GuardVerdict,
-        #[schemars(length(max = 32))]
-        reason_keys: Vec<MessageKey>,
-        checked_at: Timestamp,
-    }
-
     ExportPlanRequest {
         #[schemars(length(min = 1, max = 10_000))]
         artifact_ids: Vec<ArtifactId>,
@@ -325,6 +323,9 @@ dto! {
         renditions: Vec<RenditionSpec>,
         destination_grant_id: GrantId,
         name_template: NameTemplate,
+        /// Écrit aussi, à côté de chaque fichier, son rapport de provenance en JSON.
+        #[serde(default)]
+        provenance: bool,
     }
     ExportPlanItem {
         artifact_id: ArtifactId,
@@ -405,9 +406,10 @@ pub(crate) fn unique<T: Eq + std::hash::Hash>(items: &[T], at: &str) -> Vec<Prob
 
 contracts! {
     Empty, Capabilities, PickerOpenRequest, PickerOpenResponse, JobAccepted, AssetGetRequest, AssetDetail, CoverageGetRequest, CoverageGetResponse,
+    CoverageSearchResponse,
     PreviewAccepted, PreviewCancelRequest, CompareResolveRequest, CompareResolveResponse,
     BatchPlanResponse, BatchStartRequest, BatchStartResponse, QueueListRequest, QueueListResponse,
-    QueueGetRequest, QueueChangeRequest, JobSummary, GuardGetRequest, GuardReport,
+    QueueGetRequest, QueueChangeRequest, JobSummary,
     ExportPlanResponse, ExportStartRequest, ExportStartResponse, ExportCancelRequest, ExportRevealRequest,
     ExportListRequest, ExportListResponse, ExportSummary, ApiFailure,
 }
@@ -415,6 +417,12 @@ contracts! {
 impl Contract for AssetImportRequest {
     fn problems(&self) -> Vec<Problem> {
         unique(&self.grant_ids, "/grantIds")
+    }
+}
+
+impl Contract for CoverageSearchRequest {
+    fn problems(&self) -> Vec<Problem> {
+        unique(&self.asset_ids, "/assetIds")
     }
 }
 
@@ -530,6 +538,8 @@ commands! {
     "asset.list": AssetListRequest => AssetListResponse;
     "asset.get": AssetGetRequest => AssetDetail;
     "coverage.get": CoverageGetRequest => CoverageGetResponse;
+    "coverage.search": CoverageSearchRequest => CoverageSearchResponse;
+    "coverage.zones": AssetGetRequest => CoverageZonesResponse;
     "coverage.confirm": CoverageConfirmRequest => CoverageConfirmResponse;
     "recipe.get": RecipeGetRequest => RecipeState;
     "recipe.validate": RecipeValidateRequest => RecipeCheck;
@@ -549,7 +559,10 @@ commands! {
     "queue.get": QueueGetRequest => JobSummary;
     "queue.cancel": QueueChangeRequest => JobSummary;
     "queue.retry": QueueChangeRequest => JobSummary;
+    "identity.setMode": IdentitySetModeRequest => IdentitySetModeResponse;
     "guard.get": GuardGetRequest => GuardReport;
+    "guard.review": GuardReviewRequest => GuardReviewResponse;
+    "provenance.get": ProvenanceGetRequest => ProvenanceReport;
     "export.plan": ExportPlanRequest => ExportPlanResponse;
     "export.start": ExportStartRequest => ExportStartResponse;
     "export.cancel": ExportCancelRequest => ExportSummary;

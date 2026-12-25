@@ -1,0 +1,48 @@
+[
+ {
+  "name": "onnxruntime.dll",
+  "url": "https://api.nuget.org/v3-flatcontainer/microsoft.ml.onnxruntime.directml/1.24.4/microsoft.ml.onnxruntime.directml.1.24.4.nupkg",
+  "sha256": "e7eedec6a6f26dc39dc948276a75ef6d2bee3fff944d874ceed0bbd3b97bff40",
+  "entry": "runtimes/win-x64/native/onnxruntime.dll",
+  "archive_sha256": "57e9f11b73437bef7a309496135d4c1f96b1a8e9ddba60013fa27bfc1d788681",
+  "licence": "MIT"
+ },
+ {
+  "name": "onnxruntime-licence.txt",
+  "url": "https://api.nuget.org/v3-flatcontainer/microsoft.ml.onnxruntime.directml/1.24.4/microsoft.ml.onnxruntime.directml.1.24.4.nupkg",
+  "sha256": "c250d6278f0b47a6439fb7592b08b58a55eb9f535aa49a1db63211c3f982b674",
+  "entry": "LICENSE",
+  "archive_sha256": "57e9f11b73437bef7a309496135d4c1f96b1a8e9ddba60013fa27bfc1d788681",
+  "licence": "MIT"
+ },
+ {
+  "name": "onnxruntime-notices.txt",
+  "url": "https://api.nuget.org/v3-flatcontainer/microsoft.ml.onnxruntime.directml/1.24.4/microsoft.ml.onnxruntime.directml.1.24.4.nupkg",
+  "sha256": "fb0af774b4d7cffc5b9d046f2aaeade2f37df2f80abf8033c95dfffcc77a8866",
+  "entry": "ThirdPartyNotices.txt",
+  "archive_sha256": "57e9f11b73437bef7a309496135d4c1f96b1a8e9ddba60013fa27bfc1d788681",
+  "licence": "MIT"
+ },
+ {
+  "name": "blaze_face_full_range.onnx",
+  "url": "https://huggingface.co/litert-community/MediaPipe-FaceDetector-BlazeFace-Full-Range/resolve/6bc74b6a14695b84caafcfb763b14ee633f02f60/blaze_face_full_range.tflite",
+  "sha256": "c194fd330a1b369664c2036805b0a31b96ef7d3bea0ced45da52906cfc554d0c",
+  "original_sha256": "3698b18f063835bc609069ef052228fbe86d9c9a6dc8dcb7c7c2d69aed2b181b",
+  "original": "blaze_face_full_range.tflite",
+  "licence": "Apache-2.0"
+ },
+ {
+  "name": "object_detection_yolox_2022nov.onnx",
+  "url": "https://media.githubusercontent.com/media/opencv/opencv_zoo/48b10fa505aeb51fbd127fc60a5c660040e823b7/models/object_detection_yolox/object_detection_yolox_2022nov.onnx",
+  "sha256": "c5c2d13e59ae883e6af3b45daea64af4833a4951c92d116ec270d9ddbe998063",
+  "licence": "Apache-2.0"
+ },
+ {
+  "name": "selfie_multiclass_256x256.onnx",
+  "url": "https://huggingface.co/litert-community/MediaPipe-ImageSegmenter-Selfie-Multiclass/resolve/c7b7e9e0f1e73c10a12114379077b5257e60c25c/selfie_multiclass_256x256.tflite",
+  "sha256": "4183657e28e9b1226015e3a28386bffa510aa9aeb13afb7b726dd76f15451fe5",
+  "original_sha256": "c6748b1253a99067ef71f7e26ca71096cd449baefa8f101900ea23016507e0e0",
+  "original": "selfie_multiclass_256x256.tflite",
+  "licence": "Apache-2.0"
+ }
+]

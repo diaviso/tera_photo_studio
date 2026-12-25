@@ -40,14 +40,14 @@ pub fn fingerprint(role: ModelRole) -> &'static str {
     match role {
         // YuNet, version de mai 2026.
         ModelRole::FacesYunet => "ebafce4e3c118d6554634be5c27ab333b4c047a9a8c3faf1d7cf93101c22f0f0",
-        // BlazeFace pleine portée, conversion d'essai.
+        // BlazeFace pleine portée, converti par tools/models/convert.py.
         ModelRole::FacesBlazeface => {
-            "9a13b84d13f060c17e0992630f3f13865eb363ff94cdec65501fce004317899e"
+            "c194fd330a1b369664c2036805b0a31b96ef7d3bea0ced45da52906cfc554d0c"
         }
         // YOLOX-S, version de novembre 2022.
         ModelRole::Persons => "c5c2d13e59ae883e6af3b45daea64af4833a4951c92d116ec270d9ddbe998063",
-        // MediaPipe multiclasse, conversion d'essai.
-        ModelRole::HeadParts => "35ec1ecd9ee7f85073c99c00020b7f6751b69506eeacf683bc8665f6117f85b0",
+        // MediaPipe multiclasse, converti par tools/models/convert.py.
+        ModelRole::HeadParts => "4183657e28e9b1226015e3a28386bffa510aa9aeb13afb7b726dd76f15451fe5",
     }
 }
 

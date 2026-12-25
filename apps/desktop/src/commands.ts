@@ -57,6 +57,7 @@ const VIEWS: [LibraryView, IconName][] = [
   ["picked", "picked"],
   ["rejected", "rejected"],
   ["to_check", "analyze"],
+  ["nobody_seen", "people"],
   ["enlarged", "upscale"],
   ["missing", "warning"],
   ["removed", "trash"],

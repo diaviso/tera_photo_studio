@@ -387,7 +387,7 @@ fn start_refuses_what_it_cannot_trust() {
     // Moteur échangé : son empreinte n'est plus celle de l'application.
     drop(app);
     let mut replaced = config(&room);
-    replaced.worker_sha256 = "0".repeat(64);
+    replaced.worker.sha256 = "0".repeat(64);
     let app = try_open(replaced).unwrap();
     picture(&room.join("photos/a.png"), 64, 48, 1);
     let grants = app.grant(vec![room.join("photos/a.png")]);

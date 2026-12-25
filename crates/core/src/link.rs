@@ -114,6 +114,8 @@ pub struct Start<'a> {
     pub sandbox: &'a Sandbox,
     pub folder: &'a Path,
     pub max_memory: u64,
+    /// Travail de fond : le reste de l'ordinateur passe avant.
+    pub quiet: bool,
 }
 
 /// Réponse, et octets bruts qui la suivent.
@@ -156,7 +158,7 @@ impl<M: Answers> Live<M> {
             let _ = s.sandbox.grant(program, Access::RunFile);
             let started = s
                 .sandbox
-                .spawn(program, s.arguments, s.folder, s.max_memory);
+                .spawn(program, s.arguments, s.folder, s.max_memory, s.quiet);
             match started {
                 Ok(started) => break started,
                 Err(_) if tries < 10 => tries += 1,

@@ -127,7 +127,9 @@ impl Worker {
             sandbox.grant(file, Access::RunFile).unwrap();
         }
         sandbox.grant(&dir, Access::WriteFolder).unwrap();
-        let (worker, pipes) = sandbox.spawn(&program, &[], &dir, max_memory).unwrap();
+        let (worker, pipes) = sandbox
+            .spawn(&program, &[], &dir, max_memory, true)
+            .unwrap();
         Self {
             send: Box::new(pipes.to_worker),
             receive: BufReader::new(Box::new(pipes.from_worker)),

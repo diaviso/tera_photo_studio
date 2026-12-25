@@ -8,11 +8,15 @@ use std::time::Duration;
 use tp_platform::sandbox::{Access, Sandbox};
 use tp_protocol::common::*;
 use tp_protocol::events::JobPhase;
+use tp_protocol::provenance::ProvenanceEngine;
 use tp_protocol::worker::*;
 
 use crate::fault::{Fault, Result};
 use crate::link::{Answers, Live, Said, Shipped, Start, Wait};
 pub use crate::link::{SHARE_READ, hash_file};
+
+/// Nom du moteur dans les rapports.
+const NAME: &str = "tp-photo-engine";
 
 /// Ce qu'il faut pour lancer un moteur.
 pub struct Launcher {
@@ -32,6 +36,8 @@ pub struct Engine {
 
 pub struct Request<'a> {
     pub job: JobId,
+    /// Mode de la photo ; Strict quand il n'y a pas de recette à suivre.
+    pub mode: IdentityMode,
     pub step: Operation,
     /// (chemin dans le dossier de travail, empreinte attendue)
     pub inputs: Vec<(String, String)>,
@@ -108,11 +114,22 @@ impl Launcher {
             sandbox: &self.sandbox,
             folder: &self.folder,
             max_memory: self.max_memory,
+            quiet: false,
         })
     }
 }
 
 impl Engine {
+    /// Moteur qui vient de travailler, à noter avec son résultat.
+    pub fn identity(&self, launcher: &Launcher) -> Option<ProvenanceEngine> {
+        let live = self.live.as_ref()?;
+        Some(ProvenanceEngine {
+            name: Slug(NAME.into()),
+            version: DisplayText(live.runtime.0.clone()),
+            sha256: Sha256Hex(launcher.program.sha256.clone()),
+        })
+    }
+
     /// Arrête le moteur et rend sa mémoire. Il repartira au prochain besoin.
     pub fn stop(&mut self) {
         self.live = None;
@@ -152,7 +169,7 @@ impl Engine {
                     timeout_ms: limit.clamp(100, 86_400_000),
                 },
                 policy: WorkerPolicy {
-                    mode: IdentityMode::Strict,
+                    mode: request.mode,
                     deny_generative: true,
                 },
             }),

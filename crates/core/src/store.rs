@@ -60,12 +60,27 @@ impl Drop for Decoding<'_> {
     }
 }
 
+/// Taille d'une photo redressée, et nombre de ses canaux.
+pub fn asset_size(db: &Connection, asset: AssetId) -> Result<(PixelSize, u64)> {
+    let sql = "SELECT width, height, has_alpha FROM assets WHERE id = ?1";
+    let row = db.query_row(sql, [word(&asset)], |r| {
+        let size = PixelSize {
+            width: r.get(0)?,
+            height: r.get(1)?,
+        };
+        Ok((size, 3 + r.get::<_, u64>(2)?))
+    });
+    row.optional()?
+        .ok_or(Fault::missing("errors.photo_unknown"))
+}
+
 /// Durée admise pour une opération sur tant de pixels : très large, sert de filet.
 pub fn time_limit(pixels: u64) -> Duration {
     Duration::from_secs(120 + pixels / 1_000_000 * 4)
 }
 
 impl Task<'_> {
+    /// Opération sans recette : lire, mesurer, écrire.
     pub fn run(
         &mut self,
         inner: &Inner,
@@ -74,8 +89,22 @@ impl Task<'_> {
         output: Option<&str>,
         pixels: u64,
     ) -> Result<WorkerResult> {
+        self.run_in(IdentityMode::Strict, inner, step, inputs, output, pixels)
+    }
+
+    /// Opération qui suit la recette d'une photo, dans son mode.
+    pub fn run_in(
+        &mut self,
+        mode: IdentityMode,
+        inner: &Inner,
+        step: Operation,
+        inputs: Vec<(String, String)>,
+        output: Option<&str>,
+        pixels: u64,
+    ) -> Result<WorkerResult> {
         let request = Request {
             job: self.job,
+            mode,
             step,
             inputs,
             output: output.map(|o| self.path(o)),
@@ -103,6 +132,13 @@ impl Task<'_> {
 pub fn open_locked(path: &std::path::Path) -> Result<File> {
     let options = File::options().read(true).share_mode(SHARE_READ).open(path);
     options.map_err(|_| Fault::new(ErrorCode::Internal, "errors.work_file"))
+}
+
+/// La réponse du moteur doit décrire le fichier que le cœur a lu lui-même.
+pub fn as_told(result: &WorkerResult, sha256: &str, size: PixelSize) -> Result<()> {
+    let honest = matches!(result, WorkerResult::File { sha256: s, size: z, .. }
+        if s.0 == sha256 && *z == size);
+    if honest { Ok(()) } else { Err(Fault::ENGINE) }
 }
 
 impl Inner {
@@ -218,9 +254,8 @@ impl Inner {
         let path = self.folders.job(task.job).join(name);
         let mut reader = Reader::from_file(open_locked(&path)?)?;
         let (sha256, info) = (reader.sha256()?, reader.info());
-        let honest = matches!(result, WorkerResult::File { sha256: s, size: z, .. }
-            if s.0 == sha256 && *z == size);
-        if !honest || (info.width, info.height) != (size.width, size.height) {
+        as_told(result, &sha256, size)?;
+        if (info.width, info.height) != (size.width, size.height) {
             return Err(Fault::ENGINE);
         }
         Ok((reader, sha256))
@@ -247,18 +282,7 @@ impl Inner {
     }
 
     pub fn asset_size(&self, asset: AssetId) -> Result<(PixelSize, u64)> {
-        let sql = "SELECT width, height, has_alpha FROM assets WHERE id = ?1";
-        self.db(|db| {
-            let row = db.query_row(sql, [word(&asset)], |r| {
-                let size = PixelSize {
-                    width: r.get(0)?,
-                    height: r.get(1)?,
-                };
-                Ok((size, 3 + r.get::<_, u64>(2)?))
-            });
-            row.optional()?
-                .ok_or(Fault::missing("errors.photo_unknown"))
-        })
+        self.db(|db| asset_size(db, asset))
     }
 
     /// Place que les images de travail peuvent prendre en tout.
@@ -321,6 +345,7 @@ impl Inner {
         fs::create_dir_all(&jobs)?;
         // Réécrites à la demande depuis le catalogue.
         let _ = fs::remove_dir_all(self.folders.work.join("luts"));
+        self.sweep_masks()?;
         let store = self.folders.work.join("store");
         fs::create_dir_all(&store)?;
         let sql = "SELECT id, size_bytes FROM artifacts WHERE stored = 1";
@@ -375,7 +400,7 @@ impl Inner {
         })?;
         fs::create_dir_all(self.folders.job(task.job))?;
         let (asset, sha256, size, revision) = row;
-        let (pin, _) = self.enlarge(task, (asset, revision), size, id, |db, new, _| {
+        let made = self.enlarge(task, (asset, revision), size, id, |db, new, _| {
             if new != sha256 {
                 // Le moteur a changé depuis : ce n'est plus la même image.
                 return Err(Fault::new(
@@ -386,7 +411,8 @@ impl Inner {
             db.execute("UPDATE artifacts SET stored = 1 WHERE id = ?1", [word(&id)])?;
             Ok(())
         })?;
-        Ok(pin)
+        // La même image, au bit près : le contrôle et l'avis déjà notés valent toujours.
+        Ok(made.pin)
     }
 }
 

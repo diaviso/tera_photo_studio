@@ -2,7 +2,7 @@
 
 import type { EventMessage, JobKind, JobProgress, JobSummary } from "@teraphoto/contracts";
 import { call, onEvent } from "./api.ts";
-import { current, type Key } from "./i18n.ts";
+import { codeKey, current, type Key } from "./i18n.ts";
 import { overview, query, reloadOverview, reloadPhotos, revision } from "./library.ts";
 import { isOver, status } from "./model.ts";
 import { go, opened, screen } from "./nav.ts";
@@ -111,6 +111,7 @@ export async function refreshJob(jobId: string): Promise<void> {
     const ended = isOver(job) && !(before && isOver(before));
     if (ended && job.kind === "import") announceImport(job);
     else if (ended && job.kind === "analyze") announceAnalysis(job);
+    else if (ended && job.kind === "people") announcePeople(job);
     else if (ended && job.kind === "relink") announceSearch(job);
     else if (ended && job.state !== "cancelled") announceEnd(job);
   } catch (e) {
@@ -141,6 +142,15 @@ function announceAnalysis(job: JobSummary): void {
   if (found > 0) toast(t.count("toast.to_check", found));
 }
 
+/** La recherche d'après import se tait aussi, sauf si elle n'a pas pu se faire. */
+function announcePeople(job: JobSummary): void {
+  const asked = awaited.delete(job.jobId);
+  const t = current();
+  if (job.state === "failed") toast(t(codeKey(job.errorCode)), "bad", see);
+  else if (asked && job.state === "completed")
+    toast(t.count("toast.looked", job.report?.succeeded ?? 0), "good");
+}
+
 function announceSearch(job: JobSummary): void {
   const { report } = job;
   if (!report || job.state === "cancelled") return;
@@ -162,12 +172,13 @@ function announceEnd(job: JobSummary): void {
   const mates = job.batchId ? jobs.get().filter((j) => j.batchId === job.batchId) : [job];
   if (!mates.every(isOver)) return;
   const now = status({ id: job.jobId, jobs: mates }, new Map());
-  const tone = now.failed > 0 ? "bad" : "good";
+  const tone = now.failed > 0 ? "bad" : now.review > 0 ? "info" : "good";
   // Une photo préparée pour l'export : c'est l'export qui s'annonce.
   if (job.kind === "develop" && now.failed === 0) return;
   const report = t.report(job.kind, now);
   if (job.kind === "export") toast(t("toast.export", { report }), tone, see);
   else if (mates.length > 1) toast(t("toast.batch", { n: mates.length, report }), tone, see);
+  else if (now.review > 0) toast(t.count("toast.review_some", now.review), tone, see);
   else if (here !== "studio" || opened.get() !== job.assetId)
     toast(
       t(now.failed > 0 ? (FAILED[job.kind] ?? "toast.enlarge_failed") : "toast.enlarged"),

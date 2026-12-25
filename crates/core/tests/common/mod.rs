@@ -9,9 +9,12 @@ use std::time::{Duration, Instant, SystemTime};
 
 use serde_json::{Value, json};
 use sha2::{Digest, Sha256};
-use tp_core::{Config, Core, Host, StartError};
+use tp_core::{Config, Core, Host, People, Question, Shipped, StartError};
+use tp_image_core::shield::Shield;
 use tp_protocol::commands::PickerPurpose;
+use tp_protocol::common::{CoverageState, Slug};
 use tp_protocol::events::EventMessage;
+use tp_protocol::settings::Language;
 
 pub fn root() -> PathBuf {
     let here = Path::new(env!("CARGO_MANIFEST_DIR"));
@@ -65,6 +68,11 @@ pub struct Screen {
     pub events: Mutex<Vec<Value>>,
     pub pixels: Mutex<Vec<Vec<u8>>>,
     pub revealed: Mutex<Vec<PathBuf>>,
+    /// Boîtes de Windows affichées, et réponses à leur donner, dans l'ordre.
+    pub questions: Mutex<Vec<String>>,
+    pub answers: Mutex<Vec<bool>>,
+    /// Tenu par un essai : la boîte reste affichée.
+    pub hold: Mutex<()>,
 }
 
 pub struct Window(Arc<Screen>);
@@ -85,6 +93,17 @@ impl Host for Window {
     fn reveal(&self, file: &Path) {
         self.0.revealed.lock().unwrap().push(file.to_owned());
     }
+    fn confirm(&self, question: &Question<'_>, _: Language) -> bool {
+        self.0.questions.lock().unwrap().push(match question {
+            Question::WeakerMode { photo, from, to } => format!("{photo} : {from:?} vers {to:?}"),
+            Question::AcceptResult { photo } => format!("{photo} : accepter"),
+            Question::NobodyThere { photo } => format!("{photo} : personne"),
+        });
+        let _shown = self.0.hold.lock().unwrap();
+        // Sans réponse prévue, la boîte est fermée.
+        let mut answers = self.0.answers.lock().unwrap();
+        !answers.is_empty() && answers.remove(0)
+    }
 }
 
 pub struct App {
@@ -104,9 +123,9 @@ pub fn config(room: &Path) -> Config {
     let (path, sha) = worker().clone();
     Config {
         data: room.join("data"),
-        worker: path,
-        worker_sha256: sha,
-        raw: raw_reader(),
+        worker: Shipped { path, sha256: sha },
+        raw: raw_reader().map(|(path, sha256)| Shipped { path, sha256 }),
+        detector: None,
         version: "0.1.0".into(),
         store_limit: None,
     }
@@ -158,7 +177,7 @@ impl App {
     }
 
     pub fn wait(&self, id: &Value) -> Value {
-        self.wait_for(id, &["completed", "failed", "cancelled"])
+        self.wait_for(id, &["completed", "needs_review", "failed", "cancelled"])
     }
 
     pub fn wait_for(&self, id: &Value, states: &[&str]) -> Value {
@@ -422,4 +441,159 @@ pub fn scene(path: &Path, width: u32, height: u32, seed: u32, blur: f32) {
     encoder.set_compression(png::Compression::Fast);
     let mut writer = encoder.write_header().unwrap();
     writer.write_image_data(&pixels).unwrap();
+}
+
+impl App {
+    pub fn recipe(&self, id: &Value) -> Value {
+        self.ok("recipe.get", json!({"assetId": id}))
+    }
+
+    pub fn try_edit(&self, id: &Value, adjustments: Value) -> Result<Value, String> {
+        let current = self.recipe(id)["snapshot"]["revisionId"].clone();
+        let request = json!({"assetId": id, "expectedRevisionId": current,
+            "adjustments": adjustments});
+        self.call("recipe.commit", request)
+    }
+
+    pub fn edit(&self, id: &Value, adjustments: Value) -> Value {
+        self.try_edit(id, adjustments).unwrap()
+    }
+
+    pub fn nobody(&self, id: &Value, nobody: bool) -> Value {
+        let answer = if nobody { "nobody" } else { "forget" };
+        let request = json!({"assetIds": [id], "answer": answer, "added": []});
+        self.ok("coverage.confirm", request)
+    }
+
+    pub fn version(&self) -> u64 {
+        self.assets()[0]["thumbVersion"].as_u64().unwrap()
+    }
+
+    /// Attend une vignette plus récente que celle-ci.
+    pub fn redrawn(&self, id: &Value, than: u64) -> Vec<u8> {
+        let started = Instant::now();
+        while self.version() <= than {
+            assert!(started.elapsed() < Duration::from_secs(30));
+            std::thread::sleep(Duration::from_millis(20));
+        }
+        self.core.thumbnail(id.as_str().unwrap()).unwrap()
+    }
+
+    pub fn view(&self, id: &Value, size: (u32, u32), what: Value) -> Vec<u8> {
+        self.preview_of(id, size, size, what)
+    }
+}
+
+/// Dossier neuf, application ouverte, et une photo importée sans personne dessus.
+pub fn one(name: &str) -> (PathBuf, App, Value) {
+    let room = room(name);
+    let photo = room.join("photos/décor.png");
+    scene(&photo, 320, 240, 1, 0.0);
+    let app = open(&room);
+    app.import(vec![photo]);
+    app.settle();
+    let id = app.assets()[0]["assetId"].clone();
+    (room, app, id)
+}
+
+impl App {
+    pub fn answer(&self, yes: bool) {
+        self.screen.answers.lock().unwrap().push(yes);
+    }
+
+    /// Questions posées depuis la dernière fois.
+    pub fn asked(&self) -> Vec<String> {
+        std::mem::take(&mut *self.screen.questions.lock().unwrap())
+    }
+
+    pub fn try_mode(&self, id: &Value, mode: &str) -> Result<Value, String> {
+        let current = self.recipe(id)["snapshot"]["revisionId"].clone();
+        let request = json!({"assetId": id, "mode": mode, "expectedRevisionId": current});
+        self.call("identity.setMode", request)
+    }
+
+    /// Passe en Pro, en le confirmant.
+    pub fn pro(&self, id: &Value) {
+        self.answer(true);
+        assert_eq!(self.try_mode(id, "PRO").unwrap()["applied"], true);
+        self.asked();
+    }
+
+    pub fn guard(&self, result: &Value) -> Value {
+        self.ok("guard.get", json!({"artifactId": result}))
+    }
+
+    /// Attend cet événement : il suit de peu l'état lu dans le catalogue.
+    pub fn event(&self, wanted: impl Fn(&Value) -> bool) -> Value {
+        let started = Instant::now();
+        loop {
+            let events = self.screen.events.lock().unwrap().clone();
+            if let Some(found) = events.iter().map(|e| &e["body"]).find(|b| wanted(b)) {
+                return found.clone();
+            }
+            assert!(started.elapsed() < Duration::from_secs(10), "événement");
+            std::thread::sleep(Duration::from_millis(5));
+        }
+    }
+
+    /// Ce qu'un détecteur fiable aurait trouvé.
+    pub fn detected(&self, id: &Value, mask: &Shield) {
+        let found = People {
+            state: CoverageState::Reliable,
+            reasons: Vec::new(),
+            detector: Slug("essai-1".into()),
+            mask: Some(mask.clone()),
+        };
+        let id = serde_json::from_value(id.clone()).unwrap();
+        self.core.store_people(id, &found).unwrap();
+    }
+}
+
+/// Image grise de huit bits : sa taille et ses valeurs.
+pub fn grey(path: &Path) -> ((u32, u32), Vec<u8>) {
+    let file = std::io::BufReader::new(fs::File::open(path).unwrap());
+    let mut reader = png::Decoder::new(file).read_info().unwrap();
+    let mut pixels = vec![0; reader.output_buffer_size().unwrap()];
+    let info = reader.next_frame(&mut pixels).unwrap();
+    let step = info.buffer_size() / (info.width * info.height) as usize;
+    let values = pixels.chunks_exact(step).map(|p| p[0]).collect();
+    ((info.width, info.height), values)
+}
+
+pub fn write_grey(path: &Path, (width, height): (u32, u32), pixels: &[u8]) {
+    let file = fs::File::create(path).unwrap();
+    let mut encoder = png::Encoder::new(file, width, height);
+    encoder.set_color(png::ColorType::Grayscale);
+    let mut writer = encoder.write_header().unwrap();
+    writer.write_image_data(pixels).unwrap();
+}
+
+/// Carte d'une photo dont la protection est connue pixel par pixel. Jamais moins protégée :
+/// une cellule prend la plus forte des valeurs qu'elle touche.
+pub fn shield((width, height): (u32, u32), pixels: &[u8]) -> Shield {
+    let (w, h) = Shield::size_for(width, height).unwrap();
+    let span = |i: u32, n: u32, of: u32| {
+        let at = |i: u32| f64::from(i) * f64::from(of) / f64::from(n);
+        at(i) as u32..(at(i + 1).ceil() as u32).min(of)
+    };
+    let cell = |i: u32| {
+        let touched = |y| span(i % w, w, width).map(move |x| (y * width + x) as usize);
+        let rows = span(i / w, h, height);
+        rows.flat_map(touched).map(|n| pixels[n]).max().unwrap()
+    };
+    Shield::new(w, h, (0..w * h).map(cell).collect()).unwrap()
+}
+
+/// Scène de synthèse : un ovale de la couleur et du grain d'une peau, et son masque.
+pub fn portrait(name: &str, photo: &str) -> (PathBuf, App, Value, Vec<bool>) {
+    let room = room(name);
+    let photo = room.join("photos").join(photo);
+    fs::copy(fixture("protection/scene.png"), &photo).unwrap();
+    let app = open(&room);
+    app.import(vec![photo]);
+    app.settle();
+    let id = app.assets()[0]["assetId"].clone();
+    let (size, cells) = grey(&fixture("protection/mask.png"));
+    app.detected(&id, &shield(size, &cells));
+    (room, app, id, cells.iter().map(|c| *c == 255).collect())
 }

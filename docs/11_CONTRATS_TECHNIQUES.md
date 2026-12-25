@@ -15,7 +15,7 @@ Le choix est expliqué dans l'[ADR-13](../ADR/ADR-13-contrats.md). `scripts/gene
 
 - **Entrée unique** : une donnée externe est lue par `decode`, qui contrôle la taille (1 Mio), le JSON, le schéma, puis les règles qu'un schéma n'exprime pas. Une erreur indique l'endroit et la règle, jamais la valeur reçue.
 - **Réponses** : `{protocolVersion, correlationId, ok:true, data}` ou `{protocolVersion, correlationId, ok:false, error}`. L'erreur porte un code fermé, une clé de texte traduit et `retryable`.
-- **Commandes définies** : celles des versions 0.1 à 0.3. Les autres reçoivent leur contrat au début de la phase qui les livre ; d'ici là, elles sont refusées. La liste avec les phases est dans [commands.json](../contracts/schemas/commands.json).
+- **Commandes définies** : celles des versions 0.1 à 0.4. Les autres reçoivent leur contrat au début de la phase qui les livre ; d'ici là, elles sont refusées. La liste avec les phases est dans [commands.json](../contracts/schemas/commands.json).
 - **Mode de protection** : aucune commande de recette, de preset ou de workflow ne le contient. Il est hérité et ne change que par `identity.setMode`.
 - **Rendu** : outre la taille et le format, il porte la qualité (JPEG et WebP seulement), l'espace couleur et le sort des informations de prise de vue. Sans choix, la position GPS est retirée. Le cœur n'écrit le WebP que sans perte : une demande de WebP avec une qualité est refusée.
 - **Retouche** : `recipe.validate` rend les réglages ramenés à une borne, avec la valeur demandée et la valeur gardée. `recipe.commit` exige la révision attendue, sinon `errors.changed_meanwhile` ; une recette identique ne crée rien. `recipe.restore` crée une nouvelle révision. Avec `coverage.confirm`, dire qu'une personne peut être présente efface la déclaration ; la réponse compte les retouches ramenées aux bornes.
@@ -42,7 +42,7 @@ Toutes vérifient permissions, existence, limites ; pagination `cursor,limit<=20
 | cohort.list/split/merge/setReference | projectId, ids, expectedVersion | cohortes |
 | recipe.get/validate/commit/history/restore | photo, réglages, révision attendue | recette, bornes permises, ce qui a été ramené à une borne, cadre et taille obtenus ; les zones retouchées font partie des réglages |
 | recipe.pickWhite | photo, réglages en cours, endroit désigné | température et teinte qui rendent cet endroit gris, ou refus s'il est brûlé, trop sombre ou vide |
-| identity.setMode | assetId, mode, expectedRevision | nouvelle révision ; boîte native si le mode est moins protecteur, refus depuis Documentaire |
+| identity.setMode | assetId, mode, expectedRevisionId | recette courante, réglages ramenés aux bornes, `applied` faux si l'utilisateur a refusé ; boîte native si le mode est moins protecteur, étape « variante » en quittant Documentaire |
 | preview.request/cancel | photo, révision ou brouillon ou résultat, partie visible, volet | numéro d'aperçu |
 | compare.resolve | photo, résultats | résultats et passage de la photo cadrée à chacun |
 | workflow.validate/simulate/save/list/delete/import/export | graph/target/version | errors/plan/version |
@@ -51,9 +51,9 @@ Toutes vérifient permissions, existence, limites ; pagination `cursor,limit<=20
 | batch.plan | assets + workflow + policy + profiles | immutable plan, estimates |
 | batch.start | planId, planHash, consentRefs | batch/job IDs |
 | queue.list/get/pause/resume/cancel/retry/reprioritize | ids, version | state snapshot |
-| guard.get/review | jobId/artifactHash, decision | guard/review or denied |
+| guard.get/review | artifactId ; guardId, artifactSha256, accept ou refuse | dernier contrôle : verdict, raisons, écarts mesurés, avis donné, et `blockedKey` si le résultat ne peut pas sortir aujourd'hui ; accepter passe par une boîte native |
 | export.plan | master artifact IDs, RenditionSpec[], destinationGrant | rendus prévus, chemins, validation, estimation |
-| provenance.get | exportId ou renditionArtifactId | rapport sans biométrie |
+| provenance.get | artifactId ou exportId, un seul des deux | rapport sans biométrie ; pour un fichier exporté, avec son empreinte |
 | export.start/cancel/list/reveal | plan ID+hash, collision decision ; exportId | export IDs ; ouvre l'Explorateur |
 | model.catalog/installed/probe | query/id/release | manifest+state |
 | model.install/cancel/remove/selfTest | pinned id, user approval | task/state |
@@ -84,7 +84,7 @@ JSON-RPC 2.0 framed newline UTF-8 ; stdout réservé protocole, stderr logs reda
 - cancel(requestId), confirmé par l'erreur `CANCELLED` de la requête visée ; shutdown ; typed error. Aucun outil shell ni accès secret.
 Example request:
 ```json
-{"jsonrpc":"2.0","id":"7d2f0a52-3c1e-4b7a-9a61-0f5d2c8e4b10","method":"run","params":{"protocolVersion":1,"jobId":"2b9c6c1e-5f0d-4e0a-8a3b-6d1f7c2e9a44","step":{"operation":"classic.resample","params":{"development":{"adjustments":{"exposure_ev":0.5},"shotKelvin":null},"target":{"width":3840,"height":2560},"kernel":"lanczos3_clamped"}},"inputs":[{"path":"inputs/selected.tiles","sha256":"0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef"}],"output":"outputs/candidate.tiles","expected":{"width":3840,"height":2560},"budget":{"maxRamBytes":2147483648,"timeoutMs":120000},"policy":{"mode":"STRICT","denyGenerative":true}}}
+{"jsonrpc":"2.0","id":"7d2f0a52-3c1e-4b7a-9a61-0f5d2c8e4b10","method":"run","params":{"protocolVersion":1,"jobId":"2b9c6c1e-5f0d-4e0a-8a3b-6d1f7c2e9a44","step":{"operation":"classic.resample","params":{"development":{"adjustments":{"exposure_ev":0.5},"people":null,"shotKelvin":null},"target":{"width":3840,"height":2560},"kernel":"lanczos3_clamped"}},"inputs":[{"path":"inputs/selected.tiles","sha256":"0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef"}],"output":"outputs/candidate.tiles","expected":{"width":3840,"height":2560},"budget":{"maxRamBytes":2147483648,"timeoutMs":120000},"policy":{"mode":"STRICT","denyGenerative":true}}}
 ```
 Cet exemple est vérifié par un test. Path traversal rejeté, no symlink/reparse escapes, aucun accès sources. Budget illustratif par job variable, timeout réaliste mesuré. Worker peut seulement lire allocations et écrire outputs. IPC policy attestation et guard final (`export_guard`) dans le cœur Rust, qui ne lit que le format interne à tuiles brutes.
 

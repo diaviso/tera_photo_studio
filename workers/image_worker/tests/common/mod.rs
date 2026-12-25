@@ -6,8 +6,9 @@ use std::io::{BufRead, BufReader, Write};
 use std::path::{Path, PathBuf};
 use std::process::{Child, ChildStdin, ChildStdout, Command, Stdio};
 
+use sha2::{Digest, Sha256};
 use tp_image_core::color::encode;
-use tp_image_core::raster::{Info, Reader, Rows, Space};
+use tp_image_core::raster::{Info, Reader, Rows, Space, hex};
 use tp_protocol::common::*;
 use tp_protocol::worker::*;
 
@@ -116,9 +117,10 @@ impl Worker {
         output: Option<&str>,
     ) -> (RequestId, WorkerCommand) {
         let id = RequestId::random();
+        // Le moteur garde ses dernières images sous leur empreinte : une par fichier.
         let input = |p: &&str| WorkerInput {
             path: relative(p),
-            sha256: Sha256Hex("0".repeat(64)),
+            sha256: Sha256Hex(hex(&Sha256::digest(p.as_bytes()))),
         };
         let params = RunParams {
             protocol_version: ProtocolV1,

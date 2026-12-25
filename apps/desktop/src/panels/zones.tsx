@@ -1,10 +1,11 @@
 /** Zones : retoucher une partie de la photo, avec un dégradé, un ovale ou un pinceau. */
 
 import type { Adjustments, Mask, MaskShape, Stroke } from "@teraphoto/contracts";
-import { type KeyboardEvent, type PointerEvent, type ReactNode, useRef, useState } from "react";
+import { type PointerEvent, type ReactNode, useState } from "react";
 import { type Key, useText } from "../i18n.ts";
 import type { IconName } from "../icons.tsx";
 import { Dial, forbidden } from "../retouch/dial.tsx";
+import { Pin } from "../retouch/pin.tsx";
 import { limitOf, without } from "../retouch/recipe.ts";
 import { adjust, type Session, useSession } from "../retouch/session.ts";
 import { useStore, value } from "../store.ts";
@@ -219,7 +220,6 @@ export function ZonesFrame({ place }: { place: Place }) {
   const live = useStore(painting);
   const tool = useStore(brush);
   const [cursor, setCursor] = useState<Spot | null>(null);
-  const start = useRef<{ x: number; y: number; shape: MaskShape } | null>(null);
   if (!s || forbidden(limitOf(s.saved.limits, "masks"))) return null;
   const { frame, crop } = s.check;
   const [w, h] = [frame.width * place.scale, frame.height * place.scale];
@@ -317,45 +317,16 @@ export function ZonesFrame({ place }: { place: Place }) {
     name: Key,
     spot: Spot,
     change: (from: MaskShape, dx: number, dy: number) => MaskShape,
-  ) => {
-    const onKey = (e: KeyboardEvent) => {
-      const by = e.shiftKey ? 20 : 2;
-      const step = {
-        ArrowLeft: [-by, 0],
-        ArrowRight: [by, 0],
-        ArrowUp: [0, -by],
-        ArrowDown: [0, by],
-      }[e.key];
-      if (!step) return;
-      e.preventDefault();
-      e.stopPropagation();
-      reshape(change(shape, step[0] ?? 0, step[1] ?? 0));
-    };
-    return (
-      <button
-        type="button"
-        key={name}
-        className="pin"
-        data-id={name}
-        aria-label={t(name)}
-        title={t(name)}
-        style={{ left: spot[0], top: spot[1] }}
-        onPointerDown={(e) => {
-          e.stopPropagation();
-          e.currentTarget.setPointerCapture(e.pointerId);
-          start.current = { x: e.clientX, y: e.clientY, shape };
-        }}
-        onPointerMove={(e) => {
-          const from = start.current;
-          if (from) reshape(change(from.shape, e.clientX - from.x, e.clientY - from.y));
-        }}
-        onPointerUp={() => {
-          start.current = null;
-        }}
-        onKeyDown={onKey}
-      />
-    );
-  };
+  ) => (
+    <Pin
+      key={name}
+      id={name}
+      label={t(name)}
+      at={spot}
+      value={shape}
+      onMove={(from, dx, dy) => reshape(change(from, dx, dy))}
+    />
+  );
 
   if (shape.kind === "linear") {
     const [a, b] = [out(shape.from as Spot), out(shape.to as Spot)];

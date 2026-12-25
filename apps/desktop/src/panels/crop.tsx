@@ -3,6 +3,7 @@
 import type { Adjustments, CropRect, PixelSize } from "@teraphoto/contracts";
 import { type KeyboardEvent, type PointerEvent, useEffect, useRef, useState } from "react";
 import { useText } from "../i18n.ts";
+import { Icon } from "../icons.tsx";
 import { HANDLES, type Handle, pull, shaped, shift } from "../retouch/crop.ts";
 import { Dial } from "../retouch/dial.tsx";
 import {
@@ -63,6 +64,15 @@ export function CropPanel() {
         <strong data-id="crop-size">{t.pixels(size)}</strong>
         <span className="muted">{t.megapixels(size)}</span>
       </p>
+      {/* Toujours là : un lecteur d'écran n'annonce que ce qui change dans une zone connue. */}
+      <div role="status" data-id="cuts">
+        {s.check.cutsPeople && (
+          <p className="advice inline">
+            <Icon name="people" />
+            <span>{t("crop.cuts")}</span>
+          </p>
+        )}
+      </div>
       <Segments<Shape>
         label={t("crop.shape")}
         look="cards"

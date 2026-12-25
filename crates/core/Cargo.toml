@@ -14,12 +14,14 @@ serde_json.workspace = true
 sha2.workspace = true
 tp-export-guard.workspace = true
 tp-image-core.workspace = true
+tp-people.workspace = true
 tp-platform.workspace = true
 tp-protocol.workspace = true
 uuid.workspace = true
 
 [dev-dependencies]
 png = "0.18.1"
+rayon.workspace = true
 schemars = "1.2.3"
 
 [lints]

@@ -1169,6 +1169,7 @@
        "adjustments": {
         "contrast": 10
        },
+       "people": null,
        "shotKelvin": null
       },
       "target": {
@@ -3098,7 +3099,8 @@
   "layer": "schema",
   "value": {
    "assetIds": [],
-   "nobody": true
+   "answer": "nobody",
+   "added": []
   }
  },
  {
@@ -3111,7 +3113,8 @@
     "00000000-0000-4000-8000-000000000001",
     "00000000-0000-4000-8000-000000000001"
    ],
-   "nobody": true
+   "answer": "nobody",
+   "added": []
   }
  },
  {
@@ -3123,8 +3126,70 @@
    "assetIds": [
     "00000000-0000-4000-8000-000000000001"
    ],
-   "nobody": true,
+   "answer": "nobody",
+   "added": [],
    "state": "RELIABLE"
+  }
+ },
+ {
+  "contract": "coverage.confirm",
+  "why": "zones montrées pour deux photos à la fois",
+  "at": "/added",
+  "layer": "rule",
+  "value": {
+   "assetIds": [
+    "00000000-0000-4000-8000-000000000001",
+    "00000000-0000-4000-8000-000000000002"
+   ],
+   "answer": "zones",
+   "added": [
+    {
+     "x": 0.4,
+     "y": 0.3,
+     "halfWidth": 0.05,
+     "halfHeight": 0.07
+    }
+   ]
+  }
+ },
+ {
+  "contract": "coverage.confirm",
+  "why": "zones montrées avec « personne »",
+  "at": "/added",
+  "layer": "rule",
+  "value": {
+   "assetIds": [
+    "00000000-0000-4000-8000-000000000001"
+   ],
+   "answer": "nobody",
+   "added": [
+    {
+     "x": 0.4,
+     "y": 0.3,
+     "halfWidth": 0.05,
+     "halfHeight": 0.07
+    }
+   ]
+  }
+ },
+ {
+  "contract": "coverage.confirm",
+  "why": "zone plus fine qu'un visage",
+  "at": "/added/0/halfWidth",
+  "layer": "schema",
+  "value": {
+   "assetIds": [
+    "00000000-0000-4000-8000-000000000001"
+   ],
+   "answer": "zones",
+   "added": [
+    {
+     "x": 0.4,
+     "y": 0.3,
+     "halfWidth": 0.0001,
+     "halfHeight": 0.07
+    }
+   ]
   }
  },
  {
@@ -3148,6 +3213,152 @@
     "00000000-0000-4000-8000-000000000008",
     "00000000-0000-4000-8000-000000000008"
    ]
+  }
+ },
+ {
+  "contract": "identity.setMode",
+  "why": "mode qui n'existe pas",
+  "at": "/mode",
+  "layer": "schema",
+  "value": {
+   "assetId": "00000000-0000-4000-8000-000000000001",
+   "mode": "OFF",
+   "expectedRevisionId": "00000000-0000-4000-8000-000000000002"
+  }
+ },
+ {
+  "contract": "identity.setMode",
+  "why": "la fenêtre ne peut pas répondre à la place de l'utilisateur",
+  "at": "",
+  "layer": "schema",
+  "value": {
+   "assetId": "00000000-0000-4000-8000-000000000001",
+   "mode": "PRO",
+   "expectedRevisionId": "00000000-0000-4000-8000-000000000002",
+   "confirmed": true
+  }
+ },
+ {
+  "contract": "identity.setMode",
+  "why": "révision attendue absente",
+  "at": "",
+  "layer": "schema",
+  "value": {
+   "assetId": "00000000-0000-4000-8000-000000000001",
+   "mode": "PRO"
+  }
+ },
+ {
+  "contract": "guard.review",
+  "why": "passer outre un rejet n'est pas un avis",
+  "at": "/decision",
+  "layer": "schema",
+  "value": {
+   "guardId": "00000000-0000-4000-8000-00000000000b",
+   "artifactSha256": "0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef",
+   "decision": "override"
+  }
+ },
+ {
+  "contract": "guard.review",
+  "why": "avis sans l'empreinte du résultat vu",
+  "at": "",
+  "layer": "schema",
+  "value": {
+   "guardId": "00000000-0000-4000-8000-00000000000b",
+   "decision": "accept"
+  }
+ },
+ {
+  "contract": "provenance.get",
+  "why": "ni résultat ni fichier",
+  "at": "/exportId",
+  "layer": "rule",
+  "value": {
+   "artifactId": null,
+   "exportId": null
+  }
+ },
+ {
+  "contract": "provenance.get",
+  "why": "un résultat et un fichier à la fois",
+  "at": "/exportId",
+  "layer": "rule",
+  "value": {
+   "artifactId": "00000000-0000-4000-8000-000000000003",
+   "exportId": "00000000-0000-4000-8000-00000000000c"
+  }
+ },
+ {
+  "contract": "recipe.commit",
+  "why": "opération inconnue glissée dans la recette : face_restore",
+  "at": "/adjustments",
+  "layer": "schema",
+  "value": {
+   "assetId": "00000000-0000-4000-8000-000000000001",
+   "expectedRevisionId": "00000000-0000-4000-8000-000000000002",
+   "adjustments": {
+    "face_restore": 1
+   }
+  }
+ },
+ {
+  "contract": "recipe.commit",
+  "why": "opération inconnue glissée dans la recette : ai_upscale",
+  "at": "/adjustments",
+  "layer": "schema",
+  "value": {
+   "assetId": "00000000-0000-4000-8000-000000000001",
+   "expectedRevisionId": "00000000-0000-4000-8000-000000000002",
+   "adjustments": {
+    "ai_upscale": "x4"
+   }
+  }
+ },
+ {
+  "contract": "recipe.commit",
+  "why": "opération inconnue glissée dans la recette : inpaint",
+  "at": "/adjustments",
+  "layer": "schema",
+  "value": {
+   "assetId": "00000000-0000-4000-8000-000000000001",
+   "expectedRevisionId": "00000000-0000-4000-8000-000000000002",
+   "adjustments": {
+    "inpaint": {
+     "points": [
+      [
+       0.5,
+       0.5
+      ]
+     ]
+    }
+   }
+  }
+ },
+ {
+  "contract": "recipe.commit",
+  "why": "opération inconnue glissée dans la recette : skin_smoothing",
+  "at": "/adjustments",
+  "layer": "schema",
+  "value": {
+   "assetId": "00000000-0000-4000-8000-000000000001",
+   "expectedRevisionId": "00000000-0000-4000-8000-000000000002",
+   "adjustments": {
+    "skin_smoothing": 0.5
+   }
+  }
+ },
+ {
+  "contract": "recipe.commit",
+  "why": "opération inconnue glissée dans la recette : policy_mode",
+  "at": "/adjustments",
+  "layer": "schema",
+  "value": {
+   "assetId": "00000000-0000-4000-8000-000000000001",
+   "expectedRevisionId": "00000000-0000-4000-8000-000000000002",
+   "adjustments": {
+    "policy_mode": "PRO"
+   }
   }
  }
 ]

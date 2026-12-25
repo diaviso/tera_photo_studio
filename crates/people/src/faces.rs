@@ -146,7 +146,7 @@ impl FaceDetector for YuNet {
             let object = output(outputs, &format!("obj_{stride}"), &[1, n, 1])?;
             let boxes = output(outputs, &format!("bbox_{stride}"), &[1, n, 4])?;
             let stride = f64::from(stride);
-            for (i, b) in boxes.chunks_exact(4).enumerate() {
+            for (i, b) in boxes.as_chunks::<4>().0.iter().enumerate() {
                 let score = (share(class[i])? * share(object[i])?).sqrt();
                 if score < SEEN {
                     continue;
@@ -210,7 +210,7 @@ impl FaceDetector for BlazeFace {
         let scores = output(outputs, "reshaped_classifier_face_4", &[1, n, 1])?;
         let boxes = output(outputs, "reshaped_regressor_face_4", &[1, n, 16])?;
         let mut found = Vec::new();
-        for (i, b) in boxes.chunks_exact(16).enumerate() {
+        for (i, b) in boxes.as_chunks::<16>().0.iter().enumerate() {
             let score = 1.0 / (1.0 + (-f64::from(scores[i]).clamp(-100.0, 100.0)).exp());
             if score < SEEN {
                 continue;

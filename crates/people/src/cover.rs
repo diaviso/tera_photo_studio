@@ -416,13 +416,12 @@ mod tests {
         ] {
             let mut marked: Vec<bool> = (0..w * h).map(|_| dice.next() < share).collect();
             marked[w * h / 2] = true;
-            let fast = distances(&marked, w);
-            for i in 0..w * h {
+            for (i, fast) in distances(&marked, w).into_iter().enumerate() {
                 let (x, y) = (i % w, i / w);
                 let near = (0..w * h)
                     .filter(|j| marked[*j])
                     .map(|j| (j % w).abs_diff(x).pow(2) as u64 + (j / w).abs_diff(y).pow(2) as u64);
-                assert_eq!(fast[i], near.min().unwrap(), "{w}×{h}, case {i}");
+                assert_eq!(fast, near.min().unwrap(), "{w}×{h}, case {i}");
             }
         }
     }

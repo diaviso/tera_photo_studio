@@ -76,7 +76,7 @@ pub fn read(photo: (u32, u32), from: Window, outputs: &[Tensor]) -> Result<Vec<F
         (0..n * n).map(move |i| (*s as f64, i % n, i / n))
     });
     let mut found = Vec::new();
-    for ((stride, column, line), row) in cells.zip(rows.chunks_exact(COLUMNS)) {
+    for ((stride, column, line), row) in cells.zip(rows.as_chunks::<COLUMNS>().0) {
         let score = share(row[4])? * share(row[5])?;
         if score < SEEN {
             continue;

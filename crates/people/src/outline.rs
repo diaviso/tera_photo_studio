@@ -60,7 +60,7 @@ impl Outline {
         let step = [width / SIDE as f64, height / SIDE as f64];
         let across = move |i: usize| x + i as f64 * step[0];
         let down = move |j: usize| y + j as f64 * step[1];
-        let rows = self.cells.chunks_exact(SIDE).enumerate();
+        let rows = self.cells.as_chunks::<SIDE>().0.iter().enumerate();
         rows.flat_map(move |(j, row)| {
             let mut from = 0;
             std::iter::from_fn(move || {
@@ -78,7 +78,7 @@ fn shifted(center: f64, side: f64, length: f64) -> f64 {
     (center - side / 2.0).clamp(slack.min(0.0), slack.max(0.0))
 }
 
-fn softmax(v: &[f32]) -> [f32; PARTS] {
+fn softmax(v: &[f32; PARTS]) -> [f32; PARTS] {
     let top = v.iter().copied().fold(f32::MIN, f32::max);
     let mut out = [0.0; PARTS];
     for (out, v) in out.iter_mut().zip(v) {
@@ -124,7 +124,7 @@ impl Look {
     /// Contour trouvé, ou `None` s'il est incohérent. Puis : la chevelure sort-elle du carré ?
     pub fn read(&self, outputs: &[Tensor]) -> Result<(Option<Outline>, bool), Abnormal> {
         let values = output(outputs, "Identity", &[1, SIDE, SIDE, PARTS])?;
-        let shares: Vec<_> = values.chunks_exact(PARTS).map(softmax).collect();
+        let shares: Vec<_> = values.as_chunks().0.iter().map(softmax).collect();
         let (width, height) = (f64::from(self.photo.0), f64::from(self.photo.1));
         // Le visage, en cases du carré.
         let scale = SIDE as f64 / self.side;

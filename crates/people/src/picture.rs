@@ -173,7 +173,7 @@ impl Picture {
                         *sum += f32::from(*v) * part;
                     }
                 }
-                for (out, across) in out.chunks_exact_mut(3).zip(&across) {
+                for (out, across) in out.as_chunks_mut::<3>().0.iter_mut().zip(&across) {
                     for (c, out) in out.iter_mut().enumerate() {
                         let part = |(k, w): &(usize, f32)| line[k * 3 + c - first] * w;
                         *out = (across.iter().map(part).sum::<f32>() + 0.5) as u8;
@@ -222,7 +222,7 @@ impl Picture {
         for y in 0..rows.min(height) {
             let at = ((from.y as usize + y) * self.width as usize + from.x as usize) * 3;
             let row = &self.rgb[at..at + inner * 3];
-            for (x, p) in row.chunks_exact(3).take(width).enumerate() {
+            for (x, p) in row.as_chunks::<3>().0.iter().take(width).enumerate() {
                 for c in 0..3 {
                     let v = value(p[if how.bgr { 2 - c } else { c }]);
                     let place = if how.planes {

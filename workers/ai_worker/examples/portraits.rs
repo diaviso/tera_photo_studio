@@ -1,4 +1,4 @@
-//! Dessine les photos des essais de l'application : deux personnes, une foule, personne.
+//! Dessine les photos des essais de l'application : deux personnes, une foule, personne, quelqu'un de seul.
 //!
 //! `cargo run -p tp-ai-worker --example portraits -- <dossier>`
 #![allow(clippy::unwrap_used, clippy::expect_used, clippy::panic)]
@@ -33,6 +33,7 @@ fn main() {
         ("1-deux.png", &two[..]),
         ("2-foule.png", &crowd),
         ("3-vide.png", &[]),
+        ("4-seul.png", &[face(720.0, 430.0, 200.0, 1)]),
     ] {
         let pixels = scene(SIZE, people);
         let path = folder.join(name);

@@ -64,9 +64,15 @@ def people(start, work, report):
     before, data = prints(source), fresh(work, "personnes")
     with start(data) as app:
         imported(app, source)
-        # Deux personnes : têtes couvertes, coins libres.
-        show(app, "1-deux")
+        # Une seule personne, nette : rien à demander.
+        show(app, "4-seul")
         becomes(app, "reliable")
+        assert veiled(app, 0.45, 0.4) and not veiled(app, 0.02, 0.97)
+        # Dès deux personnes, l'utilisateur vérifie. Têtes couvertes, coins libres.
+        show(app, "1-deux")
+        becomes(app, "doubt")
+        app.click('[data-id="confirm-zones"]')
+        becomes(app, "zones")
         heads = [(0.30, 0.36), (0.656, 0.375)]
         assert all(veiled(app, *h) for h in heads), "une tête n'est pas couverte"
         assert not veiled(app, 0.02, 0.97) and not veiled(app, 0.98, 0.03), "le voile couvre toute la photo"
@@ -78,17 +84,19 @@ def people(start, work, report):
         app.click('[data-id="confirm-nobody"]')
         app.accept_default()
         time.sleep(0.8)
-        assert state(app) == "reliable", "la touche Entrée a levé la protection"
+        assert state(app) == "zones", "la touche Entrée a levé la protection"
         app.click('[data-id="confirm-nobody"]')
         app.answer(KEEP)
         time.sleep(0.8)
-        assert state(app) == "reliable"
+        assert state(app) == "zones"
         app.click('[data-id="confirm-nobody"]')
         app.answer(NOBODY)
         becomes(app, "nobody")
         assert not app.exists('[data-id="zones"]'), "des zones restent dessinées"
         app.click('[data-id="forget-answer"]')
-        becomes(app, "reliable")
+        becomes(app, "doubt")
+        app.click('[data-id="confirm-zones"]')
+        becomes(app, "zones")
 
         # Une tête de plus s'enregistre d'elle-même.
         spot = (0.88, 0.2)
@@ -147,10 +155,10 @@ def people(start, work, report):
         becomes(app, "nobody")
     with start(data) as app:  # les réponses survivent à la fermeture
         wait("photos", lambda: app.exists(".tile"))
-        for name, look in (("1-deux", "zones"), ("2-foule", "zones"), ("3-vide", "nobody")):
+        for name, look in (("1-deux", "zones"), ("2-foule", "zones"), ("3-vide", "nobody"), ("4-seul", "reliable")):
             show(app, name)
             report[name] = state(app)
-            assert report[name] in (look, "reliable") if name == "1-deux" else report[name] == look, report
+            assert report[name] == look, report
         show(app, "1-deux")
         assert veiled(app, *spot), "tête ajoutée oubliée"
     assert prints(source) == before, "original modifié"
@@ -165,7 +173,9 @@ def modes(start, work, report):
     with start(fresh(work, "modes")) as app:
         imported(app, source)
         show(app, "1-deux")
-        becomes(app, "reliable")
+        becomes(app, "doubt")
+        app.click('[data-id="confirm-zones"]')
+        becomes(app, "zones")
         assert chosen(app) == "mode-strict", "Strict doit être le mode de départ"
         # Plus protecteur : sans question.
         app.click('[data-id="mode-documentary"]')

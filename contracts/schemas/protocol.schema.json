@@ -2356,10 +2356,21 @@
     },
     "Development": {
       "additionalProperties": false,
-      "description": "Recette à appliquer à la photo décodée. Si elle utilise une table de couleurs,\nle fichier `.cube` est la deuxième entrée.",
+      "description": "Recette à appliquer à la photo décodée, première entrée. Suivent, dans cet ordre, la\ntable de couleurs `.cube` si la recette en utilise une, et le masque des personnes si\n`people` est présent.",
       "properties": {
         "adjustments": {
           "$ref": "#/$defs/Adjustments"
+        },
+        "people": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/Adjustments"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "description": "Recette des personnes délimitées par le masque : la même, avec moins de netteté, de\ndéfloutage et de retouche locale. `null` : la recette vaut partout."
         },
         "shotKelvin": {
           "description": "Lumière notée par l'appareil ; RAW seulement.",

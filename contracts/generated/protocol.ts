@@ -1418,11 +1418,17 @@ development: Development
 longEdge: number
 }
 /**
- * Recette à appliquer à la photo décodée. Si elle utilise une table de couleurs,
- * le fichier `.cube` est la deuxième entrée.
+ * Recette à appliquer à la photo décodée, première entrée. Suivent, dans cet ordre, la
+ * table de couleurs `.cube` si la recette en utilise une, et le masque des personnes si
+ * `people` est présent.
  */
 export interface Development {
 adjustments: Adjustments
+/**
+ * Recette des personnes délimitées par le masque : la même, avec moins de netteté, de
+ * défloutage et de retouche locale. `null` : la recette vaut partout.
+ */
+people?: (Adjustments | null)
 /**
  * Lumière notée par l'appareil ; RAW seulement.
  */

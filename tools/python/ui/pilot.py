@@ -44,6 +44,7 @@ KEYS = {
     "delete": "\ue017",
     "end": "\ue010",
     "home": "\ue011",
+    "pagedown": "\ue00f",
 }
 MODIFIERS = {"ctrl": "\ue009", "shift": "\ue008"}
 
@@ -121,7 +122,7 @@ class App:
         try:
             wait("pilote", self._ready, 10)
             options = {"binary": str(self.program), "args": [f"--data-dir={self.data}"]}
-            wanted = {"alwaysMatch": {"browserName": "webview2", "ms:edgeOptions": options}}
+            wanted = {"alwaysMatch": {"browserName": "webview2", "ms:edgeOptions": options, "timeouts": {"script": 50000}}}
             started = time.monotonic()
             self.session = "/session/" + self.ask("POST", "/session", {"capabilities": wanted})["sessionId"]
             wait("écran", lambda: self.exists(".rail, [data-id=intro]"))

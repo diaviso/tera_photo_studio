@@ -62,8 +62,10 @@ export function shaped(c: CropRect, ratio: number, frame: PixelSize): CropRect {
   let width = Math.sqrt(area * k);
   let height = width / k;
   const fits = Math.min(1, 1 / width, 1 / height);
-  width *= fits;
-  height *= fits;
+  // Des pixels entiers : un carré l'est exactement.
+  const wide = Math.max(1, Math.round(width * fits * frame.width));
+  width = Math.min(1, wide / frame.width);
+  height = Math.min(1, Math.max(1, Math.round(wide / ratio)) / frame.height);
   const x = clamp(c.x + c.width / 2 - width / 2, 0, 1 - width);
   const y = clamp(c.y + c.height / 2 - height / 2, 0, 1 - height);
   return { x, y, width, height };

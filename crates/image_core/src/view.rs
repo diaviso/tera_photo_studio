@@ -21,6 +21,8 @@ const SCREEN: Output = Output {
 };
 /// On cesse de réduire quand les deux côtés passent sous cette taille.
 const SMALLEST: u32 = 256;
+/// Pixels développés d'un coup : 128 Mo au plus.
+const AT_ONCE: u32 = 8_000_000;
 
 /// Réduction gardée en 16 bits sur la courbe perçue, avec de la marge autour de
 /// 0–1 : éclaircir une ombre ou rattraper un ciel ne montre pas de marches.
@@ -208,10 +210,12 @@ impl Pyramid {
         let (left, right) = (across.at(0).2, across.at(r.out_width - 1).3);
         let channels = info.channels as usize;
         let mut out = vec![0u8; r.out_width as usize * r.out_height as usize * 4];
-        // Par bandes : une grande fenêtre à 100 % ne tient pas toute en mémoire.
-        const BAND: usize = 256;
-        for (i, out) in out.chunks_mut(BAND * r.out_width as usize * 4).enumerate() {
-            let first = (i * BAND) as u32;
+        // Par bandes : une grande fenêtre à 100 % ne tient pas toute en mémoire. Les plus
+        // hautes possible : une bande basse ne donne pas de travail à tous les fils.
+        let lines = AT_ONCE as f64 / (right - left) as f64 / down.step;
+        let band = (lines as usize).clamp(16, r.out_height.max(16) as usize);
+        for (i, out) in out.chunks_mut(band * r.out_width as usize * 4).enumerate() {
+            let first = (i * band) as u32;
             let rows = (out.len() / (r.out_width as usize * 4)) as u32;
             let (top, bottom) = (down.at(first).2, down.at(first + rows - 1).3);
             let part = Rect {
@@ -501,6 +505,43 @@ mod tests {
                 }
             }
             assert!(worst < 5.0, "écart de {worst} sur 255 avec {a:?}");
+        }
+    }
+
+    /// Mesure à la main : `cargo test --release -p tp-image-core -- --ignored --nocapture speed`.
+    #[test]
+    #[ignore = "mesure de vitesse"]
+    fn speed_of_a_preview() {
+        use crate::develop::{Facts, Recipe};
+        use std::{sync::Arc, time::Instant};
+        use tp_protocol::adjustments::Adjustments;
+        let mut m = photo(6000, 4000);
+        let pyramid = Pyramid::build(&mut m, &mut |_, _| true).unwrap();
+        let facts = Arc::new(Facts::default());
+        for (name, a) in [
+            ("rien", serde_json::json!({})),
+            ("exposition", serde_json::json!({"exposure_ev": 0.5})),
+            ("ombres", serde_json::json!({"shadows": 30})),
+            ("saturation", serde_json::json!({"saturation": 20})),
+            (
+                "tout",
+                serde_json::json!({"exposure_ev": 0.5, "shadows": 30, "saturation": 20,
+                "curve_red": [[0.0, 0.0], [0.5, 0.55], [1.0, 1.0]], "denoise_luma": 0.2}),
+            ),
+        ] {
+            let a: Adjustments = serde_json::from_value(a).unwrap();
+            for out in [1512, 1488] {
+                let r = region(0, 0, 6000, 4000, out, out * 2 / 3);
+                let depth = pyramid.depth(&r);
+                let begun = Instant::now();
+                for _ in 0..5 {
+                    let d = Developer::new(&Recipe::new(&a), (6000, 4000), &facts, depth).unwrap();
+                    let used = (!d.is_neutral()).then_some(&d);
+                    pyramid.render(&mut m, used, &r).unwrap();
+                }
+                let ms = begun.elapsed().as_secs_f64() * 200.0;
+                println!("{name} {out} (moitiés : {depth}) : {ms:.0} ms");
+            }
         }
     }
 }

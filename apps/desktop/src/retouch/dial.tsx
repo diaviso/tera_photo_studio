@@ -87,6 +87,7 @@ export function Dial(props: DialProps) {
               className="dial-value"
               aria-label={t("recipe.value_of", { name: props.label })}
               inputMode="decimal"
+              data-editing={typed !== null}
               value={typed ?? (props.format ? props.format(value) : signed)}
               onFocus={(e) => {
                 setTyped(plain(value));

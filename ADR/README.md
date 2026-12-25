@@ -24,3 +24,4 @@ Une ADR consigne une décision, sa raison et la manière de revenir en arrière.
 | [13](ADR-13-contrats.md) | Contrats : une source unique en Rust | DÉCIDÉE · prouvée |
 | [14](ADR-14-version-0.1.md) | Version 0.1 : agrandissement, données, contrôle | DÉCIDÉE · prouvée |
 | [15](ADR-15-phototheque-0.2.md) | Version 0.2 : photothèque, tri, réglages, sauvegardes | DÉCIDÉE · prouvée |
+| [16](ADR-16-retouche-0.3.md) | Version 0.3 : retouche, recadrage, RAW, nouveaux formats | DÉCIDÉE |

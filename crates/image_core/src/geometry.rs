@@ -134,14 +134,14 @@ impl Geometry {
         };
         let pixels = |x: f64, y: f64, w: f64, h: f64| {
             let (fw, fh) = (frame[0], frame[1]);
-            let (x0, y0) = ((x * fw).round(), (y * fh).round());
-            let right = ((x + w) * fw).round().clamp(x0 + 1.0, fw.max(x0 + 1.0));
-            let bottom = ((y + h) * fh).round().clamp(y0 + 1.0, fh.max(y0 + 1.0));
+            // La taille d'abord : arrondir chaque bord à part fausserait un carré d'un pixel.
+            let (width, height) = ((w * fw).round(), (h * fh).round());
+            let (width, height) = (width.clamp(1.0, fw), height.clamp(1.0, fh));
             Rect {
-                x: x0.min(fw - 1.0) as u32,
-                y: y0.min(fh - 1.0) as u32,
-                width: (right - x0) as u32,
-                height: (bottom - y0) as u32,
+                x: (x * fw).round().clamp(0.0, fw - width) as u32,
+                y: (y * fh).round().clamp(0.0, fh - height) as u32,
+                width: width as u32,
+                height: height as u32,
             }
         };
         match a.crop {
@@ -385,6 +385,21 @@ mod tests {
         }
         let all = json!({"rotation_deg": 10, "crop": {"x": 0, "y": 0, "width": 1, "height": 1}});
         assert!(of(all).is_err());
+    }
+
+    #[test]
+    fn a_square_stays_a_square_wherever_it_is() {
+        // Photo de 600 × 400 : un carré de 201 pixels, posé n'importe où, redressé ou non.
+        for i in 0..40 {
+            let x = 0.007 * f64::from(i);
+            let crop = json!({"x": x, "y": x, "width": 201.0 / 600.0, "height": 201.0 / 400.0});
+            let s = of(json!({"crop": crop})).unwrap().size();
+            assert_eq!((s.width, s.height), (201, 201), "{x}");
+            let tilted: Adjustments =
+                serde_json::from_value(json!({"crop": crop, "rotation_deg": 8.0})).unwrap();
+            let s = Geometry::fitted(&tilted, 600, 400).size();
+            assert_eq!(s.width, s.height, "{x}");
+        }
     }
 
     #[test]

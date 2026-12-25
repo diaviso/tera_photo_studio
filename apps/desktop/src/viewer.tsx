@@ -474,7 +474,7 @@ export function Viewer(props: {
             ]}
           />
         )}
-        {!before && <span className="muted">{t.pixels(after.size)}</span>}
+        {!before && framing !== "crop" && <span className="muted">{t.pixels(after.size)}</span>}
         <span className="spring" />
         <Segments<Backdrop>
           label={t("studio.backdrop")}

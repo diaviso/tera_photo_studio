@@ -359,6 +359,15 @@ impl Developer {
             && self.grain.is_none()
     }
 
+    /// Chaque pixel rendu ne dépend que du pixel lu au même endroit du cadre.
+    fn stays_in_place(&self) -> bool {
+        let (w, h) = self.size;
+        self.detail.is_neutral()
+            && !self.geometry.warps()
+            && !self.geometry.turned()
+            && self.geometry.oriented(0, 0, w, h) == (0, 0)
+    }
+
     /// Pixel lu pour le pixel (i, j), quand ils sont recopiés.
     fn copied(&self, i: u32, j: u32) -> (u32, u32) {
         let (w, h) = self.size;
@@ -437,6 +446,20 @@ impl Developer {
             source.read_rect(out, &mut result)?;
             return Ok(result);
         }
+        if self.stays_in_place() && outs == channels {
+            // Lumière et couleur seulement : chaque pixel est calculé où il est lu.
+            let (x, y) = (self.taken.x + out.x, self.taken.y + out.y);
+            source.read_rect(Rect { x, y, ..out }, &mut result)?;
+            let rows = result.par_chunks_exact_mut(out.width as usize * outs);
+            rows.zip(out.y..out.bottom()).for_each(|(row, j)| {
+                for (p, i) in row.chunks_exact_mut(outs).zip(out.x..) {
+                    let place = self.place(self.taken.x + i, self.taken.y + j);
+                    let c = self.shaded([p[0], p[1], p[2]], place, i, j);
+                    p[..3].copy_from_slice(&c);
+                }
+            });
+            return Ok(result);
+        }
         let mut tiles = Vec::new();
         for y in (out.y..out.bottom()).step_by(TILE as usize) {
             for x in (out.x..out.right()).step_by(TILE as usize) {
@@ -479,14 +502,20 @@ impl Developer {
             }
             done
         };
-        for (t, pixels) in tiles.iter().zip(&done) {
-            let wide = t.width as usize * outs;
-            for (j, row) in pixels.chunks_exact(wide).enumerate() {
-                let y = (t.y - out.y) as usize + j;
-                let at = (y * out.width as usize + (t.x - out.x) as usize) * outs;
-                result[at..at + wide].copy_from_slice(row);
-            }
-        }
+        // Chaque rangée de morceaux est recopiée par un fil.
+        let across = out.width.div_ceil(TILE) as usize;
+        let row = out.width as usize * outs;
+        let rows = result.par_chunks_mut(TILE as usize * row);
+        rows.zip(tiles.par_chunks(across).zip(done.par_chunks(across)))
+            .for_each(|(result, (tiles, done))| {
+                for (t, pixels) in tiles.iter().zip(done) {
+                    let (from, wide) = ((t.x - out.x) as usize * outs, t.width as usize * outs);
+                    let lines = result.chunks_exact_mut(row).zip(pixels.chunks_exact(wide));
+                    for (line, pixels) in lines {
+                        line[from..from + wide].copy_from_slice(pixels);
+                    }
+                }
+            });
         Ok(result)
     }
 
@@ -543,22 +572,33 @@ impl Developer {
                     let k = (y - tile.y) as usize * tile.width + (x - tile.x) as usize;
                     c = tile.rgb[k];
                     a = alpha.get(k).copied().unwrap_or(1.0);
-                    at = [
-                        (x as f32 + 0.5) / self.level.0 as f32,
-                        (y as f32 + 0.5) / self.level.1 as f32,
-                    ];
+                    at = self.place(x, y);
                 }
-                c = self.color(c, at);
-                if self.vignette != 0.0 || self.grain.is_some() {
-                    c = self.finish(c, i, j);
-                }
-                out.extend_from_slice(&c);
+                out.extend_from_slice(&self.shaded(c, at, i, j));
                 if outs == 4 {
                     out.push(a);
                 }
             }
         }
         out
+    }
+
+    /// Place d'un pixel lu, en fractions de la photo.
+    fn place(&self, x: u32, y: u32) -> [f32; 2] {
+        [
+            (x as f32 + 0.5) / self.level.0 as f32,
+            (y as f32 + 0.5) / self.level.1 as f32,
+        ]
+    }
+
+    /// Couleur finale du pixel (i, j), lu en `at`.
+    fn shaded(&self, c: Rgb, at: [f32; 2], i: u32, j: u32) -> Rgb {
+        let c = self.color(c, at);
+        if self.vignette != 0.0 || self.grain.is_some() {
+            self.finish(c, i, j)
+        } else {
+            c
+        }
     }
 
     fn color(&self, c: Rgb, [x, y]: [f32; 2]) -> Rgb {

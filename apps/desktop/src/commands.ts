@@ -234,7 +234,8 @@ export function onKey(e: KeyboardEvent): void {
   };
   const target = e.target instanceof HTMLElement ? e.target : null;
   const typing = !!target?.closest(
-    "input:not([type=radio], [type=checkbox], [type=range]), select, textarea",
+    // Une valeur validée par Entrée n'est plus une saisie : Ctrl+Z annule le réglage.
+    "input:not([type=radio], [type=checkbox], [type=range], [data-editing=false]), select, textarea",
   );
   if (e.ctrlKey && !e.altKey) {
     const here = screen.get() === "studio";

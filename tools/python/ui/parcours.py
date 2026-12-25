@@ -4,7 +4,8 @@ python -I tools/python/ui/parcours.py <programme.exe> <msedgedriver.exe> <dossie
 
 Essais : `une`, `lot:100`, `lot:500`, `coupure`, `annuler`, `fermer`, `deux`, `affichage`,
 `scenes` (moments importants, deux thèmes), `captures` (tailles d'écran), et ceux de la
-photothèque : `tri`, `doublons`, `introuvables`, `reglages`, `stockage`, `sauvegardes`, `ecrans`, `ancien`, `grand`.
+photothèque : `tri`, `doublons`, `introuvables`, `reglages`, `stockage`, `sauvegardes`, `ecrans`, `ancien`, `grand` ;
+et ceux de la retouche : `retouche`, `cadre`, `zones`, `brut`, `apercu`.
 Images de synthèse seulement. Le bilan de chaque essai est ajouté à `bilan.json`.
 """
 
@@ -21,6 +22,7 @@ sys.path.insert(0, str(Path(__file__).resolve().parent))
 from gestes import enlarge_all, fresh, idle, import_folder, overflow, prints, ready
 from phototheque import KNOWN
 from pilot import App, wait, windows
+from retouche import RETOUCH
 from scenery import SRGB, scene
 
 GPS = 0x8825
@@ -73,6 +75,7 @@ def one(start, work, report):
         app.click('[data-id="open-studio"]')
         ready(app)
         report["original"] = look(app)
+        app.click('[data-id="tab-enlarge"]')
         assert report["original"][1] > 10, "aperçu uniforme"
         size = wait("taille prévue", lambda: (app.text('[data-id="plan-size"]') or "…").replace("…", "").replace("–", ""))
         report["taille_prevue"] = size
@@ -312,6 +315,7 @@ def scenes(start, work, report):
         app.click('[data-id="open-studio"]')
         ready(app)
         shoot("05-studio")
+        app.click('[data-id="tab-enlarge"]')
         app.js("document.querySelector('[data-id=\"factor-4\"]').click()")
         wait("taille", lambda: "6" in (app.text('[data-id="plan-size"]') or ""))
         app.click('[data-id="enlarge-start"]')
@@ -389,6 +393,7 @@ def captures(start, work, report):
                 app.click(".tile")
                 app.click('[data-id="open-studio"]')
                 ready(app)
+                app.click('[data-id="tab-enlarge"]')
                 app.click('[data-id="enlarge-start"]')
                 wait("résultat", lambda app=app: app.exists(".divider"), 60)
             else:
@@ -420,7 +425,7 @@ def main():
     work = Path(work).resolve()
     (work / "captures").mkdir(parents=True, exist_ok=True)
     known = {"une": one, "coupure": cut, "annuler": cancel, "fermer": closing, "arret": shutdown, "deux": twice}
-    known |= {"affichage": display, "scenes": scenes, "captures": captures} | KNOWN
+    known |= {"affichage": display, "scenes": scenes, "captures": captures} | KNOWN | RETOUCH
     results = work / "bilan.json"
     failed = False
     for name in wanted:

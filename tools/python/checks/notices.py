@@ -13,7 +13,13 @@ from pathlib import Path
 ROOT = Path(__file__).resolve().parents[3]
 TARGET = "x86_64-pc-windows-msvc"
 NAMES = re.compile(r"^(licen[cs]e|copying|notice|copyright|unlicense)", re.IGNORECASE)
-MPL = "Le code source de cette bibliothèque, utilisée sans modification, est public : "
+#: Lecteur RAW, compilé à part par scripts/libraw.ps1. LibRaw laisse choisir sa licence : CDDL-1.0 ici (ADR-03).
+NATIVE = [
+    ("LibRaw", "0.22.2", "CDDL-1.0", "https://github.com/LibRaw/LibRaw", ["COPYRIGHT", "LICENSE.CDDL"]),
+    ("libjpeg-turbo", "3.2.2", "IJG AND BSD-3-Clause", "https://github.com/libjpeg-turbo/libjpeg-turbo", ["LICENSE.md", "README.ijg"]),
+    ("zlib", "1.3.2", "Zlib", "https://github.com/madler/zlib", ["LICENSE"]),
+]
+OPEN = "Le code source de cette bibliothèque, utilisée sans modification, est public : "
 
 
 def run(tool, *arguments):
@@ -40,19 +46,24 @@ def javascript():
             yield p["name"], ", ".join(p["versions"]), licence, p.get("homepage"), Path(p["paths"][0])
 
 
-def texts(folder):
-    files = [f for f in folder.iterdir() if f.is_file() and NAMES.match(f.name)]
+def native():
+    for name, version, licence, url, files in NATIVE:
+        yield name, version, licence, url, [ROOT / ".local/libraw/sources" / name / f for f in files]
+
+
+def texts(place):
+    files = place if isinstance(place, list) else [f for f in place.iterdir() if f.is_file() and NAMES.match(f.name)]
     return ["\n".join(line.rstrip() for line in f.read_text("utf8", "replace").splitlines()).strip() for f in sorted(files)]
 
 
 def main():
     sys.stdout.reconfigure(encoding="utf-8")
-    every = [*rust(), *javascript()]
+    every = [*rust(), *javascript(), *native()]
     found = sorted({(n, v, li or "voir le texte", u or "") for n, v, li, u, _ in every})
     where: dict[str, list[str]] = {}
     without = []
-    for name, version, _, _, folder in every:
-        own = texts(folder)
+    for name, version, _, _, place in every:
+        own = texts(place)
         if not own:
             without.append(f"{name} {version}")
         for text in own:
@@ -60,8 +71,8 @@ def main():
     lines = ["TeraPhoto Studio — bibliothèques libres utilisées / open-source libraries", ""]
     for name, version, licence, url in found:
         lines.append(f"- {name} {version} — {licence}")
-        if "MPL" in licence:
-            lines.append(f"  {MPL}{url}")
+        if "MPL" in licence or "CDDL" in licence:
+            lines.append(f"  {OPEN}{url}")
     for text, users in sorted(where.items(), key=lambda e: e[1]):
         lines += ["", "=" * 78, ", ".join(sorted(set(users))), "=" * 78, "", text]
     out = Path(sys.argv[1])

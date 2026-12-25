@@ -243,6 +243,9 @@ test("cadre tiré : il reste dans la photo et garde ses proportions", () => {
         assert.ok(Math.abs(got - ratio) < 1e-6, `${handle} ${by}`);
       }
   }
+  // Un carré l'est au pixel près, même taillé dans un cadre quelconque.
+  const square = shaped({ x: 0.03, y: 0.1, width: 0.8007, height: 0.699 }, 1, frame);
+  assert.ok(Math.abs(square.width * frame.width - square.height * frame.height) < 1e-6);
   inside(shift({ ...whole, width: 0.4, height: 0.4 }, 3, -3));
   const free = pull({ x: 0.2, y: 0.2, width: 0.6, height: 0.6 }, "se", 0.1, -0.1, null, frame);
   assert.ok(Math.abs(free.width - 0.7) < 1e-9 && Math.abs(free.height - 0.5) < 1e-9);

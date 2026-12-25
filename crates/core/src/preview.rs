@@ -29,11 +29,17 @@ const IDLE: Duration = Duration::from_secs(120);
 /// Sans demande depuis ce temps, les vignettes en retard se refont.
 const CALM: Duration = Duration::from_millis(1500);
 
-pub struct Wanted {
+pub struct Shown {
     id: PreviewId,
     request: PreviewRequest,
     /// Recette à montrer ; rien pour un résultat déjà fait.
     adjustments: Option<Adjustments>,
+}
+
+pub enum Wanted {
+    Show(Shown),
+    /// Couleur d'un endroit, attendue par une commande.
+    Sample(crate::white::Asked),
 }
 
 pub type Requests = VecDeque<Wanted>;
@@ -60,12 +66,12 @@ impl Inner {
         };
         let mut queue = lock(&self.previews);
         // Une vue dépassée du même volet ne sera pas calculée.
-        queue.retain(|w| w.request.pane != r.pane);
-        queue.push_back(Wanted {
+        queue.retain(|w| !matches!(w, Wanted::Show(s) if s.request.pane == r.pane));
+        queue.push_back(Wanted::Show(Shown {
             id: accepted.preview_id,
             request: r,
             adjustments,
-        });
+        }));
         drop(queue);
         self.preview_wake.notify_all();
         Ok(accepted)
@@ -112,7 +118,7 @@ impl Inner {
     }
 
     pub fn cancel_preview(&self, id: PreviewId) -> Empty {
-        lock(&self.previews).retain(|w| w.id != id);
+        lock(&self.previews).retain(|w| !matches!(w, Wanted::Show(s) if s.id == id));
         Empty {}
     }
 
@@ -136,6 +142,14 @@ impl Inner {
                         .wait_timeout(queue, Duration::from_secs(1));
                 }
                 continue;
+            };
+            let wanted = match wanted {
+                Wanted::Show(s) => s,
+                Wanted::Sample(asked) => {
+                    self.answer(&mut engine, &asked);
+                    last = Instant::now();
+                    continue;
+                }
             };
             let started = Instant::now();
             let shown = match self.draw(&mut engine, &wanted) {
@@ -166,7 +180,7 @@ impl Inner {
         }
     }
 
-    fn draw(&self, engine: &mut Engine, w: &Wanted) -> Result<u32> {
+    fn draw(&self, engine: &mut Engine, w: &Shown) -> Result<u32> {
         let r = &w.request;
         let look = match &w.adjustments {
             Some(a) => Some(self.prepare(r.asset_id, a.clone())?),

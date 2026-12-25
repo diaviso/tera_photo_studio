@@ -41,6 +41,7 @@ Toutes vérifient permissions, existence, limites ; pagination `cursor,limit<=20
 | duplicates.list/dismiss | projet, nature, rang ; ids | groupes proposés ; « ce ne sont pas des doublons » |
 | cohort.list/split/merge/setReference | projectId, ids, expectedVersion | cohortes |
 | recipe.get/validate/commit/history/restore | photo, réglages, révision attendue | recette, bornes permises, ce qui a été ramené à une borne, cadre et taille obtenus ; les zones retouchées font partie des réglages |
+| recipe.pickWhite | photo, réglages en cours, endroit désigné | température et teinte qui rendent cet endroit gris, ou refus s'il est brûlé, trop sombre ou vide |
 | identity.setMode | assetId, mode, expectedRevision | nouvelle révision ; boîte native si le mode est moins protecteur, refus depuis Documentaire |
 | preview.request/cancel | photo, révision ou brouillon ou résultat, partie visible, volet | numéro d'aperçu |
 | compare.resolve | photo, résultats | résultats et passage de la photo cadrée à chacun |

@@ -97,7 +97,7 @@ fn hello() -> Result<WorkerResult> {
     Ok(WorkerResult::Hello {
         protocol_version: ProtocolV1,
         build_hash: Sha256Hex(ops::hash(&std::env::current_exe()?)?),
-        runtime_id: Slug("image-core-3".into()),
+        runtime_id: Slug("image-core-4".into()),
         operations: vec![
             OperationName::ImageProbe,
             OperationName::ImageDecode,
@@ -105,6 +105,7 @@ fn hello() -> Result<WorkerResult> {
             OperationName::DevelopThumbnail,
             OperationName::ClassicResample,
             OperationName::PreviewRender,
+            OperationName::ImageSample,
             OperationName::ImageEncode,
         ],
     })
@@ -164,7 +165,8 @@ impl<W: Write> Service<W> {
             }
             Operation::ClassicResample(_)
             | Operation::DevelopThumbnail(_)
-            | Operation::PreviewRender(_) => JobPhase::Process,
+            | Operation::PreviewRender(_)
+            | Operation::ImageSample(_) => JobPhase::Process,
             Operation::ImageEncode(_) => JobPhase::Encode,
         };
         let cancelled = Arc::clone(&self.cancelled);
@@ -227,6 +229,17 @@ impl<W: Write> Service<W> {
                     size: v.viewport.output,
                     format: PixelFormat::Rgba8Srgb,
                     payload_bytes: pixels.len() as u32,
+                    metrics: metrics(),
+                });
+            }
+            (Operation::ImageSample(s), _) => {
+                let name = p.inputs.first().ok_or(damaged("aucune entrée"))?;
+                let image = (name.sha256.0.as_str(), input);
+                let spot = self.viewer.sample(image, s, &mut tick)?;
+                return Ok(WorkerResult::Sample {
+                    colour: spot.colour.map(f64::from),
+                    burnt: Unit(spot.burnt.into()),
+                    covered: Unit(spot.covered.into()),
                     metrics: metrics(),
                 });
             }

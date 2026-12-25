@@ -133,6 +133,7 @@ impl Inner {
             "profile.list" => read::<Empty>(q).and_then(|_| out(self.list_profiles()?)),
             "profile.import" => out(self.import_profiles(&read(q)?)?),
             "profile.remove" => out(self.remove_profile(&read(q)?)?),
+            "recipe.pickWhite" => out(self.pick_white(&read(q)?)?),
             "recipe.commit" => out(self.commit_recipe(&read(q)?)?),
             "preview.request" => out(self.request_preview(read(q)?)?),
             "preview.cancel" => {

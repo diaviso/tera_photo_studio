@@ -18,6 +18,7 @@
     "allow-asset-get",
     "allow-coverage-get",
     "allow-recipe-commit",
+    "allow-recipe-pick-white",
     "allow-preview-request",
     "allow-preview-cancel",
     "allow-compare-resolve",

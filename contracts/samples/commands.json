@@ -424,6 +424,36 @@
    }
   ]
  },
+ "recipe.pickWhite": {
+  "request": [
+   {
+    "assetId": "00000000-0000-4000-8000-000000000001",
+    "adjustments": {
+     "rotation_deg": 90
+    },
+    "point": {
+     "x": 0.42,
+     "y": 0.6,
+     "radius": 0.004,
+     "uncropped": false
+    }
+   }
+  ],
+  "response": [
+   {
+    "temperatureKelvin": null,
+    "temperatureShift": -18.5,
+    "tint": 4.2,
+    "complete": true
+   },
+   {
+    "temperatureKelvin": 4300,
+    "temperatureShift": null,
+    "tint": -100,
+    "complete": false
+   }
+  ]
+ },
  "recipe.commit": {
   "request": [
    {

@@ -46,15 +46,20 @@ pub struct Verdict {
     pub state: CoverageState,
     /// Pourquoi la photo est incertaine, en clés de texte. Vide sinon.
     pub reasons: Vec<&'static str>,
-    /// Personnes sans visage net : de dos, cachées, trop loin.
+    /// Personnes sans visage net : de dos, cachées, trop loin. Avec elles, celles dont le
+    /// visage est peut-être le leur : on ne sait pas laquelle est de dos.
     pub faceless: Vec<Found>,
 }
 
 /// Visage net : assez sûr, et assez grand pour que cette confiance ait un sens.
 pub fn is_clear(face: &Found, (width, height): (u32, u32)) -> bool {
+    face.score >= CLEAR && short(face, (width, height)) >= SMALLEST
+}
+
+/// Plus petit côté, en pixels de l'échelle la plus fine.
+pub(crate) fn short(f: &Found, (width, height): (u32, u32)) -> f64 {
     let scale = f64::from(finest(width, height));
-    let side = (face.width * f64::from(width)).min(face.height * f64::from(height));
-    face.score >= CLEAR && side * scale >= SMALLEST
+    (f.width * f64::from(width)).min(f.height * f64::from(height)) * scale
 }
 
 /// Plus grand côté, en pixels.
@@ -91,7 +96,8 @@ fn belongs(face: &Found, person: &Found, size: (u32, u32)) -> bool {
 }
 
 /// Personnes qui n'ont pas chacune leur propre visage net. Un visage ne sert qu'une fois :
-/// devant une personne de dos, celui de son voisin ne rassure pas.
+/// devant une personne de dos, celui de son voisin ne rassure pas. Si deux personnes peuvent
+/// prétendre au même, les deux sont rendues.
 fn faceless(persons: &[Found], clear: &[Found], size: (u32, u32)) -> Vec<Found> {
     let mut heads: Vec<&Found> = Vec::new();
     for f in clear {
@@ -126,13 +132,19 @@ fn faceless(persons: &[Found], clear: &[Found], size: (u32, u32)) -> Vec<Found> 
         })
         .collect();
     let mut owner = vec![None; heads.len()];
-    let mut out = Vec::new();
-    for (i, p) in persons.iter().enumerate() {
-        if !seat(i, &wants, &mut vec![false; heads.len()], &mut owner) {
-            out.push(*p);
+    let mut out = vec![false; persons.len()];
+    for i in 0..persons.len() {
+        let mut tried = vec![false; heads.len()];
+        if !seat(i, &wants, &mut tried, &mut owner) {
+            out[i] = true;
+            // Chacun de ceux-là pourrait lui laisser son visage, et rester sans.
+            for (rival, _) in owner.iter().zip(tried).filter(|(_, tried)| *tried) {
+                out[rival.unwrap_or(i)] = true;
+            }
         }
     }
-    out
+    let all = persons.iter().zip(out);
+    all.filter_map(|(p, out)| out.then_some(*p)).collect()
 }
 
 /// L'état de la photo. Toutes les raisons de douter sont rendues, pas seulement la première.
@@ -276,8 +288,9 @@ mod tests {
         let v = verdict(&[face(0.3, 0.95)], &[person(0.3), person(0.6)]);
         assert_eq!((v.state, v.faceless), (Uncertain, vec![person(0.6)]));
         // Même enlacée avec quelqu'un de face : un visage ne rassure que pour une personne.
+        // Comme on ne sait pas laquelle, les deux sont protégées.
         let v = verdict(&[face(0.3, 0.95)], &[person(0.3), person(0.32)]);
-        assert_eq!((v.state, v.faceless.len()), (Uncertain, 1));
+        assert_eq!((v.state, v.faceless.len()), (Uncertain, 2));
         // Même si un petit visage lointain apparaît par-dessus son épaule.
         let far = Found::new(0.32, 0.3, 0.01, 0.015, 0.95).unwrap();
         assert!(is_clear(&far, SIZE));
@@ -285,7 +298,7 @@ mod tests {
         // Un même visage trouvé deux fois ne compte pas pour deux.
         let again = Found::new(0.31, 0.32, 0.03, 0.05, 0.85).unwrap();
         let v = verdict(&[face(0.3, 0.95), again], &[person(0.3), person(0.32)]);
-        assert_eq!((v.state, v.faceless.len()), (Uncertain, 1));
+        assert_eq!((v.state, v.faceless.len()), (Uncertain, 2));
     }
 
     /// Le premier servi peut céder sa place : l'ordre des détections ne crée aucun doute.
@@ -299,7 +312,15 @@ mod tests {
             people.rotate_left(turn);
             assert_eq!(verdict(&[a, b, c], &people).state, Reliable);
             assert_eq!(verdict(&[c, b, a], &people).state, Reliable);
-            assert_eq!(verdict(&[a, c], &people).state, Uncertain);
+            // Deux visages pour trois : chacun des trois est peut-être celui de dos.
+            let v = verdict(&[a, c], &people);
+            assert_eq!((v.state, &v.faceless[..]), (Uncertain, &people[..]));
+            // Celui de gauche a son visage à lui ; les deux autres se disputent le leur.
+            let v = verdict(
+                &[a, face(0.80, 0.9)],
+                &[person(0.30), person(0.80), person(0.83)],
+            );
+            assert_eq!(v.faceless, [person(0.80), person(0.83)]);
         }
     }
 

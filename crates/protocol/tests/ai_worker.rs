@@ -8,6 +8,7 @@ use std::path::Path;
 use serde::Serialize;
 use serde_json::{Value, json};
 use tp_protocol::ai_worker::{AiCommand, AiMessage};
+use tp_protocol::worker::WorkerCommand;
 use tp_protocol::{Contract, ContractError, decode};
 
 fn samples() -> Value {
@@ -123,6 +124,24 @@ fn messages_are_closed_and_typed_everywhere() {
         }
     }
     assert!(tried > 200, "{tried} essais seulement");
+}
+
+/// Le cœur écrit ces demandes de la même façon pour tous les moteurs.
+#[test]
+fn common_requests_are_written_like_those_of_the_photo_engine() {
+    let common = |v: &&Value| matches!(v["method"].as_str(), Some("hello" | "selfTest" | "cancel"));
+    let all = samples();
+    let all: Vec<_> = all["AiCommand"]
+        .as_array()
+        .unwrap()
+        .iter()
+        .filter(common)
+        .collect();
+    assert_eq!(all.len(), 3);
+    for value in all {
+        let photo = decode::<WorkerCommand>(&value.to_string()).unwrap();
+        assert_eq!(serde_json::to_value(&photo).unwrap(), *value);
+    }
 }
 
 #[test]

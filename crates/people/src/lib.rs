@@ -7,6 +7,7 @@
 //!
 //! Rien n'est enregistré ni journalisé : ni visage, ni repère, ni empreinte.
 
+pub mod again;
 pub mod cover;
 pub mod coverage;
 pub mod faces;
@@ -20,4 +21,4 @@ pub use search::{analyse, check, confirmed, nobody};
 
 /// Cette façon de chercher : modèles, lecture et décision. À changer avec l'une d'elles :
 /// toutes les photos seront alors regardées de nouveau.
-pub const VERSION: &str = "people-1";
+pub const VERSION: &str = "people-2";

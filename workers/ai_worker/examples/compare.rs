@@ -27,10 +27,10 @@ use tp_protocol::ai_worker::*;
 use tp_protocol::common::*;
 
 const MODELS: [(ModelRole, &str); 4] = [
-    (FacesYunet, "yunet/face_detection_yunet_2026may.onnx"),
-    (FacesBlazeface, "blazeface-onnx/model.onnx"),
-    (Persons, "yolox/object_detection_yolox_2022nov.onnx"),
-    (HeadParts, "multiclasse-onnx/model.onnx"),
+    (FacesYunet, "face_detection_yunet_2026may.onnx"),
+    (FacesBlazeface, "blaze_face_full_range.onnx"),
+    (Persons, "object_detection_yolox_2022nov.onnx"),
+    (HeadParts, "selfie_multiclass_256x256.onnx"),
 ];
 
 const SETS: [(&str, &[ModelRole]); 3] = [
@@ -155,10 +155,14 @@ fn main() -> ExitCode {
         let size = photo.size();
         let mut line = format!("{number:4} {:4}×{:<4}", size.0, size.1);
 
-        // Personnes vues dans chaque ordre des couleurs.
+        // Personnes vues sur la photo entière, dans chaque ordre des couleurs.
         let whole = photo.whole();
-        for (count, bgr) in orders.iter_mut().zip(persons::ORDERS) {
-            let input = persons::input(&photo, whole, bgr);
+        for (count, bgr) in orders.iter_mut().zip([true, false]) {
+            let mut input = persons::input(&photo, whole);
+            if !bgr {
+                let (blue, rest) = input.values.split_at_mut(640 * 640);
+                blue.swap_with_slice(&mut rest[640 * 640..]);
+            }
             let out = engine.run(Persons, input);
             let seen = out.and_then(|out| persons::read(size, whole, &out));
             let n = distinct(&seen.unwrap_or_default(), persons::SAME).len();

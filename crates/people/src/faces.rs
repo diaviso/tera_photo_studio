@@ -9,7 +9,7 @@ use crate::found::Found;
 use crate::picture::{Feed, Picture, Window};
 
 /// Confiance à partir de laquelle une détection compte, et est protégée.
-pub const SEEN: f64 = 0.3;
+const SEEN: f64 = 0.3;
 /// Confiance d'un visage net (ADR-12).
 pub const CLEAR: f64 = 0.8;
 
@@ -180,6 +180,8 @@ impl BlazeFace {
     const CELLS: usize = 48;
     /// Sa zone va des sourcils au menton ; celle de YuNet, du front au menton.
     const LARGER: f64 = 1.25;
+    /// Plus bas, il prend des mains et des plis de vêtement pour des visages.
+    const SEEN: f64 = 0.4;
 }
 
 impl FaceDetector for BlazeFace {
@@ -222,7 +224,7 @@ impl FaceDetector for BlazeFace {
         let mut found = Vec::new();
         for (i, b) in boxes.as_chunks::<16>().0.iter().enumerate() {
             let score = 1.0 / (1.0 + (-f64::from(scores[i]).clamp(-100.0, 100.0)).exp());
-            if score < SEEN {
+            if score < Self::SEEN {
                 continue;
             }
             let step = f64::from(Self::SIDE) / Self::CELLS as f64;

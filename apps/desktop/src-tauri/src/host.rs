@@ -66,6 +66,17 @@ fn shown(name: &str) -> String {
 }
 
 /// Texte d'une question : le message, ce qui accepte, ce qui refuse.
+/// Taille en mégaoctets, arrondie au dixième supérieur.
+fn weight(bytes: u64, french: bool) -> String {
+    let tenths = bytes.div_ceil(100_000);
+    let (whole, rest) = (tenths / 10, tenths % 10);
+    if french {
+        format!("{whole},{rest} Mo")
+    } else {
+        format!("{whole}.{rest} MB")
+    }
+}
+
 fn words(question: &Question<'_>, french: bool) -> (String, &'static str, &'static str) {
     match question {
         Question::WeakerMode { photo, from, to } => {
@@ -135,6 +146,52 @@ fn words(question: &Question<'_>, french: bool) -> (String, &'static str, &'stat
                 (text, "Nobody is there", "Keep protection")
             }
         }
+        Question::InstallModel {
+            name,
+            publisher,
+            license,
+            host,
+            bytes,
+        } => {
+            let (publisher, license, host) = (shown(publisher), shown(license), shown(host));
+            let size = weight(*bytes, french);
+            if french {
+                let text = format!(
+                    "Installer « {} » ?\n\nL'application va se connecter à {host} pour télécharger \
+                     {size}. Ce site verra l'adresse Internet de cet ordinateur ; aucune photo ni \
+                     information sur vous ne lui est envoyée.\n\nAuteur : {publisher}. \
+                     Licence : {license}.",
+                    shown(&name.fr.0)
+                );
+                (text, "Télécharger", "Ne pas se connecter")
+            } else {
+                let text = format!(
+                    "Install \"{}\"?\n\nThe application will connect to {host} and download \
+                     {size}. That site will see this computer's Internet address; no photo and no \
+                     information about you is sent.\n\nAuthor: {publisher}. Licence: {license}.",
+                    shown(&name.en.0)
+                );
+                (text, "Download", "Do not connect")
+            }
+        }
+        Question::ImportModel { file, bytes } => {
+            let (file, size) = (shown(file), weight(*bytes, french));
+            if french {
+                let text = format!(
+                    "Importer « {file} » ({size}) ?\n\nL'application ne connaît ni l'origine ni les \
+                     droits de ce modèle. Vérifiez vous-même que sa licence permet votre usage. \
+                     Il peut inventer des détails ; il n'agira jamais sur les zones protégées."
+                );
+                (text, "Importer", "Ne pas importer")
+            } else {
+                let text = format!(
+                    "Import \"{file}\" ({size})?\n\nThe application knows neither the origin nor \
+                     the rights of this model. Check for yourself that its licence allows your \
+                     use. It may invent details; it will never act on protected areas."
+                );
+                (text, "Import", "Do not import")
+            }
+        }
     }
 }
 
@@ -161,6 +218,9 @@ impl Host for Window {
                 } else {
                     one(dialog.blocking_pick_file())
                 }
+            }
+            (PickerPurpose::ModelFile, _) => {
+                one(dialog.add_filter("ONNX", &["onnx"]).blocking_pick_file())
             }
             (PickerPurpose::ImportFolder | PickerPurpose::SearchFolder, true) => {
                 dialog.blocking_pick_folders()
@@ -201,6 +261,9 @@ impl Host for Window {
 
 #[cfg(test)]
 mod tests {
+    use tp_protocol::common::DisplayText;
+    use tp_protocol::hub::LocalText;
+
     use super::*;
 
     #[test]
@@ -220,7 +283,12 @@ mod tests {
         let to = IdentityMode::Pro;
         let long = format!("{}\u{202e}gpj.\n\nOui.jpg", "a".repeat(300));
         for french in [true, false] {
+            assert!(weight(1_361_094, french).starts_with(if french { "1,4" } else { "1.4" }));
             for photo in ["Été 2024.jpg", &long] {
+                let name = LocalText {
+                    fr: DisplayText(photo.into()),
+                    en: DisplayText(photo.into()),
+                };
                 let questions = [
                     Question::WeakerMode { photo, from, to },
                     Question::WeakerMode {
@@ -230,6 +298,17 @@ mod tests {
                     },
                     Question::AcceptResult { photo },
                     Question::NobodyThere { photo },
+                    Question::InstallModel {
+                        name: &name,
+                        publisher: photo,
+                        license: "MIT",
+                        host: "example.com",
+                        bytes: 117_085_438,
+                    },
+                    Question::ImportModel {
+                        file: photo,
+                        bytes: 1,
+                    },
                 ];
                 for question in questions {
                     let (text, yes, no) = words(&question, french);

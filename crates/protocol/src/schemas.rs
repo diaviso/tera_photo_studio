@@ -7,6 +7,7 @@ use crate::ai_worker::AiExchange;
 use crate::commands::{CommandContract, describe};
 use crate::common::ApiFailure;
 use crate::events::{CHANNEL, EventMessage};
+use crate::hub::ModelCatalog;
 use crate::model::ModelManifest;
 use crate::preset::Preset;
 use crate::worker::{WorkerCommand, WorkerMessage};
@@ -52,6 +53,7 @@ pub fn files() -> Vec<(&'static str, String)> {
     generator.subschema_for::<Workflow>();
     generator.subschema_for::<Preset>();
     generator.subschema_for::<ModelManifest>();
+    generator.subschema_for::<ModelCatalog>();
     let bundle = json!({
         "$schema": "https://json-schema.org/draft/2020-12/schema",
         "$id": "urn:teraphoto:protocol:1",
@@ -67,6 +69,10 @@ pub fn files() -> Vec<(&'static str, String)> {
         (
             "model-manifest.schema.json",
             standalone::<ModelManifest>("model-manifest"),
+        ),
+        (
+            "model-catalog.schema.json",
+            standalone::<ModelCatalog>("model-catalog"),
         ),
         (
             "ai-worker.schema.json",

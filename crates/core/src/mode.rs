@@ -5,6 +5,7 @@ use std::sync::TryLockError;
 
 use rusqlite::Connection;
 use tp_protocol::common::*;
+use tp_protocol::hub::LocalText;
 use tp_protocol::identity::*;
 use tp_protocol::recipe::RecipeStepKind;
 
@@ -27,6 +28,16 @@ pub enum Question<'a> {
     AcceptResult { photo: &'a str },
     /// Dire qu'il n'y a personne là où l'application a vu quelqu'un.
     NobodyThere { photo: &'a str },
+    /// Se connecter à Internet pour installer ce modèle.
+    InstallModel {
+        name: &'a LocalText,
+        publisher: &'a str,
+        license: &'a str,
+        host: &'a str,
+        bytes: u64,
+    },
+    /// Se servir d'un modèle dont l'application ne connaît ni l'origine ni les droits.
+    ImportModel { file: &'a str, bytes: u64 },
 }
 
 /// Force d'une protection, de la plus faible à la plus forte.

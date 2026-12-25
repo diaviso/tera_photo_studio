@@ -6,7 +6,7 @@ Installer en per-user, AppData Local via APIs système : TeraPhotoStudio/{catalo
 ## SQLite
 Foreign keys ON à chaque connexion, WAL + busy_timeout, writer sérialisé/core, migrations versionnées transactives, indexes adaptés, checks. Dates UTC ISO ou epoch millis cohérent ; local pour affichage. IDs UUID, JSON canonique validé schema. SHA256 content hash, path case-insensitive Windows pour comparaisons de destination ; ne pas utiliser chemin seul comme identité. Pas de DB écriture par worker.
 
-La version 0.4 utilise le **schéma 4**. Les fichiers `schema_1.sql` à `schema_4.sql` de [crates/core/src](../crates/core/src/schema_4.sql) font foi. Tables en place : migrations, assets, asset_locations, folders, revisions, plans, batches, jobs, artifacts, exports, guards, projects, project_assets, collections, collection_assets, tags, asset_tags, diagnostics, dismissed, settings, coverage, profiles, people, reviews. Les autres sont prévues et seront créées dans leur phase.
+La version 0.5 utilise le **schéma 5**. Les fichiers `schema_1.sql` à `schema_5.sql` de [crates/core/src](../crates/core/src/schema_5.sql) font foi. Tables en place : migrations, assets, asset_locations, folders, revisions, plans, batches, jobs, artifacts, exports, guards, projects, project_assets, collections, collection_assets, tags, asset_tags, diagnostics, dismissed, settings, coverage, profiles, people, reviews, models, install_tasks, catalog_seen. Les autres sont prévues et seront créées dans leur phase.
 
 | Table | Champs principaux et contraintes |
 |---|---|
@@ -27,9 +27,10 @@ La version 0.4 utilise le **schéma 4**. Les fichiers `schema_1.sql` à `schema_
 | masks | pas de table : chaque masque de personnes est un fichier `catalog/masks/<empreinte>.mask`, nommé par son contenu et effacé dès que plus rien ne le cite. Les zones retouchées à la main sont dans la recette |
 | revisions | id, asset_id, parent_id nullable, recipe_json (réglages, cadre et zones ; 256 Kio au plus), recipe_hash, policy_mode, kind (edit/mode/variant), created_at ; une ligne ne change plus une fois écrite |
 | artifacts | id, asset_id, revision_id, kind (baseline/candidate/master/rendition/preview), parent_artifact_id nullable, rendition_spec_json nullable, relative_path, sha256, width,height,format,icc_hash, size_bytes, status, last_used ; pour la provenance : engine (nom, version, empreinte) et people_json (recette suivie sur les personnes), vides avant la 0.4 |
-| models | id, release, manifest_hash, path, license_state, runtime_id, state ; unique(id,release) |
+| models | id, release (PK composite), source (catalog/import), sha256, size_bytes, body (nom, droits, crédits, capacités, gardés tels que montrés à l'installation), state (ready/quarantined), reason, active, installed_at, tested_at ; une seule version active par id. Le fichier est `models/<id>/<release>/model.onnx` |
+| catalog_seen | kind PK, sequence, sha256, seen_at : plus récent catalogue signé accepté, contre un retour en arrière |
 | runtimes | id, version, manifest_hash, provider, device, state, last_selftest_at |
-| install_tasks | id, target_kind (model/runtime/extension), target_id, release, state, bytes_done, bytes_total nullable, etag nullable, error_code, updated_at |
+| install_tasks | id, target_kind (model), target_id, release, state, body, bytes_done, bytes_total, etag nullable, error_key nullable, created_at, updated_at ; unique(target_kind, target_id, release). La ligne disparaît quand le modèle est prêt ou l'installation annulée. Le chemin d'un fichier importé n'y est jamais écrit |
 | profiles | id, name, sha256 unique, écart moyen sur dix teintes de peau, contenu du fichier `.cube`, imported_at, removed_at nullable ; une table retirée reste tant qu'une retouche s'en sert. Profils ICC : pas encore |
 | benchmarks | id, runtime_id, model_id nullable, fixture_id, hardware_json (sans numéro de série), result_json, created_at |
 | mcp_servers | id, transport, endpoint, version, trust_state, permissions_json, credential_ref nullable |

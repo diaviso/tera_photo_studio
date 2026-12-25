@@ -98,6 +98,14 @@ impl Host for Window {
             Question::WeakerMode { photo, from, to } => format!("{photo} : {from:?} vers {to:?}"),
             Question::AcceptResult { photo } => format!("{photo} : accepter"),
             Question::NobodyThere { photo } => format!("{photo} : personne"),
+            Question::InstallModel {
+                name,
+                publisher,
+                license,
+                host,
+                bytes,
+            } => format!("{} de {publisher}, {license}, {host}, {bytes}", name.fr.0),
+            Question::ImportModel { file, bytes } => format!("{file} : importer, {bytes}"),
         });
         let _shown = self.0.hold.lock().unwrap();
         // Sans réponse prévue, la boîte est fermée.
@@ -126,6 +134,7 @@ pub fn config(room: &Path) -> Config {
         worker: Shipped { path, sha256: sha },
         raw: raw_reader().map(|(path, sha256)| Shipped { path, sha256 }),
         detector: None,
+        hub: None,
         version: "0.1.0".into(),
         store_limit: None,
     }

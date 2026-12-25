@@ -9,3 +9,5 @@
 *.jpg binary
 /fixtures/images/** binary
 .githooks/* text eol=lf
+# Signé octet par octet.
+/models/catalogue.json -text

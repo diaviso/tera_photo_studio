@@ -183,6 +183,9 @@ impl Inner {
         let inner = Arc::clone(self);
         let care = thread::Builder::new().name("tp-care".into());
         threads.extend(care.spawn(move || inner.care_lane()).ok());
+        let inner = Arc::clone(self);
+        let models = thread::Builder::new().name("tp-models".into());
+        threads.extend(models.spawn(move || inner.model_lane()).ok());
         threads
     }
 

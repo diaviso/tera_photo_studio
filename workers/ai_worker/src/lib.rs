@@ -3,6 +3,7 @@
 //! sans réseau, sans accès aux originaux ni au catalogue (ADR-04).
 
 mod engine;
+mod probe;
 mod serve;
 
 pub use engine::Engine;

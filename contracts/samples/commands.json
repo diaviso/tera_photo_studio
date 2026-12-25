@@ -53,6 +53,10 @@
    {
     "purpose": "colour_tables",
     "multiple": true
+   },
+   {
+    "purpose": "model_file",
+    "multiple": false
    }
   ],
   "response": [
@@ -3018,6 +3022,551 @@
       "kind": "srgb"
      },
      "verdict": "PASS"
+    }
+   }
+  ]
+ },
+ "model.catalog": {
+  "request": [
+   {}
+  ],
+  "response": [
+   {
+    "available": true,
+    "reasonKey": null,
+    "sequence": 3,
+    "issuedAt": "2026-12-25T12:00:00Z",
+    "items": [
+     {
+      "model": {
+       "modelId": "test.upscale-x4",
+       "release": "1.0.0"
+      },
+      "source": "catalog",
+      "name": {
+       "fr": "Agrandissement d'essai",
+       "en": "Test upscaler"
+      },
+      "summary": {
+       "fr": "Agrandit quatre fois.",
+       "en": "Enlarges four times."
+      },
+      "kind": "super_resolution",
+      "operationClass": "C",
+      "scales": [
+       4
+      ],
+      "publisher": "Éditeur de test",
+      "licenseLabel": "free",
+      "licenses": {
+       "code": "MIT",
+       "weights": "MIT",
+       "redistribution": "yes",
+       "commercialUse": "yes",
+       "source": "https://example.com/license"
+      },
+      "credits": [
+       "Éditeur de test"
+      ],
+      "sizeBytes": 1048576,
+      "state": "downloading",
+      "reasonKey": null,
+      "active": false,
+      "inUse": false,
+      "installedAt": null,
+      "task": {
+       "taskId": "00000000-0000-4000-8000-000000000077",
+       "model": {
+        "modelId": "test.upscale-x4",
+        "release": "1.0.0"
+       },
+       "state": "downloading",
+       "bytesDone": 4096,
+       "bytesTotal": 1048576,
+       "errorKey": null,
+       "updatedAt": "2026-12-25T12:00:00Z"
+      }
+     }
+    ]
+   },
+   {
+    "available": false,
+    "reasonKey": "models.catalog_unsigned",
+    "sequence": null,
+    "issuedAt": null,
+    "items": []
+   }
+  ]
+ },
+ "model.installed": {
+  "request": [
+   {}
+  ],
+  "response": [
+   {
+    "items": [
+     {
+      "model": {
+       "modelId": "test.upscale-x4",
+       "release": "1.0.0"
+      },
+      "source": "catalog",
+      "name": {
+       "fr": "Agrandissement d'essai",
+       "en": "Test upscaler"
+      },
+      "summary": {
+       "fr": "Agrandit quatre fois.",
+       "en": "Enlarges four times."
+      },
+      "kind": "super_resolution",
+      "operationClass": "C",
+      "scales": [
+       4
+      ],
+      "publisher": "Éditeur de test",
+      "licenseLabel": "free",
+      "licenses": {
+       "code": "MIT",
+       "weights": "MIT",
+       "redistribution": "yes",
+       "commercialUse": "yes",
+       "source": "https://example.com/license"
+      },
+      "credits": [
+       "Éditeur de test"
+      ],
+      "sizeBytes": 1048576,
+      "state": "ready",
+      "reasonKey": null,
+      "active": true,
+      "inUse": true,
+      "installedAt": "2026-12-25T12:00:00Z",
+      "task": null
+     },
+     {
+      "model": {
+       "modelId": "import.0123456789ab",
+       "release": "1"
+      },
+      "source": "import",
+      "name": {
+       "fr": "mon modèle",
+       "en": "mon modèle"
+      },
+      "summary": {
+       "fr": "Agrandit quatre fois.",
+       "en": "Enlarges four times."
+      },
+      "kind": "super_resolution",
+      "operationClass": "D",
+      "scales": [
+       4
+      ],
+      "publisher": "mon modèle.onnx",
+      "licenseLabel": "uncertain",
+      "licenses": null,
+      "credits": [],
+      "sizeBytes": 1048576,
+      "state": "ready",
+      "reasonKey": null,
+      "active": true,
+      "inUse": false,
+      "installedAt": "2026-12-25T12:00:00Z",
+      "task": null
+     },
+     {
+      "model": {
+       "modelId": "test.upscale-x4",
+       "release": "1.0.0"
+      },
+      "source": "catalog",
+      "name": {
+       "fr": "Agrandissement d'essai",
+       "en": "Test upscaler"
+      },
+      "summary": {
+       "fr": "Agrandit quatre fois.",
+       "en": "Enlarges four times."
+      },
+      "kind": "super_resolution",
+      "operationClass": "C",
+      "scales": [
+       4
+      ],
+      "publisher": "Éditeur de test",
+      "licenseLabel": "free",
+      "licenses": {
+       "code": "MIT",
+       "weights": "MIT",
+       "redistribution": "yes",
+       "commercialUse": "yes",
+       "source": "https://example.com/license"
+      },
+      "credits": [
+       "Éditeur de test"
+      ],
+      "sizeBytes": 1048576,
+      "state": "quarantined",
+      "reasonKey": "models.strange_output",
+      "active": false,
+      "inUse": false,
+      "installedAt": "2026-12-25T12:00:00Z",
+      "task": null
+     }
+    ],
+    "bytes": 3145728
+   }
+  ]
+ },
+ "model.probe": {
+  "request": [
+   {
+    "modelId": "test.upscale-x4",
+    "release": "1.0.0"
+   }
+  ],
+  "response": [
+   {
+    "model": {
+     "model": {
+      "modelId": "test.upscale-x4",
+      "release": "1.0.0"
+     },
+     "source": "catalog",
+     "name": {
+      "fr": "Agrandissement d'essai",
+      "en": "Test upscaler"
+     },
+     "summary": {
+      "fr": "Agrandit quatre fois.",
+      "en": "Enlarges four times."
+     },
+     "kind": "super_resolution",
+     "operationClass": "C",
+     "scales": [
+      4
+     ],
+     "publisher": "Éditeur de test",
+     "licenseLabel": "free",
+     "licenses": {
+      "code": "MIT",
+      "weights": "MIT",
+      "redistribution": "yes",
+      "commercialUse": "yes",
+      "source": "https://example.com/license"
+     },
+     "credits": [
+      "Éditeur de test"
+     ],
+     "sizeBytes": 1048576,
+     "state": "not_installed",
+     "reasonKey": null,
+     "active": false,
+     "inUse": false,
+     "installedAt": null,
+     "task": null
+    },
+    "host": "example.com",
+    "downloadBytes": 1048576,
+    "requiredBytes": 2097152,
+    "freeBytes": 50000000000,
+    "texts": [
+     {
+      "id": "mit-essai",
+      "title": "Licence MIT",
+      "body": "MIT License\n\nCopyright (c) 2026 Éditeur de test\n"
+     }
+    ],
+    "blockers": [],
+    "planHash": "0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef"
+   },
+   {
+    "model": {
+     "model": {
+      "modelId": "test.upscale-x4",
+      "release": "1.0.0"
+     },
+     "source": "catalog",
+     "name": {
+      "fr": "Agrandissement d'essai",
+      "en": "Test upscaler"
+     },
+     "summary": {
+      "fr": "Agrandit quatre fois.",
+      "en": "Enlarges four times."
+     },
+     "kind": "super_resolution",
+     "operationClass": "C",
+     "scales": [
+      4
+     ],
+     "publisher": "Éditeur de test",
+     "licenseLabel": "free",
+     "licenses": {
+      "code": "MIT",
+      "weights": "MIT",
+      "redistribution": "yes",
+      "commercialUse": "yes",
+      "source": "https://example.com/license"
+     },
+     "credits": [
+      "Éditeur de test"
+     ],
+     "sizeBytes": 1048576,
+     "state": "incompatible",
+     "reasonKey": "models.no_engine",
+     "active": false,
+     "inUse": false,
+     "installedAt": null,
+     "task": null
+    },
+    "host": "example.com",
+    "downloadBytes": 1048576,
+    "requiredBytes": 2097152,
+    "freeBytes": 1000,
+    "texts": [
+     {
+      "id": "mit-essai",
+      "title": "Licence MIT",
+      "body": "MIT License\n\nCopyright (c) 2026 Éditeur de test\n"
+     }
+    ],
+    "blockers": [
+     "models.no_engine",
+     "errors.out_of_space"
+    ],
+    "planHash": "0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef"
+   }
+  ]
+ },
+ "model.install": {
+  "request": [
+   {
+    "model": {
+     "modelId": "test.upscale-x4",
+     "release": "1.0.0"
+    },
+    "planHash": "0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef"
+   }
+  ],
+  "response": [
+   {
+    "accepted": true,
+    "task": {
+     "taskId": "00000000-0000-4000-8000-000000000077",
+     "model": {
+      "modelId": "test.upscale-x4",
+      "release": "1.0.0"
+     },
+     "state": "queued",
+     "bytesDone": 0,
+     "bytesTotal": 1048576,
+     "errorKey": null,
+     "updatedAt": "2026-12-25T12:00:00Z"
+    }
+   },
+   {
+    "accepted": false,
+    "task": null
+   }
+  ]
+ },
+ "model.import": {
+  "request": [
+   {
+    "grantId": "00000000-0000-4000-8000-000000000009"
+   }
+  ],
+  "response": [
+   {
+    "accepted": true,
+    "task": {
+     "taskId": "00000000-0000-4000-8000-000000000077",
+     "model": {
+      "modelId": "import.0123456789ab",
+      "release": "1"
+     },
+     "state": "queued",
+     "bytesDone": 0,
+     "bytesTotal": 1048576,
+     "errorKey": null,
+     "updatedAt": "2026-12-25T12:00:00Z"
+    }
+   }
+  ]
+ },
+ "model.pause": {
+  "request": [
+   {
+    "taskId": "00000000-0000-4000-8000-000000000077"
+   }
+  ],
+  "response": [
+   {
+    "taskId": "00000000-0000-4000-8000-000000000077",
+    "model": {
+     "modelId": "test.upscale-x4",
+     "release": "1.0.0"
+    },
+    "state": "paused",
+    "bytesDone": 4096,
+    "bytesTotal": 1048576,
+    "errorKey": "models.network",
+    "updatedAt": "2026-12-25T12:00:00Z"
+   }
+  ]
+ },
+ "model.resume": {
+  "request": [
+   {
+    "taskId": "00000000-0000-4000-8000-000000000077"
+   }
+  ],
+  "response": [
+   {
+    "taskId": "00000000-0000-4000-8000-000000000077",
+    "model": {
+     "modelId": "test.upscale-x4",
+     "release": "1.0.0"
+    },
+    "state": "queued",
+    "bytesDone": 4096,
+    "bytesTotal": 1048576,
+    "errorKey": null,
+    "updatedAt": "2026-12-25T12:00:00Z"
+   }
+  ]
+ },
+ "model.cancel": {
+  "request": [
+   {
+    "taskId": "00000000-0000-4000-8000-000000000077"
+   }
+  ],
+  "response": [
+   {
+    "taskId": "00000000-0000-4000-8000-000000000077",
+    "model": {
+     "modelId": "test.upscale-x4",
+     "release": "1.0.0"
+    },
+    "state": "not_installed",
+    "bytesDone": 4096,
+    "bytesTotal": 1048576,
+    "errorKey": null,
+    "updatedAt": "2026-12-25T12:00:00Z"
+   }
+  ]
+ },
+ "model.remove": {
+  "request": [
+   {
+    "modelId": "test.upscale-x4",
+    "release": "1.0.0"
+   }
+  ],
+  "response": [
+   {
+    "items": [],
+    "bytes": 0
+   }
+  ]
+ },
+ "model.selfTest": {
+  "request": [
+   {
+    "modelId": "test.upscale-x4",
+    "release": "1.0.0"
+   }
+  ],
+  "response": [
+   {
+    "passed": true,
+    "reasonKey": null,
+    "elapsedUs": 21500,
+    "model": {
+     "model": {
+      "modelId": "test.upscale-x4",
+      "release": "1.0.0"
+     },
+     "source": "catalog",
+     "name": {
+      "fr": "Agrandissement d'essai",
+      "en": "Test upscaler"
+     },
+     "summary": {
+      "fr": "Agrandit quatre fois.",
+      "en": "Enlarges four times."
+     },
+     "kind": "super_resolution",
+     "operationClass": "C",
+     "scales": [
+      4
+     ],
+     "publisher": "Éditeur de test",
+     "licenseLabel": "free",
+     "licenses": {
+      "code": "MIT",
+      "weights": "MIT",
+      "redistribution": "yes",
+      "commercialUse": "yes",
+      "source": "https://example.com/license"
+     },
+     "credits": [
+      "Éditeur de test"
+     ],
+     "sizeBytes": 1048576,
+     "state": "ready",
+     "reasonKey": null,
+     "active": true,
+     "inUse": true,
+     "installedAt": "2026-12-25T12:00:00Z",
+     "task": null
+    }
+   },
+   {
+    "passed": false,
+    "reasonKey": "models.strange_output",
+    "elapsedUs": 0,
+    "model": {
+     "model": {
+      "modelId": "test.upscale-x4",
+      "release": "1.0.0"
+     },
+     "source": "catalog",
+     "name": {
+      "fr": "Agrandissement d'essai",
+      "en": "Test upscaler"
+     },
+     "summary": {
+      "fr": "Agrandit quatre fois.",
+      "en": "Enlarges four times."
+     },
+     "kind": "super_resolution",
+     "operationClass": "C",
+     "scales": [
+      4
+     ],
+     "publisher": "Éditeur de test",
+     "licenseLabel": "free",
+     "licenses": {
+      "code": "MIT",
+      "weights": "MIT",
+      "redistribution": "yes",
+      "commercialUse": "yes",
+      "source": "https://example.com/license"
+     },
+     "credits": [
+      "Éditeur de test"
+     ],
+     "sizeBytes": 1048576,
+     "state": "quarantined",
+     "reasonKey": "models.strange_output",
+     "active": false,
+     "inUse": false,
+     "installedAt": "2026-12-25T12:00:00Z",
+     "task": null
     }
    }
   ]

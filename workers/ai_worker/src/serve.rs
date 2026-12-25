@@ -23,7 +23,7 @@ use tp_protocol::events::JobPhase;
 use tp_protocol::worker::*;
 use tp_protocol::{MAX_MESSAGE_BYTES, decode};
 
-use crate::{Engine, Result, refused};
+use crate::{Engine, Result, probe, refused};
 
 const PROGRESS_EVERY: Duration = Duration::from_millis(100);
 
@@ -87,6 +87,7 @@ pub fn serve(input: impl Read + Send + 'static, output: impl Write) -> io::Resul
                 (id, Ok(result))
             }
             AiCommand::Load { id, params, .. } => (id, service.load(&params)),
+            AiCommand::Try { id, params, .. } => (id, service.try_model(&params)),
             AiCommand::Run { id, params, .. } => (id, service.run(id, &params)),
             AiCommand::Cancel { .. } => continue,
             AiCommand::Shutdown { .. } => return Ok(()),
@@ -211,6 +212,14 @@ impl<W: Write> Service<W> {
             runtime: self.engine.load(params),
             models: self.engine.models(),
         })
+    }
+
+    /// Un moteur n'essaie qu'un modèle, et ne sert ensuite à rien d'autre.
+    fn try_model(&mut self, params: &TryParams) -> Result<AiResult> {
+        if std::mem::replace(&mut self.loaded, true) {
+            return Err(refused("moteur déjà occupé"));
+        }
+        Ok(probe::try_model(params))
     }
 
     fn run(&mut self, id: RequestId, p: &AiRunParams) -> Result<AiResult> {

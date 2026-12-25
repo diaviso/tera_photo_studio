@@ -12,6 +12,13 @@ Version 0.4, 25 décembre 2026. Ce que l'application ne fait pas, ou fait à moi
 | L'absence de connexion dépend de réglages de WebView2, que Microsoft met à jour seul | une mise à jour pourrait rouvrir un contact avec Microsoft | contrôle à chaque version (ADR-14) |
 | Non essayés (BLOCKED) : compte Windows standard séparé, installation sans Internet, disque plein, photos sur un dossier réseau | comportement non garanti dans ces cas | avant toute diffusion |
 
+## Modèles d'IA à installer (0.5, en cours)
+| Limite | Conséquence | Prévu |
+|---|---|---|
+| Le catalogue n'est pas encore signé : la clé de l'éditeur n'existe pas | aucun modèle ne s'installe depuis Internet, et l'application le dit ; importer un fichier `.onnx` reste possible | clé à créer par le titulaire (ADR-18) |
+| Le téléchargement depuis le vrai site n'a pas été essayé, ni le modèle de débruitage | un modèle qui ne convient pas sera refusé à l'installation | dès que la clé existe |
+| Un modèle importé doit tenir dans un seul fichier de 512 Mo, avec une image en entrée et une en sortie | les autres sont refusés avec leur raison | - |
+
 ## Photos
 | Limite | Conséquence | Prévu |
 |---|---|---|

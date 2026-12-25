@@ -1511,6 +1511,7 @@
     "inputColor": "srgb",
     "inputRange": "0..1",
     "maxTile": 512,
+    "tileMultiple": 16,
     "overlap": 32,
     "operationClass": "D",
     "identityModes": [
@@ -1573,6 +1574,7 @@
     "inputColor": "srgb",
     "inputRange": "0..1",
     "maxTile": 512,
+    "tileMultiple": 16,
     "overlap": 32,
     "operationClass": "D",
     "identityModes": [
@@ -1635,6 +1637,7 @@
     "inputColor": "srgb",
     "inputRange": "0..1",
     "maxTile": 512,
+    "tileMultiple": 16,
     "overlap": 32,
     "operationClass": "D",
     "identityModes": [
@@ -1697,6 +1700,7 @@
     "inputColor": "srgb",
     "inputRange": "0..1",
     "maxTile": 512,
+    "tileMultiple": 16,
     "overlap": 32,
     "operationClass": null,
     "identityModes": [
@@ -1759,6 +1763,7 @@
     "inputColor": "srgb",
     "inputRange": "0..1",
     "maxTile": 512,
+    "tileMultiple": 16,
     "overlap": 32,
     "operationClass": "B",
     "identityModes": [
@@ -3358,6 +3363,738 @@
    "expectedRevisionId": "00000000-0000-4000-8000-000000000002",
    "adjustments": {
     "policy_mode": "PRO"
+   }
+  }
+ },
+ {
+  "contract": "ModelManifest",
+  "why": "version qui ne peut pas être un dossier",
+  "at": "/release",
+  "layer": "schema",
+  "value": {
+   "schemaVersion": 1,
+   "modelId": "test.upscale-x4",
+   "release": "1.0.",
+   "kind": "super_resolution",
+   "artifact": {
+    "sourceUrl": "https://example.com/upscale.onnx",
+    "sizeBytes": 1048576,
+    "sha256": "0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef",
+    "format": "onnx"
+   },
+   "licenses": {
+    "code": "MIT",
+    "weights": "MIT",
+    "redistribution": "yes",
+    "commercialUse": "yes",
+    "source": "https://example.com/license"
+   },
+   "compatibility": {
+    "os": [
+     "windows-x64"
+    ],
+    "runtimePack": "winml@2.6.93",
+    "providers": [
+     "cpu",
+     "directml"
+    ],
+    "minVramMb": null,
+    "minRamMb": 4096
+   },
+   "capabilities": {
+    "scales": [
+     4
+    ],
+    "channels": [
+     3
+    ],
+    "inputColor": "srgb",
+    "inputRange": "0..1",
+    "maxTile": 512,
+    "tileMultiple": 16,
+    "overlap": 32,
+    "operationClass": "D",
+    "identityModes": [
+     "outside_protected_only"
+    ]
+   },
+   "selfTest": {
+    "fixtureId": "quality.half-4",
+    "toleranceProfile": "sr-default"
+   },
+   "origin": {
+    "publisher": "Éditeur de test",
+    "revision": "0123456",
+    "signature": "catalogue.sig"
+   }
+  }
+ },
+ {
+  "contract": "ModelManifest",
+  "why": "tuile impossible à respecter",
+  "at": "/capabilities/tileMultiple",
+  "layer": "rule",
+  "value": {
+   "schemaVersion": 1,
+   "modelId": "test.upscale-x4",
+   "release": "1.0.0",
+   "kind": "super_resolution",
+   "artifact": {
+    "sourceUrl": "https://example.com/upscale.onnx",
+    "sizeBytes": 1048576,
+    "sha256": "0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef",
+    "format": "onnx"
+   },
+   "licenses": {
+    "code": "MIT",
+    "weights": "MIT",
+    "redistribution": "yes",
+    "commercialUse": "yes",
+    "source": "https://example.com/license"
+   },
+   "compatibility": {
+    "os": [
+     "windows-x64"
+    ],
+    "runtimePack": "winml@2.6.93",
+    "providers": [
+     "cpu",
+     "directml"
+    ],
+    "minVramMb": null,
+    "minRamMb": 4096
+   },
+   "capabilities": {
+    "scales": [
+     4
+    ],
+    "channels": [
+     3
+    ],
+    "inputColor": "srgb",
+    "inputRange": "0..1",
+    "maxTile": 512,
+    "tileMultiple": 100,
+    "overlap": 32,
+    "operationClass": "D",
+    "identityModes": [
+     "outside_protected_only"
+    ]
+   },
+   "selfTest": {
+    "fixtureId": "quality.half-4",
+    "toleranceProfile": "sr-default"
+   },
+   "origin": {
+    "publisher": "Éditeur de test",
+    "revision": "0123456",
+    "signature": "catalogue.sig"
+   }
+  }
+ },
+ {
+  "contract": "ModelCatalog",
+  "why": "même version citée deux fois",
+  "at": "/models/1/manifest",
+  "layer": "rule",
+  "value": {
+   "schemaVersion": 1,
+   "sequence": 3,
+   "issuedAt": "2026-12-25T12:00:00Z",
+   "texts": [
+    {
+     "id": "mit-essai",
+     "title": "Licence MIT",
+     "body": "MIT License\n\nCopyright (c) 2026 Éditeur de test\n"
+    }
+   ],
+   "models": [
+    {
+     "manifest": {
+      "schemaVersion": 1,
+      "modelId": "test.upscale-x4",
+      "release": "1.0.0",
+      "kind": "super_resolution",
+      "artifact": {
+       "sourceUrl": "https://example.com/upscale.onnx",
+       "sizeBytes": 1048576,
+       "sha256": "0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef",
+       "format": "onnx"
+      },
+      "licenses": {
+       "code": "MIT",
+       "weights": "MIT",
+       "redistribution": "yes",
+       "commercialUse": "yes",
+       "source": "https://example.com/license"
+      },
+      "compatibility": {
+       "os": [
+        "windows-x64"
+       ],
+       "runtimePack": "winml@2.6.93",
+       "providers": [
+        "cpu",
+        "directml"
+       ],
+       "minVramMb": null,
+       "minRamMb": 4096
+      },
+      "capabilities": {
+       "scales": [
+        4
+       ],
+       "channels": [
+        3
+       ],
+       "inputColor": "srgb",
+       "inputRange": "0..1",
+       "maxTile": 512,
+       "tileMultiple": 16,
+       "overlap": 32,
+       "operationClass": "D",
+       "identityModes": [
+        "outside_protected_only"
+       ]
+      },
+      "selfTest": {
+       "fixtureId": "quality.half-4",
+       "toleranceProfile": "sr-default"
+      },
+      "origin": {
+       "publisher": "Éditeur de test",
+       "revision": "0123456",
+       "signature": "catalogue.sig"
+      }
+     },
+     "name": {
+      "fr": "Agrandissement d'essai",
+      "en": "Test upscaler"
+     },
+     "summary": {
+      "fr": "Agrandit quatre fois.",
+      "en": "Enlarges four times."
+     },
+     "credits": [
+      "Éditeur de test"
+     ],
+     "texts": [
+      "mit-essai"
+     ]
+    },
+    {
+     "manifest": {
+      "schemaVersion": 1,
+      "modelId": "test.upscale-x4",
+      "release": "1.0.0",
+      "kind": "super_resolution",
+      "artifact": {
+       "sourceUrl": "https://example.com/upscale.onnx",
+       "sizeBytes": 1048576,
+       "sha256": "0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef",
+       "format": "onnx"
+      },
+      "licenses": {
+       "code": "MIT",
+       "weights": "MIT",
+       "redistribution": "yes",
+       "commercialUse": "yes",
+       "source": "https://example.com/license"
+      },
+      "compatibility": {
+       "os": [
+        "windows-x64"
+       ],
+       "runtimePack": "winml@2.6.93",
+       "providers": [
+        "cpu",
+        "directml"
+       ],
+       "minVramMb": null,
+       "minRamMb": 4096
+      },
+      "capabilities": {
+       "scales": [
+        4
+       ],
+       "channels": [
+        3
+       ],
+       "inputColor": "srgb",
+       "inputRange": "0..1",
+       "maxTile": 512,
+       "tileMultiple": 16,
+       "overlap": 32,
+       "operationClass": "D",
+       "identityModes": [
+        "outside_protected_only"
+       ]
+      },
+      "selfTest": {
+       "fixtureId": "quality.half-4",
+       "toleranceProfile": "sr-default"
+      },
+      "origin": {
+       "publisher": "Éditeur de test",
+       "revision": "0123456",
+       "signature": "catalogue.sig"
+      }
+     },
+     "name": {
+      "fr": "Agrandissement d'essai",
+      "en": "Test upscaler"
+     },
+     "summary": {
+      "fr": "Agrandit quatre fois.",
+      "en": "Enlarges four times."
+     },
+     "credits": [
+      "Éditeur de test"
+     ],
+     "texts": [
+      "mit-essai"
+     ]
+    }
+   ]
+  }
+ },
+ {
+  "contract": "ModelCatalog",
+  "why": "licence sans son texte",
+  "at": "/models/0/texts",
+  "layer": "rule",
+  "value": {
+   "schemaVersion": 1,
+   "sequence": 3,
+   "issuedAt": "2026-12-25T12:00:00Z",
+   "texts": [
+    {
+     "id": "mit-essai",
+     "title": "Licence MIT",
+     "body": "MIT License\n\nCopyright (c) 2026 Éditeur de test\n"
+    }
+   ],
+   "models": [
+    {
+     "manifest": {
+      "schemaVersion": 1,
+      "modelId": "test.upscale-x4",
+      "release": "1.0.0",
+      "kind": "super_resolution",
+      "artifact": {
+       "sourceUrl": "https://example.com/upscale.onnx",
+       "sizeBytes": 1048576,
+       "sha256": "0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef",
+       "format": "onnx"
+      },
+      "licenses": {
+       "code": "MIT",
+       "weights": "MIT",
+       "redistribution": "yes",
+       "commercialUse": "yes",
+       "source": "https://example.com/license"
+      },
+      "compatibility": {
+       "os": [
+        "windows-x64"
+       ],
+       "runtimePack": "winml@2.6.93",
+       "providers": [
+        "cpu",
+        "directml"
+       ],
+       "minVramMb": null,
+       "minRamMb": 4096
+      },
+      "capabilities": {
+       "scales": [
+        4
+       ],
+       "channels": [
+        3
+       ],
+       "inputColor": "srgb",
+       "inputRange": "0..1",
+       "maxTile": 512,
+       "tileMultiple": 16,
+       "overlap": 32,
+       "operationClass": "D",
+       "identityModes": [
+        "outside_protected_only"
+       ]
+      },
+      "selfTest": {
+       "fixtureId": "quality.half-4",
+       "toleranceProfile": "sr-default"
+      },
+      "origin": {
+       "publisher": "Éditeur de test",
+       "revision": "0123456",
+       "signature": "catalogue.sig"
+      }
+     },
+     "name": {
+      "fr": "Agrandissement d'essai",
+      "en": "Test upscaler"
+     },
+     "summary": {
+      "fr": "Agrandit quatre fois.",
+      "en": "Enlarges four times."
+     },
+     "credits": [
+      "Éditeur de test"
+     ],
+     "texts": [
+      "absent"
+     ]
+    }
+   ]
+  }
+ },
+ {
+  "contract": "ModelCatalog",
+  "why": "classe trop belle pour un modèle",
+  "at": "/models/0/manifest/capabilities/operationClass",
+  "layer": "rule",
+  "value": {
+   "schemaVersion": 1,
+   "sequence": 3,
+   "issuedAt": "2026-12-25T12:00:00Z",
+   "texts": [
+    {
+     "id": "mit-essai",
+     "title": "Licence MIT",
+     "body": "MIT License\n\nCopyright (c) 2026 Éditeur de test\n"
+    }
+   ],
+   "models": [
+    {
+     "manifest": {
+      "schemaVersion": 1,
+      "modelId": "test.upscale-x4",
+      "release": "1.0.0",
+      "kind": "super_resolution",
+      "artifact": {
+       "sourceUrl": "https://example.com/upscale.onnx",
+       "sizeBytes": 1048576,
+       "sha256": "0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef",
+       "format": "onnx"
+      },
+      "licenses": {
+       "code": "MIT",
+       "weights": "MIT",
+       "redistribution": "yes",
+       "commercialUse": "yes",
+       "source": "https://example.com/license"
+      },
+      "compatibility": {
+       "os": [
+        "windows-x64"
+       ],
+       "runtimePack": "winml@2.6.93",
+       "providers": [
+        "cpu",
+        "directml"
+       ],
+       "minVramMb": null,
+       "minRamMb": 4096
+      },
+      "capabilities": {
+       "scales": [
+        4
+       ],
+       "channels": [
+        3
+       ],
+       "inputColor": "srgb",
+       "inputRange": "0..1",
+       "maxTile": 512,
+       "tileMultiple": 16,
+       "overlap": 32,
+       "operationClass": "B",
+       "identityModes": [
+        "outside_protected_only"
+       ]
+      },
+      "selfTest": {
+       "fixtureId": "quality.half-4",
+       "toleranceProfile": "sr-default"
+      },
+      "origin": {
+       "publisher": "Éditeur de test",
+       "revision": "0123456",
+       "signature": "catalogue.sig"
+      }
+     },
+     "name": {
+      "fr": "Agrandissement d'essai",
+      "en": "Test upscaler"
+     },
+     "summary": {
+      "fr": "Agrandit quatre fois.",
+      "en": "Enlarges four times."
+     },
+     "credits": [
+      "Éditeur de test"
+     ],
+     "texts": [
+      "mit-essai"
+     ]
+    }
+   ]
+  }
+ },
+ {
+  "contract": "ModelCatalog",
+  "why": "catalogue sans numéro",
+  "at": "/sequence",
+  "layer": "schema",
+  "value": {
+   "schemaVersion": 1,
+   "sequence": 0,
+   "issuedAt": "2026-12-25T12:00:00Z",
+   "texts": [
+    {
+     "id": "mit-essai",
+     "title": "Licence MIT",
+     "body": "MIT License\n\nCopyright (c) 2026 Éditeur de test\n"
+    }
+   ],
+   "models": [
+    {
+     "manifest": {
+      "schemaVersion": 1,
+      "modelId": "test.upscale-x4",
+      "release": "1.0.0",
+      "kind": "super_resolution",
+      "artifact": {
+       "sourceUrl": "https://example.com/upscale.onnx",
+       "sizeBytes": 1048576,
+       "sha256": "0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef",
+       "format": "onnx"
+      },
+      "licenses": {
+       "code": "MIT",
+       "weights": "MIT",
+       "redistribution": "yes",
+       "commercialUse": "yes",
+       "source": "https://example.com/license"
+      },
+      "compatibility": {
+       "os": [
+        "windows-x64"
+       ],
+       "runtimePack": "winml@2.6.93",
+       "providers": [
+        "cpu",
+        "directml"
+       ],
+       "minVramMb": null,
+       "minRamMb": 4096
+      },
+      "capabilities": {
+       "scales": [
+        4
+       ],
+       "channels": [
+        3
+       ],
+       "inputColor": "srgb",
+       "inputRange": "0..1",
+       "maxTile": 512,
+       "tileMultiple": 16,
+       "overlap": 32,
+       "operationClass": "D",
+       "identityModes": [
+        "outside_protected_only"
+       ]
+      },
+      "selfTest": {
+       "fixtureId": "quality.half-4",
+       "toleranceProfile": "sr-default"
+      },
+      "origin": {
+       "publisher": "Éditeur de test",
+       "revision": "0123456",
+       "signature": "catalogue.sig"
+      }
+     },
+     "name": {
+      "fr": "Agrandissement d'essai",
+      "en": "Test upscaler"
+     },
+     "summary": {
+      "fr": "Agrandit quatre fois.",
+      "en": "Enlarges four times."
+     },
+     "credits": [
+      "Éditeur de test"
+     ],
+     "texts": [
+      "mit-essai"
+     ]
+    }
+   ]
+  }
+ },
+ {
+  "contract": "model.install",
+  "why": "plan non vu",
+  "at": "/planHash",
+  "layer": "schema",
+  "value": {
+   "model": {
+    "modelId": "test.upscale-x4",
+    "release": "1.0.0"
+   }
+  }
+ },
+ {
+  "contract": "model.install",
+  "why": "adresse glissée par la page",
+  "at": "",
+  "layer": "schema",
+  "value": {
+   "model": {
+    "modelId": "test.upscale-x4",
+    "release": "1.0.0"
+   },
+   "planHash": "0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef",
+   "sourceUrl": "https://example.com/autre.onnx"
+  }
+ },
+ {
+  "contract": "model.probe",
+  "why": "chemin à la place d'un nom",
+  "at": "/modelId",
+  "layer": "schema",
+  "value": {
+   "modelId": "../test",
+   "release": "1.0.0"
+  }
+ },
+ {
+  "contract": "model.import",
+  "why": "chemin donné par la page",
+  "at": "",
+  "layer": "schema",
+  "value": {
+   "path": "modele.onnx"
+  }
+ },
+ {
+  "contract": "model.install!",
+  "why": "acceptée sans tâche",
+  "at": "/task",
+  "layer": "rule",
+  "value": {
+   "accepted": true,
+   "task": null
+  }
+ },
+ {
+  "contract": "model.pause!",
+  "why": "plus d'octets que prévu",
+  "at": "/bytesDone",
+  "layer": "rule",
+  "value": {
+   "taskId": "00000000-0000-4000-8000-000000000077",
+   "model": {
+    "modelId": "test.upscale-x4",
+    "release": "1.0.0"
+   },
+   "state": "paused",
+   "bytesDone": 2000000,
+   "bytesTotal": 1048576,
+   "errorKey": "models.network",
+   "updatedAt": "2026-12-25T12:00:00Z"
+  }
+ },
+ {
+  "contract": "model.catalog!",
+  "why": "catalogue refusé sans raison",
+  "at": "/reasonKey",
+  "layer": "rule",
+  "value": {
+   "available": false,
+   "reasonKey": null,
+   "sequence": null,
+   "issuedAt": null,
+   "items": []
+  }
+ },
+ {
+  "contract": "model.selfTest!",
+  "why": "essai manqué sans raison",
+  "at": "/reasonKey",
+  "layer": "rule",
+  "value": {
+   "passed": false,
+   "reasonKey": null,
+   "elapsedUs": 0,
+   "model": {
+    "model": {
+     "modelId": "test.upscale-x4",
+     "release": "1.0.0"
+    },
+    "source": "catalog",
+    "name": {
+     "fr": "Agrandissement d'essai",
+     "en": "Test upscaler"
+    },
+    "summary": {
+     "fr": "Agrandit quatre fois.",
+     "en": "Enlarges four times."
+    },
+    "kind": "super_resolution",
+    "operationClass": "C",
+    "scales": [
+     4
+    ],
+    "publisher": "Éditeur de test",
+    "licenseLabel": "free",
+    "licenses": {
+     "code": "MIT",
+     "weights": "MIT",
+     "redistribution": "yes",
+     "commercialUse": "yes",
+     "source": "https://example.com/license"
+    },
+    "credits": [
+     "Éditeur de test"
+    ],
+    "sizeBytes": 1048576,
+    "state": "quarantined",
+    "reasonKey": "models.strange_output",
+    "active": false,
+    "inUse": false,
+    "installedAt": "2026-12-25T12:00:00Z",
+    "task": null
+   }
+  }
+ },
+ {
+  "contract": "EventMessage",
+  "why": "plus d'octets que prévu",
+  "at": "/body/payload/bytesDone",
+  "layer": "rule",
+  "value": {
+   "protocolVersion": 1,
+   "seq": 1,
+   "correlationId": "00000000-0000-4000-8000-00000000000c",
+   "body": {
+    "event": "model.state",
+    "payload": {
+     "model": {
+      "modelId": "test.upscale-x4",
+      "release": "1.0.0"
+     },
+     "taskId": "00000000-0000-4000-8000-000000000077",
+     "state": "downloading",
+     "bytesDone": 2000000,
+     "bytesTotal": 1048576,
+     "errorKey": null
+    }
    }
   }
  }

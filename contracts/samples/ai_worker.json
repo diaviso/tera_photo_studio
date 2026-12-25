@@ -85,6 +85,22 @@
    "jsonrpc": "2.0",
    "method": "shutdown",
    "params": {}
+  },
+  {
+   "jsonrpc": "2.0",
+   "id": "00000000-0000-4000-8000-000000000010",
+   "method": "try",
+   "params": {
+    "runtime": {
+     "path": "C:\\Program Files\\TeraPhoto Studio\\onnxruntime.dll",
+     "sha256": "a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1"
+    },
+    "folder": "C:\\Program Files\\TeraPhoto Studio\\modeles",
+    "path": "model.onnx",
+    "sha256": "0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef",
+    "side": 64,
+    "threads": 4
+   }
   }
  ],
  "AiMessage": [
@@ -297,6 +313,37 @@
    "method": "heartbeat",
    "params": {
     "requestId": null
+   }
+  },
+  {
+   "jsonrpc": "2.0",
+   "id": "00000000-0000-4000-8000-00000000000e",
+   "result": {
+    "kind": "tried",
+    "runtime": "ready",
+    "model": "ready",
+    "output": {
+     "width": 256,
+     "height": 256
+    },
+    "finite": true,
+    "repeatable": true,
+    "drift": 0.01,
+    "elapsedUs": 21500
+   }
+  },
+  {
+   "jsonrpc": "2.0",
+   "id": "00000000-0000-4000-8000-00000000000e",
+   "result": {
+    "kind": "tried",
+    "runtime": "ready",
+    "model": "failed",
+    "output": null,
+    "finite": false,
+    "repeatable": false,
+    "drift": null,
+    "elapsedUs": 0
    }
   }
  ],
@@ -1270,6 +1317,50 @@
      "phase": "process",
      "done": 9,
      "total": 3
+    }
+   }
+  },
+  {
+   "contract": "AiCommand",
+   "why": "essai dans un dossier détourné",
+   "at": "/params/folder",
+   "layer": "rule",
+   "value": {
+    "jsonrpc": "2.0",
+    "id": "00000000-0000-4000-8000-000000000010",
+    "method": "try",
+    "params": {
+     "runtime": {
+      "path": "C:\\Program Files\\TeraPhoto Studio\\onnxruntime.dll",
+      "sha256": "a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1"
+     },
+     "folder": "C:\\Essais\\..\\Windows",
+     "path": "model.onnx",
+     "sha256": "0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef",
+     "side": 64,
+     "threads": 4
+    }
+   }
+  },
+  {
+   "contract": "AiCommand",
+   "why": "modèle hors de son dossier",
+   "at": "/params/path",
+   "layer": "schema",
+   "value": {
+    "jsonrpc": "2.0",
+    "id": "00000000-0000-4000-8000-000000000010",
+    "method": "try",
+    "params": {
+     "runtime": {
+      "path": "C:\\Program Files\\TeraPhoto Studio\\onnxruntime.dll",
+      "sha256": "a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1"
+     },
+     "folder": "C:\\Program Files\\TeraPhoto Studio\\modeles",
+     "path": "../autre.onnx",
+     "sha256": "0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef",
+     "side": 64,
+     "threads": 4
     }
    }
   }

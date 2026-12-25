@@ -1,0 +1,11 @@
+# Automatically generated - DO NOT EDIT!
+
+[[permission]]
+identifier = "allow-model-resume"
+description = "Enables the model_resume command without any pre-configured scope."
+commands.allow = ["model_resume"]
+
+[[permission]]
+identifier = "deny-model-resume"
+description = "Denies the model_resume command without any pre-configured scope."
+commands.deny = ["model_resume"]

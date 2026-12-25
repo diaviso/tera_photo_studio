@@ -11,6 +11,7 @@ use serde::{Deserialize, Serialize};
 use crate::adjustments::Adjustments;
 use crate::common::*;
 use crate::decode::{Contract, ContractError, Problem, decode};
+use crate::hub::*;
 use crate::identity::*;
 use crate::library::*;
 use crate::provenance::*;
@@ -21,6 +22,7 @@ use crate::workflow::WorkflowRef;
 words! {
     PickerPurpose {
         ImportFiles, ImportFolder, ExportFolder, SearchFolder, WorkFolder, BackupFolder, ColourTables,
+        ModelFile,
     }
     GrantKind { File, Folder }
     AssetStatus { Available, Missing, Changed }
@@ -602,4 +604,15 @@ commands! {
     "backup.list": Empty => BackupListResponse;
     "backup.verify": BackupVerifyRequest => BackupVerifyResponse;
     "backup.reveal": BackupRevealRequest => Empty;
+
+    "model.catalog": Empty => ModelCatalogResponse;
+    "model.installed": Empty => ModelInstalledResponse;
+    "model.probe": ModelRef => ModelPlan;
+    "model.install": ModelInstallRequest => ModelInstallResponse;
+    "model.import": ModelImportRequest => ModelInstallResponse;
+    "model.pause": ModelTaskRequest => ModelTask;
+    "model.resume": ModelTaskRequest => ModelTask;
+    "model.cancel": ModelTaskRequest => ModelTask;
+    "model.remove": ModelRef => ModelInstalledResponse;
+    "model.selfTest": ModelRef => ModelSelfTestResponse;
 }

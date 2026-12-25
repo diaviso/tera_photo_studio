@@ -18,7 +18,7 @@ use tauri::{
     WebviewWindowBuilder, WindowEvent, async_runtime, ipc,
 };
 use tauri_plugin_dialog::{DialogExt, MessageDialogButtons, MessageDialogKind};
-use tp_core::{Config, Core, Detector, Shipped, StartError};
+use tp_core::{Config, Core, Detector, Hub, Internet, Shipped, SignedCatalog, StartError};
 use tp_platform::system;
 
 use crate::shared::Shared;
@@ -37,6 +37,10 @@ const LIBRARIES: [[&str; 2]; 4] = [
     ["vcruntime140_1.dll", env!("TP_VCRUNTIME140_1_SHA256")],
 ];
 const MODELS: &str = "modeles";
+/// Modèles à installer, choisis et signés par l'éditeur (ADR-18).
+const CATALOG: &[u8] = include_bytes!(concat!(env!("OUT_DIR"), "/catalogue.json"));
+const CATALOG_SIGNATURE: &str = env!("TP_CATALOG_SIG");
+const CATALOG_KEY: &str = env!("TP_CATALOG_KEY");
 
 /// Le cœur, absent seulement pendant l'arrêt.
 #[derive(Default)]
@@ -143,6 +147,16 @@ commands! {
     backup_list = "backup.list",
     backup_verify = "backup.verify",
     backup_reveal = "backup.reveal",
+    model_catalog = "model.catalog",
+    model_installed = "model.installed",
+    model_probe = "model.probe",
+    model_install = "model.install",
+    model_import = "model.import",
+    model_pause = "model.pause",
+    model_resume = "model.resume",
+    model_cancel = "model.cancel",
+    model_remove = "model.remove",
+    model_self_test = "model.selfTest",
 }
 
 /// La page est prête à recevoir la mémoire partagée des aperçus.
@@ -290,6 +304,18 @@ fn open_core(app: &AppHandle) -> Result<(), Box<dyn std::error::Error>> {
             libraries: LIBRARIES.map(shipped).into(),
             folder: program.with_file_name(MODELS),
             models: tp_core::shipped_models(),
+        }),
+        hub: Some(Hub {
+            catalog: SignedCatalog {
+                bytes: CATALOG.into(),
+                signature: CATALOG_SIGNATURE.into(),
+            },
+            keys: Some(CATALOG_KEY.to_owned())
+                .filter(|k| !k.is_empty())
+                .into_iter()
+                .collect(),
+            web: Arc::new(Internet),
+            limit: None,
         }),
         version: app.package_info().version.to_string(),
         store_limit: None,
@@ -458,6 +484,20 @@ fn main() -> ExitCode {
 #[allow(clippy::unwrap_used)]
 mod tests {
     use super::*;
+
+    /// Un catalogue refusé par nos propres règles ne servirait à personne.
+    #[test]
+    fn the_shipped_catalogue_follows_our_rules() {
+        let found = tp_core::catalogue::read(CATALOG).unwrap();
+        assert!(!found.models.is_empty());
+        if !CATALOG_SIGNATURE.is_empty() {
+            let signed = SignedCatalog {
+                bytes: CATALOG.into(),
+                signature: CATALOG_SIGNATURE.into(),
+            };
+            tp_core::catalogue::open(&signed, &[CATALOG_KEY.into()]).unwrap();
+        }
+    }
 
     /// Une commande du contrat oubliée ici serait un bouton sans effet.
     #[test]

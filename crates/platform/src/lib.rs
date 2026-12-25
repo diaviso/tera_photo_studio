@@ -3,6 +3,7 @@
 pub mod files;
 pub mod sandbox;
 pub mod system;
+pub mod web;
 
 use std::ffi::OsStr;
 use std::io;

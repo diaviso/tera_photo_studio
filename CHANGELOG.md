@@ -1,5 +1,16 @@
 # Journal des changements
 
+## Version 0.5 — en cours
+Améliorer avec l'IA, sur l'ordinateur.
+
+### Modèles
+Décisions : [ADR-18](ADR/ADR-18-modeles-0.5.md).
+
+- Catalogue de modèles gratuits, signé par l'éditeur, avec leurs licences et leurs crédits. Il reste fermé tant que la clé de signature n'existe pas.
+- Installer un modèle : rien ne part sur Internet avant un accord dans une boîte de Windows. Un téléchargement coupé reprend où il s'était arrêté.
+- Chaque modèle est vérifié, puis essayé dans le moteur isolé avant de servir. S'il échoue, le précédent reste en place.
+- Importer un fichier ONNX : mêmes contrôles, et toujours l'étiquette « Droits incertains ».
+
 ## Version 0.4 — en essai (25 décembre 2026)
 Voir la protection des visages à l'œuvre. Décisions : [ADR-12](ADR/ADR-12-couverture.md) et [ADR-17](ADR/ADR-17-modes-0.4.md).
 

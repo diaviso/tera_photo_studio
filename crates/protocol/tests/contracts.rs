@@ -12,6 +12,7 @@ use serde_json::{Map, Value, json};
 use tp_protocol::commands::{DEFINED, check_request, check_response};
 use tp_protocol::common::{ApiFailure, RelativePath};
 use tp_protocol::events::EventMessage;
+use tp_protocol::hub::ModelCatalog;
 use tp_protocol::model::ModelManifest;
 use tp_protocol::preset::Preset;
 use tp_protocol::worker::{WorkerCommand, WorkerMessage};
@@ -64,6 +65,7 @@ fn check(contract: &str, value: &Value) -> Result<(), ContractError> {
         "Workflow" => pass::<Workflow>(&text),
         "Preset" => pass::<Preset>(&text),
         "ModelManifest" => pass::<ModelManifest>(&text),
+        "ModelCatalog" => pass::<ModelCatalog>(&text),
         command => match command.strip_suffix("!") {
             Some(name) => check_response(name, &text),
             None => check_request(command, &text),
@@ -433,7 +435,7 @@ fn documents_and_contracts_agree_on_commands() {
 
     let due = catalog::COMMANDS
         .iter()
-        .filter(|(_, p)| *p <= catalog::DEFINED_UP_TO);
+        .filter(|(n, p)| *p <= catalog::DEFINED_UP_TO && !catalog::TO_COME.contains(n));
     let due: BTreeSet<&str> = due.map(|(n, _)| *n).collect();
     assert_eq!(
         due,

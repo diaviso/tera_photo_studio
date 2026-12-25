@@ -93,6 +93,21 @@ dto! {
         threads: u32,
     }
 
+    /// Essaie un modèle qui rend une image, avant de le déclarer prêt : un carré connu, deux
+    /// fois, au processeur. Rien n'en reste chargé.
+    TryParams {
+        runtime: RuntimeFile,
+        /// Dossier lu, jamais écrit.
+        folder: LocalPath,
+        path: RelativePath,
+        sha256: Sha256Hex,
+        /// Côté du carré d'essai, en pixels.
+        #[schemars(range(min = 16, max = 1024))]
+        side: u32,
+        #[schemars(range(min = 1, max = 16))]
+        threads: u32,
+    }
+
     ModelStatus {
         role: ModelRole,
         state: LoadState,
@@ -176,6 +191,12 @@ pub enum AiCommand {
         id: RequestId,
         params: Box<LoadParams>,
     },
+    #[serde(rename = "try")]
+    Try {
+        jsonrpc: JsonRpc2,
+        id: RequestId,
+        params: Box<TryParams>,
+    },
     #[serde(rename = "run")]
     Run {
         jsonrpc: JsonRpc2,
@@ -218,6 +239,24 @@ pub enum AiResult {
         runtime: LoadState,
         #[schemars(length(min = 1, max = 4))]
         models: Vec<ModelStatus>,
+    },
+    /// Ce que l'essai a donné. Le cœur juge.
+    Tried {
+        runtime: LoadState,
+        model: LoadState,
+        /// Taille rendue ; `null` si le modèle n'a pas répondu par une image.
+        output: Option<PixelSize>,
+        /// Aucune valeur infinie ou absente.
+        finite: bool,
+        /// Deux passages rendent exactement les mêmes valeurs.
+        repeatable: bool,
+        /// Écart moyen avec le carré donné, une fois ramené à sa taille : 0 pour la même
+        /// image. `null` s'il ne se mesure pas.
+        #[schemars(range(min = 0.0, max = 1_000_000.0))]
+        drift: Option<f64>,
+        /// Durée du second passage.
+        #[schemars(range(max = MAX_SAFE_INTEGER))]
+        elapsed_us: u64,
     },
     People {
         /// Jamais `CONFIRMED` : seul l'utilisateur confirme.
@@ -284,6 +323,16 @@ impl Contract for AiCommand {
                 }
                 if repeated(params.models.iter().map(|m| m.role)) {
                     out.push(Problem::new("/params/models", "rôle nommé deux fois"));
+                }
+            }
+            Self::Try { params, .. } => {
+                for (at, path) in [
+                    ("/params/runtime/path", &params.runtime.path),
+                    ("/params/folder", &params.folder),
+                ] {
+                    if !path.is_plain() {
+                        out.push(Problem::new(at, "chemin détourné"));
+                    }
                 }
             }
             Self::Run { params, .. } if params.output == params.input.path => {

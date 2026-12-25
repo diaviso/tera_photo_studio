@@ -57,8 +57,12 @@ Toutes vérifient permissions, existence, limites ; pagination `cursor,limit<=20
 | export.plan | master artifact IDs, RenditionSpec[], destinationGrant | rendus prévus, chemins, validation, estimation |
 | provenance.get | artifactId ou exportId, un seul des deux | rapport sans biométrie ; pour un fichier exporté, avec son empreinte |
 | export.start/cancel/list/reveal | plan ID+hash, collision decision ; exportId | export IDs ; ouvre l'Explorateur |
-| model.catalog/installed/probe | query/id/release | manifest+state |
-| model.install/cancel/remove/selfTest | pinned id, user approval | task/state |
+| model.catalog/installed | — | catalogue signé ou raison de son absence ; modèles installés et place prise |
+| model.probe | modèle, version | à lire avant d'installer : taille, site, licences en entier, place, empêchements, `planHash` ; aucun réseau |
+| model.install | modèle, version, `planHash` ; confirmation dans une boîte native | tâche, ou refus de l'utilisateur |
+| model.import | fichier ONNX accordé ; confirmation dans une boîte native | tâche ; classe D d'office |
+| model.pause/resume/cancel | tâche | tâche ; annuler efface ce qui est déjà reçu |
+| model.remove/selfTest | modèle, version | modèles restants ; résultat de l'essai |
 | provider.list/configure/test/estimate/revoke | typed config, secret via secure UI/core bridge | capability/status, no secret |
 | consent.create/revoke/list | planHash, scope, limits ; confirmation dans une boîte native | reference |
 | cost.list | période, provider, cursor | estimé, réservé, réel, inconnu |

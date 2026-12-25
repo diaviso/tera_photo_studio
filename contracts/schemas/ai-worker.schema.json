@@ -88,6 +88,31 @@
               "const": "2.0"
             },
             "method": {
+              "const": "try",
+              "type": "string"
+            },
+            "params": {
+              "$ref": "#/$defs/TryParams"
+            }
+          },
+          "required": [
+            "method",
+            "jsonrpc",
+            "id",
+            "params"
+          ],
+          "type": "object"
+        },
+        {
+          "additionalProperties": false,
+          "properties": {
+            "id": {
+              "$ref": "#/$defs/RequestId"
+            },
+            "jsonrpc": {
+              "const": "2.0"
+            },
+            "method": {
               "const": "run",
               "type": "string"
             },
@@ -275,6 +300,67 @@
             "kind",
             "runtime",
             "models"
+          ],
+          "type": "object"
+        },
+        {
+          "additionalProperties": false,
+          "description": "Ce que l'essai a donné. Le cœur juge.",
+          "properties": {
+            "drift": {
+              "description": "Écart moyen avec le carré donné, une fois ramené à sa taille : 0 pour la même\nimage. `null` s'il ne se mesure pas.",
+              "format": "double",
+              "maximum": 1000000.0,
+              "minimum": 0.0,
+              "type": [
+                "number",
+                "null"
+              ]
+            },
+            "elapsedUs": {
+              "description": "Durée du second passage.",
+              "format": "uint64",
+              "maximum": 9007199254740991,
+              "minimum": 0,
+              "type": "integer"
+            },
+            "finite": {
+              "description": "Aucune valeur infinie ou absente.",
+              "type": "boolean"
+            },
+            "kind": {
+              "const": "tried",
+              "type": "string"
+            },
+            "model": {
+              "$ref": "#/$defs/LoadState"
+            },
+            "output": {
+              "anyOf": [
+                {
+                  "$ref": "#/$defs/PixelSize"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "description": "Taille rendue ; `null` si le modèle n'a pas répondu par une image."
+            },
+            "repeatable": {
+              "description": "Deux passages rendent exactement les mêmes valeurs.",
+              "type": "boolean"
+            },
+            "runtime": {
+              "$ref": "#/$defs/LoadState"
+            }
+          },
+          "required": [
+            "kind",
+            "runtime",
+            "model",
+            "finite",
+            "repeatable",
+            "elapsedUs"
           ],
           "type": "object"
         },
@@ -796,6 +882,47 @@
       "minLength": 1,
       "pattern": "^[a-z0-9]+(?:[._-][a-z0-9]+)*$",
       "type": "string"
+    },
+    "TryParams": {
+      "additionalProperties": false,
+      "description": "Essaie un modèle qui rend une image, avant de le déclarer prêt : un carré connu, deux\nfois, au processeur. Rien n'en reste chargé.",
+      "properties": {
+        "folder": {
+          "$ref": "#/$defs/LocalPath",
+          "description": "Dossier lu, jamais écrit."
+        },
+        "path": {
+          "$ref": "#/$defs/RelativePath"
+        },
+        "runtime": {
+          "$ref": "#/$defs/RuntimeFile"
+        },
+        "sha256": {
+          "$ref": "#/$defs/Sha256Hex"
+        },
+        "side": {
+          "description": "Côté du carré d'essai, en pixels.",
+          "format": "uint32",
+          "maximum": 1024,
+          "minimum": 16,
+          "type": "integer"
+        },
+        "threads": {
+          "format": "uint32",
+          "maximum": 16,
+          "minimum": 1,
+          "type": "integer"
+        }
+      },
+      "required": [
+        "runtime",
+        "folder",
+        "path",
+        "sha256",
+        "side",
+        "threads"
+      ],
+      "type": "object"
     },
     "WorkerError": {
       "additionalProperties": false,

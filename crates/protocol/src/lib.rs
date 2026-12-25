@@ -17,6 +17,7 @@ pub mod commands;
 pub mod common;
 mod decode;
 pub mod events;
+pub mod hub;
 pub mod identity;
 pub mod library;
 pub mod model;

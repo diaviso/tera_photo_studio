@@ -53,6 +53,25 @@ fn main() -> Result<(), Box<dyn Error>> {
         println!("cargo:rustc-env={name}={hash}");
     }
 
+    // Catalogue des modèles, avec la clé publique qui le vérifie. Sans signature, l'application le
+    // dit et n'installe rien depuis Internet (ADR-18).
+    println!("cargo:rerun-if-env-changed=TP_CATALOG_DIR");
+    let folder = env::var("TP_CATALOG_DIR").unwrap_or_else(|_| "../../../models".into());
+    let folder = Path::new(&folder);
+    println!("cargo:rerun-if-changed={}", folder.display());
+    let catalog = fs::read(folder.join("catalogue.json"))?;
+    fs::write(
+        Path::new(&env::var("OUT_DIR")?).join("catalogue.json"),
+        catalog,
+    )?;
+    for (file, name) in [
+        ("catalogue.pub", "TP_CATALOG_KEY"),
+        ("catalogue.sig", "TP_CATALOG_SIG"),
+    ] {
+        let text = fs::read_to_string(folder.join(file)).unwrap_or_default();
+        println!("cargo:rustc-env={name}={}", text.trim());
+    }
+
     let list = Path::new("../../../contracts/samples/commands.json");
     println!("cargo:rerun-if-changed={}", list.display());
     let samples: serde_json::Value = serde_json::from_str(&fs::read_to_string(list)?)?;

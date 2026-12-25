@@ -179,6 +179,16 @@ impl Inner {
                 let r: ExportRevealRequest = read(q)?;
                 out(self.reveal_export(r.export_id)?)
             }
+            "model.catalog" => read::<Empty>(q).and_then(|_| out(self.list_catalog()?)),
+            "model.installed" => read::<Empty>(q).and_then(|_| out(self.list_installed()?)),
+            "model.probe" => out(self.probe_model(&read(q)?)?),
+            "model.install" => out(self.install_model(&read(q)?)?),
+            "model.import" => out(self.import_model(&read(q)?)?),
+            "model.pause" => out(self.pause_model(&read(q)?)?),
+            "model.resume" => out(self.resume_model(&read(q)?)?),
+            "model.cancel" => out(self.cancel_model(&read(q)?)?),
+            "model.remove" => out(self.remove_model(&read(q)?)?),
+            "model.selfTest" => out(self.self_test_model(&read(q)?)?),
             _ => Err(Fault::invalid("errors.invalid_request")),
         }
     }

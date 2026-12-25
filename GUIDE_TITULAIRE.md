@@ -40,6 +40,7 @@ Les explications détaillées sont dans le dossier [ADR](ADR/README.md).
 |---|---|---|
 | Me dire si le logiciel sera vendu, offert ou réservé à votre équipe | Dès que possible | Certains modèles d'IA sont interdits en usage commercial. En attendant, je suppose qu'il sera vendu. |
 | Une vingtaine de photos avec des personnes : portraits, groupes, nuit | Phase d'essais | Vérifier que le visage et le décor vont bien ensemble |
+| Créer la clé qui signe la liste des modèles d'IA, avec mon aide, et la garder sur une clé USB | Pour la version 0.5 | Sans elle, l'application refuse d'installer un modèle depuis Internet : personne ne doit pouvoir glisser un faux modèle |
 | Le pays et le nom de l'éditeur | Avant la version 0.5 | Obtenir le certificat qui évite l'avertissement de Windows à l'installation |
 | Des portraits variés : teints clairs et foncés, tresses, barbes, lunettes, tous âges | Avant la version 0.4 | Sans eux, la protection des visages ne peut pas être validée honnêtement |
 | Quelques fichiers RAW de vos appareils | Dès que possible | Vérifier qu'ils sont bien lus : j'en ai essayé dix modèles avec succès, mais trois appareils très récents sont refusés |

@@ -9,10 +9,12 @@ use tp_image_core::geometry::Geometry;
 use tp_protocol::adjustments::{Adjustments, Curve};
 use tp_protocol::common::OperationClass::{A, B, C, D, E};
 use tp_protocol::common::*;
+use tp_protocol::identity::ProtectedZone;
 use tp_protocol::provenance::*;
 
 use crate::Inner;
 use crate::db::{Word, word};
+use crate::enhance::Noted;
 use crate::fault::{Fault, Result};
 use crate::policy::key;
 use crate::time::text;
@@ -177,8 +179,39 @@ fn operations(
 }
 
 /// Phrase pour qui lit le fichier sans l'application. Elle ne dit que ce qui est sûr.
-fn statement(operations: &[ProvenanceOperation]) -> ProvenanceStatement {
+/// `learnt` : nom du modèle, et vrai s'il est resté hors des personnes.
+fn statement(
+    operations: &[ProvenanceOperation],
+    learnt: Option<(&str, bool)>,
+) -> ProvenanceStatement {
     let has = |k: &str| operations.iter().any(|o| o.key.0 == k);
+    if let Some((name, around)) = learnt {
+        let (fr, en) = if around {
+            (
+                "Les personnes viennent du seul calcul classique, sans intelligence \
+                 artificielle.",
+                "The people come from classic processing only, without artificial intelligence.",
+            )
+        } else {
+            (
+                "Personne n'a été signalé sur cette photo.",
+                "Nobody was reported in this photo.",
+            )
+        };
+        let place = |a, b| if around { a } else { b };
+        return ProvenanceStatement {
+            fr: DisplayText(format!(
+                "Un modèle d'intelligence artificielle ({name}) a ajouté du détail {}. Ce \
+                 détail est plausible, pas certain\u{a0}: il a pu être inventé. {fr}",
+                place("autour des personnes", "à toute l'image")
+            )),
+            en: DisplayText(format!(
+                "An artificial intelligence model ({name}) added detail {}. This detail is \
+                 plausible, not certain: it may be invented. {en}",
+                place("around the people", "to the whole image")
+            )),
+        };
+    }
     let (mut fr, mut en) = if has("recipe.grain") {
         (
             "Calcul classique, sans intelligence artificielle. Un grain artificiel, uniforme, \
@@ -321,8 +354,18 @@ impl Inner {
                 ..operation(MessageKey(key.into()), Some(B))
             });
         }
-        let engine = made.engine.map(|e| serde_json::from_str(&e)).transpose()?;
+        let noted = made.engine.as_deref().and_then(Noted::read);
+        let noted = noted.unwrap_or_default();
+        if let Some(l) = &noted.learnt {
+            list.push(ProvenanceOperation {
+                value: Some((l.alpha.0 * 1e4).round() / 1e4),
+                ..operation(MessageKey("provenance.enhanced".into()), Some(l.class))
+            });
+        }
         let guard = self.guard(db, id)?;
+        let around = guard.zone != ProtectedZone::Nobody;
+        let named = noted.learnt.as_ref().map(|l| (l.name.0.as_str(), around));
+        let statement = statement(&list, named);
         let learnt = |o: &ProvenanceOperation| matches!(o.class, Some(C | D | E));
         Ok(ProvenanceReport {
             format: ProvenanceFormat,
@@ -331,7 +374,7 @@ impl Inner {
             created_at: text(made.at),
             original_size: made.original,
             final_size: made.size,
-            engine,
+            engine: noted.engine,
             guard: ProvenanceGuard {
                 policy_version: guard.policy_version,
                 identity_mode: guard.identity_mode,
@@ -345,7 +388,9 @@ impl Inner {
                 checked_at: guard.checked_at,
             },
             invented_details: list.iter().any(learnt),
-            statement: statement(&list),
+            statement,
+            learnt: noted.learnt,
+            classic_because: noted.because,
             operations: list,
             file,
         })
@@ -430,7 +475,7 @@ mod tests {
         for place in ["0.4321", "0.8765", table, "77"] {
             assert!(!written.contains(place), "{place}");
         }
-        assert!(statement(&list).fr.0.contains("grain artificiel"));
+        assert!(statement(&list, None).fr.0.contains("grain artificiel"));
 
         // Sans masque des personnes, rien n'est dit d'elles ; en Strict, elles n'ont rien reçu.
         let alone = operations(&whole, None, None).unwrap();
@@ -438,6 +483,10 @@ mod tests {
         let strict = operations(&whole, Some(&of(json!({}))), None).unwrap();
         let spared: Vec<_> = strict.iter().filter_map(|o| o.on_people).collect();
         assert_eq!(spared, [0.0; 4]);
-        assert!(!statement(&[]).fr.0.contains("grain"));
+        assert!(!statement(&[], None).fr.0.contains("grain"));
+        let learnt = statement(&list, Some(("PULSE 2x", true)));
+        for text in [&learnt.fr.0, &learnt.en.0] {
+            assert!(text.contains("PULSE 2x") && text.len() <= 1000, "{text}");
+        }
     }
 }

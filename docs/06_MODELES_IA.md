@@ -13,6 +13,7 @@ Relevé du 24-12-2026. La colonne « Classe » renvoie au [doc 19](19_MATRICE_OP
 |---|---|---|---|
 | Classic Core | resample, color, masks, denoise, sharpen, export | strict baseline approuvée, options bornées | obligatoire, aucun poids |
 | Modèle maison « fidélité » | SR ×2/×4 compact | classe C, hors régions protégées | solution de secours de l'ADR-11 : entraîné sur images aux droits maîtrisés |
+| PULSE ×2 et ×4 (Philip Hofmann) | SR photo compact | classe D, hors régions protégées | retenu pour la 0.5 ([ADR-19](../ADR/ADR-19-agrandissement-0.5.md)) ; MIT ; entraînement publié en partie seulement, d'où la classe D |
 | Real-ESRGAN | SR photo, compression | classe D, hors régions protégées | candidat non approuvé ; code BSD-3 ; droits des poids sans réponse publique, données d'entraînement DIV2K réservées à la recherche |
 | Real-ESRGAN NCNN Vulkan | SR GPU portable | — | hors 1.0 (ADR-05) |
 | SwinIR | SR/denoise/deblock selon checkpoint | classe C ou D selon checkpoint, zones non protégées | candidat ; code Apache-2.0 vérifié, poids à instruire |

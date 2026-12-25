@@ -37,6 +37,7 @@ import {
   useReply,
 } from "../ui.tsx";
 import { Shortcuts } from "./help.tsx";
+import { Models } from "./models.tsx";
 
 /** Pas encore, lu, lu et écrit. */
 const FORMAT_STATE = ["settings.format_no", "settings.format_read", "settings.format_yes"] as const;
@@ -633,6 +634,7 @@ export function Settings() {
         <Shortcuts />
       </Panel>
     ),
+    models: <Models />,
     about: <About />,
   };
   return (

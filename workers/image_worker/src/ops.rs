@@ -6,6 +6,9 @@ use std::path::Path;
 use std::sync::Arc;
 
 use rayon::prelude::*;
+use tp_enhance::blend::{Classic, TARGET, choose, compose};
+use tp_enhance::crown::{Crown, Scene};
+use tp_enhance::{REACH, hide};
 use tp_image_core::color::{Gamut, Output, decode as to_linear, encode as to_screen};
 use tp_image_core::develop::{Developed, Developer, Facts, Recipe};
 use tp_image_core::geometry::Geometry;
@@ -21,8 +24,9 @@ use tp_protocol::common::{
     RenditionSpec,
 };
 use tp_protocol::worker::{
-    DevelopThumbnailParams, Development, PhotoMetrics, PreviewParams, ProbeInfo, ReduceParams,
-    ResampleKernel, ResampleParams, SampleParams, ThumbnailParams,
+    BlendParams, DevelopThumbnailParams, Development, Dose, HideParams, PhotoMetrics,
+    PreviewParams, ProbeInfo, ReduceParams, ResampleKernel, ResampleParams, SampleParams,
+    ThumbnailParams,
 };
 
 use crate::codec::{self, Header, Samples, Tags};
@@ -358,6 +362,135 @@ pub fn resample(
         size: p.target,
         warnings: Vec::new(),
     })
+}
+
+/// Personnes à protéger pendant un agrandissement par un modèle appris. `None` : l'utilisateur
+/// a confirmé qu'il n'y a personne.
+fn crown(guarded: bool, mask: Option<&Path>, photo: Info) -> Result<Option<Crown>> {
+    if !guarded {
+        return Ok(None);
+    }
+    let mask = shield(mask.ok_or(damaged("masque absent"))?)?;
+    if !mask.fits(photo.width, photo.height) {
+        return Err(damaged("masque d'une autre photo"));
+    }
+    let crown = Crown::new(&mask, (photo.width, photo.height), REACH);
+    let crown = crown.ok_or(damaged("ce masque ne délimite personne"))?;
+    Ok(Some(crown))
+}
+
+/// La photo développée, prête à être lue, et les personnes qu'elle montre.
+fn developer(
+    photo: &mut Reader,
+    extras: Extras<&Path>,
+    d: &Development,
+    guarded: bool,
+) -> Result<(Developer, Option<Crown>)> {
+    let (info, mut facts) = (photo.info(), Facts::default());
+    facts.complete(photo, &d.adjustments)?;
+    let crown = crown(guarded, extras.mask, info)?;
+    // Le masque ne sert à la recette que si elle est plus douce sur les personnes.
+    let mask = extras.mask.filter(|_| d.people.is_some());
+    let recipe = recipe(d, Ready::read(Extras { mask, ..extras }, info)?)?;
+    let developer = Developer::new(&recipe, (info.width, info.height), &Arc::new(facts), 0)?;
+    Ok((developer, crown))
+}
+
+/// Développe la photo à sa taille, sans les personnes.
+pub fn hide_people(
+    input: &Path,
+    extras: Extras<&Path>,
+    output: &Path,
+    p: &HideParams,
+    tick: Tick<'_>,
+) -> Result<Produced> {
+    let mut photo = Reader::open(input)?;
+    let native = photo.info();
+    let (developer, crown) = developer(&mut photo, extras, &p.development, p.guarded)?;
+    let mut developed = Developed::new(&mut photo, &developer)?;
+    let info = developed.info();
+    let scene = Scene {
+        geometry: developer.geometry(),
+        photo: (native.width, native.height),
+        to: info,
+        crown: crown.as_ref(),
+    };
+    let mut writer = Writer::create(output, hide::shape(info)?)?;
+    hide::hide(
+        &mut developed,
+        &|x, y| scene.covers(x, y),
+        tick,
+        &mut |rows| writer.write(rows),
+    )?;
+    Ok(Produced {
+        sha256: writer.finish()?,
+        size: size(info.width, info.height),
+        warnings: Vec::new(),
+    })
+}
+
+/// Agrandit par la méthode classique, puis ajoute loin des personnes le détail de `learnt`.
+pub fn blend(
+    input: &Path,
+    extras: Extras<&Path>,
+    learnt: &Path,
+    output: &Path,
+    p: &BlendParams,
+    tick: Tick<'_>,
+) -> Result<(Produced, Dose)> {
+    let mut photo = Reader::open(input)?;
+    let native = photo.info();
+    let (developer, crown) = developer(&mut photo, extras, &p.development, p.guarded)?;
+    let mut developed = Developed::new(&mut photo, &developer)?;
+    let mut classic = Classic::new(&mut developed, p.target.width, p.target.height)?;
+    let mut learnt = Reader::open(learnt)?;
+    let scene = Scene {
+        geometry: developer.geometry(),
+        photo: (native.width, native.height),
+        to: classic.info(),
+        crown: crown.as_ref(),
+    };
+    // Un passage pour doser s'il y a quelqu'un, un autre pour écrire.
+    let height = p.target.height;
+    let (mut before, mut passes) = (0, if p.guarded { 2 } else { 1 });
+    let mut choice = choose(
+        &scene,
+        &mut classic,
+        &mut learnt,
+        p.strength.0 as f32,
+        &mut |done, _| tick(done, height * passes),
+    )?;
+    before += passes - 1;
+    loop {
+        let mut writer = Writer::create(output, scene.to)?;
+        let seam = compose(
+            &scene,
+            &mut classic,
+            &mut learnt,
+            choice,
+            &mut |done, _| tick(height * before + done, height * passes),
+            &mut |rows| writer.write(rows),
+        )?
+        .seam;
+        let sha256 = writer.finish()?;
+        if choice.step == 0 || seam.is_none_or(|s| TARGET.contains(&s)) {
+            let produced = Produced {
+                sha256,
+                size: p.target,
+                warnings: Vec::new(),
+            };
+            let dose = Dose {
+                step: choice.step,
+                grain: choice.grain.into(),
+                seam: seam.map(f64::from),
+            };
+            return Ok((produced, dose));
+        }
+        // Le raccord réel sort de la cible, l'estimation n'y suffisait pas : un cran plus bas.
+        fs::remove_file(output)?;
+        choice = choice.lower();
+        (before, passes) = (before + 1, passes + 1);
+    }
 }
 
 fn new_file(path: &Path) -> Result<File> {

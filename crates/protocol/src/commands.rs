@@ -233,6 +233,17 @@ dto! {
     CompareItem { artifact: ArtifactRef, transform: CompareTransform }
     CompareResolveResponse { #[schemars(length(max = 4))] items: Vec<CompareItem> }
 
+    /// Détail ajouté par un modèle appris, loin des personnes seulement (ADR-06). Le cœur
+    /// décide photo par photo : sans certitude sur les personnes, il garde la méthode
+    /// classique et dit pourquoi.
+    EnhanceRequest {
+        /// 1 : dosage normal ; 0 : méthode classique.
+        strength: Unit,
+        /// Se passe de la puce graphique, plus lentement.
+        processor_only: bool,
+        /// Modèle ajouté par l'utilisateur ; `null` : celui de l'application.
+        model: Option<Slug>,
+    }
     BatchPlanRequest {
         #[schemars(length(min = 1, max = 10_000))]
         asset_ids: Vec<AssetId>,
@@ -240,6 +251,8 @@ dto! {
         /// Taille du maître ; `null` : taille d'origine.
         dimension: Option<DimensionSpec>,
         upscale_only: bool,
+        /// `null` : méthode classique seule.
+        enhance: Option<EnhanceRequest>,
     }
     PlanWarning {
         message_key: MessageKey,

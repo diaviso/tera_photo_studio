@@ -1,13 +1,23 @@
 import type { DimensionSpec, JobSummary, PixelSize } from "@teraphoto/contracts";
 import { useState } from "react";
 import { call } from "../api.ts";
-import { jobs, progress, reloadJobs } from "../data.ts";
+import { jobs, modelsAt, progress, reloadJobs } from "../data.ts";
 import { codeKey, useText } from "../i18n.ts";
 import { isOver, status } from "../model.ts";
+import { kept } from "../nav.ts";
 import { fail } from "../notices.ts";
+import { Dial } from "../retouch/dial.tsx";
 import { flush, session, useSession } from "../retouch/session.ts";
 import { useStore } from "../store.ts";
-import { Button, NumberField, Panel, Segments, Steps, useReply } from "../ui.tsx";
+import { Button, NumberField, Panel, Segments, Select, Steps, Toggle, useReply } from "../ui.tsx";
+
+/** Détail appris : gardé d'une photo à l'autre. */
+const learnt = kept<{
+  on: boolean;
+  strength: number;
+  processorOnly: boolean;
+  model: string | null;
+}>("learnt", { on: false, strength: 100, processorOnly: false, model: null });
 
 type Method = "scale" | "edge" | "box";
 type Factor = 2 | 3 | 4 | 8;
@@ -74,7 +84,15 @@ export function EnlargePanel(props: {
   const [height, setHeight] = useState<number | null>(2160);
   const [busy, setBusy] = useState(false);
   const all = useStore(jobs);
+  const ai = useStore(learnt);
+  const shelf = useStore(modelsAt);
   const { assetIds, size } = props;
+  const added = useReply(ai.on ? `added-${shelf}` : null, () => call("model.installed", {}));
+  // Seuls les modèles ajoutés, prêts, et qui agrandissent vraiment.
+  const others = (added.data?.items ?? []).filter(
+    (m) => m.active && m.state === "ready" && m.scales.some((s) => s > 1),
+  );
+  const model = others.some((m) => m.model.modelId === ai.model) ? ai.model : null;
   const many = assetIds.length > 1;
 
   let dimension: DimensionSpec | null = null;
@@ -89,13 +107,18 @@ export function EnlargePanel(props: {
   const open = useSession();
   // Un recadrage change la taille : le plan suit la recette de la photo ouverte.
   const recipe = open && assetIds.includes(open.assetId) && open.saved.snapshot.revisionId;
-  const key = wanted ? JSON.stringify([assetIds, dimension, measured > 0, recipe]) : null;
+  const key = wanted
+    ? JSON.stringify([assetIds, dimension, measured > 0, recipe, ai, model])
+    : null;
   const ask = () =>
     call("batch.plan", {
       assetIds,
       workflow: { workflowId: "classic-upscale", version: 1 },
       dimension,
       upscaleOnly: true,
+      enhance: ai.on
+        ? { strength: ai.strength / 100, processorOnly: ai.processorOnly, model }
+        : null,
     });
   const plan = useReply(key, ask, 200);
 
@@ -184,6 +207,46 @@ export function EnlargePanel(props: {
           />
         </div>
       )}
+      <div className="learnt" data-on={ai.on}>
+        <Toggle
+          id="learnt"
+          label={t("enhance.title")}
+          note={t("enhance.text")}
+          checked={ai.on}
+          onChange={(on) => learnt.set({ ...ai, on })}
+        />
+        {ai.on && (
+          <>
+            <Dial
+              id="learnt-strength"
+              label={t("enhance.strength")}
+              value={ai.strength}
+              neutral={100}
+              range={{ min: 10, max: 100 }}
+              onChange={(strength) => learnt.set({ ...ai, strength })}
+            />
+            {others.length > 0 && (
+              <Select<string>
+                id="learnt-model"
+                label={t("enhance.model")}
+                value={model ?? ""}
+                onChange={(m) => learnt.set({ ...ai, model: m || null })}
+                options={[
+                  ["", t("enhance.model_own")],
+                  ...others.map((m): [string, string] => [m.model.modelId, m.name[t.language]]),
+                ]}
+              />
+            )}
+            <Toggle
+              id="learnt-processor"
+              label={t("enhance.processor_only")}
+              note={t("enhance.processor_only_text")}
+              checked={ai.processorOnly}
+              onChange={(processorOnly) => learnt.set({ ...ai, processorOnly })}
+            />
+          </>
+        )}
+      </div>
       {size && <Sizes from={size} to={plan.data?.outputSize ?? null} />}
       <dl className="facts">
         {many && (
@@ -201,7 +264,9 @@ export function EnlargePanel(props: {
       </dl>
       {plan.data?.warnings.map((w) => (
         <p className="note warning" key={w.messageKey}>
-          {t.count("plan.skipped", w.count, { reason: t.message(w.messageKey) })}
+          {w.messageKey.startsWith("enhance.")
+            ? t.count("enhance.classic_for", w.count, { reason: t.message(w.messageKey) })
+            : t.count("plan.skipped", w.count, { reason: t.message(w.messageKey) })}
         </p>
       ))}
       {plan.error && (
@@ -231,7 +296,7 @@ export function EnlargePanel(props: {
           {t(codeKey(own.errorCode))}
         </p>
       )}
-      <p className="note">{t("enlarge.honest")}</p>
+      <p className="note">{t(ai.on ? "enhance.honest" : "enlarge.honest")}</p>
     </Panel>
   );
 }

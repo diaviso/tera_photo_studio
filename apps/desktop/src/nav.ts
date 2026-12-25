@@ -23,7 +23,15 @@ export const tab = value<Tab>("retouch");
 /** Photo ouverte dans le Studio. */
 export const opened = kept<string | null>("opened", null);
 export type Section =
-  "display" | "library" | "storage" | "export" | "backup" | "privacy" | "keyboard" | "about";
+  | "display"
+  | "library"
+  | "models"
+  | "storage"
+  | "export"
+  | "backup"
+  | "privacy"
+  | "keyboard"
+  | "about";
 export const section = kept<Section>("section", "display");
 /** Liste des commandes, Ctrl+K. */
 export const palette = value(false);

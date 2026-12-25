@@ -5195,3 +5195,59 @@ textarea.input {
     outline: 2px solid Highlight;
   }
 }
+
+/* Modèles d'IA */
+.models-in,
+.models-list {
+  display: grid;
+  gap: 10px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.models-in li {
+  display: grid;
+}
+
+.model {
+  display: flex;
+  gap: 12px;
+  padding: 14px;
+  border: 1px solid var(--border);
+  border-radius: 12px;
+  background: var(--elevated);
+}
+
+.model .stack {
+  flex: 1;
+  min-width: 0;
+}
+
+.model[data-state="quarantined"],
+.model[data-state="blocked"] {
+  border-style: dashed;
+}
+
+.license {
+  max-height: 240px;
+  overflow: auto;
+  padding: 12px;
+  border-radius: 8px;
+  background: var(--canvas);
+  white-space: pre-wrap;
+  font-size: 0.8rem;
+}
+
+.learnt {
+  display: grid;
+  gap: 12px;
+  padding: 12px;
+  border: 1px solid var(--border);
+  border-radius: 12px;
+  transition: border-color var(--normal);
+}
+
+.learnt[data-on="true"] {
+  border-color: var(--upscale);
+}

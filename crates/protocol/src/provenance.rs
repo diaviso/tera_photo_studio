@@ -7,6 +7,7 @@ use schemars::JsonSchema;
 use serde::{Deserialize, Serialize};
 
 use crate::adjustments::Curve;
+use crate::ai_worker::Chip;
 use crate::common::*;
 use crate::decode::{Contract, Problem};
 use crate::identity::{GuardMeasure, GuardReview, PolicyAction, ProtectedZone};
@@ -22,7 +23,8 @@ dto! {
     ProvenanceOperation {
         /// Réglage, nommé comme dans la recette ; `provenance.raw_developed` : lecture d'un
         /// RAW ; `provenance.enlarged` ou `provenance.reduced` : changement de taille, dont la
-        /// valeur est le rapport des largeurs.
+        /// valeur est le rapport des largeurs ; `provenance.enhanced` : détail appris, dont la
+        /// valeur est la part ajoutée.
         key: MessageKey,
         /// Classe du doc 19 ; `null` pour le cadrage, commun à toute l'image.
         class: Option<OperationClass>,
@@ -36,6 +38,31 @@ dto! {
         curve: Option<Curve>,
         /// Table de couleurs utilisée.
         table_sha256: Option<Sha256Hex>,
+    }
+    /// Modèle appris qui a ajouté du détail loin des personnes, et comment il a été dosé.
+    ProvenanceLearnt {
+        model: Slug,
+        name: DisplayText,
+        version: DisplayText,
+        sha256: Sha256Hex,
+        /// Classe du doc 19.
+        class: OperationClass,
+        /// Facteur propre du modèle ; la méthode classique amène ensuite à la taille voulue.
+        #[schemars(range(min = 1, max = 8))]
+        scale: u32,
+        /// Puce qui a calculé toute l'image.
+        chip: Chip,
+        /// Pourquoi le processeur a remplacé la puce graphique.
+        chip_fallback: Option<MessageKey>,
+        /// Curseur de l'utilisateur.
+        strength: Unit,
+        /// Part du détail appris réellement ajoutée.
+        alpha: Unit,
+        /// Netteté du décor juste autour des personnes, rapportée à la méthode classique ;
+        /// `null` : personne, ou trop peu de décor pour la mesurer.
+        seam: Option<f64>,
+        /// Écart type du grain ajouté au décor, en valeurs perçues.
+        grain: f64,
     }
     ProvenanceGuard {
         policy_version: Slug,
@@ -79,7 +106,11 @@ dto! {
         /// `null` : résultat fait avant la 0.4, qui ne le notait pas.
         engine: Option<ProvenanceEngine>,
         guard: ProvenanceGuard,
-        /// Vrai si une IA a pu inventer un détail. Aucune ne le peut en 0.4.
+        /// `null` : aucun modèle appris n'a touché l'image.
+        learnt: Option<ProvenanceLearnt>,
+        /// Un modèle appris était demandé, et la méthode classique l'a remplacé : pourquoi.
+        classic_because: Option<MessageKey>,
+        /// Vrai si une IA a pu inventer un détail.
         invented_details: bool,
         statement: ProvenanceStatement,
         file: Option<ProvenanceFile>,

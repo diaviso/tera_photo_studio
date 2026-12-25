@@ -27,3 +27,4 @@ Une ADR consigne une décision, sa raison et la manière de revenir en arrière.
 | [16](ADR-16-retouche-0.3.md) | Version 0.3 : retouche, recadrage, RAW, nouveaux formats | DÉCIDÉE · prouvée en partie |
 | [17](ADR-17-modes-0.4.md) | Version 0.4 : modes Pro et Documentaire | DÉCIDÉE |
 | [18](ADR-18-modeles-0.5.md) | Version 0.5 : installer un modèle d'IA | DÉCIDÉE · clé de signature à créer |
+| [19](ADR-19-agrandissement-0.5.md) | Version 0.5 : agrandir avec un modèle appris | DÉCIDÉE |

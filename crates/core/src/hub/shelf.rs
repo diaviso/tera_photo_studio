@@ -236,6 +236,15 @@ impl Inner {
         self.lend(&row.ok_or(UNKNOWN)?.model)
     }
 
+    /// Ce modèle ajouté est-il en service, et agrandit-il ?
+    pub fn can_enlarge(&self, id: &Slug) -> bool {
+        self.db(rows).is_ok_and(|all| {
+            let wanted = |r: &Row| r.active && r.model.model_id == *id;
+            let grows = |r: &Row| r.known.capabilities.scales.first().is_some_and(|s| *s > 1);
+            all.iter().any(|r| wanted(r) && grows(r))
+        })
+    }
+
     pub(super) fn lend(&self, model: &ModelRef) -> Result<Lent> {
         // Pris avant de lire le catalogue : une suppression au même instant attend ou échoue.
         let lease = Lease::new(&self.hub.leases, model);
@@ -287,6 +296,8 @@ impl Inner {
     /// Efface une version. Impossible tant qu'un travail s'en sert. Si elle était en service, la
     /// plus récente des autres la remplace : c'est ainsi que l'on revient en arrière.
     pub fn remove_model(&self, model: &ModelRef) -> Result<ModelInstalledResponse> {
+        // Un moteur au repos garde le dernier modèle ouvert.
+        self.rest_enhancer(true);
         self.take_off(model)?;
         self.tell_shelf(model, ModelState::NotInstalled, None);
         self.list_installed()

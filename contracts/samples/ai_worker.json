@@ -52,6 +52,26 @@
   },
   {
    "jsonrpc": "2.0",
+   "id": "00000000-0000-4000-8000-000000000020",
+   "method": "prepare",
+   "params": {
+    "runtime": {
+     "path": "C:\\Program Files\\TeraPhoto Studio\\onnxruntime.dll",
+     "sha256": "a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1"
+    },
+    "model": {
+     "path": "C:\\TeraPhoto\\modeles\\pulse-x2.onnx",
+     "sha256": "b2b2b2b2b2b2b2b2b2b2b2b2b2b2b2b2b2b2b2b2b2b2b2b2b2b2b2b2b2b2b2b2",
+     "scale": 2,
+     "look": 18,
+     "side": null
+    },
+    "chip": "auto",
+    "threads": 6
+   }
+  },
+  {
+   "jsonrpc": "2.0",
    "id": "00000000-0000-4000-8000-000000000011",
    "method": "run",
    "params": {
@@ -100,6 +120,33 @@
     "sha256": "0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef",
     "side": 64,
     "threads": 4
+   }
+  },
+  {
+   "jsonrpc": "2.0",
+   "id": "00000000-0000-4000-8000-000000000021",
+   "method": "run",
+   "params": {
+    "protocolVersion": 1,
+    "jobId": "00000000-0000-4000-8000-000000000004",
+    "step": {
+     "operation": "image.enlarge",
+     "params": {
+      "target": {
+       "width": 6000,
+       "height": 4000
+      }
+     }
+    },
+    "input": {
+     "path": "jobs/a/hidden.tpr",
+     "sha256": "0b0b0b0b0b0b0b0b0b0b0b0b0b0b0b0b0b0b0b0b0b0b0b0b0b0b0b0b0b0b0b0b"
+    },
+    "output": "jobs/a/learnt.tpr",
+    "budget": {
+     "maxRamBytes": 4294967296,
+     "timeoutMs": 600000
+    }
    }
   }
  ],
@@ -334,6 +381,20 @@
   },
   {
    "jsonrpc": "2.0",
+   "id": "00000000-0000-4000-8000-000000000020",
+   "result": {
+    "kind": "prepared",
+    "runtime": "ready",
+    "model": "ready",
+    "chip": {
+     "kind": "graphics",
+     "maker": "NVIDIA"
+    },
+    "fallback": null
+   }
+  },
+  {
+   "jsonrpc": "2.0",
    "id": "00000000-0000-4000-8000-00000000000e",
    "result": {
     "kind": "tried",
@@ -344,6 +405,29 @@
     "repeatable": false,
     "drift": null,
     "elapsedUs": 0
+   }
+  },
+  {
+   "jsonrpc": "2.0",
+   "id": "00000000-0000-4000-8000-000000000021",
+   "result": {
+    "kind": "enlarged",
+    "path": "jobs/a/learnt.tpr",
+    "sha256": "0c0c0c0c0c0c0c0c0c0c0c0c0c0c0c0c0c0c0c0c0c0c0c0c0c0c0c0c0c0c0c0c",
+    "size": {
+     "width": 6000,
+     "height": 4000
+    },
+    "chip": {
+     "kind": "processor",
+     "maker": null
+    },
+    "fallback": "enhance.chip_lost",
+    "tiles": 48,
+    "metrics": {
+     "wallUs": 4200000,
+     "peakRamBytes": null
+    }
    }
   }
  ],

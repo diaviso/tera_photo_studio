@@ -260,6 +260,7 @@ impl Inner {
                     if last_work.elapsed() > IDLE {
                         engine.stop();
                         finder.stop();
+                        self.rest_enhancer(false);
                     }
                     let count = lock(&self.work_count);
                     if *count == seen {

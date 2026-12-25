@@ -3907,6 +3907,7 @@ dependencies = [
  "rayon",
  "serde_json",
  "sha2",
+ "tp-enhance",
  "tp-image-core",
  "tp-people",
  "tp-platform",
@@ -3925,6 +3926,7 @@ dependencies = [
  "serde",
  "serde_json",
  "sha2",
+ "tp-enhance",
  "tp-export-guard",
  "tp-image-core",
  "tp-people",
@@ -3934,10 +3936,22 @@ dependencies = [
 ]
 
 [[package]]
+name = "tp-enhance"
+version = "0.3.0"
+dependencies = [
+ "rayon",
+ "serde_json",
+ "tp-image-core",
+ "tp-protocol",
+]
+
+[[package]]
 name = "tp-export-guard"
 version = "0.3.0"
 dependencies = [
  "rayon",
+ "serde_json",
+ "tp-enhance",
  "tp-image-core",
 ]
 
@@ -3965,6 +3979,7 @@ dependencies = [
  "serde_json",
  "sha2",
  "tiff",
+ "tp-enhance",
  "tp-export-guard",
  "tp-image-core",
  "tp-protocol",

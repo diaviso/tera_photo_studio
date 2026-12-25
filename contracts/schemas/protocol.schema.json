@@ -1410,6 +1410,17 @@
           ],
           "description": "Taille du maître ; `null` : taille d'origine."
         },
+        "enhance": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/EnhanceRequest"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "description": "`null` : méthode classique seule."
+        },
         "upscaleOnly": {
           "type": "boolean"
         },
@@ -1576,6 +1587,32 @@
         8,
         16
       ]
+    },
+    "BlendParams": {
+      "additionalProperties": false,
+      "description": "Agrandit la photo par la méthode classique, puis y ajoute, loin des personnes, le détail de\nl'image apprise. Mêmes entrées que [`HideParams`], suivies de cette image.",
+      "properties": {
+        "development": {
+          "$ref": "#/$defs/Development"
+        },
+        "guarded": {
+          "type": "boolean"
+        },
+        "strength": {
+          "$ref": "#/$defs/Unit",
+          "description": "Curseur de l'utilisateur : multiplie le dosage."
+        },
+        "target": {
+          "$ref": "#/$defs/PixelSize"
+        }
+      },
+      "required": [
+        "development",
+        "guarded",
+        "target",
+        "strength"
+      ],
+      "type": "object"
     },
     "BranchParams": {
       "additionalProperties": false,
@@ -1808,6 +1845,37 @@
       "maximum": 2.0,
       "minimum": -2.0,
       "type": "number"
+    },
+    "Chip": {
+      "additionalProperties": false,
+      "description": "Puce qui a réellement calculé.",
+      "properties": {
+        "kind": {
+          "$ref": "#/$defs/ChipKind"
+        },
+        "maker": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/DisplayText"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "description": "Fabricant, tel que Windows le donne."
+        }
+      },
+      "required": [
+        "kind"
+      ],
+      "type": "object"
+    },
+    "ChipKind": {
+      "enum": [
+        "graphics",
+        "processor"
+      ],
+      "type": "string"
     },
     "Collection": {
       "additionalProperties": false,
@@ -2633,6 +2701,41 @@
       "pattern": "^[^\\u0000-\\u001f\\u007f]*$",
       "type": "string"
     },
+    "Dose": {
+      "additionalProperties": false,
+      "description": "Dosage retenu par le moteur photo. Le cœur le rejoue avant de l'accepter.",
+      "properties": {
+        "grain": {
+          "description": "Écart type du grain ajouté au décor, en valeurs perçues.",
+          "format": "double",
+          "maximum": 1.0,
+          "minimum": 0.0,
+          "type": "number"
+        },
+        "seam": {
+          "description": "Netteté du décor juste autour des personnes, rapportée à la référence. `null` : personne,\nou trop peu de décor pour la mesurer.",
+          "format": "double",
+          "maximum": 1000000.0,
+          "minimum": 0.0,
+          "type": [
+            "number",
+            "null"
+          ]
+        },
+        "step": {
+          "description": "Vingtièmes du dosage le plus fort admis. Zéro : le résultat est la référence classique.",
+          "format": "uint32",
+          "maximum": 20,
+          "minimum": 0,
+          "type": "integer"
+        }
+      },
+      "required": [
+        "step",
+        "grain"
+      ],
+      "type": "object"
+    },
     "DuplicateGroup": {
       "additionalProperties": false,
       "properties": {
@@ -2796,6 +2899,36 @@
         "upscaleOnly",
         "detailStrength",
         "ifUnavailable"
+      ],
+      "type": "object"
+    },
+    "EnhanceRequest": {
+      "additionalProperties": false,
+      "description": "Détail ajouté par un modèle appris, loin des personnes seulement (ADR-06). Le cœur\ndécide photo par photo : sans certitude sur les personnes, il garde la méthode\nclassique et dit pourquoi.",
+      "properties": {
+        "model": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/Slug"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "description": "Modèle ajouté par l'utilisateur ; `null` : celui de l'application."
+        },
+        "processorOnly": {
+          "description": "Se passe de la puce graphique, plus lentement.",
+          "type": "boolean"
+        },
+        "strength": {
+          "$ref": "#/$defs/Unit",
+          "description": "1 : dosage normal ; 0 : méthode classique."
+        }
+      },
+      "required": [
+        "strength",
+        "processorOnly"
       ],
       "type": "object"
     },
@@ -3702,7 +3835,7 @@
           "$ref": "#/$defs/Timestamp"
         },
         "classicOnly": {
-          "description": "Aucune IA n'a touché l'image (ADR-12).",
+          "description": "Aucune IA n'a touché l'image. Sinon, elle n'a touché que ce qui entoure les personnes\n(ADR-06 et ADR-12).",
           "type": "boolean"
         },
         "coverage": {
@@ -3893,6 +4026,24 @@
       "required": [
         "protocolVersion",
         "buildHash"
+      ],
+      "type": "object"
+    },
+    "HideParams": {
+      "additionalProperties": false,
+      "description": "Développe la photo à sa taille, sans les personnes : ce que le moteur d'analyse a le droit\nde voir avant d'agrandir. Entrées : celles d'une recette ; le masque en fait partie si\n`guarded` ou `development.people` est présent.",
+      "properties": {
+        "development": {
+          "$ref": "#/$defs/Development"
+        },
+        "guarded": {
+          "description": "Le masque délimite des personnes à protéger. Faux : l'utilisateur a confirmé qu'il n'y\na personne.",
+          "type": "boolean"
+        }
+      },
+      "required": [
+        "development",
+        "guarded"
       ],
       "type": "object"
     },
@@ -6343,6 +6494,40 @@
           "additionalProperties": false,
           "properties": {
             "operation": {
+              "const": "enhance.hide",
+              "type": "string"
+            },
+            "params": {
+              "$ref": "#/$defs/HideParams"
+            }
+          },
+          "required": [
+            "operation",
+            "params"
+          ],
+          "type": "object"
+        },
+        {
+          "additionalProperties": false,
+          "properties": {
+            "operation": {
+              "const": "enhance.blend",
+              "type": "string"
+            },
+            "params": {
+              "$ref": "#/$defs/BlendParams"
+            }
+          },
+          "required": [
+            "operation",
+            "params"
+          ],
+          "type": "object"
+        },
+        {
+          "additionalProperties": false,
+          "properties": {
+            "operation": {
               "const": "preview.render",
               "type": "string"
             },
@@ -6412,6 +6597,8 @@
         "image.reduce",
         "develop.thumbnail",
         "classic.resample",
+        "enhance.hide",
+        "enhance.blend",
         "preview.render",
         "image.sample",
         "image.encode"
@@ -7593,6 +7780,84 @@
       ],
       "type": "object"
     },
+    "ProvenanceLearnt": {
+      "additionalProperties": false,
+      "description": "Modèle appris qui a ajouté du détail loin des personnes, et comment il a été dosé.",
+      "properties": {
+        "alpha": {
+          "$ref": "#/$defs/Unit",
+          "description": "Part du détail appris réellement ajoutée."
+        },
+        "chip": {
+          "$ref": "#/$defs/Chip",
+          "description": "Puce qui a calculé toute l'image."
+        },
+        "chipFallback": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/MessageKey"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "description": "Pourquoi le processeur a remplacé la puce graphique."
+        },
+        "class": {
+          "$ref": "#/$defs/OperationClass",
+          "description": "Classe du doc 19."
+        },
+        "grain": {
+          "description": "Écart type du grain ajouté au décor, en valeurs perçues.",
+          "format": "double",
+          "type": "number"
+        },
+        "model": {
+          "$ref": "#/$defs/Slug"
+        },
+        "name": {
+          "$ref": "#/$defs/DisplayText"
+        },
+        "scale": {
+          "description": "Facteur propre du modèle ; la méthode classique amène ensuite à la taille voulue.",
+          "format": "uint32",
+          "maximum": 8,
+          "minimum": 1,
+          "type": "integer"
+        },
+        "seam": {
+          "description": "Netteté du décor juste autour des personnes, rapportée à la méthode classique ;\n`null` : personne, ou trop peu de décor pour la mesurer.",
+          "format": "double",
+          "type": [
+            "number",
+            "null"
+          ]
+        },
+        "sha256": {
+          "$ref": "#/$defs/Sha256Hex"
+        },
+        "strength": {
+          "$ref": "#/$defs/Unit",
+          "description": "Curseur de l'utilisateur."
+        },
+        "version": {
+          "$ref": "#/$defs/DisplayText"
+        }
+      },
+      "required": [
+        "model",
+        "name",
+        "version",
+        "sha256",
+        "class",
+        "scale",
+        "chip",
+        "strength",
+        "alpha",
+        "grain"
+      ],
+      "type": "object"
+    },
     "ProvenanceOperation": {
       "additionalProperties": false,
       "properties": {
@@ -7619,7 +7884,7 @@
         },
         "key": {
           "$ref": "#/$defs/MessageKey",
-          "description": "Réglage, nommé comme dans la recette ; `provenance.raw_developed` : lecture d'un\nRAW ; `provenance.enlarged` ou `provenance.reduced` : changement de taille, dont la\nvaleur est le rapport des largeurs."
+          "description": "Réglage, nommé comme dans la recette ; `provenance.raw_developed` : lecture d'un\nRAW ; `provenance.enlarged` ou `provenance.reduced` : changement de taille, dont la\nvaleur est le rapport des largeurs ; `provenance.enhanced` : détail appris, dont la\nvaleur est la part ajoutée."
         },
         "onPeople": {
           "description": "Valeur appliquée sur les personnes délimitées, quand elle est plus douce.",
@@ -7670,6 +7935,17 @@
         "application": {
           "$ref": "#/$defs/DisplayText"
         },
+        "classicBecause": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/MessageKey"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "description": "Un modèle appris était demandé, et la méthode classique l'a remplacé : pourquoi."
+        },
         "createdAt": {
           "$ref": "#/$defs/Timestamp",
           "description": "Date du calcul du résultat."
@@ -7705,8 +7981,19 @@
           "$ref": "#/$defs/ProvenanceGuard"
         },
         "inventedDetails": {
-          "description": "Vrai si une IA a pu inventer un détail. Aucune ne le peut en 0.4.",
+          "description": "Vrai si une IA a pu inventer un détail.",
           "type": "boolean"
+        },
+        "learnt": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/ProvenanceLearnt"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "description": "`null` : aucun modèle appris n'a touché l'image."
         },
         "operations": {
           "description": "Lecture du RAW, puis réglages dans l'ordre alphabétique, puis changement de taille.",
@@ -9711,6 +9998,40 @@
             "size",
             "metrics",
             "warningKeys"
+          ],
+          "type": "object"
+        },
+        {
+          "additionalProperties": false,
+          "description": "Agrandissement composé, avec son dosage.",
+          "properties": {
+            "dose": {
+              "$ref": "#/$defs/Dose"
+            },
+            "kind": {
+              "const": "blended",
+              "type": "string"
+            },
+            "metrics": {
+              "$ref": "#/$defs/WorkerMetrics"
+            },
+            "path": {
+              "$ref": "#/$defs/RelativePath"
+            },
+            "sha256": {
+              "$ref": "#/$defs/Sha256Hex"
+            },
+            "size": {
+              "$ref": "#/$defs/PixelSize"
+            }
+          },
+          "required": [
+            "kind",
+            "path",
+            "sha256",
+            "size",
+            "dose",
+            "metrics"
           ],
           "type": "object"
         },

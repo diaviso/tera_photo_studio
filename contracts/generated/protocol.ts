@@ -281,6 +281,7 @@ export type ModelRelease = string
  * Rangement que l'on peut annuler.
  */
 export type ChangeId = string
+export type ChipKind = ("graphics" | "processor")
 export type CollectionKind = ("manual" | "smart")
 /**
  * Fichier déjà présent à destination. Un original n'est jamais remplacé.
@@ -522,6 +523,12 @@ params: DevelopThumbnailParams
 operation: "classic.resample"
 params: ResampleParams
 } | {
+operation: "enhance.hide"
+params: HideParams
+} | {
+operation: "enhance.blend"
+params: BlendParams
+} | {
 operation: "preview.render"
 params: PreviewParams
 } | {
@@ -535,7 +542,7 @@ export type ResampleKernel = ("lanczos3_clamped" | "area")
 /**
  * Opérations du moteur photo.
  */
-export type OperationName = ("image.probe" | "image.decode" | "image.thumbnail" | "image.reduce" | "develop.thumbnail" | "classic.resample" | "preview.render" | "image.sample" | "image.encode")
+export type OperationName = ("image.probe" | "image.decode" | "image.thumbnail" | "image.reduce" | "develop.thumbnail" | "classic.resample" | "enhance.hide" | "enhance.blend" | "preview.render" | "image.sample" | "image.encode")
 export type PickerPurpose = ("import_files" | "import_folder" | "export_folder" | "search_folder" | "work_folder" | "backup_folder" | "colour_tables" | "model_file")
 export type PixelFormat = "rgba8-srgb"
 /**
@@ -613,6 +620,13 @@ size: PixelSize
  * @maxItems 32
  */
 warningKeys: MessageKey[]
+} | {
+dose: Dose
+kind: "blended"
+metrics: WorkerMetrics
+path: RelativePath
+sha256: Sha256Hex
+size: PixelSize
 } | {
 kind: "thumbnail"
 measured: PhotoMetrics
@@ -1196,8 +1210,31 @@ assetIds: AssetId[]
  * Taille du maître ; `null` : taille d'origine.
  */
 dimension?: (DimensionSpec | null)
+/**
+ * `null` : méthode classique seule.
+ */
+enhance?: (EnhanceRequest | null)
 upscaleOnly: boolean
 workflow: WorkflowRef
+}
+/**
+ * Détail ajouté par un modèle appris, loin des personnes seulement (ADR-06). Le cœur
+ * décide photo par photo : sans certitude sur les personnes, il garde la méthode
+ * classique et dit pourquoi.
+ */
+export interface EnhanceRequest {
+/**
+ * Modèle ajouté par l'utilisateur ; `null` : celui de l'application.
+ */
+model?: (Slug | null)
+/**
+ * Se passe de la puce graphique, plus lentement.
+ */
+processorOnly: boolean
+/**
+ * Fraction entre 0 et 1.
+ */
+strength: number
 }
 export interface WorkflowRef {
 version: number
@@ -1248,6 +1285,36 @@ completed: number
 failed: number
 needsReview: number
 total: number
+}
+/**
+ * Agrandit la photo par la méthode classique, puis y ajoute, loin des personnes, le détail de
+ * l'image apprise. Mêmes entrées que [`HideParams`], suivies de cette image.
+ */
+export interface BlendParams {
+development: Development
+guarded: boolean
+/**
+ * Fraction entre 0 et 1.
+ */
+strength: number
+target: PixelSize
+}
+/**
+ * Recette à appliquer à la photo décodée, première entrée. Suivent, dans cet ordre, la
+ * table de couleurs `.cube` si la recette en utilise une, et le masque des personnes si
+ * `people` est présent.
+ */
+export interface Development {
+adjustments: Adjustments
+/**
+ * Recette des personnes délimitées par le masque : la même, avec moins de netteté, de
+ * défloutage et de retouche locale. `null` : la recette vaut partout.
+ */
+people?: (Adjustments | null)
+/**
+ * Lumière notée par l'appareil ; RAW seulement.
+ */
+shotKelvin?: (number | null)
 }
 /**
  * Comparaison d'une mesure à un nombre. Une mesure inconnue active `unknown`.
@@ -1422,6 +1489,16 @@ changeId?: (ChangeId | null)
  * Photos réellement modifiées.
  */
 changed: number
+}
+/**
+ * Puce qui a réellement calculé.
+ */
+export interface Chip {
+kind: ChipKind
+/**
+ * Fabricant, tel que Windows le donne.
+ */
+maker?: (DisplayText | null)
 }
 export interface Collection {
 collectionId: CollectionId
@@ -1638,29 +1715,30 @@ export interface DevelopThumbnailParams {
 development: Development
 longEdge: number
 }
-/**
- * Recette à appliquer à la photo décodée, première entrée. Suivent, dans cet ordre, la
- * table de couleurs `.cube` si la recette en utilise une, et le masque des personnes si
- * `people` est présent.
- */
-export interface Development {
-adjustments: Adjustments
-/**
- * Recette des personnes délimitées par le masque : la même, avec moins de netteté, de
- * défloutage et de retouche locale. `null` : la recette vaut partout.
- */
-people?: (Adjustments | null)
-/**
- * Lumière notée par l'appareil ; RAW seulement.
- */
-shotKelvin?: (number | null)
-}
 export interface DisplaySettings {
 backdrop: Backdrop
 detail: DetailLevel
 language: Language
 motion: Motion
 theme: Theme
+}
+/**
+ * Dosage retenu par le moteur photo. Le cœur le rejoue avant de l'accepter.
+ */
+export interface Dose {
+/**
+ * Écart type du grain ajouté au décor, en valeurs perçues.
+ */
+grain: number
+/**
+ * Netteté du décor juste autour des personnes, rapportée à la référence. `null` : personne,
+ * ou trop peu de décor pour la mesurer.
+ */
+seam?: (number | null)
+/**
+ * Vingtièmes du dosage le plus fort admis. Zéro : le résultat est la référence classique.
+ */
+step: number
 }
 export interface DuplicateGroup {
 /**
@@ -1960,7 +2038,8 @@ artifactSha256: string
 blockedKey?: (MessageKey | null)
 checkedAt: Timestamp
 /**
- * Aucune IA n'a touché l'image (ADR-12).
+ * Aucune IA n'a touché l'image. Sinon, elle n'a touché que ce qui entoure les personnes
+ * (ADR-06 et ADR-12).
  */
 classicOnly: boolean
 coverage: CoverageState
@@ -2017,6 +2096,19 @@ export interface HelloParams {
  */
 buildHash: string
 protocolVersion: 1
+}
+/**
+ * Développe la photo à sa taille, sans les personnes : ce que le moteur d'analyse a le droit
+ * de voir avant d'agrandir. Entrées : celles d'une recette ; le masque en fait partie si
+ * `guarded` ou `development.people` est présent.
+ */
+export interface HideParams {
+development: Development
+/**
+ * Le masque délimite des personnes à protéger. Faux : l'utilisateur a confirmé qu'il n'y
+ * a personne.
+ */
+guarded: boolean
 }
 export interface HslBand8 {
 hue?: (Degrees | null)
@@ -2807,6 +2899,55 @@ review?: (GuardReview | null)
 verdict: GuardVerdict
 zone: ProtectedZone
 }
+/**
+ * Modèle appris qui a ajouté du détail loin des personnes, et comment il a été dosé.
+ */
+export interface ProvenanceLearnt {
+/**
+ * Fraction entre 0 et 1.
+ */
+alpha: number
+chip: Chip1
+/**
+ * Pourquoi le processeur a remplacé la puce graphique.
+ */
+chipFallback?: (MessageKey | null)
+/**
+ * Classe d'une opération (doc 19).
+ */
+class: ("A" | "B" | "C" | "D" | "E")
+/**
+ * Écart type du grain ajouté au décor, en valeurs perçues.
+ */
+grain: number
+model: Slug
+name: DisplayText
+/**
+ * Facteur propre du modèle ; la méthode classique amène ensuite à la taille voulue.
+ */
+scale: number
+/**
+ * Netteté du décor juste autour des personnes, rapportée à la méthode classique ;
+ * `null` : personne, ou trop peu de décor pour la mesurer.
+ */
+seam?: (number | null)
+sha256: Sha256Hex
+/**
+ * Fraction entre 0 et 1.
+ */
+strength: number
+version: DisplayText
+}
+/**
+ * Puce qui a calculé toute l'image.
+ */
+export interface Chip1 {
+kind: ChipKind
+/**
+ * Fabricant, tel que Windows le donne.
+ */
+maker?: (DisplayText | null)
+}
 export interface ProvenanceOperation {
 /**
  * Classe du doc 19 ; `null` pour le cadrage, commun à toute l'image.
@@ -2837,6 +2978,10 @@ zone?: (number | null)
 export interface ProvenanceReport {
 application: DisplayText
 /**
+ * Un modèle appris était demandé, et la méthode classique l'a remplacé : pourquoi.
+ */
+classicBecause?: (MessageKey | null)
+/**
  * Date et heure UTC.
  */
 createdAt: string
@@ -2849,9 +2994,13 @@ finalSize: PixelSize
 format: "teraphoto-provenance"
 guard: ProvenanceGuard
 /**
- * Vrai si une IA a pu inventer un détail. Aucune ne le peut en 0.4.
+ * Vrai si une IA a pu inventer un détail.
  */
 inventedDetails: boolean
+/**
+ * `null` : aucun modèle appris n'a touché l'image.
+ */
+learnt?: (ProvenanceLearnt | null)
 /**
  * Lecture du RAW, puis réglages dans l'ordre alphabétique, puis changement de taille.
  * 

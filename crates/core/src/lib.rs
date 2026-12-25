@@ -11,6 +11,7 @@ mod coverage;
 mod db;
 mod duplicates;
 mod engine;
+mod enhance;
 mod export;
 mod fault;
 mod finder;
@@ -91,6 +92,8 @@ pub struct Config {
     pub detector: Option<Detector>,
     /// Catalogue des modèles à installer. Absent : seul l'import d'un fichier reste possible.
     pub hub: Option<Hub>,
+    /// Dossier des modèles d'agrandissement. Absent, ou sans le bon fichier : méthode classique.
+    pub upscalers: Option<PathBuf>,
     pub version: String,
     /// Place accordée aux images de travail. `None` : selon le disque.
     pub store_limit: Option<u64>,
@@ -150,6 +153,7 @@ pub(crate) struct Inner {
     /// Images de travail utilisées en ce moment : jamais effacées.
     pinned: Mutex<HashMap<ArtifactId, u32>>,
     masks: people::Masks,
+    enhancer: Mutex<enhance::Enhancer>,
     /// Photos en cours de décodage : une seule fois à la fois.
     decoding: Mutex<HashSet<AssetId>>,
     decoded: Condvar,
@@ -263,6 +267,7 @@ impl Core {
             running: Mutex::default(),
             pinned: Mutex::default(),
             masks: people::Masks::default(),
+            enhancer: Mutex::default(),
             decoding: Mutex::default(),
             decoded: Condvar::new(),
             previews: Mutex::default(),

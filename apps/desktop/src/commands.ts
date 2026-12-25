@@ -71,6 +71,7 @@ const TILES: [TileSize, IconName][] = [
 export const SECTIONS: [Section, IconName][] = [
   ["display", "display"],
   ["library", "library"],
+  ["models", "smart"],
   ["storage", "storage"],
   ["export", "export"],
   ["backup", "backup"],

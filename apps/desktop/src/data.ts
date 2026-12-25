@@ -1,6 +1,12 @@
 /** Travaux et événements du cœur. Le cœur fait foi : tout se relit. */
 
-import type { EventMessage, JobKind, JobProgress, JobSummary } from "@teraphoto/contracts";
+import type {
+  EventMessage,
+  JobKind,
+  JobProgress,
+  JobSummary,
+  ModelStateChanged,
+} from "@teraphoto/contracts";
 import { call, onEvent } from "./api.ts";
 import { codeKey, current, type Key } from "./i18n.ts";
 import { overview, query, reloadOverview, reloadPhotos, revision } from "./library.ts";
@@ -207,6 +213,11 @@ const reloadLibrarySoon = calm(async () => {
 const reloadProjectsSoon = calm(reloadOverview);
 const reloadJobsSoon = calm(reloadJobs);
 
+/** Installations de modèles en cours : octets reçus, jamais un pourcentage estimé. */
+export const downloads = value<ReadonlyMap<string, ModelStateChanged>>(new Map());
+/** Change quand la liste des modèles est à relire. */
+export const modelsAt = value(0);
+
 let sequence = 0;
 function receive(message: EventMessage): void {
   const lost = sequence > 0 && message.seq !== sequence + 1;
@@ -229,6 +240,12 @@ function receive(message: EventMessage): void {
     case "preview.error":
       previewFailed(payload);
       break;
+    case "model.state": {
+      const { model } = payload;
+      downloads.update((all) => new Map(all).set(`${model.modelId} ${model.release}`, payload));
+      if (!["downloading", "queued"].includes(payload.state)) modelsAt.update((n) => n + 1);
+      break;
+    }
     case "storage.warning": {
       const t = current();
       toast(t("toast.storage", { n: t.bytes(payload.requiredBytes) }), "bad");

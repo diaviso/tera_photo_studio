@@ -12,6 +12,8 @@
       "binaries/msvcp140_1.dll": "msvcp140_1.dll",
       "binaries/vcruntime140.dll": "vcruntime140.dll",
       "binaries/vcruntime140_1.dll": "vcruntime140_1.dll",
+      "binaries/modeles/2x_pulse.onnx": "modeles/2x_pulse.onnx",
+      "binaries/modeles/4x_pulse.onnx": "modeles/4x_pulse.onnx",
       "binaries/modeles/blaze_face_full_range.onnx": "modeles/blaze_face_full_range.onnx",
       "binaries/modeles/object_detection_yolox_2022nov.onnx": "modeles/object_detection_yolox_2022nov.onnx",
       "binaries/modeles/selfie_multiclass_256x256.onnx": "modeles/selfie_multiclass_256x256.onnx"

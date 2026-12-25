@@ -5,6 +5,7 @@
 mod engine;
 mod probe;
 mod serve;
+pub mod upscaler;
 
 pub use engine::Engine;
 pub use serve::serve;

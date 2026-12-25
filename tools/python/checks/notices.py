@@ -70,6 +70,14 @@ def native():
     yield name, version, licence, url, [ROOT / ".local/modeles" / f for f in files]
     for name, version, url in MODELS:
         yield name, version, "Apache-2.0", url, [ROOT / "tools/models/apache-2.0.txt"]
+    # Agrandissement (ADR-19) : MIT, avec la mention demandée par son auteur.
+    yield (
+        "Modèles PULSE 2x et 4x, © Philip Hofmann",
+        "2a9a259",
+        "MIT",
+        "https://huggingface.co/Phips/PULSE",
+        [ROOT / "tools/models/pulse.txt"],
+    )
 
 
 def texts(place):

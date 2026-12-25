@@ -9,6 +9,7 @@ members = [
     "crates/platform",
     "crates/protocol",
     "crates/raw",
+    "workers/ai_worker",
     "workers/image_worker",
 ]
 exclude = ["tools/essais_p0", ".local", "archives"]

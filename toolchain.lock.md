@@ -44,5 +44,13 @@ Les versions exactes des bibliothèques sont dans `Cargo.lock`, `pnpm-lock.yaml`
 | tiff, flate2 | 0.11.3, 1.1.11 | lecture et écriture des TIFF |
 | image-webp | 0.2.5 | lecture et écriture des WebP, sans perte à l'écriture |
 
+## Ajoutés en 0.4
+| Bibliothèque ou fichier | Version | Usage |
+|---|---|---|
+| ONNX Runtime (paquet DirectML) | 1.24.4 | recherche des personnes, sur le processeur ; `scripts/modeles.ps1` vérifie chaque empreinte |
+| ort | 2.0.0-rc.15 | accès Rust à ONNX Runtime |
+| BlazeFace grand champ, YOLOX-S, MediaPipe multiclasse | empreintes dans `tools/models/files.json` | visages, personnes, cheveux et peau |
+| Outils de conversion des modèles | `tools/models/requirements.txt` | développement seulement, jamais livrés |
+
 ## Python de développement
 Contrôles et images de test : `tools/python/requirements.txt`, avec empreintes (numpy 2.5.5, opencv-python-headless 5.1.0.95, pillow 13.0.0, tifffile 2026.12.12, imagecodecs 2026.11.11, ruff 0.17.8). Pour refaire les essais P0 : onnx 1.24.0, onnxruntime-directml 1.24.4, rawpy 0.28.0.

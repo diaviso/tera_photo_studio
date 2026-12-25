@@ -130,7 +130,7 @@ Version 0.3.0 en essai depuis le 25-12-2026. Installateur : 18 points sur 18 (in
 | Un CR3 et un RAF d'appareils reconnus | NOT_STARTED | un fichier de chaque, ou ceux du titulaire |
 | T07 : effet des corrections de détail | NOT_STARTED | en P5 : les comparer aux images de test `quality/`, déjà prêtes ; netteté adaptée à la taille du fichier final |
 | T35 sur un ordinateur modeste, avec l'image complète et tous les réglages | NOT_STARTED | un autre ordinateur ; avant P9 |
-| Alerte si le cadre coupe quelqu'un, pipette, avertissement pour un TIFF de plusieurs pages, raison exacte d'un refus | NOT_STARTED | P4 |
+| Alerte si le cadre coupe quelqu'un, pipette, avertissement pour un TIFF de plusieurs pages, raison exacte d'un refus | fait en P4 | - |
 | Photos d'imprimerie (CMJN), profil ICC importé et épreuve à l'écran, variantes, choix des réglages à coller | NOT_STARTED | P6 |
 | Légendes et droits (IPTC, XMP), étoiles lisibles par un autre logiciel | NOT_STARTED | P7 |
 | Compte Windows standard, ordinateur déconnecté, disque plein, dossier réseau | BLOCKED | inchangé depuis P1 |

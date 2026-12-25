@@ -32,7 +32,17 @@ Un seul Studio, le même en mode Simple et en mode Expert. La photo occupe l'éc
 - **Protection** : un curseur s'arrête à sa borne ; un réglage fermé porte un bouclier et dit pourquoi. « Il n'y a personne sur cette photo » ouvre tout ; « Remettre la protection » revient en arrière.
 - **Enregistrement** : automatique, une étape par geste. Annuler, rétablir, copier, coller et revenir à la photo d'origine restent sous les trois premiers onglets. L'historique garde toutes les étapes.
 - **Avant et après** : volet, côte à côte, ou la touche `P`. Un résultat calculé avant la dernière retouche le dit.
-- **Pas encore là** : « Analyser » et les assistants (P6), pipette pour la balance des blancs, alerte quand le cadre coupe un sujet, masque coloré, copie d'une seule partie des réglages.
+- **Pas encore là** : « Analyser » et les assistants (P6), copie d'une seule partie des réglages.
+
+### Ajouté au Studio en 0.4
+Un septième onglet, **Personnes**, entre Zones et Agrandir. Dans une petite fenêtre, seul l'onglet ouvert garde son mot.
+
+- **Ce que l'application a vu**, en une phrase : personnes repérées, un doute et ses raisons, aucune personne repérée, recherche en cours. Les zones protégées sont colorées sur la photo.
+- **Répondre** : entourer une tête oubliée, à la souris ou au clavier ; confirmer que les zones couvrent tout le monde ; dire qu'il n'y a personne ; revenir à l'avis de l'application.
+- **Mode de protection** de la photo : Strict, Pro ou Documentaire. Baisser la protection passe par une question de Windows, où la touche Entrée garde la protection.
+- **Résultat à vérifier** (onglets Agrandir et Exporter, écran Travaux) : raisons, trois mesures montrées par rapport à leur limite, accepter ou refuser. « Ce qui a été fait » déplie la provenance.
+- **Cadrer** prévient quand le bord coupe ou frôle une tête.
+- **Bibliothèque** : la vue « Sans personne » rassemble les photos où rien n'a été vu, pour les confirmer d'un coup.
 
 ### Revue identité / qualité
 Afficher résultat candidat, original, masks source/output alignés, visage par visage avec identifiant local temporaire (Visage 1, 2...), paramètres appliqués et raisons si ambigu. Boutons « conserver original de la zone », « recommencer conservateur », « ajuster masque », « rejeter », « valider » uniquement si politique le permet. Si Strict échoue à validation automatique, pas de bouton outrepasser. Une image traitée en « protection complète » n'arrive pas ici : elle est valide et porte la mention « Traité en classique : protection complète », avec un lien « Confirmer les zones pour utiliser l'IA ». L'utilisateur peut basculer mode par choix explicite, créer une nouvelle révision et refaire calcul. Mode documentaire n'autorise pas la bascule. Indiquer synthèse et limites. Masques invisibles sur export final.

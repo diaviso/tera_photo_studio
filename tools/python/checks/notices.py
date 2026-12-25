@@ -27,6 +27,14 @@ ENGINE = (
     "https://github.com/microsoft/onnxruntime",
     ["onnxruntime-licence.txt", "onnxruntime-notices.txt"],
 )
+#: Fait travailler la puce graphique. Les conditions de Microsoft permettent de la livrer dans une application Windows.
+GRAPHICS = (
+    "DirectML",
+    "1.15.4",
+    "Microsoft DirectML",
+    "https://www.nuget.org/packages/Microsoft.AI.DirectML/1.15.4",
+    ["directml-licence.txt", "directml-notices.txt"],
+)
 MODELS = [
     ("Modèle BlazeFace pleine portée, MediaPipe, © Google", "1", "https://ai.google.dev/edge/mediapipe/solutions/vision/face_detector"),
     (
@@ -66,10 +74,18 @@ def javascript():
 def native():
     for name, version, licence, url, files in NATIVE:
         yield name, version, licence, url, [ROOT / ".local/libraw/sources" / name / f for f in files]
-    name, version, licence, url, files = ENGINE
-    yield name, version, licence, url, [ROOT / ".local/modeles" / f for f in files]
+    for name, version, licence, url, files in (ENGINE, GRAPHICS):
+        yield name, version, licence, url, [ROOT / ".local/modeles" / f for f in files]
     for name, version, url in MODELS:
         yield name, version, "Apache-2.0", url, [ROOT / "tools/models/apache-2.0.txt"]
+    # Agrandissement (ADR-19) : MIT, avec la mention demandée par son auteur.
+    yield (
+        "Modèles PULSE 2x et 4x, © Philip Hofmann",
+        "2a9a259",
+        "MIT",
+        "https://huggingface.co/Phips/PULSE",
+        [ROOT / "tools/models/pulse.txt"],
+    )
 
 
 def texts(place):

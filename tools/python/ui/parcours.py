@@ -5,7 +5,8 @@ python -I tools/python/ui/parcours.py <programme.exe> <msedgedriver.exe> <dossie
 Essais : `une`, `lot:100`, `lot:500`, `coupure`, `annuler`, `fermer`, `deux`, `affichage`,
 `scenes` (moments importants, deux thèmes), `captures:fr` et `captures:en` (tailles d'écran), et ceux de la
 photothèque : `tri`, `doublons`, `introuvables`, `reglages`, `stockage`, `sauvegardes`, `ecrans`, `ancien`, `grand` ;
-et ceux de la retouche : `retouche`, `cadre`, `zones`, `pipette`, `brut`, `apercu`, `styles`, `accorder`, `assistant`, `enchainements`.
+et ceux de la retouche : `retouche`, `cadre`, `zones`, `reparer`, `pipette`, `brut`, `apercu`, `styles`,
+`accorder`, `assistant`, `enchainements`.
 Images de synthèse seulement. Le bilan de chaque essai est ajouté à `bilan.json`.
 """
 
@@ -382,7 +383,7 @@ def scenes(start, work, report):
     assert not problems, problems
 
 
-TABS = ("retouch", "crop", "zones", "people", "enlarge", "export", "info")
+TABS = ("retouch", "crop", "zones", "repair", "people", "enlarge", "export", "info")
 
 
 def captures(language):

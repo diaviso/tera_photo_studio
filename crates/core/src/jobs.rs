@@ -41,6 +41,8 @@ pub struct Outcome {
     pub artifact: Option<ArtifactId>,
     /// Raison pour laquelle ce résultat attend l'avis de l'utilisateur.
     pub review: Option<&'static str>,
+    /// Résultat déjà là, contrôlé et permis : rien n'a été recalculé.
+    pub kept: bool,
 }
 
 pub const SUMMARY: &str = "SELECT j.seq, j.id, j.kind, j.batch_id, j.asset_id, j.state, j.version,
@@ -159,7 +161,8 @@ impl Inner {
             )?;
             Ok(())
         })?;
-        self.clean_work_folder()
+        self.clean_work_folder()?;
+        self.deliver_late()
     }
 
     pub fn spawn_threads(self: &Arc<Self>) -> Vec<JoinHandle<()>> {
@@ -183,6 +186,9 @@ impl Inner {
         let inner = Arc::clone(self);
         let care = thread::Builder::new().name("tp-care".into());
         threads.extend(care.spawn(move || inner.care_lane()).ok());
+        let inner = Arc::clone(self);
+        let models = thread::Builder::new().name("tp-models".into());
+        threads.extend(models.spawn(move || inner.model_lane()).ok());
         threads
     }
 
@@ -257,6 +263,7 @@ impl Inner {
                     if last_work.elapsed() > IDLE {
                         engine.stop();
                         finder.stop();
+                        self.rest_enhancer(false);
                     }
                     let count = lock(&self.work_count);
                     if *count == seen {
@@ -415,7 +422,8 @@ impl Inner {
         let version = self.db(|db| {
             db.execute(
                 "UPDATE jobs SET state = ?2, version = version + 1, error_code = ?3,
-                   not_before = ?4, artifact_id = coalesce(?5, artifact_id), elapsed_ms = ?6,
+                   not_before = ?4, artifact_id = coalesce(?5, artifact_id),
+                   elapsed_ms = iif(?9, elapsed_ms, ?6),
                    attempt = attempt - ?7, updated_at = ?8 WHERE id = ?1",
                 (
                     word(&job.id),
@@ -426,10 +434,15 @@ impl Inner {
                     elapsed.as_millis() as i64,
                     u32::from(state == JobState::Queued),
                     now_ms(),
+                    outcome.kept,
                 ),
             )?;
             Ok(read(db, job.id)?.version)
         })?;
+        let (state, version, shown) = (self.hand_over(job.id)?)
+            .map_or((state, version, shown), |(version, code)| {
+                (JobState::Failed, version, Some(code))
+            });
         self.announce(job.id, state, version, shown);
         if let Some((artifact_id, reason)) = review {
             self.emit(EventBody::GuardReviewRequired(ReviewRequired {
@@ -443,6 +456,24 @@ impl Inner {
             self.touch();
         }
         Ok(())
+    }
+
+    /// Écrit les fichiers d'un enchaînement. S'ils ne peuvent pas partir, le travail n'est pas
+    /// fait : il échoue, et peut se relancer sans rien recalculer.
+    pub fn hand_over(&self, job: JobId) -> Result<Option<(u32, ErrorCode)>> {
+        let Err(e) = self.deliver(job) else {
+            return Ok(None);
+        };
+        self.write_log("flow.deliver", e.key);
+        let version = self.db(|db| {
+            db.execute(
+                "UPDATE jobs SET state = 'failed', version = version + 1, error_code = ?2,
+                   updated_at = ?3 WHERE id = ?1",
+                (word(&job), word(&e.code), now_ms()),
+            )?;
+            Ok(read(db, job)?.version)
+        })?;
+        Ok(Some((version, e.code)))
     }
 
     /// L'avis de l'utilisateur termine le travail qui a fait ce résultat. Il peut changer
@@ -474,7 +505,11 @@ impl Inner {
     }
 
     pub fn settled(&self, job: &JobSummary) {
-        self.announce(job.job_id, job.state, job.version, None);
+        let (state, version, error) = match self.hand_over(job.job_id) {
+            Ok(Some((version, code))) => (JobState::Failed, version, Some(code)),
+            _ => (job.state, job.version, None),
+        };
+        self.announce(job.job_id, state, version, error);
         self.announce_batch(job.batch_id);
         self.touch();
     }

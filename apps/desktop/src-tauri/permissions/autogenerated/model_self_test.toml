@@ -1,0 +1,11 @@
+# Automatically generated - DO NOT EDIT!
+
+[[permission]]
+identifier = "allow-model-self-test"
+description = "Enables the model_self_test command without any pre-configured scope."
+commands.allow = ["model_self_test"]
+
+[[permission]]
+identifier = "deny-model-self-test"
+description = "Denies the model_self_test command without any pre-configured scope."
+commands.deny = ["model_self_test"]

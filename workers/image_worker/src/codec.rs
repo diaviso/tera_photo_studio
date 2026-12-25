@@ -3,7 +3,7 @@
 use std::borrow::Cow;
 use std::io::{BufWriter, Cursor, Write};
 
-use image::codecs::jpeg::JpegEncoder;
+use image::codecs::jpeg::{JpegEncoder, PixelDensity};
 use image::{ExtendedColorType, ImageEncoder};
 use image_webp::{WebPDecoder, WebPEncoder};
 use tp_image_core::color::Output;
@@ -277,6 +277,10 @@ pub fn decode(bytes: &[u8], max_pixels: u32, fast: bool) -> Result<(Header, Samp
     Ok((header, samples))
 }
 
+/// Finesse d'impression proposée aux logiciels de mise en page, en points par pouce.
+/// Elle ne change aucun pixel.
+pub const PRINT_DPI: u32 = 300;
+
 pub struct Tags {
     pub icc: Vec<u8>,
     pub shot: Option<Shot>,
@@ -303,6 +307,7 @@ pub fn write_jpeg(
     }
     let refused = |_| internal("JPEG : informations refusées");
     let mut encoder = JpegEncoder::new_with_quality(BufWriter::new(file), quality as u8);
+    encoder.set_pixel_density(PixelDensity::dpi(PRINT_DPI as u16));
     encoder.set_icc_profile(tags.icc).map_err(refused)?;
     if let Some(shot) = tags.shot {
         encoder.set_exif_metadata(shot.block()).map_err(refused)?;
@@ -337,6 +342,12 @@ pub fn write_png(
     } else {
         png::BitDepth::Eight
     };
+    let per_meter = PRINT_DPI * 10_000 / 254;
+    info.pixel_dims = Some(png::PixelDimensions {
+        xppu: per_meter,
+        yppu: per_meter,
+        unit: png::Unit::Meter,
+    });
     info.icc_profile = Some(Cow::Owned(tags.icc));
     info.exif_metadata = tags.shot.map(|s| Cow::Owned(s.block()));
     let mut encoder = png::Encoder::with_info(BufWriter::new(file), info).map_err(failed)?;

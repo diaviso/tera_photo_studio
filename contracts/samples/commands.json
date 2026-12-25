@@ -53,6 +53,10 @@
    {
     "purpose": "colour_tables",
     "multiple": true
+   },
+   {
+    "purpose": "model_file",
+    "multiple": false
    }
   ],
   "response": [
@@ -420,6 +424,17 @@
       "width": 0.8,
       "height": 1
      },
+     "toPhoto": [
+      1,
+      0,
+      0,
+      0,
+      1,
+      0,
+      0,
+      0,
+      1
+     ],
      "cutsPeople": false
     },
     "limits": {
@@ -480,6 +495,17 @@
       "width": 0.8,
       "height": 1
      },
+     "toPhoto": [
+      1,
+      0,
+      0,
+      0,
+      1,
+      0,
+      0,
+      0,
+      1
+     ],
      "cutsPeople": false
     },
     "limits": {
@@ -541,6 +567,17 @@
      "width": 0.8,
      "height": 1
     },
+    "toPhoto": [
+     1,
+     0,
+     0,
+     0,
+     1,
+     0,
+     0,
+     0,
+     1
+    ],
     "cutsPeople": false
    }
   ]
@@ -683,6 +720,17 @@
       "width": 0.8,
       "height": 1
      },
+     "toPhoto": [
+      1,
+      0,
+      0,
+      0,
+      1,
+      0,
+      0,
+      0,
+      1
+     ],
      "cutsPeople": false
     },
     "limits": {
@@ -808,6 +856,17 @@
       "width": 0.8,
       "height": 1
      },
+     "toPhoto": [
+      1,
+      0,
+      0,
+      0,
+      1,
+      0,
+      0,
+      0,
+      1
+     ],
      "cutsPeople": false
     },
     "limits": {
@@ -1220,6 +1279,17 @@
         "width": 0.8,
         "height": 1
        },
+       "toPhoto": [
+        1,
+        0,
+        0,
+        0,
+        1,
+        0,
+        0,
+        0,
+        1
+       ],
        "cutsPeople": false
       },
       "size": {
@@ -1696,6 +1766,17 @@
       "width": 0.8,
       "height": 1
      },
+     "toPhoto": [
+      1,
+      0,
+      0,
+      0,
+      1,
+      0,
+      0,
+      0,
+      1
+     ],
      "cutsPeople": false
     },
     "skipped": [
@@ -2117,7 +2198,24 @@
      "mode": "scale",
      "factor": 2
     },
-    "upscaleOnly": true
+    "upscaleOnly": true,
+    "enhance": {
+     "strength": 0.8,
+     "processorOnly": false,
+     "model": null
+    }
+   },
+   {
+    "assetIds": [
+     "00000000-0000-4000-8000-000000000001"
+    ],
+    "workflow": {
+     "workflowId": "4k-upgrade",
+     "version": 1
+    },
+    "dimension": null,
+    "upscaleOnly": true,
+    "folderGrantId": "00000000-0000-4000-8000-000000000009"
    }
   ],
   "response": [
@@ -2154,6 +2252,13 @@
     "jobIds": [
      "00000000-0000-4000-8000-000000000004"
     ]
+   },
+   {
+    "batchId": "00000000-0000-4000-8000-000000000005",
+    "jobIds": [
+     "00000000-0000-4000-8000-000000000004"
+    ],
+    "changeId": "00000000-0000-4000-8000-000000000012"
    }
   ]
  },
@@ -3547,6 +3652,17 @@
        "width": 0.8,
        "height": 1
       },
+      "toPhoto": [
+       1,
+       0,
+       0,
+       0,
+       1,
+       0,
+       0,
+       0,
+       1
+      ],
       "cutsPeople": false
      },
      "limits": {
@@ -3606,6 +3722,17 @@
        "width": 0.8,
        "height": 1
       },
+      "toPhoto": [
+       1,
+       0,
+       0,
+       0,
+       1,
+       0,
+       0,
+       0,
+       1
+      ],
       "cutsPeople": false
      },
      "limits": {
@@ -3676,6 +3803,17 @@
        "width": 0.8,
        "height": 1
       },
+      "toPhoto": [
+       1,
+       0,
+       0,
+       0,
+       1,
+       0,
+       0,
+       0,
+       1
+      ],
       "cutsPeople": false
      },
      "limits": {
@@ -3949,7 +4087,9 @@
      "fr": "Calcul classique, sans intelligence artificielle : aucun détail n'a été inventé. L'agrandissement ne fait pas apparaître de détail absent de la photo.",
      "en": "Classic processing, without artificial intelligence: no detail was invented. Enlarging does not bring out detail that is missing from the photo."
     },
-    "file": null
+    "file": null,
+    "learnt": null,
+    "classicBecause": null
    },
    {
     "format": "teraphoto-provenance",
@@ -4097,6 +4237,720 @@
       "kind": "srgb"
      },
      "verdict": "PASS"
+    },
+    "learnt": null,
+    "classicBecause": null
+   },
+   {
+    "format": "teraphoto-provenance",
+    "schemaVersion": 1,
+    "application": "TeraPhoto Studio 0.5.0",
+    "createdAt": "2026-12-24T10:15:00Z",
+    "originalSize": {
+     "width": 4000,
+     "height": 3000
+    },
+    "finalSize": {
+     "width": 8000,
+     "height": 6000
+    },
+    "operations": [
+     {
+      "key": "provenance.raw_developed",
+      "class": "B",
+      "zone": null,
+      "value": null,
+      "onPeople": null,
+      "curve": null,
+      "tableSha256": null
+     },
+     {
+      "key": "recipe.crop.width",
+      "class": null,
+      "zone": null,
+      "value": 0.5,
+      "onPeople": null,
+      "curve": null,
+      "tableSha256": null
+     },
+     {
+      "key": "recipe.curve_luma",
+      "class": "A",
+      "zone": null,
+      "value": null,
+      "onPeople": null,
+      "curve": [
+       [
+        0,
+        0
+       ],
+       [
+        0.5,
+        0.55
+       ],
+       [
+        1,
+        1
+       ]
+      ],
+      "tableSha256": null
+     },
+     {
+      "key": "recipe.hot_pixels",
+      "class": "B",
+      "zone": null,
+      "value": null,
+      "onPeople": null,
+      "curve": null,
+      "tableSha256": null
+     },
+     {
+      "key": "recipe.lut",
+      "class": "A",
+      "zone": null,
+      "value": 0.5,
+      "onPeople": null,
+      "curve": null,
+      "tableSha256": "0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef"
+     },
+     {
+      "key": "recipe.masks.exposure_ev",
+      "class": "A",
+      "zone": 1,
+      "value": 1,
+      "onPeople": 0.5,
+      "curve": null,
+      "tableSha256": null
+     },
+     {
+      "key": "recipe.sharpen_amount",
+      "class": "B",
+      "zone": null,
+      "value": 0.2,
+      "onPeople": 0.15,
+      "curve": null,
+      "tableSha256": null
+     },
+     {
+      "key": "provenance.enlarged",
+      "class": "B",
+      "zone": null,
+      "value": 2,
+      "onPeople": null,
+      "curve": null,
+      "tableSha256": null
+     },
+     {
+      "key": "provenance.enhanced",
+      "class": "D",
+      "zone": null,
+      "value": 0.56,
+      "onPeople": null,
+      "curve": null,
+      "tableSha256": null
+     }
+    ],
+    "engine": {
+     "name": "tp-photo-engine",
+     "version": "image-core-5",
+     "sha256": "0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef"
+    },
+    "guard": {
+     "policyVersion": "learnt-around-1",
+     "identityMode": "PRO",
+     "coverage": "RELIABLE",
+     "zone": "people",
+     "verdict": "PASS",
+     "action": "allow",
+     "reasonKeys": [
+      "guard.full_protection",
+      "guard.learnt_around"
+     ],
+     "measures": [
+      {
+       "key": "guard.seam",
+       "value": 1.12,
+       "min": 0.8,
+       "max": 1.25
+      },
+      {
+       "key": "guard.learnt_drift",
+       "value": 0.002,
+       "min": 0,
+       "max": 0.01
+      }
+     ],
+     "checkedAt": "2026-12-24T10:15:00Z",
+     "review": null
+    },
+    "inventedDetails": true,
+    "statement": {
+     "fr": "Un modèle d'intelligence artificielle (PULSE 2x) a ajouté du détail autour des personnes. Ce détail est plausible, pas certain : il a pu être inventé. Les personnes viennent du seul calcul classique, sans intelligence artificielle.",
+     "en": "An artificial intelligence model (PULSE 2x) added detail around the people. This detail is plausible, not certain: it may be invented. The people come from classic processing only, without artificial intelligence."
+    },
+    "file": null,
+    "learnt": {
+     "model": "pulse-2x",
+     "name": "PULSE 2x",
+     "version": "2a9a259",
+     "sha256": "0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef",
+     "class": "D",
+     "scale": 2,
+     "chip": {
+      "kind": "graphics",
+      "maker": "NVIDIA"
+     },
+     "chipFallback": null,
+     "strength": 0.8,
+     "alpha": 0.56,
+     "seam": 1.12,
+     "grain": 0.004
+    },
+    "classicBecause": null
+   }
+  ]
+ },
+ "model.catalog": {
+  "request": [
+   {}
+  ],
+  "response": [
+   {
+    "available": true,
+    "reasonKey": null,
+    "sequence": 3,
+    "issuedAt": "2026-12-25T12:00:00Z",
+    "items": [
+     {
+      "model": {
+       "modelId": "test.upscale-x4",
+       "release": "1.0.0"
+      },
+      "source": "catalog",
+      "name": {
+       "fr": "Agrandissement d'essai",
+       "en": "Test upscaler"
+      },
+      "summary": {
+       "fr": "Agrandit quatre fois.",
+       "en": "Enlarges four times."
+      },
+      "kind": "super_resolution",
+      "operationClass": "C",
+      "scales": [
+       4
+      ],
+      "publisher": "Éditeur de test",
+      "licenseLabel": "free",
+      "licenses": {
+       "code": "MIT",
+       "weights": "MIT",
+       "redistribution": "yes",
+       "commercialUse": "yes",
+       "source": "https://example.com/license"
+      },
+      "credits": [
+       "Éditeur de test"
+      ],
+      "sizeBytes": 1048576,
+      "state": "downloading",
+      "reasonKey": null,
+      "active": false,
+      "inUse": false,
+      "installedAt": null,
+      "task": {
+       "taskId": "00000000-0000-4000-8000-000000000077",
+       "model": {
+        "modelId": "test.upscale-x4",
+        "release": "1.0.0"
+       },
+       "state": "downloading",
+       "bytesDone": 4096,
+       "bytesTotal": 1048576,
+       "errorKey": null,
+       "updatedAt": "2026-12-25T12:00:00Z"
+      }
+     }
+    ]
+   },
+   {
+    "available": false,
+    "reasonKey": "models.catalog_unsigned",
+    "sequence": null,
+    "issuedAt": null,
+    "items": []
+   }
+  ]
+ },
+ "model.installed": {
+  "request": [
+   {}
+  ],
+  "response": [
+   {
+    "items": [
+     {
+      "model": {
+       "modelId": "test.upscale-x4",
+       "release": "1.0.0"
+      },
+      "source": "catalog",
+      "name": {
+       "fr": "Agrandissement d'essai",
+       "en": "Test upscaler"
+      },
+      "summary": {
+       "fr": "Agrandit quatre fois.",
+       "en": "Enlarges four times."
+      },
+      "kind": "super_resolution",
+      "operationClass": "C",
+      "scales": [
+       4
+      ],
+      "publisher": "Éditeur de test",
+      "licenseLabel": "free",
+      "licenses": {
+       "code": "MIT",
+       "weights": "MIT",
+       "redistribution": "yes",
+       "commercialUse": "yes",
+       "source": "https://example.com/license"
+      },
+      "credits": [
+       "Éditeur de test"
+      ],
+      "sizeBytes": 1048576,
+      "state": "ready",
+      "reasonKey": null,
+      "active": true,
+      "inUse": true,
+      "installedAt": "2026-12-25T12:00:00Z",
+      "task": null
+     },
+     {
+      "model": {
+       "modelId": "import.0123456789ab",
+       "release": "1"
+      },
+      "source": "import",
+      "name": {
+       "fr": "mon modèle",
+       "en": "mon modèle"
+      },
+      "summary": {
+       "fr": "Agrandit quatre fois.",
+       "en": "Enlarges four times."
+      },
+      "kind": "super_resolution",
+      "operationClass": "D",
+      "scales": [
+       4
+      ],
+      "publisher": "mon modèle.onnx",
+      "licenseLabel": "uncertain",
+      "licenses": null,
+      "credits": [],
+      "sizeBytes": 1048576,
+      "state": "ready",
+      "reasonKey": null,
+      "active": true,
+      "inUse": false,
+      "installedAt": "2026-12-25T12:00:00Z",
+      "task": null
+     },
+     {
+      "model": {
+       "modelId": "test.upscale-x4",
+       "release": "1.0.0"
+      },
+      "source": "catalog",
+      "name": {
+       "fr": "Agrandissement d'essai",
+       "en": "Test upscaler"
+      },
+      "summary": {
+       "fr": "Agrandit quatre fois.",
+       "en": "Enlarges four times."
+      },
+      "kind": "super_resolution",
+      "operationClass": "C",
+      "scales": [
+       4
+      ],
+      "publisher": "Éditeur de test",
+      "licenseLabel": "free",
+      "licenses": {
+       "code": "MIT",
+       "weights": "MIT",
+       "redistribution": "yes",
+       "commercialUse": "yes",
+       "source": "https://example.com/license"
+      },
+      "credits": [
+       "Éditeur de test"
+      ],
+      "sizeBytes": 1048576,
+      "state": "quarantined",
+      "reasonKey": "models.strange_output",
+      "active": false,
+      "inUse": false,
+      "installedAt": "2026-12-25T12:00:00Z",
+      "task": null
+     }
+    ],
+    "bytes": 3145728
+   }
+  ]
+ },
+ "model.probe": {
+  "request": [
+   {
+    "modelId": "test.upscale-x4",
+    "release": "1.0.0"
+   }
+  ],
+  "response": [
+   {
+    "model": {
+     "model": {
+      "modelId": "test.upscale-x4",
+      "release": "1.0.0"
+     },
+     "source": "catalog",
+     "name": {
+      "fr": "Agrandissement d'essai",
+      "en": "Test upscaler"
+     },
+     "summary": {
+      "fr": "Agrandit quatre fois.",
+      "en": "Enlarges four times."
+     },
+     "kind": "super_resolution",
+     "operationClass": "C",
+     "scales": [
+      4
+     ],
+     "publisher": "Éditeur de test",
+     "licenseLabel": "free",
+     "licenses": {
+      "code": "MIT",
+      "weights": "MIT",
+      "redistribution": "yes",
+      "commercialUse": "yes",
+      "source": "https://example.com/license"
+     },
+     "credits": [
+      "Éditeur de test"
+     ],
+     "sizeBytes": 1048576,
+     "state": "not_installed",
+     "reasonKey": null,
+     "active": false,
+     "inUse": false,
+     "installedAt": null,
+     "task": null
+    },
+    "host": "example.com",
+    "downloadBytes": 1048576,
+    "requiredBytes": 2097152,
+    "freeBytes": 50000000000,
+    "texts": [
+     {
+      "id": "mit-essai",
+      "title": "Licence MIT",
+      "body": "MIT License\n\nCopyright (c) 2026 Éditeur de test\n"
+     }
+    ],
+    "blockers": [],
+    "planHash": "0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef"
+   },
+   {
+    "model": {
+     "model": {
+      "modelId": "test.upscale-x4",
+      "release": "1.0.0"
+     },
+     "source": "catalog",
+     "name": {
+      "fr": "Agrandissement d'essai",
+      "en": "Test upscaler"
+     },
+     "summary": {
+      "fr": "Agrandit quatre fois.",
+      "en": "Enlarges four times."
+     },
+     "kind": "super_resolution",
+     "operationClass": "C",
+     "scales": [
+      4
+     ],
+     "publisher": "Éditeur de test",
+     "licenseLabel": "free",
+     "licenses": {
+      "code": "MIT",
+      "weights": "MIT",
+      "redistribution": "yes",
+      "commercialUse": "yes",
+      "source": "https://example.com/license"
+     },
+     "credits": [
+      "Éditeur de test"
+     ],
+     "sizeBytes": 1048576,
+     "state": "incompatible",
+     "reasonKey": "models.no_engine",
+     "active": false,
+     "inUse": false,
+     "installedAt": null,
+     "task": null
+    },
+    "host": "example.com",
+    "downloadBytes": 1048576,
+    "requiredBytes": 2097152,
+    "freeBytes": 1000,
+    "texts": [
+     {
+      "id": "mit-essai",
+      "title": "Licence MIT",
+      "body": "MIT License\n\nCopyright (c) 2026 Éditeur de test\n"
+     }
+    ],
+    "blockers": [
+     "models.no_engine",
+     "errors.out_of_space"
+    ],
+    "planHash": "0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef"
+   }
+  ]
+ },
+ "model.install": {
+  "request": [
+   {
+    "model": {
+     "modelId": "test.upscale-x4",
+     "release": "1.0.0"
+    },
+    "planHash": "0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef"
+   }
+  ],
+  "response": [
+   {
+    "accepted": true,
+    "task": {
+     "taskId": "00000000-0000-4000-8000-000000000077",
+     "model": {
+      "modelId": "test.upscale-x4",
+      "release": "1.0.0"
+     },
+     "state": "queued",
+     "bytesDone": 0,
+     "bytesTotal": 1048576,
+     "errorKey": null,
+     "updatedAt": "2026-12-25T12:00:00Z"
+    }
+   },
+   {
+    "accepted": false,
+    "task": null
+   }
+  ]
+ },
+ "model.import": {
+  "request": [
+   {
+    "grantId": "00000000-0000-4000-8000-000000000009"
+   }
+  ],
+  "response": [
+   {
+    "accepted": true,
+    "task": {
+     "taskId": "00000000-0000-4000-8000-000000000077",
+     "model": {
+      "modelId": "import.0123456789ab",
+      "release": "1"
+     },
+     "state": "queued",
+     "bytesDone": 0,
+     "bytesTotal": 1048576,
+     "errorKey": null,
+     "updatedAt": "2026-12-25T12:00:00Z"
+    }
+   }
+  ]
+ },
+ "model.pause": {
+  "request": [
+   {
+    "taskId": "00000000-0000-4000-8000-000000000077"
+   }
+  ],
+  "response": [
+   {
+    "taskId": "00000000-0000-4000-8000-000000000077",
+    "model": {
+     "modelId": "test.upscale-x4",
+     "release": "1.0.0"
+    },
+    "state": "paused",
+    "bytesDone": 4096,
+    "bytesTotal": 1048576,
+    "errorKey": "models.network",
+    "updatedAt": "2026-12-25T12:00:00Z"
+   }
+  ]
+ },
+ "model.resume": {
+  "request": [
+   {
+    "taskId": "00000000-0000-4000-8000-000000000077"
+   }
+  ],
+  "response": [
+   {
+    "taskId": "00000000-0000-4000-8000-000000000077",
+    "model": {
+     "modelId": "test.upscale-x4",
+     "release": "1.0.0"
+    },
+    "state": "queued",
+    "bytesDone": 4096,
+    "bytesTotal": 1048576,
+    "errorKey": null,
+    "updatedAt": "2026-12-25T12:00:00Z"
+   }
+  ]
+ },
+ "model.cancel": {
+  "request": [
+   {
+    "taskId": "00000000-0000-4000-8000-000000000077"
+   }
+  ],
+  "response": [
+   {
+    "taskId": "00000000-0000-4000-8000-000000000077",
+    "model": {
+     "modelId": "test.upscale-x4",
+     "release": "1.0.0"
+    },
+    "state": "not_installed",
+    "bytesDone": 4096,
+    "bytesTotal": 1048576,
+    "errorKey": null,
+    "updatedAt": "2026-12-25T12:00:00Z"
+   }
+  ]
+ },
+ "model.remove": {
+  "request": [
+   {
+    "modelId": "test.upscale-x4",
+    "release": "1.0.0"
+   }
+  ],
+  "response": [
+   {
+    "items": [],
+    "bytes": 0
+   }
+  ]
+ },
+ "model.selfTest": {
+  "request": [
+   {
+    "modelId": "test.upscale-x4",
+    "release": "1.0.0"
+   }
+  ],
+  "response": [
+   {
+    "passed": true,
+    "reasonKey": null,
+    "elapsedUs": 21500,
+    "model": {
+     "model": {
+      "modelId": "test.upscale-x4",
+      "release": "1.0.0"
+     },
+     "source": "catalog",
+     "name": {
+      "fr": "Agrandissement d'essai",
+      "en": "Test upscaler"
+     },
+     "summary": {
+      "fr": "Agrandit quatre fois.",
+      "en": "Enlarges four times."
+     },
+     "kind": "super_resolution",
+     "operationClass": "C",
+     "scales": [
+      4
+     ],
+     "publisher": "Éditeur de test",
+     "licenseLabel": "free",
+     "licenses": {
+      "code": "MIT",
+      "weights": "MIT",
+      "redistribution": "yes",
+      "commercialUse": "yes",
+      "source": "https://example.com/license"
+     },
+     "credits": [
+      "Éditeur de test"
+     ],
+     "sizeBytes": 1048576,
+     "state": "ready",
+     "reasonKey": null,
+     "active": true,
+     "inUse": true,
+     "installedAt": "2026-12-25T12:00:00Z",
+     "task": null
+    }
+   },
+   {
+    "passed": false,
+    "reasonKey": "models.strange_output",
+    "elapsedUs": 0,
+    "model": {
+     "model": {
+      "modelId": "test.upscale-x4",
+      "release": "1.0.0"
+     },
+     "source": "catalog",
+     "name": {
+      "fr": "Agrandissement d'essai",
+      "en": "Test upscaler"
+     },
+     "summary": {
+      "fr": "Agrandit quatre fois.",
+      "en": "Enlarges four times."
+     },
+     "kind": "super_resolution",
+     "operationClass": "C",
+     "scales": [
+      4
+     ],
+     "publisher": "Éditeur de test",
+     "licenseLabel": "free",
+     "licenses": {
+      "code": "MIT",
+      "weights": "MIT",
+      "redistribution": "yes",
+      "commercialUse": "yes",
+      "source": "https://example.com/license"
+     },
+     "credits": [
+      "Éditeur de test"
+     ],
+     "sizeBytes": 1048576,
+     "state": "quarantined",
+     "reasonKey": "models.strange_output",
+     "active": false,
+     "inUse": false,
+     "installedAt": "2026-12-25T12:00:00Z",
+     "task": null
     }
    }
   ]

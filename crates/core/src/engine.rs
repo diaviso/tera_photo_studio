@@ -186,7 +186,9 @@ impl Engine {
                 return Err(e);
             }
         };
-        if let WorkerResult::File { path, .. } | WorkerResult::Thumbnail { path, .. } = &result
+        if let WorkerResult::File { path, .. }
+        | WorkerResult::Blended { path, .. }
+        | WorkerResult::Thumbnail { path, .. } = &result
             && Some(path) != output.as_ref()
         {
             return Err(Fault::ENGINE);

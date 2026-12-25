@@ -20,9 +20,12 @@ use tp_protocol::workflow::*;
 
 use crate::Inner;
 use crate::db::word;
+use crate::enhance::DOCUMENTARY;
 use crate::fault::{Fault, Result};
+use crate::flow_run::detail;
 use crate::jobs::{empty_report, reject};
 use crate::names;
+use crate::policy::Rules;
 use crate::presets::{find, worn};
 use crate::recipe::{current_revision, recipe_of, shown};
 use crate::size::{pixels, target, work_bytes};
@@ -274,7 +277,7 @@ struct Shipped {
     profiles: &'static [&'static str],
 }
 
-const SHIPPED: [Shipped; 10] = [
+const SHIPPED: [Shipped; 11] = [
     grown("4k-upgrade", 3840),
     grown("8k-upgrade", 7680),
     grown("16k-upgrade", 15_360),
@@ -304,6 +307,7 @@ const SHIPPED: [Shipped; 10] = [
         denoise: true,
         ..look("low-light", Some("lowlight-01"), &["web-jpeg"])
     },
+    look("print-ready", None, &["print-tiff"]),
 ];
 
 const fn look(
@@ -502,6 +506,16 @@ pub fn runnable(w: &Workflow) -> Result<Chain<'_>> {
     chain(w).map_err(|_| Fault::invalid("errors.workflow_invalid"))
 }
 
+/// Ce que l'enchaînement fera à une photo.
+pub struct Followed {
+    pub recipe: Adjustments,
+    pub photo: SimulatedPhoto,
+    /// Pourquoi la photo est laissée de côté.
+    pub refused: Option<&'static str>,
+    /// Détail appris : fait ou non, et pourquoi non.
+    pub enhance: Option<(StepState, Option<&'static str>)>,
+}
+
 impl Inner {
     pub fn list_workflows(&self) -> Result<WorkflowListResponse> {
         self.db(|db| {
@@ -536,13 +550,14 @@ impl Inner {
         w: &Workflow,
         chain: &Chain<'_>,
         asset: AssetId,
-    ) -> Result<(Adjustments, SimulatedPhoto)> {
+    ) -> Result<Followed> {
         let seen = measured(db, asset)?;
         let (rules, mask) = self.known(db, asset, None)?;
         let before = recipe_of(db, asset, current_revision(db, asset)?)?;
         let answers = answers(w, |m| metric(m, seen.as_ref(), rules.size));
         let mut told: BTreeMap<&str, (StepState, Option<&'static str>)> = BTreeMap::new();
         let mut now = before.clone();
+        let mut refused = None;
         for node in &chain.steps {
             let id = node.id();
             if !active(w, id, &answers) {
@@ -564,11 +579,12 @@ impl Inner {
                 }
                 _ => {
                     told.insert(&id.0, (StepState::Unavailable, Some("flow.not_ready")));
+                    // Un fichier sans l'étape demandée serait trompeur.
+                    refused = Some("flow.step_missing");
                 }
             }
         }
         let checked = rules.check(&now)?;
-        let mut refused = None;
         if checked.decision.action == PolicyAction::Deny {
             refused = Some("flow.refused_by_mode");
         }
@@ -586,9 +602,10 @@ impl Inner {
             }
             Err(e) => return Err(e),
         };
-        if let Some((id, _)) = chain.enhance {
+        let mut enhance = None;
+        if let Some((id, p)) = chain.enhance {
             let state = if active(w, id, &answers) {
-                self.can_enhance(db, asset)?
+                (self.can_enhance(&rules, (check.size, size), p.detail_strength))
                     .map_or((StepState::Runs, None), |why| {
                         (StepState::Unavailable, Some(why))
                     })
@@ -596,6 +613,7 @@ impl Inner {
                 (StepState::Skipped, Some("flow.not_needed"))
             };
             told.insert(&id.0, state);
+            enhance = Some(state);
         }
         let steps = w.nodes.iter().map(|n| {
             let usual = match n {
@@ -619,12 +637,25 @@ impl Inner {
             size,
             refused: refused.map(|r| MessageKey(r.into())),
         };
-        Ok((recipe, photo))
+        Ok(Followed {
+            recipe,
+            photo,
+            refused,
+            enhance,
+        })
     }
 
     /// Pourquoi cette photo ne recevra pas de détail produit par IA. `None` : elle peut.
-    fn can_enhance(&self, _db: &Connection, _asset: AssetId) -> Result<Option<&'static str>> {
-        Ok(Some("flow.no_model"))
+    fn can_enhance(
+        &self,
+        rules: &Rules,
+        (from, to): (PixelSize, Option<PixelSize>),
+        strength: DetailStrength,
+    ) -> Option<&'static str> {
+        if rules.mode == IdentityMode::Documentary {
+            return Some(DOCUMENTARY.key);
+        }
+        self.unfit(rules, (from, to?), &detail(strength))
     }
 
     pub fn simulate_workflow(
@@ -634,7 +665,7 @@ impl Inner {
         let chain = runnable(&r.workflow)?;
         let (mut photos, mut disk, mut total) = (Vec::new(), 0u64, 0u64);
         for asset in &r.asset_ids {
-            let photo = self.db(|db| Ok(self.follow(db, &r.workflow, &chain, *asset)?.1))?;
+            let photo = self.db(|db| Ok(self.follow(db, &r.workflow, &chain, *asset)?.photo))?;
             if let Some(size) = photo.size {
                 let (whole, channels) = self.asset_size(*asset)?;
                 disk = disk.max(work_bytes(whole, channels) + work_bytes(size, channels));
@@ -645,7 +676,7 @@ impl Inner {
         Ok(WorkflowSimulateResponse {
             photos,
             disk_bytes: disk,
-            duration_ms: self.expected_duration(total)?,
+            duration_ms: self.expected_duration(total, false)?,
         })
     }
 

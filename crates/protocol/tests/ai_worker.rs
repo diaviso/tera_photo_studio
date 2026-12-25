@@ -63,12 +63,12 @@ fn every_sample_is_accepted_and_every_kind_has_one() {
         let texts = all.iter().filter_map(|(_, v)| v.pointer(at)?.as_str());
         texts.map(str::to_owned).collect()
     };
-    let methods = "cancel heartbeat hello load progress run selfTest shutdown";
+    let methods = "cancel heartbeat hello load prepare progress run selfTest shutdown try";
     assert_eq!(
         found("/method"),
         methods.split(' ').map(str::to_owned).collect()
     );
-    let kinds = "hello loaded people self_test";
+    let kinds = "enlarged hello loaded people prepared self_test tried";
     assert_eq!(
         found("/result/kind"),
         kinds.split(' ').map(str::to_owned).collect()

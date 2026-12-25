@@ -72,6 +72,8 @@ ids! {
     ChangeId,
     /// Copie de sûreté du catalogue.
     BackupId,
+    /// Installation d'un modèle.
+    ModelTaskId,
 }
 
 macro_rules! texts {
@@ -102,6 +104,10 @@ texts! {
     ShortName(1..=120, r"^[^\s\u0000-\u001f\u007f](?:[^\u0000-\u001f\u007f]*[^\s\u0000-\u001f\u007f])?$"),
     /// Texte libre, sur plusieurs lignes. Peut être vide.
     NoteText(0..=4000, r"^[^\u0000-\u0008\u000b-\u001f\u007f]*$"),
+    /// Texte de licence complet.
+    LongText(1..=40_000, r"^[^\u0000-\u0008\u000b-\u001f\u007f]*$"),
+    /// Version d'un modèle : aussi un nom de dossier.
+    ModelRelease(1..=64, "^[0-9A-Za-z](?:[0-9A-Za-z._-]*[0-9A-Za-z])?$"),
     /// Date de prise de vue, à l'heure de l'appareil.
     PhotoDate(19..=19, r"^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2}$"),
     /// Position de lecture d'une liste, opaque pour l'interface.

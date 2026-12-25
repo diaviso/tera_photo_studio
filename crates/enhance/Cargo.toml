@@ -1,0 +1,19 @@
+[package]
+name = "tp-enhance"
+description = "Agrandissement appris : découpe en tuiles, personnes cachées au modèle, dosage et raccord"
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+publish.workspace = true
+license.workspace = true
+
+[dependencies]
+rayon.workspace = true
+tp-image-core.workspace = true
+
+[dev-dependencies]
+serde_json.workspace = true
+tp-protocol.workspace = true
+
+[lints]
+workspace = true

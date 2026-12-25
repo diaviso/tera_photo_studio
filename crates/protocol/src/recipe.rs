@@ -59,6 +59,11 @@ dto! {
         frame: PixelSize,
         /// Cadre retenu, en fractions de `frame`.
         crop: CropRect,
+        /// D'un point de `frame` vers le même point de la photo, tous deux en fractions :
+        /// trois lignes de trois nombres, la dernière donnant le diviseur. Les zones sont
+        /// attachées à la photo, l'écran les dessine sur `frame`.
+        #[schemars(length(min = 9, max = 9))]
+        to_photo: Vec<f64>,
         /// Un bord du cadre traverse une zone où quelqu'un a été vu.
         cuts_people: bool,
     }

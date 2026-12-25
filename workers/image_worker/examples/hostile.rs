@@ -184,9 +184,12 @@ impl<W: Write> Liar<W> {
         if let WorkerResult::PreviewFrame { payload_bytes, .. } = &success.result {
             self.raw = *payload_bytes as usize;
         }
-        let WorkerResult::File {
+        let (WorkerResult::File {
             path, sha256, size, ..
-        } = &mut success.result
+        }
+        | WorkerResult::Blended {
+            path, sha256, size, ..
+        }) = &mut success.result
         else {
             return line;
         };
@@ -302,6 +305,12 @@ impl<W: Write> Liar<W> {
                     passed: true,
                     failed_checks: Vec::new(),
                 };
+            }
+            // Plus d'IA que ce qui est annoncé.
+            "dosage" => {
+                if let WorkerResult::Blended { dose, .. } = &mut success.result {
+                    dose.step -= 1;
+                }
             }
             "autre-demande" => success.id = RequestId::random(),
             "bavardage" => return b"Tout va bien.\n".to_vec(),

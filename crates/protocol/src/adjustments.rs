@@ -200,6 +200,28 @@ pub enum MaskShape {
         angle: Degrees,
         feather: Unit,
     },
+    /// Couleurs proches de celle du point désigné.
+    Similar {
+        at: Position,
+        tolerance: Unit,
+        /// Seulement ce qui rejoint ce point sans interruption.
+        touching: bool,
+    },
+    /// Ce qui ressemble à un ciel, en haut de la photo.
+    Sky {},
+}
+
+/// Ce qui remplace une zone. La photo d'origine n'est jamais touchée (doc 19, classe E).
+#[derive(Clone, Copy, Debug, PartialEq, Serialize, Deserialize, JsonSchema)]
+#[serde(tag = "kind", rename_all = "snake_case", deny_unknown_fields)]
+pub enum Fill {
+    Transparent {},
+    /// Couleur unie, comme elle s'affiche : rouge, vert, bleu.
+    Color {
+        red: Unit,
+        green: Unit,
+        blue: Unit,
+    },
 }
 
 /// Lumière et couleur d'une zone : classe A seulement.
@@ -230,11 +252,68 @@ pub struct Mask {
     /// Masque gardé mais sans effet.
     pub disabled: bool,
     pub adjustments: LocalAdjustments,
+    /// Absent : la zone est seulement retouchée.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub fill: Option<Fill>,
 }
 
 #[derive(Clone, Debug, PartialEq, Serialize, Deserialize, JsonSchema)]
 #[serde(transparent)]
 pub struct Masks(#[schemars(length(min = 1, max = 16))] pub Vec<Mask>);
+
+/// Comment une réparation prend sa matière.
+#[derive(Clone, Copy, Debug, PartialEq, Eq, Serialize, Deserialize, JsonSchema)]
+#[serde(rename_all = "snake_case")]
+pub enum RepairKind {
+    /// Morceau d'à côté, raccordé en couleur.
+    Heal,
+    /// Morceau copié tel quel.
+    Clone,
+}
+
+/// Écart entre deux endroits de la photo, en fractions de chaque côté.
+#[derive(Clone, Copy, Debug, PartialEq, Serialize, Deserialize)]
+#[serde(transparent)]
+pub struct Offset(pub [f64; 2]);
+
+impl JsonSchema for Offset {
+    fn schema_name() -> std::borrow::Cow<'static, str> {
+        "Offset".into()
+    }
+    fn json_schema(_: &mut SchemaGenerator) -> Schema {
+        json_schema!({
+            "type": "array",
+            "items": { "type": "number", "minimum": -1, "maximum": 1 },
+            "minItems": 2,
+            "maxItems": 2,
+            "description": "Écart entre deux endroits de la photo, en fractions de chaque côté."
+        })
+    }
+}
+
+/// Trait qui remplace une poussière, une rayure ou un détail par un autre endroit de la même
+/// photo. Toujours posé à la main (doc 19, classe E).
+#[derive(Clone, Debug, PartialEq, Serialize, Deserialize, JsonSchema)]
+#[serde(deny_unknown_fields)]
+pub struct Repair {
+    pub kind: RepairKind,
+    #[schemars(length(min = 1, max = 2000))]
+    pub points: Vec<Position>,
+    /// Fraction du grand côté.
+    #[schemars(range(min = 0.0002, max = 0.1))]
+    pub radius: f64,
+    /// Part du rayon où l'effet s'efface.
+    pub feather: Unit,
+    pub opacity: Unit,
+    /// Où prendre la matière. `null` : l'endroit proche qui ressemble le plus est cherché.
+    pub source: Option<Offset>,
+    /// Gardée mais sans effet.
+    pub disabled: bool,
+}
+
+#[derive(Clone, Debug, PartialEq, Serialize, Deserialize, JsonSchema)]
+#[serde(transparent)]
+pub struct Repairs(#[schemars(length(min = 1, max = 300))] pub Vec<Repair>);
 
 macro_rules! adjustments {
     ($($(#[$doc:meta])* $field:ident: $ty:ty),* $(,)?) => {
@@ -290,6 +369,7 @@ adjustments! {
     flip_horizontal: bool,
     perspective: Perspective,
     masks: Masks,
+    repairs: Repairs,
 }
 
 impl Adjustments {

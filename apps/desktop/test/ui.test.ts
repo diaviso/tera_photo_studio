@@ -11,6 +11,7 @@ import { fr } from "../src/fr.ts";
 import { decoded, drawn, finer, sensible, tinted, USUAL } from "../src/people/zones.ts";
 import { pull, shaped, shift } from "../src/retouch/crop.ts";
 import { added, moved, STRAIGHT, straight, value } from "../src/retouch/curve.ts";
+import { inverse, through } from "../src/retouch/place.ts";
 import { mirrored, pasted, read, rotated, turns, without, write } from "../src/retouch/recipe.ts";
 import * as geometry from "../src/view.ts";
 
@@ -59,7 +60,7 @@ test("aucun texte ne reste sans usage", () => {
   const all = code.join("\n");
   // Familles composées à l'exécution : `state.${…}`, ou envoyées par le cœur.
   const dynamic =
-    /^(nav|state|phase|code|errors|files|image|formats|plan|guard|view|group|section|help|empty|signal|recipe|hue|suggest|step|stepstate|port|answer|metric|profile|fault|flow)\.|^style\.\w+-\d|_one$|^jobs\.(import|analyze|upscale|develop|export|relink|people)$|^backup\.(damaged|too_recent|no_manifest)$|^library\.(missing|changed)$|^(jobs|studio)\.(import|upscale|export|black|grey|white)$|^report\.|^crop\.handle_|^zones\.(linear|radial|brush)$|^export\.about_|^coverage\.|^(protection|people)\.\w+$|^mode\.\w+$|^provenance\.(raw_developed|enlarged|reduced)$/;
+    /^(nav|state|phase|code|errors|files|image|formats|plan|guard|view|group|section|help|empty|signal|recipe|hue|suggest|step|stepstate|port|answer|metric|profile|fault|flow)\.|^style\.[\w-]+-\d|_one$|^jobs\.(import|analyze|upscale|develop|export|relink|people)$|^backup\.(damaged|too_recent|no_manifest)$|^library\.(missing|changed)$|^(jobs|studio)\.(import|upscale|export|black|grey|white)$|^report\.|^crop\.handle_|^zones\.(linear|radial|brush|similar|sky)$|^export\.about_|^coverage\.|^(protection|people)\.\w+$|^(mode|enhance|models|modelstate|license)\.\w+$|^provenance\.(raw_developed|enlarged|reduced|enhanced)$/;
   const unused = Object.keys(fr).filter((k) => !dynamic.test(k) && !all.includes(`"${k}"`));
   // L'export prévient des limites d'un format par un message du cœur.
   assert.deepEqual(unused, ["export.too_large_for_jpeg", "export.too_large_for_webp"]);
@@ -75,7 +76,7 @@ test("aucun texte ne reste sans usage", () => {
       [`style.${id}_text`, description],
     ];
   });
-  const named = Object.entries(fr).filter(([k]) => /^style\.\w+-\d/.test(k));
+  const named = Object.entries(fr).filter(([k]) => /^style\.[\w-]+-\d/.test(k));
   assert.deepEqual(Object.fromEntries(shipped), Object.fromEntries(named));
 });
 
@@ -242,6 +243,34 @@ test("cadrage : quatre quarts de tour et deux miroirs ne changent rien", () => {
   near(rotated(rotated(start, true), false), start);
   assert.deepEqual(turns(95), { quarter: 1, tilt: 5 });
   assert.deepEqual(turns(-45), { quarter: 0, tilt: -45 });
+});
+
+test("zones : tourner la photo ne les déplace pas, l'écran les retrouve", () => {
+  const masks = [
+    {
+      shape: { kind: "linear", from: [0.1, 0.2], to: [0.3, 0.4] },
+      invert: false,
+      disabled: false,
+      adjustments: {},
+    },
+  ] as unknown as NonNullable<Parameters<typeof rotated>[0]["masks"]>;
+  assert.deepEqual(rotated({ masks }, true).masks, masks);
+  assert.deepEqual(mirrored({ masks }).masks, masks);
+  // Un quart de tour à droite, puis une perspective.
+  for (const m of [
+    [0, 1, 0, -1, 0, 1, 0, 0, 1],
+    [1, 0.1, -0.02, -0.05, 1.1, 0.01, 0.1, -0.2, 1.05],
+  ]) {
+    const back = inverse(m);
+    for (const p of [
+      [0.2, 0.7],
+      [0.5, 0.5],
+      [1, 0],
+    ] as [number, number][]) {
+      const again = through(back, through(m, p) as [number, number]) as [number, number];
+      assert.ok(Math.hypot(again[0] - p[0], again[1] - p[1]) < 1e-9, `${p} ${again}`);
+    }
+  }
 });
 
 test("cadre tiré : il reste dans la photo et garde ses proportions", () => {

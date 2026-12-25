@@ -10,6 +10,7 @@ use serde::{Deserialize, Serialize};
 use crate::commands::{ExportState, JobState};
 use crate::common::*;
 use crate::decode::{Contract, Problem};
+use crate::hub::ModelStateChanged;
 
 /// Canal Tauri unique.
 pub const CHANNEL: &str = "tp:event";
@@ -137,6 +138,8 @@ pub enum EventBody {
     GuardReviewRequired(ReviewRequired),
     #[serde(rename = "export.state")]
     ExportState(ExportStateChanged),
+    #[serde(rename = "model.state")]
+    ModelState(ModelStateChanged),
     #[serde(rename = "storage.warning")]
     StorageWarning(StorageWarning),
 }
@@ -161,6 +164,9 @@ impl Contract for EventMessage {
                 }
                 _ => Vec::new(),
             },
+            EventBody::ModelState(m) if m.bytes_done > m.bytes_total => {
+                vec![Problem::new("/body/payload/bytesDone", "dépasse le total")]
+            }
             _ => Vec::new(),
         }
     }

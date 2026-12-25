@@ -73,6 +73,7 @@ const TILES: [TileSize, IconName][] = [
 export const SECTIONS: [Section, IconName][] = [
   ["display", "display"],
   ["library", "library"],
+  ["models", "smart"],
   ["storage", "storage"],
   ["export", "export"],
   ["backup", "backup"],
@@ -121,6 +122,16 @@ export function commands(t: Translate, known: WorkflowEntry[] = []): Command[] {
       also: e.shipped ? flowName(t, e) : t("nav.flows"),
       run: () => openFlow(idOf(e)),
     })),
+    {
+      id: "batch-match",
+      label: "/BatchMatch",
+      icon: "flows",
+      also: t("group.scenes"),
+      run: () => {
+        go("library");
+        visitGroups("scenes");
+      },
+    },
     { id: "jobs", label: t("nav.jobs"), icon: "jobs", run: () => go("jobs") },
     { id: "help", label: t("nav.help"), icon: "help", keys: "F1", run: () => go("help") },
     ...(undoable.get()

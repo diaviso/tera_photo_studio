@@ -90,7 +90,7 @@ fn as_asked(info: &ProbeInfo, read: &WorkerResult, e: &Pending, out: Output) -> 
 }
 
 /// Plus grand côté accepté par le format.
-fn longest(format: OutputFormat) -> u32 {
+pub fn longest(format: OutputFormat) -> u32 {
     match format {
         OutputFormat::Jpeg => 65_535,
         OutputFormat::Webp => 16_383,
@@ -98,7 +98,7 @@ fn longest(format: OutputFormat) -> u32 {
     }
 }
 
-fn too_large(format: OutputFormat) -> &'static str {
+pub fn too_large(format: OutputFormat) -> &'static str {
     if format == OutputFormat::Webp {
         "export.too_large_for_webp"
     } else {
@@ -107,7 +107,7 @@ fn too_large(format: OutputFormat) -> &'static str {
 }
 
 /// Ce que cette version sait écrire.
-fn delivered(r: &RenditionSpec) -> bool {
+pub fn delivered(r: &RenditionSpec) -> bool {
     let quality = r
         .quality
         .is_none_or(|q| q >= tp_export_guard::MIN_JPEG_QUALITY);
@@ -172,25 +172,91 @@ enum Done {
     Skipped,
 }
 
+/// Met un export en file. Le même plan ne se lance pas deux fois.
+pub fn queue_export(db: &Connection, r: &ExportStartRequest) -> Result<ExportStartResponse> {
+    let skip = match r.collision {
+        CollisionPolicy::Rename => false,
+        CollisionPolicy::Skip => true,
+        // Remplacer un fichier demandera une confirmation de Windows : pas en 0.1.
+        CollisionPolicy::Replace => return Err(Fault::invalid("errors.not_delivered")),
+    };
+    let (body, started) = open_plan(db, "export", r.plan_id, &r.plan_hash)?;
+    let plan: Plan = serde_json::from_str(&body)?;
+    let total = plan.items.len() as u32;
+    if let Some(job) = started {
+        let job_id = serde_json::from_value(job.into())?;
+        return Ok(ExportStartResponse { job_id, total });
+    }
+    let job_id = insert(
+        db,
+        JobKind::Export,
+        None,
+        None,
+        if skip { "skip" } else { "rename" },
+    )?;
+    for i in &plan.items {
+        let e = extension(i.rendition.format);
+        db.execute(
+            "INSERT INTO exports(id, job_id, artifact_id, rendition, folder, file_name,
+               width, height, state, created_at, provenance)
+             VALUES (?1, ?2, ?3, ?4, ?5, ?6, ?7, ?8, 'pending', ?9, ?10)",
+            (
+                word(&ExportId::random()),
+                word(&job_id),
+                word(&i.artifact),
+                serde_json::to_string(&i.rendition)?,
+                &plan.folder,
+                format!("{}.{e}", i.stem),
+                i.size.width,
+                i.size.height,
+                now_ms(),
+                plan.provenance,
+            ),
+        )?;
+    }
+    db.execute(
+        "UPDATE plans SET started_as = ?2 WHERE id = ?1",
+        (word(&r.plan_id), word(&job_id)),
+    )?;
+    Ok(ExportStartResponse { job_id, total })
+}
+
 impl Inner {
     pub fn plan_export(&self, r: &ExportPlanRequest) -> Result<ExportPlanResponse> {
         if !r.renditions.iter().all(delivered) {
             return Err(Fault::invalid("errors.not_delivered"));
         }
-        let folder = self.granted(r.destination_grant_id, Some(GrantKind::Folder))?;
+        let folder = self.export_folder(r.destination_grant_id)?;
+        let naming = (r.name_template.0.as_str(), r.provenance);
+        self.plan_files(folder, &r.artifact_ids, &r.renditions, naming)
+    }
+
+    /// Dossier choisi par l'utilisateur, jamais celui de l'application.
+    pub fn export_folder(&self, grant: GrantId) -> Result<PathBuf> {
+        let folder = self.granted(grant, Some(GrantKind::Folder))?;
         let folder = fs::canonicalize(folder)?;
         if folder.starts_with(fs::canonicalize(&self.folders.data)?) {
             return Err(Fault::invalid("errors.own_folder"));
         }
+        Ok(folder)
+    }
+
+    pub fn plan_files(
+        &self,
+        folder: PathBuf,
+        artifacts: &[ArtifactId],
+        renditions: &[RenditionSpec],
+        (template, provenance): (&str, bool),
+    ) -> Result<ExportPlanResponse> {
         let (mut plan, mut shown) = (Vec::new(), Vec::new());
         let mut taken = HashSet::new();
         let mut index = 0;
-        for artifact in &r.artifact_ids {
+        for artifact in artifacts {
             let Exportable { name, size, .. } = self.db(|db| self.exportable(db, *artifact))?;
-            for (rank, rendition) in r.renditions.iter().enumerate() {
+            for (rank, rendition) in renditions.iter().enumerate() {
                 index += 1;
                 let e = extension(rendition.format);
-                let base = names::from_template(&r.name_template.0, &name, size, index);
+                let base = names::from_template(template, &name, size, index);
                 // Deux photos de même nom, venues de deux dossiers.
                 let mut n = 1;
                 let mut stem = base.clone();
@@ -204,7 +270,7 @@ impl Inner {
                     artifact_id: *artifact,
                     rendition: rank as u32,
                     already_exists: folder.join(&file_name).exists()
-                        || (r.provenance && beside(&folder, &file_name).exists()),
+                        || (provenance && beside(&folder, &file_name).exists()),
                     file_name: DisplayText(file_name),
                     size,
                     estimated_bytes: None,
@@ -221,10 +287,7 @@ impl Inner {
             }
         }
         if plan.is_empty() {
-            let format = r
-                .renditions
-                .first()
-                .map_or(OutputFormat::Jpeg, |r| r.format);
+            let format = renditions.first().map_or(OutputFormat::Jpeg, |r| r.format);
             return Err(Fault::invalid(too_large(format)));
         }
         let total = shown.len() as u32;
@@ -233,7 +296,7 @@ impl Inner {
         let body = serde_json::to_string(&Plan {
             folder: folder.to_owned(),
             items: plan,
-            provenance: r.provenance,
+            provenance,
         })?;
         let (plan_id, plan_hash) = self.db(|db| save_plan(db, "export", &body))?;
         Ok(ExportPlanResponse {
@@ -245,53 +308,7 @@ impl Inner {
     }
 
     pub fn start_export(&self, r: &ExportStartRequest) -> Result<ExportStartResponse> {
-        let skip = match r.collision {
-            CollisionPolicy::Rename => false,
-            CollisionPolicy::Skip => true,
-            // Remplacer un fichier demandera une confirmation de Windows : pas en 0.1.
-            CollisionPolicy::Replace => return Err(Fault::invalid("errors.not_delivered")),
-        };
-        let response = self.transaction(|db| {
-            let (body, started) = open_plan(db, "export", r.plan_id, &r.plan_hash)?;
-            let plan: Plan = serde_json::from_str(&body)?;
-            let total = plan.items.len() as u32;
-            if let Some(job) = started {
-                let job_id = serde_json::from_value(job.into())?;
-                return Ok(ExportStartResponse { job_id, total });
-            }
-            let job_id = insert(
-                db,
-                JobKind::Export,
-                None,
-                None,
-                if skip { "skip" } else { "rename" },
-            )?;
-            for i in &plan.items {
-                let e = extension(i.rendition.format);
-                db.execute(
-                    "INSERT INTO exports(id, job_id, artifact_id, rendition, folder, file_name,
-                       width, height, state, created_at, provenance)
-                     VALUES (?1, ?2, ?3, ?4, ?5, ?6, ?7, ?8, 'pending', ?9, ?10)",
-                    (
-                        word(&ExportId::random()),
-                        word(&job_id),
-                        word(&i.artifact),
-                        serde_json::to_string(&i.rendition)?,
-                        &plan.folder,
-                        format!("{}.{e}", i.stem),
-                        i.size.width,
-                        i.size.height,
-                        now_ms(),
-                        plan.provenance,
-                    ),
-                )?;
-            }
-            db.execute(
-                "UPDATE plans SET started_as = ?2 WHERE id = ?1",
-                (word(&r.plan_id), word(&job_id)),
-            )?;
-            Ok(ExportStartResponse { job_id, total })
-        })?;
+        let response = self.transaction(|db| queue_export(db, r))?;
         self.wake();
         Ok(response)
     }

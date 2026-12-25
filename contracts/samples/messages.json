@@ -140,6 +140,63 @@
      "requiredBytes": 120000000
     }
    }
+  },
+  {
+   "protocolVersion": 1,
+   "seq": 1,
+   "correlationId": "00000000-0000-4000-8000-00000000000c",
+   "body": {
+    "event": "model.state",
+    "payload": {
+     "model": {
+      "modelId": "test.upscale-x4",
+      "release": "1.0.0"
+     },
+     "taskId": "00000000-0000-4000-8000-000000000077",
+     "state": "downloading",
+     "bytesDone": 4096,
+     "bytesTotal": 1048576,
+     "errorKey": null
+    }
+   }
+  },
+  {
+   "protocolVersion": 1,
+   "seq": 1,
+   "correlationId": "00000000-0000-4000-8000-00000000000c",
+   "body": {
+    "event": "model.state",
+    "payload": {
+     "model": {
+      "modelId": "test.upscale-x4",
+      "release": "1.0.0"
+     },
+     "taskId": "00000000-0000-4000-8000-000000000077",
+     "state": "paused",
+     "bytesDone": 4096,
+     "bytesTotal": 1048576,
+     "errorKey": "models.network"
+    }
+   }
+  },
+  {
+   "protocolVersion": 1,
+   "seq": 1,
+   "correlationId": "00000000-0000-4000-8000-00000000000c",
+   "body": {
+    "event": "model.state",
+    "payload": {
+     "model": {
+      "modelId": "test.upscale-x4",
+      "release": "1.0.0"
+     },
+     "taskId": null,
+     "state": "not_installed",
+     "bytesDone": 0,
+     "bytesTotal": 1048576,
+     "errorKey": null
+    }
+   }
   }
  ],
  "WorkerCommand": [
@@ -255,6 +312,115 @@
      },
      {
       "path": "masks/people.mask",
+      "sha256": "0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef"
+     }
+    ],
+    "output": "outputs/candidate.tiles",
+    "expected": {
+     "width": 3840,
+     "height": 2880
+    },
+    "budget": {
+     "maxRamBytes": 2147483648,
+     "timeoutMs": 120000
+    },
+    "policy": {
+     "mode": "STRICT",
+     "denyGenerative": true
+    }
+   }
+  },
+  {
+   "jsonrpc": "2.0",
+   "id": "00000000-0000-4000-8000-000000000009",
+   "method": "run",
+   "params": {
+    "protocolVersion": 1,
+    "jobId": "00000000-0000-4000-8000-000000000004",
+    "step": {
+     "operation": "enhance.hide",
+     "params": {
+      "development": {
+       "adjustments": {
+        "exposure_ev": 0.5,
+        "temperature_kelvin": 5000,
+        "sharpen_amount": 0.2
+       },
+       "people": {
+        "exposure_ev": 0.5,
+        "temperature_kelvin": 5000
+       },
+       "shotKelvin": 5200
+      },
+      "guarded": true
+     }
+    },
+    "inputs": [
+     {
+      "path": "inputs/source.jpg",
+      "sha256": "0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef"
+     },
+     {
+      "path": "masks/people.mask",
+      "sha256": "0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef"
+     }
+    ],
+    "output": "jobs/hidden.tpr",
+    "expected": {
+     "width": 3840,
+     "height": 2880
+    },
+    "budget": {
+     "maxRamBytes": 2147483648,
+     "timeoutMs": 120000
+    },
+    "policy": {
+     "mode": "STRICT",
+     "denyGenerative": true
+    }
+   }
+  },
+  {
+   "jsonrpc": "2.0",
+   "id": "00000000-0000-4000-8000-000000000009",
+   "method": "run",
+   "params": {
+    "protocolVersion": 1,
+    "jobId": "00000000-0000-4000-8000-000000000004",
+    "step": {
+     "operation": "enhance.blend",
+     "params": {
+      "development": {
+       "adjustments": {
+        "exposure_ev": 0.5,
+        "temperature_kelvin": 5000,
+        "sharpen_amount": 0.2
+       },
+       "people": {
+        "exposure_ev": 0.5,
+        "temperature_kelvin": 5000
+       },
+       "shotKelvin": 5200
+      },
+      "guarded": true,
+      "target": {
+       "width": 3840,
+       "height": 2880
+      },
+      "strength": 0.8
+     }
+    },
+    "inputs": [
+     {
+      "path": "inputs/source.jpg",
+      "sha256": "0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef"
+     },
+     {
+      "path": "masks/people.mask",
+      "sha256": "0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef"
+     },
+     {
+      "path": "jobs/learnt.tpr",
       "sha256": "0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef"
      }
     ],
@@ -542,6 +708,8 @@
      "image.reduce",
      "image.decode",
      "classic.resample",
+     "enhance.hide",
+     "enhance.blend",
      "develop.thumbnail",
      "preview.render",
      "image.sample",
@@ -618,6 +786,28 @@
      "peakRamBytes": null
     },
     "warningKeys": []
+   }
+  },
+  {
+   "jsonrpc": "2.0",
+   "id": "00000000-0000-4000-8000-000000000009",
+   "result": {
+    "kind": "blended",
+    "path": "outputs/candidate.tiles",
+    "sha256": "0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef",
+    "size": {
+     "width": 3840,
+     "height": 2880
+    },
+    "metrics": {
+     "wallUs": 24000,
+     "peakRamBytes": null
+    },
+    "dose": {
+     "step": 16,
+     "grain": 0.004,
+     "seam": 1.12
+    }
    }
   },
   {
@@ -1021,6 +1211,7 @@
     "inputColor": "srgb",
     "inputRange": "0..1",
     "maxTile": 512,
+    "tileMultiple": 16,
     "overlap": 32,
     "operationClass": "D",
     "identityModes": [
@@ -1075,6 +1266,7 @@
     "inputColor": "srgb",
     "inputRange": "0..1",
     "maxTile": 512,
+    "tileMultiple": 16,
     "overlap": 32,
     "operationClass": null,
     "identityModes": [
@@ -1090,6 +1282,95 @@
     "revision": "0123456",
     "signature": "catalogue.sig"
    }
+  }
+ ],
+ "ModelCatalog": [
+  {
+   "schemaVersion": 1,
+   "sequence": 3,
+   "issuedAt": "2026-12-25T12:00:00Z",
+   "texts": [
+    {
+     "id": "mit-essai",
+     "title": "Licence MIT",
+     "body": "MIT License\n\nCopyright (c) 2026 Éditeur de test\n"
+    }
+   ],
+   "models": [
+    {
+     "manifest": {
+      "schemaVersion": 1,
+      "modelId": "test.upscale-x4",
+      "release": "1.0.0",
+      "kind": "super_resolution",
+      "artifact": {
+       "sourceUrl": "https://example.com/upscale.onnx",
+       "sizeBytes": 1048576,
+       "sha256": "0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef",
+       "format": "onnx"
+      },
+      "licenses": {
+       "code": "MIT",
+       "weights": "MIT",
+       "redistribution": "yes",
+       "commercialUse": "yes",
+       "source": "https://example.com/license"
+      },
+      "compatibility": {
+       "os": [
+        "windows-x64"
+       ],
+       "runtimePack": "winml@2.6.93",
+       "providers": [
+        "cpu",
+        "directml"
+       ],
+       "minVramMb": null,
+       "minRamMb": 4096
+      },
+      "capabilities": {
+       "scales": [
+        4
+       ],
+       "channels": [
+        3
+       ],
+       "inputColor": "srgb",
+       "inputRange": "0..1",
+       "maxTile": 512,
+       "tileMultiple": 16,
+       "overlap": 32,
+       "operationClass": "D",
+       "identityModes": [
+        "outside_protected_only"
+       ]
+      },
+      "selfTest": {
+       "fixtureId": "quality.half-4",
+       "toleranceProfile": "sr-default"
+      },
+      "origin": {
+       "publisher": "Éditeur de test",
+       "revision": "0123456",
+       "signature": "catalogue.sig"
+      }
+     },
+     "name": {
+      "fr": "Agrandissement d'essai",
+      "en": "Test upscaler"
+     },
+     "summary": {
+      "fr": "Agrandit quatre fois.",
+      "en": "Enlarges four times."
+     },
+     "credits": [
+      "Éditeur de test"
+     ],
+     "texts": [
+      "mit-essai"
+     ]
+    }
+   ]
   }
  ]
 }

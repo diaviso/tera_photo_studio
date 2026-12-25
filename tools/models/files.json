@@ -24,6 +24,30 @@
   "licence": "MIT"
  },
  {
+  "name": "DirectML.dll",
+  "url": "https://api.nuget.org/v3-flatcontainer/microsoft.ai.directml/1.15.4/microsoft.ai.directml.1.15.4.nupkg",
+  "sha256": "9c9e6d822561c6c41b90e6994b3e8857cf1d66dbfb1e0c4c799c7c89b4e92da1",
+  "entry": "bin/x64-win/DirectML.dll",
+  "archive_sha256": "4e7cb7ddce8cf837a7a75dc029209b520ca0101470fcdf275c1f49736a3615b9",
+  "licence": "Microsoft DirectML"
+ },
+ {
+  "name": "directml-licence.txt",
+  "url": "https://api.nuget.org/v3-flatcontainer/microsoft.ai.directml/1.15.4/microsoft.ai.directml.1.15.4.nupkg",
+  "sha256": "a05138e3a085ff60a44881eedfa58dccb03ecc1d7b1f6ae888418e8c2fec4b8d",
+  "entry": "LICENSE.txt",
+  "archive_sha256": "4e7cb7ddce8cf837a7a75dc029209b520ca0101470fcdf275c1f49736a3615b9",
+  "licence": "Microsoft DirectML"
+ },
+ {
+  "name": "directml-notices.txt",
+  "url": "https://api.nuget.org/v3-flatcontainer/microsoft.ai.directml/1.15.4/microsoft.ai.directml.1.15.4.nupkg",
+  "sha256": "2c95795c13ff48a58b6ed916f37901c23d964b5d9d601af422f17ad2172e7950",
+  "entry": "ThirdPartyNotices.txt",
+  "archive_sha256": "4e7cb7ddce8cf837a7a75dc029209b520ca0101470fcdf275c1f49736a3615b9",
+  "licence": "Microsoft DirectML"
+ },
+ {
   "name": "blaze_face_full_range.onnx",
   "url": "https://huggingface.co/litert-community/MediaPipe-FaceDetector-BlazeFace-Full-Range/resolve/6bc74b6a14695b84caafcfb763b14ee633f02f60/blaze_face_full_range.tflite",
   "sha256": "c194fd330a1b369664c2036805b0a31b96ef7d3bea0ced45da52906cfc554d0c",
@@ -44,5 +68,17 @@
   "original_sha256": "c6748b1253a99067ef71f7e26ca71096cd449baefa8f101900ea23016507e0e0",
   "original": "selfie_multiclass_256x256.tflite",
   "licence": "Apache-2.0"
+ },
+ {
+  "name": "2x_pulse.onnx",
+  "url": "https://huggingface.co/Phips/PULSE/resolve/2a9a25986ac33f92e192935116091a596878540c/onnx/2x_pulse.onnx",
+  "sha256": "baeeb9f310aa4dfad5f3a5f7961254270ba09256d6fb49fbcb4b2b5e63c34251",
+  "licence": "MIT"
+ },
+ {
+  "name": "4x_pulse.onnx",
+  "url": "https://huggingface.co/Phips/PULSE/resolve/2a9a25986ac33f92e192935116091a596878540c/onnx/4x_pulse.onnx",
+  "sha256": "c616de7389281ad0a5cb9fa09c5ca13b4786f72a33ddf1535c0abefb6893a766",
+  "licence": "MIT"
  }
 ]

@@ -1,0 +1,44 @@
+{
+ "schemaVersion": 1,
+ "id": "render-negative-01",
+ "version": 1,
+ "name": "Rendu négatif doux",
+ "author": "TeraPhoto Studio",
+ "description": "Lumières retenues, ombres légèrement relevées, couleurs calmes.",
+ "license": "TeraPhoto Studio",
+ "intent": "creative",
+ "compatibleAppVersion": 1,
+ "parameters": {
+  "contrast": -4,
+  "highlights": -14,
+  "shadows": 8,
+  "saturation": -3,
+  "curve_luma": [
+   [
+    0,
+    0.025
+   ],
+   [
+    0.3,
+    0.31
+   ],
+   [
+    0.75,
+    0.76
+   ],
+   [
+    1,
+    0.985
+   ]
+  ]
+ },
+ "intensityInterpolatableKeys": [
+  "contrast",
+  "highlights",
+  "shadows",
+  "saturation"
+ ],
+ "requiredCapabilities": [],
+ "policy": "inherit",
+ "createdAt": "2026-12-25T00:00:00Z"
+}

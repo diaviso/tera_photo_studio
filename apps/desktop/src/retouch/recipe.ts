@@ -1,6 +1,6 @@
 /** Lire et écrire une recette par le nom de ses réglages : purs calculs. */
 
-import type { Adjustments, CropRect, MaskShape, RecipeLimits } from "@teraphoto/contracts";
+import type { Adjustments, CropRect, RecipeLimits } from "@teraphoto/contracts";
 
 /** Réglages dont le contrat exige toutes les parties. */
 const WHOLE: Record<string, object> = {
@@ -68,7 +68,7 @@ export function softOf(limits: RecipeLimits, path: string): Range | null {
 
 /** Cadrage : propre à chaque photo, il ne se copie pas de l'une à l'autre. */
 export const FRAMING = ["crop", "rotation_deg", "flip_horizontal", "perspective"] as const;
-const OWN = [...FRAMING, "masks"];
+const OWN = [...FRAMING, "masks", "repairs"];
 
 /** Recette de cette photo, avec les réglages copiés d'une autre. */
 export function pasted(own: Adjustments, copied: Adjustments): Adjustments {
@@ -84,7 +84,8 @@ export function turns(degrees: number): { quarter: number; tilt: number } {
   return { quarter, tilt: degrees - quarter * 90 };
 }
 
-/** Photo montrée tournée d'un quart de tour ; cadre, lignes et zones tournent avec elle. */
+/** Photo montrée tournée d'un quart de tour ; cadre et lignes tournent avec elle.
+ * Les zones, elles, sont attachées à la photo : elles la suivent sans changer. */
 export function rotated(a: Adjustments, clockwise: boolean): Adjustments {
   const { quarter, tilt } = turns(a.rotation_deg ?? 0);
   const by = clockwise ? 1 : -1;
@@ -99,11 +100,6 @@ export function rotated(a: Adjustments, clockwise: boolean): Adjustments {
         : { horizontal: vertical, vertical: -horizontal },
     }),
     ...(a.crop && { crop: turnedFrame(a.crop, clockwise) }),
-    ...placed(
-      a,
-      ([x, y]) => (clockwise ? [1 - y, x] : [y, 1 - x]),
-      (d) => d + by * 90,
-    ),
   };
 }
 
@@ -116,34 +112,7 @@ export function mirrored(a: Adjustments): Adjustments {
     ...(tilt && { rotation_deg: angle(quarter, -tilt) }),
     ...(a.perspective && { perspective: { vertical, horizontal: -horizontal } }),
     ...(a.crop && { crop: { ...a.crop, x: 1 - a.crop.x - a.crop.width } }),
-    ...placed(
-      a,
-      ([x, y]) => [1 - x, y],
-      (d) => -d,
-    ),
   };
-}
-
-type Spot = [number, number];
-
-/** Zones de la recette, déplacées par `move` et tournées par `spin`. */
-function placed(
-  a: Adjustments,
-  move: (p: Spot) => Spot,
-  spin: (degrees: number) => number,
-): Pick<Adjustments, "masks"> {
-  if (!a.masks) return {};
-  const at = (p: number[]) => move(p as Spot);
-  const shape = (s: MaskShape): MaskShape => {
-    if (s.kind === "linear") return { ...s, from: at(s.from), to: at(s.to) };
-    if (s.kind === "radial") {
-      const degrees = ((spin(s.angle) + 540) % 360) - 180;
-      return { ...s, center: at(s.center), angle: degrees };
-    }
-    const strokes = s.strokes.map((k) => ({ ...k, points: k.points.map(at) }));
-    return { ...s, strokes } as MaskShape;
-  };
-  return { masks: a.masks.map((m) => ({ ...m, shape: shape(m.shape) })) as typeof a.masks };
 }
 
 function turnedFrame({ x, y, width, height }: CropRect, clockwise: boolean): CropRect {

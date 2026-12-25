@@ -1,0 +1,44 @@
+{
+ "schemaVersion": 1,
+ "id": "render-slide-01",
+ "version": 1,
+ "name": "Rendu diapositive",
+ "author": "TeraPhoto Studio",
+ "description": "Contraste franc et couleurs denses, noirs fermes.",
+ "license": "TeraPhoto Studio",
+ "intent": "creative",
+ "compatibleAppVersion": 1,
+ "parameters": {
+  "contrast": 10,
+  "highlights": -6,
+  "vibrance": 10,
+  "blacks": -4,
+  "curve_luma": [
+   [
+    0,
+    0
+   ],
+   [
+    0.25,
+    0.235
+   ],
+   [
+    0.75,
+    0.77
+   ],
+   [
+    1,
+    1
+   ]
+  ]
+ },
+ "intensityInterpolatableKeys": [
+  "contrast",
+  "highlights",
+  "vibrance",
+  "blacks"
+ ],
+ "requiredCapabilities": [],
+ "policy": "inherit",
+ "createdAt": "2026-12-25T00:00:00Z"
+}

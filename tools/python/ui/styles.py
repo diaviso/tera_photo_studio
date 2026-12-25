@@ -11,7 +11,7 @@ from retouche import dial, level, light, opened, pictures, saved
 from scenery import SRGB, scene
 from sources import taken
 
-SHIPPED = 12
+SHIPPED = 16
 
 
 def styles(start, work, report):

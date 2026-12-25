@@ -7,6 +7,7 @@ use rayon::prelude::*;
 use tp_protocol::adjustments::{Mask, MaskShape, Position, Stroke};
 
 use crate::Result;
+use crate::pick::Guide;
 use crate::shield::Shield;
 use crate::tone::Rgb;
 
@@ -18,6 +19,7 @@ const SKETCH: f32 = 256.0;
 /// l'agrandissement, trois pour une rotation.
 const REACH: f64 = 6.0;
 
+#[derive(Debug, PartialEq)]
 enum Shape {
     /// Carte calculée une fois, puis interpolée.
     Map {
@@ -37,6 +39,7 @@ enum Shape {
     },
 }
 
+#[derive(Debug, PartialEq)]
 pub struct Shade {
     shape: Shape,
     invert: bool,
@@ -89,13 +92,15 @@ fn spread(cells: &[u8], width: usize, reach: usize) -> Vec<u8> {
 }
 
 impl Shade {
-    pub fn new(mask: &Mask, width: u32, height: u32) -> Self {
-        Self::drawn(mask, width, height, EDGE)
+    /// `guide` : copie de la photo, pour les zones trouvées d'après ses couleurs. Sans elle,
+    /// une telle zone est supposée pleine : c'est le plus prudent.
+    pub fn new(mask: &Mask, width: u32, height: u32, guide: Option<&Guide>) -> Self {
+        Self::drawn(mask, width, height, EDGE, guide)
     }
 
     /// Dessin grossier : assez pour savoir où des zones se superposent, et vite fait.
     pub fn sketch(mask: &Mask, width: u32, height: u32) -> Self {
-        Self::drawn(mask, width, height, SKETCH)
+        Self::drawn(mask, width, height, SKETCH, None)
     }
 
     /// Plein partout.
@@ -111,11 +116,33 @@ impl Shade {
         }
     }
 
-    fn drawn(mask: &Mask, width: u32, height: u32, edge: f32) -> Self {
+    fn drawn(mask: &Mask, width: u32, height: u32, edge: f32, guide: Option<&Guide>) -> Self {
         let long = width.max(height) as f32;
         let aspect = [width as f32 / long, height as f32 / long];
         let place = |p: &Position| [p.0[0] as f32 * aspect[0], p.0[1] as f32 * aspect[1]];
+        let found = |values: &dyn Fn(&Guide) -> Vec<f32>| match guide {
+            Some(g) => Shape::Map {
+                width: g.width,
+                height: g.height,
+                values: values(g),
+            },
+            // Pleine dans les deux sens : inversée, elle ne doit pas paraître vide.
+            None => Shape::Map {
+                width: 1,
+                height: 1,
+                values: vec![if mask.invert { 0.0 } else { 1.0 }],
+            },
+        };
         let shape = match &mask.shape {
+            MaskShape::Similar {
+                at,
+                tolerance,
+                touching,
+            } => found(&|g| {
+                let at = at.0.map(|v| v as f32);
+                g.similar(at, tolerance.0 as f32, *touching)
+            }),
+            MaskShape::Sky {} => found(&Guide::sky),
             MaskShape::Brush { strokes } => brush(strokes, aspect, edge),
             MaskShape::Linear { from, to } => {
                 let (a, b) = (place(from), place(to));
@@ -284,7 +311,7 @@ mod tests {
         let mask = serde_json::from_value(
             json!({"shape": shape, "invert": invert, "disabled": false, "adjustments": {}}),
         );
-        Shade::new(&mask.unwrap(), 3000, 2000)
+        Shade::new(&mask.unwrap(), 3000, 2000, None)
     }
 
     #[test]

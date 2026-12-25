@@ -281,6 +281,11 @@ function done(receipts: ChangeReceipt[], text: string, loud: boolean): void {
   toast(text, "good", changes.length > 0 ? back : null);
 }
 
+/** Un changement fait ailleurs qu'ici, qui s'annule comme les autres. */
+export function remember(changeId: string | null | undefined, changed: number, text: string): void {
+  done([{ changeId: changeId ?? null, changed }], text, true);
+}
+
 /** L'écran répond tout de suite ; le cœur confirme. */
 function patch(ids: string[], part: Partial<AssetSummary>): void {
   const wanted = new Set(ids);

@@ -40,7 +40,8 @@ fn says_hello_and_checks_itself() {
     else {
         panic!("pas de présentation");
     };
-    assert_eq!(operations, [AiOperationName::PeopleDetect]);
+    let known = [AiOperationName::PeopleDetect, AiOperationName::ImageEnlarge];
+    assert_eq!(operations, known);
     let program = fs::read(common::PROGRAM).unwrap();
     assert_eq!(build_hash.0, sha256(&program));
     w.write(&AiCommand::SelfTest {

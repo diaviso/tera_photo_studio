@@ -4,7 +4,8 @@ use schemars::JsonSchema;
 use serde::{Deserialize, Serialize};
 
 use crate::common::{
-    DisplayText, HttpsUrl, MAX_SAFE_INTEGER, OperationClass, SchemaV1, Sha256Hex, Slug,
+    DisplayText, HttpsUrl, MAX_SAFE_INTEGER, ModelRelease, OperationClass, SchemaV1, Sha256Hex,
+    Slug,
 };
 use crate::decode::{Contract, Problem};
 
@@ -137,6 +138,10 @@ pub struct ModelCapabilities {
     pub input_range: InputRange,
     #[schemars(range(min = 16, max = 8192))]
     pub max_tile: u32,
+    /// Largeur et hauteur d'une tuile en sont des multiples. Égal à `maxTile` : le modèle
+    /// n'accepte que cette taille.
+    #[schemars(range(min = 1, max = 8192))]
+    pub tile_multiple: u32,
     #[schemars(range(min = 0, max = 1024))]
     pub overlap: u32,
     /// C ou D (doc 19) ; `null` pour un modèle d'analyse.
@@ -167,11 +172,7 @@ pub struct ModelOrigin {
 pub struct ModelManifest {
     pub schema_version: SchemaV1,
     pub model_id: Slug,
-    #[schemars(
-        length(min = 1, max = 64),
-        regex(pattern = "^[0-9A-Za-z][0-9A-Za-z._-]*$")
-    )]
-    pub release: String,
+    pub release: ModelRelease,
     pub kind: ModelKind,
     pub artifact: ModelArtifact,
     pub licenses: ModelLicenses,
@@ -203,6 +204,10 @@ impl Contract for ModelManifest {
         if self.kind == ModelKind::SuperResolution && caps.scales.is_empty() {
             let m = "un modèle d'agrandissement déclare au moins un facteur";
             out.push(Problem::new("/capabilities/scales", m));
+        }
+        if !caps.max_tile.is_multiple_of(caps.tile_multiple) {
+            let m = "la plus grande tuile est un multiple de la taille demandée";
+            out.push(Problem::new("/capabilities/tileMultiple", m));
         }
         if caps.overlap * 2 >= caps.max_tile {
             let m = "le recouvrement doit rester inférieur à une demi-tuile";

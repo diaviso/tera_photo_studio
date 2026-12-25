@@ -29,6 +29,7 @@ const TOPICS: {
   { id: "crop", icon: "crop", hue: "sort", to: "studio" },
   { id: "people", icon: "people", hue: "sort", to: "studio" },
   { id: "enlarge", icon: "upscale", hue: "upscale", to: "studio" },
+  { id: "ai", icon: "smart", hue: "upscale", to: "models" },
   { id: "export", icon: "export", hue: "export", to: "studio" },
   { id: "faces", icon: "shield", to: "privacy" },
   { id: "backup", icon: "backup", to: "backup" },

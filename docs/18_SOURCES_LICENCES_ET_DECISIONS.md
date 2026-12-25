@@ -61,7 +61,7 @@ Références primaires consultées le 23 décembre 2026 pour décisions principa
 ### Ajouté par la version 0.4, relevé du 25-12-2026
 | Source | Usage et licence |
 |---|---|
-| [ONNX Runtime 1.24.4, paquet DirectML](https://www.nuget.org/packages/Microsoft.ML.OnnxRuntime.DirectML/1.24.4) | fait tourner les modèles sur le processeur ; MIT, textes joints à l'installateur. DirectML.dll n'est pas livrée. Aucun envoi de données vu dans cette version ; ne pas prendre la 1.31.0 ou plus sans relire sa collecte |
+| [ONNX Runtime 1.24.4, paquet DirectML](https://www.nuget.org/packages/Microsoft.ML.OnnxRuntime.DirectML/1.24.4) | fait tourner les modèles sur le processeur ; MIT, textes joints à l'installateur. Aucun envoi de données vu dans cette version ; ne pas prendre la 1.31.0 ou plus sans relire sa collecte |
 | [BlazeFace, grand champ](https://huggingface.co/litert-community/MediaPipe-FaceDetector-BlazeFace-Full-Range) | visages ; Apache-2.0. Fichier d'origine converti ici en ONNX par `tools/models/convert.py`, sans changer les poids ; écart mesuré par `compare.py` |
 | [MediaPipe, segmentation multiclasse](https://huggingface.co/litert-community/MediaPipe-ImageSegmenter-Selfie-Multiclass) | cheveux et peau ; Apache-2.0. Converti de la même façon |
 | [YOLOX, OpenCV Zoo](https://github.com/opencv/opencv_zoo/tree/main/models/object_detection_yolox) | personnes entières ; Apache-2.0 |
@@ -71,6 +71,12 @@ Les images qui ont servi à entraîner ces modèles ne sont pas toutes connues :
 
 ## Documentation à qualifier en P0, puis P8 pour les fournisseurs (pas attestée intégralement ici)
 [Tauri](https://v2.tauri.app/), [SQLite](https://sqlite.org/), [Little CMS](https://www.littlecms.com/), [OpenCV](https://docs.opencv.org/) (tests), [fal](https://docs.fal.ai/), [Stability](https://platform.stability.ai/), [Microsoft Credential Management](https://learn.microsoft.com/windows/win32/secauthn/credentials-management). Docs exactes, prix/rétention, droits, endpoints, auth avant intégration. LaMa, détecteur de personnes, segmentation tête/cheveux, codecs et ICC : trouver sources officielles et confirmer licences.
+
+### Ajouté par la version 0.5, relevé du 25-12-2026
+| Source | Usage et licence |
+|---|---|
+| [DirectML 1.15.4](https://www.nuget.org/packages/Microsoft.AI.DirectML/1.15.4) | fait travailler la puce graphique, quelle que soit la version de Windows ; conditions de Microsoft jointes à l'installateur. Leur article 1 a) permet de copier et de distribuer la bibliothèque dans une application pour Windows, pas de la proposer seule. À relire par le titulaire avant une diffusion |
+| [PULSE ×2 et ×4](https://huggingface.co/Phips/PULSE), © Philip Hofmann | agrandissement appris ; MIT, version fixée par son empreinte. Classe D : le modèle dont il part n'est pas publié ([ADR-19](../ADR/ADR-19-agrandissement-0.5.md)) |
 
 ## Registre obligatoire
 artifactId, release/commit, URL officielle, code SPDX, poids terms/hash, dataset notices, commercial yes/no/unknown, redistribute yes/no/unknown, attribution, restrictions, evidence URL/date, reviewer, decision, recheck. Runtime DLL, fonts, icônes, fixtures, LUT/profils inclus. LGPL/libraw : revue liaison/notice. Si seulement usage utilisateur licite sans redistribution : import validé et consentement, pas héberger. Ambiguïté -> BLOCKED commercial.

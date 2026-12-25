@@ -20,10 +20,12 @@ Une ADR consigne une décision, sa raison et la manière de revenir en arrière.
 | [09](ADR-09-cloud.md) | Cloud et coûts | DÉCIDÉE |
 | [10](ADR-10-increments.md) | Une version installable par phase | DÉCIDÉE |
 | [11](ADR-11-droits-modeles.md) | Droits des modèles IA | DÉCIDÉE · modèle d'agrandissement à régler |
-| [12](ADR-12-couverture.md) | Couverture des personnes et lots | DÉCIDÉE · À PROUVER |
+| [12](ADR-12-couverture.md) | Couverture des personnes et lots | DÉCIDÉE · prouvée sur des personnes dessinées ; vrais visages à essayer |
 | [13](ADR-13-contrats.md) | Contrats : une source unique en Rust | DÉCIDÉE · prouvée |
 | [14](ADR-14-version-0.1.md) | Version 0.1 : agrandissement, données, contrôle | DÉCIDÉE · prouvée |
 | [15](ADR-15-phototheque-0.2.md) | Version 0.2 : photothèque, tri, réglages, sauvegardes | DÉCIDÉE · prouvée |
 | [16](ADR-16-retouche-0.3.md) | Version 0.3 : retouche, recadrage, RAW, nouveaux formats | DÉCIDÉE · prouvée en partie |
-| [17](ADR-17-modes-0.4.md) | Version 0.4 : modes Pro et Documentaire | DÉCIDÉE |
+| [17](ADR-17-modes-0.4.md) | Version 0.4 : modes Pro et Documentaire | DÉCIDÉE · prouvée, sauf sur de vrais visages |
+| [18](ADR-18-modeles-0.5.md) | Version 0.5 : installer un modèle d'IA | DÉCIDÉE · clé de signature à créer |
+| [19](ADR-19-agrandissement-0.5.md) | Version 0.5 : agrandir avec un modèle appris | DÉCIDÉE |
 | [20](ADR-20-automatisation-0.6.md) | Version 0.6 : assistant, styles, scènes, enchaînements | DÉCIDÉE |

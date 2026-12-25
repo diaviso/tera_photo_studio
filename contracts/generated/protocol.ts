@@ -38,6 +38,17 @@ export type Degrees = number
  * Profil ICC ou LUT importé.
  */
 export type ColorProfileId = string
+/**
+ * Ce qui remplace une zone. La photo d'origine n'est jamais touchée (doc 19, classe E).
+ */
+export type Fill = ({
+kind: "transparent"
+} | {
+blue: Unit
+green: Unit
+kind: "color"
+red: Unit
+})
 export type MaskShape = ({
 kind: "brush"
 /**
@@ -56,6 +67,16 @@ feather: Unit
 kind: "radial"
 radius_x: number
 radius_y: number
+} | {
+at: Position
+kind: "similar"
+tolerance: Unit
+/**
+ * Seulement ce qui rejoint ce point sans interruption.
+ */
+touching: boolean
+} | {
+kind: "sky"
 })
 /**
  * Position dans l'image redressée, de 0 à 1 sur chaque côté.
@@ -73,6 +94,22 @@ export type Masks = Mask[]
  * Poids d'un canal en noir et blanc.
  */
 export type ChannelWeight = number
+/**
+ * Comment une réparation prend sa matière.
+ */
+export type RepairKind = ("heal" | "clone")
+/**
+ * Écart entre deux endroits de la photo, en fractions de chaque côté.
+ * 
+ * @minItems 2
+ * @maxItems 2
+ */
+export type Offset = number[]
+/**
+ * @minItems 1
+ * @maxItems 300
+ */
+export type Repairs = Repair[]
 /**
  * Rayon de netteté en pixels.
  */
@@ -238,6 +275,10 @@ export type PlanId = string
  */
 export type ConsentId = string
 /**
+ * Rangement que l'on peut annuler.
+ */
+export type ChangeId = string
+/**
  * Travail de la file.
  */
 export type JobId = string
@@ -254,13 +295,38 @@ export type RequestId = string
 export type GpuVendor = ("nvidia" | "intel" | "amd" | "other")
 export type CatalogScope = ("assets" | "projects")
 /**
+ * Seul format accepté : aucun fichier capable d'exécuter du code.
+ */
+export type ModelFormat = "onnx"
+/**
+ * Adresse HTTPS.
+ */
+export type HttpsUrl = string
+export type InputColor = ("srgb" | "linear-srgb")
+export type InputRange = ("0..1" | "0..255")
+/**
+ * Classe d'une opération (doc 19).
+ */
+export type OperationClass = ("A" | "B" | "C" | "D" | "E")
+export type TargetOs = "windows-x64"
+/**
+ * Moteur de calcul (ADR-05).
+ */
+export type Provider = ("cpu" | "directml" | "openvino" | "tensorrt_rtx")
+export type ModelKind = ("super_resolution" | "denoise" | "restoration" | "inpainting" | "face_detection" | "person_detection" | "segmentation")
+/**
+ * Droit établi par une preuve, ou inconnu.
+ */
+export type Right = ("yes" | "no" | "unknown")
+/**
+ * Version d'un modèle : aussi un nom de dossier.
+ */
+export type ModelRelease = string
+/**
  * `measured` : compté dans l'image. `estimated` : déduit, à vérifier de ses yeux.
  */
 export type Certainty = ("measured" | "estimated")
-/**
- * Rangement que l'on peut annuler.
- */
-export type ChangeId = string
+export type ChipKind = ("graphics" | "processor")
 export type CohortId = string
 export type CollectionKind = ("manual" | "smart")
 /**
@@ -346,6 +412,9 @@ payload: ReviewRequired
 event: "export.state"
 payload: ExportStateChanged
 } | {
+event: "model.state"
+payload: ModelStateChanged
+} | {
 event: "storage.warning"
 payload: StorageWarning
 })
@@ -363,6 +432,14 @@ export type PreviewId = string
  */
 export type ExportId = string
 export type ExportState = ("pending" | "writing" | "verifying" | "published" | "skipped" | "cancelled" | "failed")
+/**
+ * Où en est un modèle (doc 06).
+ */
+export type ModelState = (("not_installed" | "downloading" | "self_testing" | "ready" | "failed") | "queued" | "paused" | "verifying" | "staged" | "quarantined" | "incompatible" | "blocked")
+/**
+ * Installation d'un modèle.
+ */
+export type ModelTaskId = string
 /**
  * Verdict d'un contrôle.
  */
@@ -389,35 +466,20 @@ export type GuardVerdict = ("PASS" | "REVIEW" | "REJECT")
  */
 export type ProtectedZone = ("whole" | "people" | "nobody")
 /**
- * Adresse HTTPS.
- */
-export type HttpsUrl = string
-export type InputColor = ("srgb" | "linear-srgb")
-export type InputRange = ("0..1" | "0..255")
-/**
  * `develop` : la photo retouchée, à sa taille.
  */
 export type JobKind = ("import" | "upscale" | "develop" | "export" | "analyze" | "relink" | "people")
 export type LibraryLayout = ("grid" | "list")
 export type TileSize = ("small" | "medium" | "large")
 /**
- * Seul format accepté : aucun fichier capable d'exécuter du code.
+ * Étiquette de droits (ADR-11).
  */
-export type ModelFormat = "onnx"
+export type LicenseLabel = (("non_commercial" | "uncertain") | "free")
 /**
- * Classe d'une opération (doc 19).
+ * Texte de licence complet.
  */
-export type OperationClass = ("A" | "B" | "C" | "D" | "E")
-export type TargetOs = "windows-x64"
-/**
- * Moteur de calcul (ADR-05).
- */
-export type Provider = ("cpu" | "directml" | "openvino" | "tensorrt_rtx")
-export type ModelKind = ("super_resolution" | "denoise" | "restoration" | "inpainting" | "face_detection" | "person_detection" | "segmentation")
-/**
- * Droit établi par une preuve, ou inconnu.
- */
-export type Right = ("yes" | "no" | "unknown")
+export type LongText = string
+export type ModelSource = ("catalog" | "import")
 export type Node = ({
 id: NodeId
 params: Empty
@@ -511,6 +573,12 @@ params: DevelopThumbnailParams
 operation: "classic.resample"
 params: ResampleParams
 } | {
+operation: "enhance.hide"
+params: HideParams
+} | {
+operation: "enhance.blend"
+params: BlendParams
+} | {
 operation: "preview.render"
 params: PreviewParams
 } | {
@@ -524,8 +592,8 @@ export type ResampleKernel = ("lanczos3_clamped" | "area")
 /**
  * Opérations du moteur photo.
  */
-export type OperationName = ("image.probe" | "image.decode" | "image.thumbnail" | "image.reduce" | "develop.thumbnail" | "classic.resample" | "preview.render" | "image.sample" | "image.encode")
-export type PickerPurpose = ("import_files" | "import_folder" | "export_folder" | "search_folder" | "work_folder" | "backup_folder" | "colour_tables" | "styles" | "workflows")
+export type OperationName = ("image.probe" | "image.decode" | "image.thumbnail" | "image.reduce" | "develop.thumbnail" | "classic.resample" | "enhance.hide" | "enhance.blend" | "preview.render" | "image.sample" | "image.encode")
+export type PickerPurpose = ("import_files" | "import_folder" | "export_folder" | "search_folder" | "work_folder" | "backup_folder" | "colour_tables" | "styles" | "workflows" | "model_file")
 export type PixelFormat = "rgba8-srgb"
 export type PresetOrigin = ("builtin" | "user")
 /**
@@ -631,6 +699,13 @@ size: PixelSize
  */
 warningKeys: MessageKey[]
 } | {
+dose: Dose
+kind: "blended"
+metrics: WorkerMetrics
+path: RelativePath
+sha256: Sha256Hex
+size: PixelSize
+} | {
 kind: "thumbnail"
 measured: PhotoMetrics
 metrics: WorkerMetrics
@@ -707,6 +782,7 @@ lut?: (LutUse | null)
 masks?: (Masks | null)
 monochrome?: (Monochrome | null)
 perspective?: (Perspective | null)
+repairs?: (Repairs | null)
 rotation_deg?: (Degrees | null)
 saturation?: (Percent | null)
 shadows?: (Percent | null)
@@ -806,6 +882,10 @@ adjustments: LocalAdjustments
  * Masque gardé mais sans effet.
  */
 disabled: boolean
+/**
+ * Absent : la zone est seulement retouchée.
+ */
+fill?: (Fill | null)
 invert: boolean
 shape: MaskShape
 }
@@ -848,6 +928,35 @@ red: ChannelWeight
 export interface Perspective {
 horizontal?: number
 vertical?: number
+}
+/**
+ * Trait qui remplace une poussière, une rayure ou un détail par un autre endroit de la même
+ * photo. Toujours posé à la main (doc 19, classe E).
+ */
+export interface Repair {
+/**
+ * Gardée mais sans effet.
+ */
+disabled: boolean
+/**
+ * Fraction entre 0 et 1.
+ */
+feather: number
+kind: RepairKind
+opacity: Unit
+/**
+ * @minItems 1
+ * @maxItems 2000
+ */
+points: Position[]
+/**
+ * Fraction du grand côté.
+ */
+radius: number
+/**
+ * Où prendre la matière. `null` : l'endroit proche qui ressemble le plus est cherché.
+ */
+source?: (Offset | null)
 }
 export interface SplitTone {
 balance: Percent
@@ -1213,8 +1322,35 @@ assetIds: AssetId[]
  * Taille du maître ; `null` : taille d'origine.
  */
 dimension?: (DimensionSpec | null)
+/**
+ * `null` : méthode classique seule.
+ */
+enhance?: (EnhanceRequest | null)
+/**
+ * Dossier des fichiers d'un enchaînement ; `null` pour un agrandissement seul.
+ */
+folderGrantId?: (GrantId | null)
 upscaleOnly: boolean
 workflow: WorkflowRef
+}
+/**
+ * Détail ajouté par un modèle appris, loin des personnes seulement (ADR-06). Le cœur
+ * décide photo par photo : sans certitude sur les personnes, il garde la méthode
+ * classique et dit pourquoi.
+ */
+export interface EnhanceRequest {
+/**
+ * Modèle ajouté par l'utilisateur ; `null` : celui de l'application.
+ */
+model?: (Slug | null)
+/**
+ * Se passe de la puce graphique, plus lentement.
+ */
+processorOnly: boolean
+/**
+ * Fraction entre 0 et 1.
+ */
+strength: number
 }
 export interface WorkflowRef {
 version: number
@@ -1253,6 +1389,10 @@ planId: PlanId
 export interface BatchStartResponse {
 batchId: BatchId
 /**
+ * Pour annuler d'un coup les retouches d'un enchaînement.
+ */
+changeId?: (ChangeId | null)
+/**
  * @minItems 1
  * @maxItems 10000
  */
@@ -1265,6 +1405,36 @@ completed: number
 failed: number
 needsReview: number
 total: number
+}
+/**
+ * Agrandit la photo par la méthode classique, puis y ajoute, loin des personnes, le détail de
+ * l'image apprise. Mêmes entrées que [`HideParams`], suivies de cette image.
+ */
+export interface BlendParams {
+development: Development
+guarded: boolean
+/**
+ * Fraction entre 0 et 1.
+ */
+strength: number
+target: PixelSize
+}
+/**
+ * Recette à appliquer à la photo décodée, première entrée. Suivent, dans cet ordre, la
+ * table de couleurs `.cube` si la recette en utilise une, et le masque des personnes si
+ * `people` est présent.
+ */
+export interface Development {
+adjustments: Adjustments
+/**
+ * Recette des personnes délimitées par le masque : la même, avec moins de netteté, de
+ * défloutage et de retouche locale. `null` : la recette vaut partout.
+ */
+people?: (Adjustments | null)
+/**
+ * Lumière notée par l'appareil ; RAW seulement.
+ */
+shotKelvin?: (number | null)
 }
 /**
  * Comparaison d'une mesure à un nombre. Une mesure inconnue active `unknown`.
@@ -1324,6 +1494,109 @@ export interface CatalogChanged {
 revision: number
 scope: CatalogScope
 }
+export interface CatalogModel {
+/**
+ * @maxItems 16
+ */
+credits: DisplayText[]
+manifest: ModelManifest
+name: LocalText
+summary: LocalText
+/**
+ * Textes de licence de ce modèle.
+ * 
+ * @minItems 1
+ * @maxItems 8
+ */
+texts: Slug[]
+}
+export interface ModelManifest {
+artifact: ModelArtifact
+capabilities: ModelCapabilities
+compatibility: ModelCompatibility
+kind: ModelKind
+licenses: ModelLicenses
+modelId: Slug
+origin: ModelOrigin
+release: ModelRelease
+schemaVersion: 1
+selfTest: ModelSelfTest
+}
+export interface ModelArtifact {
+format: ModelFormat
+sha256: Sha256Hex
+sizeBytes: number
+sourceUrl: HttpsUrl
+}
+export interface ModelCapabilities {
+/**
+ * @minItems 1
+ * @maxItems 4
+ */
+channels: number[]
+/**
+ * @minItems 1
+ * @maxItems 3
+ */
+identityModes: AllowedZone[]
+inputColor: InputColor
+inputRange: InputRange
+maxTile: number
+/**
+ * C ou D (doc 19) ; `null` pour un modèle d'analyse.
+ */
+operationClass?: (OperationClass | null)
+overlap: number
+/**
+ * Facteurs d'agrandissement ; vide si sans objet.
+ * 
+ * @maxItems 8
+ */
+scales: number[]
+/**
+ * Largeur et hauteur d'une tuile en sont des multiples. Égal à `maxTile` : le modèle
+ * n'accepte que cette taille.
+ */
+tileMultiple: number
+}
+export interface ModelCompatibility {
+minRamMb?: (number | null)
+minVramMb?: (number | null)
+/**
+ * @minItems 1
+ * @maxItems 4
+ */
+os: TargetOs[]
+/**
+ * @minItems 1
+ * @maxItems 8
+ */
+providers: Provider[]
+runtimePack: string
+}
+export interface ModelLicenses {
+code: DisplayText
+commercialUse: Right
+redistribution: Right
+source: HttpsUrl
+weights: DisplayText
+}
+export interface ModelOrigin {
+publisher: DisplayText
+revision: string
+/**
+ * Signature détachée du catalogue ; `null` avant signature.
+ */
+signature?: (DisplayText | null)
+}
+export interface ModelSelfTest {
+fixtureId: Slug
+toleranceProfile: Slug
+}
+export interface LocalText {
+en: DisplayText
+fr: DisplayText
+}
 /**
  * Résultat d'un rangement.
  */
@@ -1336,6 +1609,16 @@ changeId?: (ChangeId | null)
  * Photos réellement modifiées.
  */
 changed: number
+}
+/**
+ * Puce qui a réellement calculé.
+ */
+export interface Chip {
+kind: ChipKind
+/**
+ * Fabricant, tel que Windows le donne.
+ */
+maker?: (DisplayText | null)
 }
 export interface Cohort {
 cohortId: CohortId
@@ -1637,29 +1920,30 @@ export interface DevelopThumbnailParams {
 development: Development
 longEdge: number
 }
-/**
- * Recette à appliquer à la photo décodée, première entrée. Suivent, dans cet ordre, la
- * table de couleurs `.cube` si la recette en utilise une, et le masque des personnes si
- * `people` est présent.
- */
-export interface Development {
-adjustments: Adjustments
-/**
- * Recette des personnes délimitées par le masque : la même, avec moins de netteté, de
- * défloutage et de retouche locale. `null` : la recette vaut partout.
- */
-people?: (Adjustments | null)
-/**
- * Lumière notée par l'appareil ; RAW seulement.
- */
-shotKelvin?: (number | null)
-}
 export interface DisplaySettings {
 backdrop: Backdrop
 detail: DetailLevel
 language: Language
 motion: Motion
 theme: Theme
+}
+/**
+ * Dosage retenu par le moteur photo. Le cœur le rejoue avant de l'accepter.
+ */
+export interface Dose {
+/**
+ * Écart type du grain ajouté au décor, en valeurs perçues.
+ */
+grain: number
+/**
+ * Netteté du décor juste autour des personnes, rapportée à la référence. `null` : personne,
+ * ou trop peu de décor pour la mesurer.
+ */
+seam?: (number | null)
+/**
+ * Vingtièmes du dosage le plus fort admis. Zéro : le résultat est la référence classique.
+ */
+step: number
 }
 export interface DuplicateGroup {
 /**
@@ -1774,6 +2058,27 @@ export interface ExportStateChanged {
 errorCode?: (ErrorCode | null)
 exportId: ExportId
 state: ExportState
+}
+/**
+ * Événement `model.state`. Des octets comptés, jamais un pourcentage estimé.
+ */
+export interface ModelStateChanged {
+bytesDone: number
+bytesTotal: number
+errorKey?: (MessageKey | null)
+model: ModelRef
+state: ModelState
+/**
+ * `null` hors installation.
+ */
+taskId?: (ModelTaskId | null)
+}
+/**
+ * Une version précise d'un modèle.
+ */
+export interface ModelRef {
+modelId: Slug
+release: ModelRelease
 }
 export interface StorageWarning {
 freeBytes: number
@@ -1947,7 +2252,8 @@ artifactSha256: string
 blockedKey?: (MessageKey | null)
 checkedAt: Timestamp
 /**
- * Aucune IA n'a touché l'image (ADR-12).
+ * Aucune IA n'a touché l'image. Sinon, elle n'a touché que ce qui entoure les personnes
+ * (ADR-06 et ADR-12).
  */
 classicOnly: boolean
 coverage: CoverageState
@@ -2005,6 +2311,19 @@ export interface HelloParams {
 buildHash: string
 protocolVersion: 1
 }
+/**
+ * Développe la photo à sa taille, sans les personnes : ce que le moteur d'analyse a le droit
+ * de voir avant d'agrandir. Entrées : celles d'une recette ; le masque en fait partie si
+ * `guarded` ou `development.people` est présent.
+ */
+export interface HideParams {
+development: Development
+/**
+ * Le masque délimite des personnes à protéger. Faux : l'utilisateur a confirmé qu'il n'y
+ * a personne.
+ */
+guarded: boolean
+}
 export interface HslBand8 {
 hue?: (Degrees | null)
 luminance?: (Percent | null)
@@ -2058,6 +2377,15 @@ cutsPeople: boolean
 decision: PolicyDecision
 frame: PixelSize2
 size: PixelSize3
+/**
+ * D'un point de `frame` vers le même point de la photo, tous deux en fractions :
+ * trois lignes de trois nombres, la dernière donnant le diviseur. Les zones sont
+ * attachées à la photo, l'écran les dessine sur `frame`.
+ * 
+ * @minItems 9
+ * @maxItems 9
+ */
+toPhoto: number[]
 }
 /**
  * Recadrage en fractions de l'image redressée.
@@ -2231,6 +2559,14 @@ export interface LibraryUndoRequest {
 changeId: ChangeId
 }
 /**
+ * Texte de licence ou d'attribution, à montrer en entier.
+ */
+export interface LicenseText {
+body: LongText
+id: Slug
+title: DisplayText
+}
+/**
  * Couleur d'une lumière, en part de son vert (sRGB linéaire).
  */
 export interface LightColour {
@@ -2240,83 +2576,150 @@ red: number
 export interface MaskEditParams {
 adjustments: Adjustments
 }
-export interface ModelArtifact {
-format: ModelFormat
-sha256: Sha256Hex
-sizeBytes: number
-sourceUrl: HttpsUrl
+/**
+ * Catalogue signé par l'éditeur de l'application.
+ */
+export interface ModelCatalog {
+issuedAt: Timestamp
+/**
+ * @maxItems 200
+ */
+models: CatalogModel[]
+schemaVersion: 1
+/**
+ * Augmente à chaque publication : un catalogue plus ancien est refusé.
+ */
+sequence: number
+/**
+ * @maxItems 100
+ */
+texts: LicenseText[]
 }
-export interface ModelCapabilities {
+export interface ModelCatalogResponse {
 /**
- * @minItems 1
- * @maxItems 4
+ * Faux : le catalogue manque ou a été refusé, et `reasonKey` dit pourquoi.
  */
-channels: number[]
+available: boolean
+issuedAt?: (Timestamp | null)
 /**
- * @minItems 1
- * @maxItems 3
+ * @maxItems 200
  */
-identityModes: AllowedZone[]
-inputColor: InputColor
-inputRange: InputRange
-maxTile: number
+items: ModelView[]
+reasonKey?: (MessageKey | null)
+sequence?: (number | null)
+}
+export interface ModelView {
 /**
- * C ou D (doc 19) ; `null` pour un modèle d'analyse.
+ * Version dont les travaux se servent.
+ */
+active: boolean
+/**
+ * @maxItems 16
+ */
+credits: DisplayText[]
+/**
+ * Un travail s'en sert en ce moment.
+ */
+inUse: boolean
+installedAt?: (Timestamp | null)
+kind: ModelKind
+licenseLabel: LicenseLabel
+/**
+ * `null` pour un fichier importé : l'application ne connaît pas ses droits.
+ */
+licenses?: (ModelLicenses | null)
+model: ModelRef
+name: LocalText
+/**
+ * C ou D (doc 19) ; `null` pour une analyse. Un fichier importé est toujours D.
  */
 operationClass?: (OperationClass | null)
-overlap: number
+publisher: DisplayText
+reasonKey?: (MessageKey | null)
 /**
- * Facteurs d'agrandissement ; vide si sans objet.
- * 
  * @maxItems 8
  */
 scales: number[]
+sizeBytes: number
+source: ModelSource
+state: ModelState
+summary: LocalText
+task?: (ModelTask | null)
 }
-export interface ModelCompatibility {
-minRamMb?: (number | null)
-minVramMb?: (number | null)
+export interface ModelTask {
+bytesDone: number
+bytesTotal: number
 /**
- * @minItems 1
- * @maxItems 4
+ * Pourquoi il s'est arrêté.
  */
-os: TargetOs[]
+errorKey?: (MessageKey | null)
+model: ModelRef
+state: ModelState
+taskId: ModelTaskId
+updatedAt: Timestamp
+}
+export interface ModelImportRequest {
+grantId: GrantId
+}
+export interface ModelInstallRequest {
+model: ModelRef
+planHash: Sha256Hex
+}
 /**
- * @minItems 1
+ * `accepted` est faux si l'utilisateur a refusé dans la boîte de Windows.
+ */
+export interface ModelInstallResponse {
+accepted: boolean
+task?: (ModelTask | null)
+}
+export interface ModelInstalledResponse {
+/**
+ * Place prise sur le disque.
+ */
+bytes: number
+/**
+ * @maxItems 500
+ */
+items: ModelView[]
+}
+/**
+ * Tout ce qu'il faut lire avant d'installer. Rien n'est encore demandé à Internet.
+ */
+export interface ModelPlan {
+/**
+ * Ce qui empêche l'installation.
+ * 
+ * @maxItems 16
+ */
+blockers: MessageKey[]
+downloadBytes: number
+freeBytes: number
+/**
+ * Texte affiché, sans caractère de contrôle.
+ */
+host: string
+model: ModelView
+planHash: Sha256Hex
+/**
+ * Place à garder libre pendant l'installation.
+ */
+requiredBytes: number
+/**
  * @maxItems 8
  */
-providers: Provider[]
-runtimePack: string
+texts: LicenseText[]
 }
-export interface ModelLicenses {
-code: DisplayText
-commercialUse: Right
-redistribution: Right
-source: HttpsUrl
-weights: DisplayText
-}
-export interface ModelManifest {
-artifact: ModelArtifact
-capabilities: ModelCapabilities
-compatibility: ModelCompatibility
-kind: ModelKind
-licenses: ModelLicenses
-modelId: Slug
-origin: ModelOrigin
-release: string
-schemaVersion: 1
-selfTest: ModelSelfTest
-}
-export interface ModelOrigin {
-publisher: DisplayText
-revision: string
+export interface ModelSelfTestResponse {
 /**
- * Signature détachée du catalogue ; `null` avant signature.
+ * Durée d'un passage sur un petit carré, au processeur.
  */
-signature?: (DisplayText | null)
+elapsedUs: number
+model: ModelView
+passed: boolean
+reasonKey?: (MessageKey | null)
 }
-export interface ModelSelfTest {
-fixtureId: Slug
-toleranceProfile: Slug
+export interface ModelTaskRequest {
+taskId: ModelTaskId
 }
 export interface ProtectParams {
 policy: "inherit"
@@ -2424,6 +2827,7 @@ lut?: (LutUse | null)
 masks?: (Masks | null)
 monochrome?: (Monochrome | null)
 perspective?: (Perspective | null)
+repairs?: (Repairs | null)
 rotation_deg?: (Degrees | null)
 saturation?: (Percent | null)
 shadows?: (Percent | null)
@@ -2584,6 +2988,7 @@ lut?: (LutUse | null)
 masks?: (Masks | null)
 monochrome?: (Monochrome | null)
 perspective?: (Perspective | null)
+repairs?: (Repairs | null)
 rotation_deg?: (Degrees | null)
 saturation?: (Percent | null)
 shadows?: (Percent | null)
@@ -2864,6 +3269,55 @@ review?: (GuardReview | null)
 verdict: GuardVerdict
 zone: ProtectedZone
 }
+/**
+ * Modèle appris qui a ajouté du détail loin des personnes, et comment il a été dosé.
+ */
+export interface ProvenanceLearnt {
+/**
+ * Fraction entre 0 et 1.
+ */
+alpha: number
+chip: Chip1
+/**
+ * Pourquoi le processeur a remplacé la puce graphique.
+ */
+chipFallback?: (MessageKey | null)
+/**
+ * Classe d'une opération (doc 19).
+ */
+class: ("A" | "B" | "C" | "D" | "E")
+/**
+ * Écart type du grain ajouté au décor, en valeurs perçues.
+ */
+grain: number
+model: Slug
+name: DisplayText
+/**
+ * Facteur propre du modèle ; la méthode classique amène ensuite à la taille voulue.
+ */
+scale: number
+/**
+ * Netteté du décor juste autour des personnes, rapportée à la méthode classique ;
+ * `null` : personne, ou trop peu de décor pour la mesurer.
+ */
+seam?: (number | null)
+sha256: Sha256Hex
+/**
+ * Fraction entre 0 et 1.
+ */
+strength: number
+version: DisplayText
+}
+/**
+ * Puce qui a calculé toute l'image.
+ */
+export interface Chip1 {
+kind: ChipKind
+/**
+ * Fabricant, tel que Windows le donne.
+ */
+maker?: (DisplayText | null)
+}
 export interface ProvenanceOperation {
 /**
  * Classe du doc 19 ; `null` pour le cadrage, commun à toute l'image.
@@ -2894,6 +3348,10 @@ zone?: (number | null)
 export interface ProvenanceReport {
 application: DisplayText
 /**
+ * Un modèle appris était demandé, et la méthode classique l'a remplacé : pourquoi.
+ */
+classicBecause?: (MessageKey | null)
+/**
  * Date et heure UTC.
  */
 createdAt: string
@@ -2906,9 +3364,13 @@ finalSize: PixelSize
 format: "teraphoto-provenance"
 guard: ProvenanceGuard
 /**
- * Vrai si une IA a pu inventer un détail. Aucune ne le peut en 0.4.
+ * Vrai si une IA a pu inventer un détail.
  */
 inventedDetails: boolean
+/**
+ * `null` : aucun modèle appris n'a touché l'image.
+ */
+learnt?: (ProvenanceLearnt | null)
 /**
  * Lecture du RAW, puis réglages dans l'ordre alphabétique, puis changement de taille.
  * 
@@ -3096,6 +3558,7 @@ lut?: (LutUse | null)
 masks?: (Masks | null)
 monochrome?: (Monochrome | null)
 perspective?: (Perspective | null)
+repairs?: (Repairs | null)
 rotation_deg?: (Degrees | null)
 saturation?: (Percent | null)
 shadows?: (Percent | null)
@@ -3160,6 +3623,7 @@ lut?: (LutUse | null)
 masks?: (Masks | null)
 monochrome?: (Monochrome | null)
 perspective?: (Perspective | null)
+repairs?: (Repairs | null)
 rotation_deg?: (Degrees | null)
 saturation?: (Percent | null)
 shadows?: (Percent | null)
@@ -3308,6 +3772,15 @@ cutsPeople: boolean
 decision: PolicyDecision
 frame: PixelSize2
 size: PixelSize3
+/**
+ * D'un point de `frame` vers le même point de la photo, tous deux en fractions :
+ * trois lignes de trois nombres, la dernière donnant le diviseur. Les zones sont
+ * attachées à la photo, l'écran les dessine sur `frame`.
+ * 
+ * @minItems 9
+ * @maxItems 9
+ */
+toPhoto: number[]
 }
 export interface SimulatedStep {
 /**
@@ -3610,6 +4083,16 @@ export interface Commands {
   "export.cancel": { request: ExportCancelRequest; response: ExportSummary };
   "export.list": { request: ExportListRequest; response: ExportListResponse };
   "export.reveal": { request: ExportRevealRequest; response: Empty };
+  "model.catalog": { request: Empty; response: ModelCatalogResponse };
+  "model.installed": { request: Empty; response: ModelInstalledResponse };
+  "model.probe": { request: ModelRef; response: ModelPlan };
+  "model.install": { request: ModelInstallRequest; response: ModelInstallResponse };
+  "model.import": { request: ModelImportRequest; response: ModelInstallResponse };
+  "model.pause": { request: ModelTaskRequest; response: ModelTask };
+  "model.resume": { request: ModelTaskRequest; response: ModelTask };
+  "model.cancel": { request: ModelTaskRequest; response: ModelTask };
+  "model.remove": { request: ModelRef; response: ModelInstalledResponse };
+  "model.selfTest": { request: ModelRef; response: ModelSelfTestResponse };
   "settings.get": { request: Empty; response: Settings };
   "settings.update": { request: SettingsUpdateRequest; response: Settings };
   "settings.reset": { request: SettingsResetRequest; response: Settings };

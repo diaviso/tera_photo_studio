@@ -94,6 +94,19 @@ def light(app, box=(0, 0, 1, 1)):
     )
 
 
+def shown(app):
+    """Bords de la photo dans la surface d'affichage, en fractions."""
+    return app.js(
+        """const c = document.querySelector('.stage canvas'), w = c.width, h = c.height;
+        const d = c.getContext('2d').getImageData(0, 0, w, h).data;
+        let l = w, t = h, r = 0, b = 0;
+        for (let y = 0; y < h; y += 2) for (let x = 0; x < w; x += 2) if (d[(y * w + x) * 4 + 3] > 200) {
+          l = Math.min(l, x); r = Math.max(r, x); t = Math.min(t, y); b = Math.max(b, y);
+        }
+        return [l / w, t / h, r / w, b / h]"""
+    )
+
+
 def tab(app, name):
     app.click(f'[data-id="tab-{name}"]')
     time.sleep(0.5)
@@ -282,6 +295,42 @@ def areas(start, work, report):
         report["pinceau"] = [round(painted, 1), round(light(app, (0.4, 0.8, 0.6, 0.84)), 1)]
         assert report["pinceau"][1] > painted * 1.2, "le pinceau n'éclaircit pas"
         app.screenshot(work / "captures/zones.png")
+        # Photo tournée : le trait part avec elle, et un nouveau trait agit là où il est peint.
+        left, top, right, bottom = shown(app)
+        trace = [((x - left) / (right - left), (y - top) / (bottom - top)) for x, y in ((0.4, 0.8), (0.6, 0.84))]
+        tab(app, "crop")
+        app.click('[data-id="turn-right"]')
+        saved(app)
+        tab(app, "zones")
+        time.sleep(1)
+        left, top, right, bottom = shown(app)
+        assert (right - left) * w < (bottom - top) * h, "la photo n'est pas tournée"
+
+        def stage(px, py):
+            return left + px * (right - left), top + py * (bottom - top)
+
+        (x0, y0), (x1, y1) = stage(1 - trace[1][1], trace[0][0]), stage(1 - trace[0][1], trace[1][0])
+        followed = light(app, (x0, y0, x1, y1))
+        (a, b), (c, d) = stage(0.68, 0.45), stage(0.76, 0.55)
+        spot = (a, b, c, d)
+        before = light(app, spot)
+        app.click('[data-id="zone-brush"]')
+        points = [stage(0.72, v) for v in (0.4, 0.5, 0.6)]
+        app.point(
+            ("pointerMove", (x + points[0][0] * w, y + points[0][1] * h)),
+            ("pointerDown",),
+            *(("pointerMove", (x + px * w, y + py * h)) for px, py in points[1:]),
+            ("pointerUp",),
+        )
+        saved(app)
+        dial(app, "local-exposure_ev", "2")
+        report["tournee"] = [round(n, 1) for n in (followed, before, light(app, spot))]
+        app.screenshot(work / "captures/zones-tournee.png")
+        assert abs(followed - report["pinceau"][1]) < 12, "la zone n'a pas suivi la photo"
+        assert report["tournee"][2] > before * 1.15, "le trait agit ailleurs que là où il est peint"
+        tab(app, "crop")
+        app.click('[data-id="turn-left"]')
+        saved(app)
         tab(app, "retouch")
         app.click('[data-id="protect"]')
         saved(app)
@@ -290,6 +339,47 @@ def areas(start, work, report):
         back = light(app, high)
         report["protegee"] = round(back, 1)
         assert abs(back - plain[0]) < 3, "la photo protégée doit revenir sans zones"
+
+
+def repairing(start, work, report):
+    """Réparer : fermé tant qu'une personne peut être là ; une tache peinte disparaît, puis revient."""
+    source = work / "sources/reparer-1"
+    if not (source / "tache.png").exists():
+        source.mkdir(parents=True, exist_ok=True)
+        image = Image.new("RGB", (1500, 1000))
+        pen = ImageDraw.Draw(image)
+        for y in range(0, 1000, 4):
+            pen.rectangle((0, y, 1500, y + 3), fill=(96 + y // 20 + (y // 4 % 2) * 10, 128, 150 - y // 25))
+        pen.ellipse((735, 485, 765, 515), fill=(250, 250, 250))
+        image.save(source / "tache.png")
+    before = prints(source)
+    with start(fresh(work, "reparer")) as app:
+        opened(app, source, 1)
+        tab(app, "repair")
+        assert not app.exists('[data-id="repair-canvas"]'), "réparation offerte sur une photo protégée"
+        app.nobody()
+        wait("outil", lambda: app.exists('[data-id="repair-canvas"]'), 10)
+        left, top, right, bottom = shown(app)
+        cx, cy = (left + right) / 2, (top + bottom) / 2
+        spot = (cx - 0.004, cy - 0.006, cx + 0.004, cy + 0.006)
+        near = (cx + 0.04, cy - 0.006, cx + 0.05, cy + 0.006)
+        dirty = light(app, spot)
+        dial(app, "repair-size", "4")
+        x, y, w, h = app.js("const r = document.querySelector('.stage').getBoundingClientRect(); return [r.x, r.y, r.width, r.height]")
+        app.point(("pointerMove", (x + cx * w, y + cy * h)), ("pointerDown",), ("pointerUp",))
+        saved(app)
+        clean, around = light(app, spot), light(app, near)
+        report["tache"] = [round(n, 1) for n in (dirty, clean, around)]
+        app.screenshot(work / "captures/reparer.png")
+        assert dirty > around + 40, "la tache n'est pas à l'écran"
+        assert abs(clean - around) < 8, "la tache se voit encore"
+        app.click('[data-id="repair-1"]')
+        wait("outil", lambda: app.exists('[data-id="repair-opacity"]'), 5)
+        app.screenshot(work / "captures/reparer-choisie.png")
+        app.click('[data-id="repair-clear"]')
+        saved(app)
+        assert abs(light(app, spot) - dirty) < 4, "la réparation retirée laisse une trace"
+    assert prints(source) == before, "original modifié"
 
 
 def picker(start, work, report):
@@ -416,4 +506,4 @@ def latency(start, work, report):
         assert not slow, f"aperçu trop lent : {slow}"
 
 
-RETOUCH = {"retouche": editing, "cadre": framing, "zones": areas, "pipette": picker, "brut": raw, "apercu": latency}
+RETOUCH = {"retouche": editing, "cadre": framing, "zones": areas, "reparer": repairing, "pipette": picker, "brut": raw, "apercu": latency}

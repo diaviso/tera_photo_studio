@@ -160,6 +160,7 @@ pub fn shown(c: Checked, seen: Option<&Arc<Mask>>) -> RecipeCheck {
         cuts_people: seen.is_some_and(|m| m.is_cut_by(&c.geometry)),
         size: c.geometry.size(),
         frame: c.geometry.frame(),
+        to_photo: c.geometry.matrix().to_vec(),
         crop: tp_protocol::adjustments::CropRect {
             x,
             y,

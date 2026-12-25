@@ -87,6 +87,31 @@ pub trait Rows {
     }
 }
 
+/// La même image, avec une opacité pleine : pour la comparer à une image qui en a une.
+pub struct Opaque<'a>(pub &'a mut dyn Rows);
+
+impl Rows for Opaque<'_> {
+    fn info(&self) -> Info {
+        Info {
+            channels: 4,
+            ..self.0.info()
+        }
+    }
+
+    fn read(&mut self, y: u32, out: &mut [f32]) -> Result<()> {
+        if self.0.info().channels == 4 {
+            return self.0.read(y, out);
+        }
+        let mut own = vec![0.0; out.len() / 4 * 3];
+        self.0.read(y, &mut own)?;
+        let pairs = out.as_chunks_mut::<4>().0.iter_mut();
+        for (to, &[r, g, b]) in pairs.zip(own.as_chunks::<3>().0) {
+            *to = [r, g, b, 1.0];
+        }
+        Ok(())
+    }
+}
+
 pub struct Reader {
     file: File,
     info: Info,

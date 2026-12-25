@@ -46,6 +46,15 @@ Exemple paramètres :
 ```
 Licence preset réelle à décider par titulaire avant distribution ; libellé ci-dessus illustratif. Export fichier, import preview, diff, conflits ID/version et duplicate, rollback.
 
+### Rendus, livrés en 0.6 (F31)
+Quatre styles de plus donnent un caractère d'ensemble : neutre, diapositive, négatif doux, presse en noir et blanc. Ils sont dessinés pour TeraPhoto Studio. Aucun ne prétend imiter un appareil, un capteur ou une pellicule de marque. Pour une série, le report applique le même rendu à toutes les photos choisies ; les séries accordées règlent ensuite les écarts de lumière.
+
+### Commandes rapides, livrées en 0.6
+- Onze commandes ouvrent un enchaînement livré ; elles ne le lancent pas à l'aveugle. `/BatchMatch` ouvre les séries proposées dans la bibliothèque, où l'on choisit la photo de référence.
+- `/PrintReady` écrit un TIFF 16 bits en sRVB. L'épreuve à l'écran avec le profil de l'imprimeur se fait dans l'atelier (0.3). Le fichier n'est pas converti vers ce profil.
+- **Finesse d'impression** : tout export JPEG, PNG ou TIFF annonce 300 points par pouce. C'est une indication pour la mise en page : aucun pixel ne change.
+- `/ProfessionalPortrait`, `/DroneEnhance` et `/OldPhotoRestoration` n'ont ni retouche locale des personnes, ni correction d'optique, ni reconstruction.
+
 ### Styles, livrés en 0.6
 « Style » est le nom d'un preset à l'écran.
 - **Point de départ** : un style part des réglages d'avant lui, jamais du style précédent. Les réglages qu'il ne nomme pas ne bougent pas.

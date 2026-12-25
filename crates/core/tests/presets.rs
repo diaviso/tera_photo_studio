@@ -54,7 +54,7 @@ fn a_preset_is_tried_kept_and_undone_everywhere() {
     // Tous les styles livrés s'appliquent à une photo protégée, dans ses bornes.
     let shipped = app.ok("preset.list", json!({}));
     let shipped = shipped["items"].as_array().unwrap();
-    assert_eq!(shipped.len(), 12);
+    assert_eq!(shipped.len(), 16);
     for item in shipped {
         let request = json!({"assetId": ids[1], "adjustments": {},
             "presetId": item["preset"]["id"], "intensity": 1});
@@ -124,7 +124,7 @@ fn personal_presets_travel_as_files() {
     assert_eq!(done["refused"][0]["reasonKey"], "files.not_a_preset");
     assert_ne!(done["items"][0]["preset"]["id"], id);
     let list = app.ok("preset.list", json!({}));
-    assert_eq!(list["items"].as_array().unwrap().len(), 14);
+    assert_eq!(list["items"].as_array().unwrap().len(), 18);
     assert_eq!(
         preset(&list, id.as_str().unwrap())["preset"]["parameters"]["contrast"],
         9.0

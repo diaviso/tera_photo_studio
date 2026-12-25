@@ -1,6 +1,6 @@
 # Registre de réalisation
 
-Mis à jour à chaque phase. Les versions 0.1 à 0.3 entament dix-neuf fonctions, toutes `PARTIAL` : aucune ne passe encore tous ses tests. Sept devaient être complètes en 0.3 (F02, F05, F06, F14, F15, F24, F34) ; ce qui leur manque est dans le [bilan de P3](docs/16_PLAN_IMPLEMENTATION.md#bilan-de-p3). Le code des essais P0, dans `tools/essais_p0/`, est jetable.
+Mis à jour à chaque phase. Les versions 0.1 à 0.4 entament vingt-trois fonctions, toutes `PARTIAL` : aucune ne passe encore tous ses tests. Sept devaient être complètes en 0.3 (F02, F05, F06, F14, F15, F24, F34) ; ce qui leur manque est dans le [bilan de P3](docs/16_PLAN_IMPLEMENTATION.md#bilan-de-p3). Le code des essais P0, dans `tools/essais_p0/`, est jetable.
 
 - `PARTIAL` : une étape est livrée et testée. `VERIFIED` : tous les tests liés sont passés en entier. `BLOCKED` : le motif est écrit.
 - **Livrée en** : phase où la fonction est complète. **Vérifiable en** : phase où son dernier test lié peut passer en entier. T27 et T31, qui portent sur toutes les fonctions, s'ajoutent en P10.
@@ -23,7 +23,7 @@ Mis à jour à chaque phase. Les versions 0.1 à 0.3 entament dix-neuf fonctions
 |---|---|---|---|
 | Dépôt Git et contrôle automatique | PARTIAL | `scripts/check.ps1 -EnLigne` : 17 contrôles bons ; 9 pannes volontaires sur 9 détectées le 24-12-2026 | contrôle local ; pas d'exécution sur un serveur, faute d'hébergement choisi |
 | Outils verrouillés | VERIFIED | `scripts/setup.ps1`, [toolchain.lock.md](toolchain.lock.md) | - |
-| Schémas de contrats | VERIFIED | `cargo test -p tp-protocol` : 13 tests ; [ADR-13](ADR/ADR-13-contrats.md) | commandes des versions 0.1 à 0.3 ; les autres sont écrites dans leur phase |
+| Schémas de contrats | VERIFIED | `cargo test -p tp-protocol` : 13 tests ; [ADR-13](ADR/ADR-13-contrats.md) | commandes des versions 0.1 à 0.4 ; les autres sont écrites dans leur phase |
 | Images de test | VERIFIED | `tools/python/fixtures/verify.py` : 69 fichiers relus par d'autres bibliothèques | aucune personne : ne valide pas la détection des visages |
 
 ## Fonctions
@@ -77,7 +77,7 @@ Mis à jour à chaque phase. Les versions 0.1 à 0.3 entament dix-neuf fonctions
 | H1 | Usage prévu : vente, diffusion gratuite ou usage interne | P0 (E7) | en attente ; vente supposée |
 | H2 | Pays et nom juridique de l'éditeur | P5 (démarche de signature) | en attente |
 | H3 | Vingt photos d'essai avec personnes, autorisées par écrit | P0 (E6) | en attente |
-| H4 | Jeu de portraits variés, autorisés par écrit | P4 | en attente |
+| H4 | Jeu de portraits variés, autorisés par écrit | P4 | **en attente : bloque la preuve de la protection** |
 | H5 | Fichiers RAW des appareils réellement utilisés | P3 | en attente |
 | H7 | Extensions Windows HEIF (gratuite) et HEVC (environ 1 €), si les photos d'iPhone comptent | P3 | en attente |
 | H8 | Accord pour créer un compte Windows d'essai, et couper Internet quelques minutes | diffusion hors de cet ordinateur | en attente |

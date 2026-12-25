@@ -29,7 +29,7 @@ use crate::recipe::{Revision, current_revision, make_current, neutral_hash, reci
 use crate::time::{now_ms, text};
 use crate::upscale::digest;
 
-const SHIPPED: [&str; 12] = [
+const SHIPPED: [&str; 16] = [
     include_str!("../presets/natural-01.terapreset"),
     include_str!("../presets/reportage-01.terapreset"),
     include_str!("../presets/institution-01.terapreset"),
@@ -42,6 +42,10 @@ const SHIPPED: [&str; 12] = [
     include_str!("../presets/archive-01.terapreset"),
     include_str!("../presets/cinema-01.terapreset"),
     include_str!("../presets/mono-01.terapreset"),
+    include_str!("../presets/render-neutral-01.terapreset"),
+    include_str!("../presets/render-slide-01.terapreset"),
+    include_str!("../presets/render-negative-01.terapreset"),
+    include_str!("../presets/render-press-01.terapreset"),
 ];
 const EXTENSION: &str = "terapreset";
 const MAX_FILE: usize = 256 << 10;
@@ -91,7 +95,7 @@ const DETAIL: &[&str] = &[
 ];
 const EFFECTS: &[&str] = &["local_contrast", "dehaze", "vignette", "grain"];
 const FRAME: &[&str] = &["crop", "rotation_deg", "flip_horizontal", "perspective"];
-const MASKS: &[&str] = &["masks"];
+const MASKS: &[&str] = &["masks", "repairs"];
 /// Propre à une photo : jamais dans un style.
 const PRIVATE: [&[&str]; 3] = [FRAME, MASKS, &[KELVIN]];
 
@@ -514,7 +518,7 @@ impl Inner {
 }
 
 /// Rend sa recette à la photo, sauf si elle a été retouchée depuis.
-fn back(undo: &mut Undo, asset: AssetId, new: RevisionId, old: RevisionId) {
+pub fn back(undo: &mut Undo, asset: AssetId, new: RevisionId, old: RevisionId) {
     let sql = "UPDATE assets SET current_revision_id = ?3, edited =
                  (SELECT recipe_hash <> ?4 FROM revisions WHERE id = ?3)
                WHERE id = ?1 AND current_revision_id = ?2";

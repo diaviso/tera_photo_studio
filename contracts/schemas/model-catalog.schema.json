@@ -1,0 +1,528 @@
+{
+  "$defs": {
+    "AllowedZone": {
+      "description": "Où le modèle peut agir.",
+      "enum": [
+        "analysis_only",
+        "outside_protected_only",
+        "restoration_with_consent"
+      ],
+      "type": "string"
+    },
+    "CatalogModel": {
+      "additionalProperties": false,
+      "properties": {
+        "credits": {
+          "items": {
+            "$ref": "#/$defs/DisplayText"
+          },
+          "maxItems": 16,
+          "type": "array"
+        },
+        "manifest": {
+          "$ref": "#/$defs/ModelManifest"
+        },
+        "name": {
+          "$ref": "#/$defs/LocalText"
+        },
+        "summary": {
+          "$ref": "#/$defs/LocalText"
+        },
+        "texts": {
+          "description": "Textes de licence de ce modèle.",
+          "items": {
+            "$ref": "#/$defs/Slug"
+          },
+          "maxItems": 8,
+          "minItems": 1,
+          "type": "array"
+        }
+      },
+      "required": [
+        "manifest",
+        "name",
+        "summary",
+        "credits",
+        "texts"
+      ],
+      "type": "object"
+    },
+    "DisplayText": {
+      "description": "Texte affiché, sans caractère de contrôle.",
+      "maxLength": 500,
+      "minLength": 1,
+      "pattern": "^[^\\u0000-\\u001f\\u007f]*$",
+      "type": "string"
+    },
+    "HttpsUrl": {
+      "description": "Adresse HTTPS.",
+      "maxLength": 2048,
+      "minLength": 12,
+      "pattern": "^https://[A-Za-z0-9.-]+\\.[A-Za-z]{2,}(?:[/?#][!-~]*)?$",
+      "type": "string"
+    },
+    "InputColor": {
+      "enum": [
+        "srgb",
+        "linear-srgb"
+      ],
+      "type": "string"
+    },
+    "InputRange": {
+      "enum": [
+        "0..1",
+        "0..255"
+      ],
+      "type": "string"
+    },
+    "LicenseText": {
+      "additionalProperties": false,
+      "description": "Texte de licence ou d'attribution, à montrer en entier.",
+      "properties": {
+        "body": {
+          "$ref": "#/$defs/LongText"
+        },
+        "id": {
+          "$ref": "#/$defs/Slug"
+        },
+        "title": {
+          "$ref": "#/$defs/DisplayText"
+        }
+      },
+      "required": [
+        "id",
+        "title",
+        "body"
+      ],
+      "type": "object"
+    },
+    "LocalText": {
+      "additionalProperties": false,
+      "properties": {
+        "en": {
+          "$ref": "#/$defs/DisplayText"
+        },
+        "fr": {
+          "$ref": "#/$defs/DisplayText"
+        }
+      },
+      "required": [
+        "fr",
+        "en"
+      ],
+      "type": "object"
+    },
+    "LongText": {
+      "description": "Texte de licence complet.",
+      "maxLength": 40000,
+      "minLength": 1,
+      "pattern": "^[^\\u0000-\\u0008\\u000b-\\u001f\\u007f]*$",
+      "type": "string"
+    },
+    "ModelArtifact": {
+      "additionalProperties": false,
+      "properties": {
+        "format": {
+          "$ref": "#/$defs/ModelFormat"
+        },
+        "sha256": {
+          "$ref": "#/$defs/Sha256Hex"
+        },
+        "sizeBytes": {
+          "format": "uint64",
+          "maximum": 9007199254740991,
+          "minimum": 1,
+          "type": "integer"
+        },
+        "sourceUrl": {
+          "$ref": "#/$defs/HttpsUrl"
+        }
+      },
+      "required": [
+        "sourceUrl",
+        "sizeBytes",
+        "sha256",
+        "format"
+      ],
+      "type": "object"
+    },
+    "ModelCapabilities": {
+      "additionalProperties": false,
+      "properties": {
+        "channels": {
+          "items": {
+            "format": "uint32",
+            "maximum": 4,
+            "minimum": 1,
+            "type": "integer"
+          },
+          "maxItems": 4,
+          "minItems": 1,
+          "type": "array"
+        },
+        "identityModes": {
+          "items": {
+            "$ref": "#/$defs/AllowedZone"
+          },
+          "maxItems": 3,
+          "minItems": 1,
+          "type": "array"
+        },
+        "inputColor": {
+          "$ref": "#/$defs/InputColor"
+        },
+        "inputRange": {
+          "$ref": "#/$defs/InputRange"
+        },
+        "maxTile": {
+          "format": "uint32",
+          "maximum": 8192,
+          "minimum": 16,
+          "type": "integer"
+        },
+        "operationClass": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/OperationClass"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "description": "C ou D (doc 19) ; `null` pour un modèle d'analyse."
+        },
+        "overlap": {
+          "format": "uint32",
+          "maximum": 1024,
+          "minimum": 0,
+          "type": "integer"
+        },
+        "scales": {
+          "description": "Facteurs d'agrandissement ; vide si sans objet.",
+          "items": {
+            "format": "uint32",
+            "maximum": 16,
+            "minimum": 1,
+            "type": "integer"
+          },
+          "maxItems": 8,
+          "type": "array"
+        },
+        "tileMultiple": {
+          "description": "Largeur et hauteur d'une tuile en sont des multiples. Égal à `maxTile` : le modèle\nn'accepte que cette taille.",
+          "format": "uint32",
+          "maximum": 8192,
+          "minimum": 1,
+          "type": "integer"
+        }
+      },
+      "required": [
+        "scales",
+        "channels",
+        "inputColor",
+        "inputRange",
+        "maxTile",
+        "tileMultiple",
+        "overlap",
+        "identityModes"
+      ],
+      "type": "object"
+    },
+    "ModelCompatibility": {
+      "additionalProperties": false,
+      "properties": {
+        "minRamMb": {
+          "format": "uint32",
+          "maximum": 1048576,
+          "minimum": 1,
+          "type": [
+            "integer",
+            "null"
+          ]
+        },
+        "minVramMb": {
+          "format": "uint32",
+          "maximum": 1048576,
+          "minimum": 1,
+          "type": [
+            "integer",
+            "null"
+          ]
+        },
+        "os": {
+          "items": {
+            "$ref": "#/$defs/TargetOs"
+          },
+          "maxItems": 4,
+          "minItems": 1,
+          "type": "array"
+        },
+        "providers": {
+          "items": {
+            "$ref": "#/$defs/Provider"
+          },
+          "maxItems": 8,
+          "minItems": 1,
+          "type": "array"
+        },
+        "runtimePack": {
+          "maxLength": 96,
+          "pattern": "^[a-z0-9]+(?:[._-][a-z0-9]+)*@[0-9A-Za-z.+-]+$",
+          "type": "string"
+        }
+      },
+      "required": [
+        "os",
+        "runtimePack",
+        "providers"
+      ],
+      "type": "object"
+    },
+    "ModelFormat": {
+      "description": "Seul format accepté : aucun fichier capable d'exécuter du code.",
+      "enum": [
+        "onnx"
+      ],
+      "type": "string"
+    },
+    "ModelKind": {
+      "enum": [
+        "super_resolution",
+        "denoise",
+        "restoration",
+        "inpainting",
+        "face_detection",
+        "person_detection",
+        "segmentation"
+      ],
+      "type": "string"
+    },
+    "ModelLicenses": {
+      "additionalProperties": false,
+      "properties": {
+        "code": {
+          "$ref": "#/$defs/DisplayText"
+        },
+        "commercialUse": {
+          "$ref": "#/$defs/Right"
+        },
+        "redistribution": {
+          "$ref": "#/$defs/Right"
+        },
+        "source": {
+          "$ref": "#/$defs/HttpsUrl"
+        },
+        "weights": {
+          "$ref": "#/$defs/DisplayText"
+        }
+      },
+      "required": [
+        "code",
+        "weights",
+        "redistribution",
+        "commercialUse",
+        "source"
+      ],
+      "type": "object"
+    },
+    "ModelManifest": {
+      "additionalProperties": false,
+      "properties": {
+        "artifact": {
+          "$ref": "#/$defs/ModelArtifact"
+        },
+        "capabilities": {
+          "$ref": "#/$defs/ModelCapabilities"
+        },
+        "compatibility": {
+          "$ref": "#/$defs/ModelCompatibility"
+        },
+        "kind": {
+          "$ref": "#/$defs/ModelKind"
+        },
+        "licenses": {
+          "$ref": "#/$defs/ModelLicenses"
+        },
+        "modelId": {
+          "$ref": "#/$defs/Slug"
+        },
+        "origin": {
+          "$ref": "#/$defs/ModelOrigin"
+        },
+        "release": {
+          "$ref": "#/$defs/ModelRelease"
+        },
+        "schemaVersion": {
+          "const": 1
+        },
+        "selfTest": {
+          "$ref": "#/$defs/ModelSelfTest"
+        }
+      },
+      "required": [
+        "schemaVersion",
+        "modelId",
+        "release",
+        "kind",
+        "artifact",
+        "licenses",
+        "compatibility",
+        "capabilities",
+        "selfTest",
+        "origin"
+      ],
+      "type": "object"
+    },
+    "ModelOrigin": {
+      "additionalProperties": false,
+      "properties": {
+        "publisher": {
+          "$ref": "#/$defs/DisplayText"
+        },
+        "revision": {
+          "maxLength": 64,
+          "minLength": 7,
+          "pattern": "^[0-9A-Za-z._-]+$",
+          "type": "string"
+        },
+        "signature": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/DisplayText"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "description": "Signature détachée du catalogue ; `null` avant signature."
+        }
+      },
+      "required": [
+        "publisher",
+        "revision"
+      ],
+      "type": "object"
+    },
+    "ModelRelease": {
+      "description": "Version d'un modèle : aussi un nom de dossier.",
+      "maxLength": 64,
+      "minLength": 1,
+      "pattern": "^[0-9A-Za-z](?:[0-9A-Za-z._-]*[0-9A-Za-z])?$",
+      "type": "string"
+    },
+    "ModelSelfTest": {
+      "additionalProperties": false,
+      "properties": {
+        "fixtureId": {
+          "$ref": "#/$defs/Slug"
+        },
+        "toleranceProfile": {
+          "$ref": "#/$defs/Slug"
+        }
+      },
+      "required": [
+        "fixtureId",
+        "toleranceProfile"
+      ],
+      "type": "object"
+    },
+    "OperationClass": {
+      "description": "Classe d'une opération (doc 19).",
+      "enum": [
+        "A",
+        "B",
+        "C",
+        "D",
+        "E"
+      ],
+      "type": "string"
+    },
+    "Provider": {
+      "description": "Moteur de calcul (ADR-05).",
+      "enum": [
+        "cpu",
+        "directml",
+        "openvino",
+        "tensorrt_rtx"
+      ],
+      "type": "string"
+    },
+    "Right": {
+      "description": "Droit établi par une preuve, ou inconnu.",
+      "enum": [
+        "yes",
+        "no",
+        "unknown"
+      ],
+      "type": "string"
+    },
+    "Sha256Hex": {
+      "description": "Empreinte SHA-256, en hexadécimal minuscule.",
+      "maxLength": 64,
+      "minLength": 64,
+      "pattern": "^[0-9a-f]{64}$",
+      "type": "string"
+    },
+    "Slug": {
+      "description": "Nom technique court : preset, workflow, profil, politique.",
+      "maxLength": 64,
+      "minLength": 1,
+      "pattern": "^[a-z0-9]+(?:[._-][a-z0-9]+)*$",
+      "type": "string"
+    },
+    "TargetOs": {
+      "enum": [
+        "windows-x64"
+      ],
+      "type": "string"
+    },
+    "Timestamp": {
+      "description": "Date et heure UTC.",
+      "maxLength": 24,
+      "minLength": 20,
+      "pattern": "^\\d{4}-\\d{2}-\\d{2}T\\d{2}:\\d{2}:\\d{2}(?:\\.\\d{3})?Z$",
+      "type": "string"
+    }
+  },
+  "$id": "urn:teraphoto:model-catalog:1",
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "additionalProperties": false,
+  "description": "Catalogue signé par l'éditeur de l'application.",
+  "properties": {
+    "issuedAt": {
+      "$ref": "#/$defs/Timestamp"
+    },
+    "models": {
+      "items": {
+        "$ref": "#/$defs/CatalogModel"
+      },
+      "maxItems": 200,
+      "type": "array"
+    },
+    "schemaVersion": {
+      "const": 1
+    },
+    "sequence": {
+      "description": "Augmente à chaque publication : un catalogue plus ancien est refusé.",
+      "format": "uint32",
+      "minimum": 1,
+      "type": "integer"
+    },
+    "texts": {
+      "items": {
+        "$ref": "#/$defs/LicenseText"
+      },
+      "maxItems": 100,
+      "type": "array"
+    }
+  },
+  "required": [
+    "schemaVersion",
+    "sequence",
+    "issuedAt",
+    "texts",
+    "models"
+  ],
+  "title": "ModelCatalog",
+  "type": "object"
+}

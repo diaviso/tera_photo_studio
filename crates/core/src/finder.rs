@@ -113,12 +113,43 @@ pub fn shipped_models() -> Vec<(ModelRole, String)> {
     all.map(|(role, name)| (role, name.into())).into()
 }
 
-fn local(path: &Path) -> LocalPath {
+pub fn local(path: &Path) -> LocalPath {
     let text = path.to_string_lossy();
     LocalPath(text.trim_start_matches(r"\\?\").replace('/', r"\"))
 }
 
 impl Detector {
+    pub fn runtime_file(&self) -> RuntimeFile {
+        RuntimeFile {
+            path: local(&self.runtime.path),
+            sha256: Sha256Hex(self.runtime.sha256.clone()),
+        }
+    }
+
+    /// Fils de calcul : un travail de fond ne prend pas tout l'ordinateur.
+    pub fn threads(&self) -> u32 {
+        let threads = std::thread::available_parallelism().map_or(1, |n| n.get() as u32);
+        (threads / 2).clamp(1, 6)
+    }
+
+    /// Lance le moteur sans rien y charger. Il pourra lire la bibliothèque de calcul et `held`.
+    pub(crate) fn bare(&self, inner: &Inner, mut held: Vec<File>) -> Result<Live<AiMessage>> {
+        let sandbox = &inner.launcher.sandbox;
+        for file in self.libraries.iter().chain([&self.runtime]) {
+            held.push(file.hold().ok_or(DAMAGED)?);
+            let _ = sandbox.grant(&file.path, Access::RunFile);
+        }
+        Live::start(Start {
+            program: &self.program,
+            arguments: &[],
+            held,
+            sandbox,
+            folder: &inner.folders.work,
+            max_memory: MEMORY,
+            quiet: true,
+        })
+    }
+
     fn load(&self) -> Result<LoadParams> {
         let models = self.models.iter().map(|(role, name)| {
             Ok(ModelFile {
@@ -127,16 +158,11 @@ impl Detector {
                 sha256: Sha256Hex(fingerprint(*role).into()),
             })
         });
-        let threads = std::thread::available_parallelism().map_or(1, |n| n.get() as u32);
         Ok(LoadParams {
-            runtime: RuntimeFile {
-                path: local(&self.runtime.path),
-                sha256: Sha256Hex(self.runtime.sha256.clone()),
-            },
+            runtime: self.runtime_file(),
             folder: local(&self.folder),
             models: models.collect::<Result<_>>()?,
-            // La recherche ne prend pas tout l'ordinateur.
-            threads: (threads / 2).clamp(1, 6),
+            threads: self.threads(),
         })
     }
 
@@ -163,21 +189,12 @@ impl Detector {
             path: self.folder.join(name),
             sha256: fingerprint(*role).into(),
         });
-        let libraries = self.libraries.iter().chain([&self.runtime]).cloned();
         let mut held = Vec::new();
-        for file in models.chain(libraries) {
+        for file in models {
             held.push(file.hold().ok_or(DAMAGED)?);
             let _ = sandbox.grant(&file.path, Access::RunFile);
         }
-        let mut live = Live::start(Start {
-            program: &self.program,
-            arguments: &[],
-            held,
-            sandbox,
-            folder: &inner.folders.work,
-            max_memory: MEMORY,
-            quiet: true,
-        })?;
+        let mut live = self.bare(inner, held)?;
         let id = RequestId::random();
         let load = AiCommand::Load {
             jsonrpc: JsonRpc2,

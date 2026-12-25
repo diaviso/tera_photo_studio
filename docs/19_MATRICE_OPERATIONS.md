@@ -10,7 +10,7 @@ Les valeurs marquées ◆ sont des **valeurs de départ**. Elles s'appliquent te
 | A — ponctuelle | chaque pixel de sortie dépend seulement du même pixel et de réglages communs | exposition, balance des blancs, courbes, HSL, LUT, virage partiel, noir et blanc |
 | B — spatiale classique | dépend des pixels voisins, sans aucun poids appris | agrandissement Lanczos, débruitage classique, netteté, anti-blocs, voile atmosphérique |
 | C — apprise fidèle | réseau entraîné uniquement à reproduire l'original (perte de type L1/L2), sans perte adverse, diffusion ni dictionnaire de visages | modèle d'agrandissement « fidélité » |
-| D — apprise générative | toute autre IA : GAN, diffusion, dictionnaire ; **et tout modèle dont l'entraînement n'est pas établi** | Real-ESRGAN, GFPGAN |
+| D — apprise générative | toute autre IA : GAN, diffusion, dictionnaire ; **et tout modèle dont l'entraînement n'est pas établi** | PULSE, Real-ESRGAN, GFPGAN |
 | E — modification du contenu | ajoute, retire ou remplace un élément | nettoyage, clonage, remplissage, fond remplacé, recolorisation |
 
 « Génératif » dans les autres documents signifie classe D. « Opaque » signifie classe C ou D. Une opération sans classe est refusée.

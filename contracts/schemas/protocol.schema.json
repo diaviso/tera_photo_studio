@@ -242,6 +242,16 @@
             }
           ]
         },
+        "repairs": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/Repairs"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
         "rotation_deg": {
           "anyOf": [
             {
@@ -1410,6 +1420,28 @@
           ],
           "description": "Taille du maître ; `null` : taille d'origine."
         },
+        "enhance": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/EnhanceRequest"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "description": "`null` : méthode classique seule."
+        },
+        "folderGrantId": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/GrantId"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "description": "Dossier des fichiers d'un enchaînement ; `null` pour un agrandissement seul."
+        },
         "upscaleOnly": {
           "type": "boolean"
         },
@@ -1513,6 +1545,17 @@
         "batchId": {
           "$ref": "#/$defs/BatchId"
         },
+        "changeId": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/ChangeId"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "description": "Pour annuler d'un coup les retouches d'un enchaînement."
+        },
         "jobIds": {
           "items": {
             "$ref": "#/$defs/JobId"
@@ -1576,6 +1619,32 @@
         8,
         16
       ]
+    },
+    "BlendParams": {
+      "additionalProperties": false,
+      "description": "Agrandit la photo par la méthode classique, puis y ajoute, loin des personnes, le détail de\nl'image apprise. Mêmes entrées que [`HideParams`], suivies de cette image.",
+      "properties": {
+        "development": {
+          "$ref": "#/$defs/Development"
+        },
+        "guarded": {
+          "type": "boolean"
+        },
+        "strength": {
+          "$ref": "#/$defs/Unit",
+          "description": "Curseur de l'utilisateur : multiplie le dosage."
+        },
+        "target": {
+          "$ref": "#/$defs/PixelSize"
+        }
+      },
+      "required": [
+        "development",
+        "guarded",
+        "target",
+        "strength"
+      ],
+      "type": "object"
     },
     "BlurbText": {
       "description": "Description facultative, sur une ligne. Peut être vide.",
@@ -1732,6 +1801,44 @@
       ],
       "type": "object"
     },
+    "CatalogModel": {
+      "additionalProperties": false,
+      "properties": {
+        "credits": {
+          "items": {
+            "$ref": "#/$defs/DisplayText"
+          },
+          "maxItems": 16,
+          "type": "array"
+        },
+        "manifest": {
+          "$ref": "#/$defs/ModelManifest"
+        },
+        "name": {
+          "$ref": "#/$defs/LocalText"
+        },
+        "summary": {
+          "$ref": "#/$defs/LocalText"
+        },
+        "texts": {
+          "description": "Textes de licence de ce modèle.",
+          "items": {
+            "$ref": "#/$defs/Slug"
+          },
+          "maxItems": 8,
+          "minItems": 1,
+          "type": "array"
+        }
+      },
+      "required": [
+        "manifest",
+        "name",
+        "summary",
+        "credits",
+        "texts"
+      ],
+      "type": "object"
+    },
     "CatalogScope": {
       "enum": [
         "assets",
@@ -1785,6 +1892,37 @@
       "maximum": 2.0,
       "minimum": -2.0,
       "type": "number"
+    },
+    "Chip": {
+      "additionalProperties": false,
+      "description": "Puce qui a réellement calculé.",
+      "properties": {
+        "kind": {
+          "$ref": "#/$defs/ChipKind"
+        },
+        "maker": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/DisplayText"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "description": "Fabricant, tel que Windows le donne."
+        }
+      },
+      "required": [
+        "kind"
+      ],
+      "type": "object"
+    },
+    "ChipKind": {
+      "enum": [
+        "graphics",
+        "processor"
+      ],
+      "type": "string"
     },
     "Cohort": {
       "additionalProperties": false,
@@ -2870,6 +3008,41 @@
       "pattern": "^[^\\u0000-\\u001f\\u007f]*$",
       "type": "string"
     },
+    "Dose": {
+      "additionalProperties": false,
+      "description": "Dosage retenu par le moteur photo. Le cœur le rejoue avant de l'accepter.",
+      "properties": {
+        "grain": {
+          "description": "Écart type du grain ajouté au décor, en valeurs perçues.",
+          "format": "double",
+          "maximum": 1.0,
+          "minimum": 0.0,
+          "type": "number"
+        },
+        "seam": {
+          "description": "Netteté du décor juste autour des personnes, rapportée à la référence. `null` : personne,\nou trop peu de décor pour la mesurer.",
+          "format": "double",
+          "maximum": 1000000.0,
+          "minimum": 0.0,
+          "type": [
+            "number",
+            "null"
+          ]
+        },
+        "step": {
+          "description": "Vingtièmes du dosage le plus fort admis. Zéro : le résultat est la référence classique.",
+          "format": "uint32",
+          "maximum": 20,
+          "minimum": 0,
+          "type": "integer"
+        }
+      },
+      "required": [
+        "step",
+        "grain"
+      ],
+      "type": "object"
+    },
     "DuplicateGroup": {
       "additionalProperties": false,
       "properties": {
@@ -3036,6 +3209,36 @@
       ],
       "type": "object"
     },
+    "EnhanceRequest": {
+      "additionalProperties": false,
+      "description": "Détail ajouté par un modèle appris, loin des personnes seulement (ADR-06). Le cœur\ndécide photo par photo : sans certitude sur les personnes, il garde la méthode\nclassique et dit pourquoi.",
+      "properties": {
+        "model": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/Slug"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "description": "Modèle ajouté par l'utilisateur ; `null` : celui de l'application."
+        },
+        "processorOnly": {
+          "description": "Se passe de la puce graphique, plus lentement.",
+          "type": "boolean"
+        },
+        "strength": {
+          "$ref": "#/$defs/Unit",
+          "description": "1 : dosage normal ; 0 : méthode classique."
+        }
+      },
+      "required": [
+        "strength",
+        "processorOnly"
+      ],
+      "type": "object"
+    },
     "ErrorCode": {
       "enum": [
         "INVALID_INPUT",
@@ -3192,6 +3395,23 @@
             },
             "payload": {
               "$ref": "#/$defs/ExportStateChanged"
+            }
+          },
+          "required": [
+            "event",
+            "payload"
+          ],
+          "type": "object"
+        },
+        {
+          "additionalProperties": false,
+          "properties": {
+            "event": {
+              "const": "model.state",
+              "type": "string"
+            },
+            "payload": {
+              "$ref": "#/$defs/ModelStateChanged"
             }
           },
           "required": [
@@ -3671,6 +3891,50 @@
       "minimum": -5.0,
       "type": "number"
     },
+    "Fill": {
+      "description": "Ce qui remplace une zone. La photo d'origine n'est jamais touchée (doc 19, classe E).",
+      "oneOf": [
+        {
+          "additionalProperties": false,
+          "properties": {
+            "kind": {
+              "const": "transparent",
+              "type": "string"
+            }
+          },
+          "required": [
+            "kind"
+          ],
+          "type": "object"
+        },
+        {
+          "additionalProperties": false,
+          "description": "Couleur unie, comme elle s'affiche : rouge, vert, bleu.",
+          "properties": {
+            "blue": {
+              "$ref": "#/$defs/Unit"
+            },
+            "green": {
+              "$ref": "#/$defs/Unit"
+            },
+            "kind": {
+              "const": "color",
+              "type": "string"
+            },
+            "red": {
+              "$ref": "#/$defs/Unit"
+            }
+          },
+          "required": [
+            "kind",
+            "red",
+            "green",
+            "blue"
+          ],
+          "type": "object"
+        }
+      ]
+    },
     "Fit": {
       "oneOf": [
         {
@@ -3997,7 +4261,7 @@
           "$ref": "#/$defs/Timestamp"
         },
         "classicOnly": {
-          "description": "Aucune IA n'a touché l'image (ADR-12).",
+          "description": "Aucune IA n'a touché l'image. Sinon, elle n'a touché que ce qui entoure les personnes\n(ADR-06 et ADR-12).",
           "type": "boolean"
         },
         "coverage": {
@@ -4188,6 +4452,24 @@
       "required": [
         "protocolVersion",
         "buildHash"
+      ],
+      "type": "object"
+    },
+    "HideParams": {
+      "additionalProperties": false,
+      "description": "Développe la photo à sa taille, sans les personnes : ce que le moteur d'analyse a le droit\nde voir avant d'agrandir. Entrées : celles d'une recette ; le masque en fait partie si\n`guarded` ou `development.people` est présent.",
+      "properties": {
+        "development": {
+          "$ref": "#/$defs/Development"
+        },
+        "guarded": {
+          "description": "Le masque délimite des personnes à protéger. Faux : l'utilisateur a confirmé qu'il n'y\na personne.",
+          "type": "boolean"
+        }
+      },
+      "required": [
+        "development",
+        "guarded"
       ],
       "type": "object"
     },
@@ -4887,6 +5169,44 @@
         }
       ]
     },
+    "LicenseLabel": {
+      "description": "Étiquette de droits (ADR-11).",
+      "oneOf": [
+        {
+          "enum": [
+            "non_commercial",
+            "uncertain"
+          ],
+          "type": "string"
+        },
+        {
+          "const": "free",
+          "description": "Usage commercial permis.",
+          "type": "string"
+        }
+      ]
+    },
+    "LicenseText": {
+      "additionalProperties": false,
+      "description": "Texte de licence ou d'attribution, à montrer en entier.",
+      "properties": {
+        "body": {
+          "$ref": "#/$defs/LongText"
+        },
+        "id": {
+          "$ref": "#/$defs/Slug"
+        },
+        "title": {
+          "$ref": "#/$defs/DisplayText"
+        }
+      },
+      "required": [
+        "id",
+        "title",
+        "body"
+      ],
+      "type": "object"
+    },
     "LightColour": {
       "additionalProperties": false,
       "description": "Couleur d'une lumière, en part de son vert (sRGB linéaire).",
@@ -4987,6 +5307,29 @@
       },
       "type": "object"
     },
+    "LocalText": {
+      "additionalProperties": false,
+      "properties": {
+        "en": {
+          "$ref": "#/$defs/DisplayText"
+        },
+        "fr": {
+          "$ref": "#/$defs/DisplayText"
+        }
+      },
+      "required": [
+        "fr",
+        "en"
+      ],
+      "type": "object"
+    },
+    "LongText": {
+      "description": "Texte de licence complet.",
+      "maxLength": 40000,
+      "minLength": 1,
+      "pattern": "^[^\\u0000-\\u0008\\u000b-\\u001f\\u007f]*$",
+      "type": "string"
+    },
     "LutUse": {
       "additionalProperties": false,
       "properties": {
@@ -5012,6 +5355,17 @@
         "disabled": {
           "description": "Masque gardé mais sans effet.",
           "type": "boolean"
+        },
+        "fill": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/Fill"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "description": "Absent : la zone est seulement retouchée."
         },
         "invert": {
           "type": "boolean"
@@ -5123,6 +5477,47 @@
             "radius_y",
             "angle",
             "feather"
+          ],
+          "type": "object"
+        },
+        {
+          "additionalProperties": false,
+          "description": "Couleurs proches de celle du point désigné.",
+          "properties": {
+            "at": {
+              "$ref": "#/$defs/Position"
+            },
+            "kind": {
+              "const": "similar",
+              "type": "string"
+            },
+            "tolerance": {
+              "$ref": "#/$defs/Unit"
+            },
+            "touching": {
+              "description": "Seulement ce qui rejoint ce point sans interruption.",
+              "type": "boolean"
+            }
+          },
+          "required": [
+            "kind",
+            "at",
+            "tolerance",
+            "touching"
+          ],
+          "type": "object"
+        },
+        {
+          "additionalProperties": false,
+          "description": "Ce qui ressemble à un ciel, en haut de la photo.",
+          "properties": {
+            "kind": {
+              "const": "sky",
+              "type": "string"
+            }
+          },
+          "required": [
+            "kind"
           ],
           "type": "object"
         }
@@ -5268,6 +5663,13 @@
           },
           "maxItems": 8,
           "type": "array"
+        },
+        "tileMultiple": {
+          "description": "Largeur et hauteur d'une tuile en sont des multiples. Égal à `maxTile` : le modèle\nn'accepte que cette taille.",
+          "format": "uint32",
+          "maximum": 8192,
+          "minimum": 1,
+          "type": "integer"
         }
       },
       "required": [
@@ -5276,8 +5678,98 @@
         "inputColor",
         "inputRange",
         "maxTile",
+        "tileMultiple",
         "overlap",
         "identityModes"
+      ],
+      "type": "object"
+    },
+    "ModelCatalog": {
+      "additionalProperties": false,
+      "description": "Catalogue signé par l'éditeur de l'application.",
+      "properties": {
+        "issuedAt": {
+          "$ref": "#/$defs/Timestamp"
+        },
+        "models": {
+          "items": {
+            "$ref": "#/$defs/CatalogModel"
+          },
+          "maxItems": 200,
+          "type": "array"
+        },
+        "schemaVersion": {
+          "const": 1
+        },
+        "sequence": {
+          "description": "Augmente à chaque publication : un catalogue plus ancien est refusé.",
+          "format": "uint32",
+          "minimum": 1,
+          "type": "integer"
+        },
+        "texts": {
+          "items": {
+            "$ref": "#/$defs/LicenseText"
+          },
+          "maxItems": 100,
+          "type": "array"
+        }
+      },
+      "required": [
+        "schemaVersion",
+        "sequence",
+        "issuedAt",
+        "texts",
+        "models"
+      ],
+      "type": "object"
+    },
+    "ModelCatalogResponse": {
+      "additionalProperties": false,
+      "properties": {
+        "available": {
+          "description": "Faux : le catalogue manque ou a été refusé, et `reasonKey` dit pourquoi.",
+          "type": "boolean"
+        },
+        "issuedAt": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/Timestamp"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "items": {
+          "items": {
+            "$ref": "#/$defs/ModelView"
+          },
+          "maxItems": 200,
+          "type": "array"
+        },
+        "reasonKey": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/MessageKey"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "sequence": {
+          "format": "uint32",
+          "minimum": 0,
+          "type": [
+            "integer",
+            "null"
+          ]
+        }
+      },
+      "required": [
+        "available",
+        "items"
       ],
       "type": "object"
     },
@@ -5337,6 +5829,81 @@
         "onnx"
       ],
       "type": "string"
+    },
+    "ModelImportRequest": {
+      "additionalProperties": false,
+      "properties": {
+        "grantId": {
+          "$ref": "#/$defs/GrantId"
+        }
+      },
+      "required": [
+        "grantId"
+      ],
+      "type": "object"
+    },
+    "ModelInstallRequest": {
+      "additionalProperties": false,
+      "properties": {
+        "model": {
+          "$ref": "#/$defs/ModelRef"
+        },
+        "planHash": {
+          "$ref": "#/$defs/Sha256Hex"
+        }
+      },
+      "required": [
+        "model",
+        "planHash"
+      ],
+      "type": "object"
+    },
+    "ModelInstallResponse": {
+      "additionalProperties": false,
+      "description": "`accepted` est faux si l'utilisateur a refusé dans la boîte de Windows.",
+      "properties": {
+        "accepted": {
+          "type": "boolean"
+        },
+        "task": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/ModelTask"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        }
+      },
+      "required": [
+        "accepted"
+      ],
+      "type": "object"
+    },
+    "ModelInstalledResponse": {
+      "additionalProperties": false,
+      "properties": {
+        "bytes": {
+          "description": "Place prise sur le disque.",
+          "format": "uint64",
+          "maximum": 9007199254740991,
+          "minimum": 0,
+          "type": "integer"
+        },
+        "items": {
+          "items": {
+            "$ref": "#/$defs/ModelView"
+          },
+          "maxItems": 500,
+          "type": "array"
+        }
+      },
+      "required": [
+        "items",
+        "bytes"
+      ],
+      "type": "object"
     },
     "ModelKind": {
       "enum": [
@@ -5403,10 +5970,7 @@
           "$ref": "#/$defs/ModelOrigin"
         },
         "release": {
-          "maxLength": 64,
-          "minLength": 1,
-          "pattern": "^[0-9A-Za-z][0-9A-Za-z._-]*$",
-          "type": "string"
+          "$ref": "#/$defs/ModelRelease"
         },
         "schemaVersion": {
           "const": 1
@@ -5459,6 +6023,91 @@
       ],
       "type": "object"
     },
+    "ModelPlan": {
+      "additionalProperties": false,
+      "description": "Tout ce qu'il faut lire avant d'installer. Rien n'est encore demandé à Internet.",
+      "properties": {
+        "blockers": {
+          "description": "Ce qui empêche l'installation.",
+          "items": {
+            "$ref": "#/$defs/MessageKey"
+          },
+          "maxItems": 16,
+          "type": "array"
+        },
+        "downloadBytes": {
+          "format": "uint64",
+          "maximum": 9007199254740991,
+          "minimum": 0,
+          "type": "integer"
+        },
+        "freeBytes": {
+          "format": "uint64",
+          "maximum": 9007199254740991,
+          "minimum": 0,
+          "type": "integer"
+        },
+        "host": {
+          "$ref": "#/$defs/DisplayText",
+          "description": "Site contacté."
+        },
+        "model": {
+          "$ref": "#/$defs/ModelView"
+        },
+        "planHash": {
+          "$ref": "#/$defs/Sha256Hex"
+        },
+        "requiredBytes": {
+          "description": "Place à garder libre pendant l'installation.",
+          "format": "uint64",
+          "maximum": 9007199254740991,
+          "minimum": 0,
+          "type": "integer"
+        },
+        "texts": {
+          "items": {
+            "$ref": "#/$defs/LicenseText"
+          },
+          "maxItems": 8,
+          "type": "array"
+        }
+      },
+      "required": [
+        "model",
+        "host",
+        "downloadBytes",
+        "requiredBytes",
+        "freeBytes",
+        "texts",
+        "blockers",
+        "planHash"
+      ],
+      "type": "object"
+    },
+    "ModelRef": {
+      "additionalProperties": false,
+      "description": "Une version précise d'un modèle.",
+      "properties": {
+        "modelId": {
+          "$ref": "#/$defs/Slug"
+        },
+        "release": {
+          "$ref": "#/$defs/ModelRelease"
+        }
+      },
+      "required": [
+        "modelId",
+        "release"
+      ],
+      "type": "object"
+    },
+    "ModelRelease": {
+      "description": "Version d'un modèle : aussi un nom de dossier.",
+      "maxLength": 64,
+      "minLength": 1,
+      "pattern": "^[0-9A-Za-z](?:[0-9A-Za-z._-]*[0-9A-Za-z])?$",
+      "type": "string"
+    },
     "ModelSelfTest": {
       "additionalProperties": false,
       "properties": {
@@ -5472,6 +6121,342 @@
       "required": [
         "fixtureId",
         "toleranceProfile"
+      ],
+      "type": "object"
+    },
+    "ModelSelfTestResponse": {
+      "additionalProperties": false,
+      "properties": {
+        "elapsedUs": {
+          "description": "Durée d'un passage sur un petit carré, au processeur.",
+          "format": "uint64",
+          "maximum": 9007199254740991,
+          "minimum": 0,
+          "type": "integer"
+        },
+        "model": {
+          "$ref": "#/$defs/ModelView"
+        },
+        "passed": {
+          "type": "boolean"
+        },
+        "reasonKey": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/MessageKey"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        }
+      },
+      "required": [
+        "passed",
+        "elapsedUs",
+        "model"
+      ],
+      "type": "object"
+    },
+    "ModelSource": {
+      "enum": [
+        "catalog",
+        "import"
+      ],
+      "type": "string"
+    },
+    "ModelState": {
+      "description": "Où en est un modèle (doc 06).",
+      "oneOf": [
+        {
+          "enum": [
+            "not_installed",
+            "downloading",
+            "self_testing",
+            "ready",
+            "failed"
+          ],
+          "type": "string"
+        },
+        {
+          "const": "queued",
+          "description": "Attend son tour.",
+          "type": "string"
+        },
+        {
+          "const": "paused",
+          "description": "Coupure ou pause : ce qui est déjà reçu est gardé.",
+          "type": "string"
+        },
+        {
+          "const": "verifying",
+          "description": "Taille, empreinte et contenu.",
+          "type": "string"
+        },
+        {
+          "const": "staged",
+          "description": "Fichier complet et conforme, pas encore essayé.",
+          "type": "string"
+        },
+        {
+          "const": "quarantined",
+          "description": "Essai manqué : gardé à part, jamais utilisé.",
+          "type": "string"
+        },
+        {
+          "const": "incompatible",
+          "description": "Cet ordinateur ne peut pas s'en servir.",
+          "type": "string"
+        },
+        {
+          "const": "blocked",
+          "description": "Retiré du catalogue ou refusé par ses droits.",
+          "type": "string"
+        }
+      ]
+    },
+    "ModelStateChanged": {
+      "additionalProperties": false,
+      "description": "Événement `model.state`. Des octets comptés, jamais un pourcentage estimé.",
+      "properties": {
+        "bytesDone": {
+          "format": "uint64",
+          "maximum": 9007199254740991,
+          "minimum": 0,
+          "type": "integer"
+        },
+        "bytesTotal": {
+          "format": "uint64",
+          "maximum": 9007199254740991,
+          "minimum": 0,
+          "type": "integer"
+        },
+        "errorKey": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/MessageKey"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "model": {
+          "$ref": "#/$defs/ModelRef"
+        },
+        "state": {
+          "$ref": "#/$defs/ModelState"
+        },
+        "taskId": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/ModelTaskId"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "description": "`null` hors installation."
+        }
+      },
+      "required": [
+        "model",
+        "state",
+        "bytesDone",
+        "bytesTotal"
+      ],
+      "type": "object"
+    },
+    "ModelTask": {
+      "additionalProperties": false,
+      "properties": {
+        "bytesDone": {
+          "format": "uint64",
+          "maximum": 9007199254740991,
+          "minimum": 0,
+          "type": "integer"
+        },
+        "bytesTotal": {
+          "format": "uint64",
+          "maximum": 9007199254740991,
+          "minimum": 0,
+          "type": "integer"
+        },
+        "errorKey": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/MessageKey"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "description": "Pourquoi il s'est arrêté."
+        },
+        "model": {
+          "$ref": "#/$defs/ModelRef"
+        },
+        "state": {
+          "$ref": "#/$defs/ModelState"
+        },
+        "taskId": {
+          "$ref": "#/$defs/ModelTaskId"
+        },
+        "updatedAt": {
+          "$ref": "#/$defs/Timestamp"
+        }
+      },
+      "required": [
+        "taskId",
+        "model",
+        "state",
+        "bytesDone",
+        "bytesTotal",
+        "updatedAt"
+      ],
+      "type": "object"
+    },
+    "ModelTaskId": {
+      "description": "Installation d'un modèle.",
+      "pattern": "^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$",
+      "type": "string"
+    },
+    "ModelTaskRequest": {
+      "additionalProperties": false,
+      "properties": {
+        "taskId": {
+          "$ref": "#/$defs/ModelTaskId"
+        }
+      },
+      "required": [
+        "taskId"
+      ],
+      "type": "object"
+    },
+    "ModelView": {
+      "additionalProperties": false,
+      "properties": {
+        "active": {
+          "description": "Version dont les travaux se servent.",
+          "type": "boolean"
+        },
+        "credits": {
+          "items": {
+            "$ref": "#/$defs/DisplayText"
+          },
+          "maxItems": 16,
+          "type": "array"
+        },
+        "inUse": {
+          "description": "Un travail s'en sert en ce moment.",
+          "type": "boolean"
+        },
+        "installedAt": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/Timestamp"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "kind": {
+          "$ref": "#/$defs/ModelKind"
+        },
+        "licenseLabel": {
+          "$ref": "#/$defs/LicenseLabel"
+        },
+        "licenses": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/ModelLicenses"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "description": "`null` pour un fichier importé : l'application ne connaît pas ses droits."
+        },
+        "model": {
+          "$ref": "#/$defs/ModelRef"
+        },
+        "name": {
+          "$ref": "#/$defs/LocalText"
+        },
+        "operationClass": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/OperationClass"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "description": "C ou D (doc 19) ; `null` pour une analyse. Un fichier importé est toujours D."
+        },
+        "publisher": {
+          "$ref": "#/$defs/DisplayText"
+        },
+        "reasonKey": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/MessageKey"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "scales": {
+          "items": {
+            "format": "uint32",
+            "minimum": 0,
+            "type": "integer"
+          },
+          "maxItems": 8,
+          "type": "array"
+        },
+        "sizeBytes": {
+          "format": "uint64",
+          "maximum": 9007199254740991,
+          "minimum": 0,
+          "type": "integer"
+        },
+        "source": {
+          "$ref": "#/$defs/ModelSource"
+        },
+        "state": {
+          "$ref": "#/$defs/ModelState"
+        },
+        "summary": {
+          "$ref": "#/$defs/LocalText"
+        },
+        "task": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/ModelTask"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        }
+      },
+      "required": [
+        "model",
+        "source",
+        "name",
+        "summary",
+        "kind",
+        "scales",
+        "publisher",
+        "licenseLabel",
+        "credits",
+        "sizeBytes",
+        "state",
+        "active",
+        "inUse"
       ],
       "type": "object"
     },
@@ -5902,6 +6887,17 @@
       "pattern": "^[^\\u0000-\\u0008\\u000b-\\u001f\\u007f]*$",
       "type": "string"
     },
+    "Offset": {
+      "description": "Écart entre deux endroits de la photo, en fractions de chaque côté.",
+      "items": {
+        "maximum": 1,
+        "minimum": -1,
+        "type": "number"
+      },
+      "maxItems": 2,
+      "minItems": 2,
+      "type": "array"
+    },
     "Operation": {
       "oneOf": [
         {
@@ -6010,6 +7006,40 @@
           "additionalProperties": false,
           "properties": {
             "operation": {
+              "const": "enhance.hide",
+              "type": "string"
+            },
+            "params": {
+              "$ref": "#/$defs/HideParams"
+            }
+          },
+          "required": [
+            "operation",
+            "params"
+          ],
+          "type": "object"
+        },
+        {
+          "additionalProperties": false,
+          "properties": {
+            "operation": {
+              "const": "enhance.blend",
+              "type": "string"
+            },
+            "params": {
+              "$ref": "#/$defs/BlendParams"
+            }
+          },
+          "required": [
+            "operation",
+            "params"
+          ],
+          "type": "object"
+        },
+        {
+          "additionalProperties": false,
+          "properties": {
+            "operation": {
               "const": "preview.render",
               "type": "string"
             },
@@ -6079,6 +7109,8 @@
         "image.reduce",
         "develop.thumbnail",
         "classic.resample",
+        "enhance.hide",
+        "enhance.blend",
         "preview.render",
         "image.sample",
         "image.encode"
@@ -6372,7 +7404,8 @@
         "backup_folder",
         "colour_tables",
         "styles",
-        "workflows"
+        "workflows",
+        "model_file"
       ],
       "type": "string"
     },
@@ -7516,6 +8549,84 @@
       ],
       "type": "object"
     },
+    "ProvenanceLearnt": {
+      "additionalProperties": false,
+      "description": "Modèle appris qui a ajouté du détail loin des personnes, et comment il a été dosé.",
+      "properties": {
+        "alpha": {
+          "$ref": "#/$defs/Unit",
+          "description": "Part du détail appris réellement ajoutée."
+        },
+        "chip": {
+          "$ref": "#/$defs/Chip",
+          "description": "Puce qui a calculé toute l'image."
+        },
+        "chipFallback": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/MessageKey"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "description": "Pourquoi le processeur a remplacé la puce graphique."
+        },
+        "class": {
+          "$ref": "#/$defs/OperationClass",
+          "description": "Classe du doc 19."
+        },
+        "grain": {
+          "description": "Écart type du grain ajouté au décor, en valeurs perçues.",
+          "format": "double",
+          "type": "number"
+        },
+        "model": {
+          "$ref": "#/$defs/Slug"
+        },
+        "name": {
+          "$ref": "#/$defs/DisplayText"
+        },
+        "scale": {
+          "description": "Facteur propre du modèle ; la méthode classique amène ensuite à la taille voulue.",
+          "format": "uint32",
+          "maximum": 8,
+          "minimum": 1,
+          "type": "integer"
+        },
+        "seam": {
+          "description": "Netteté du décor juste autour des personnes, rapportée à la méthode classique ;\n`null` : personne, ou trop peu de décor pour la mesurer.",
+          "format": "double",
+          "type": [
+            "number",
+            "null"
+          ]
+        },
+        "sha256": {
+          "$ref": "#/$defs/Sha256Hex"
+        },
+        "strength": {
+          "$ref": "#/$defs/Unit",
+          "description": "Curseur de l'utilisateur."
+        },
+        "version": {
+          "$ref": "#/$defs/DisplayText"
+        }
+      },
+      "required": [
+        "model",
+        "name",
+        "version",
+        "sha256",
+        "class",
+        "scale",
+        "chip",
+        "strength",
+        "alpha",
+        "grain"
+      ],
+      "type": "object"
+    },
     "ProvenanceOperation": {
       "additionalProperties": false,
       "properties": {
@@ -7542,7 +8653,7 @@
         },
         "key": {
           "$ref": "#/$defs/MessageKey",
-          "description": "Réglage, nommé comme dans la recette ; `provenance.raw_developed` : lecture d'un\nRAW ; `provenance.enlarged` ou `provenance.reduced` : changement de taille, dont la\nvaleur est le rapport des largeurs."
+          "description": "Réglage, nommé comme dans la recette ; `provenance.raw_developed` : lecture d'un\nRAW ; `provenance.enlarged` ou `provenance.reduced` : changement de taille, dont la\nvaleur est le rapport des largeurs ; `provenance.enhanced` : détail appris, dont la\nvaleur est la part ajoutée."
         },
         "onPeople": {
           "description": "Valeur appliquée sur les personnes délimitées, quand elle est plus douce.",
@@ -7593,6 +8704,17 @@
         "application": {
           "$ref": "#/$defs/DisplayText"
         },
+        "classicBecause": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/MessageKey"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "description": "Un modèle appris était demandé, et la méthode classique l'a remplacé : pourquoi."
+        },
         "createdAt": {
           "$ref": "#/$defs/Timestamp",
           "description": "Date du calcul du résultat."
@@ -7628,8 +8750,19 @@
           "$ref": "#/$defs/ProvenanceGuard"
         },
         "inventedDetails": {
-          "description": "Vrai si une IA a pu inventer un détail. Aucune ne le peut en 0.4.",
+          "description": "Vrai si une IA a pu inventer un détail.",
           "type": "boolean"
+        },
+        "learnt": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/ProvenanceLearnt"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "description": "`null` : aucun modèle appris n'a touché l'image."
         },
         "operations": {
           "description": "Lecture du RAW, puis réglages dans l'ordre alphabétique, puis changement de taille.",
@@ -7863,6 +8996,16 @@
         "size": {
           "$ref": "#/$defs/PixelSize",
           "description": "Taille de la photo retouchée."
+        },
+        "toPhoto": {
+          "description": "D'un point de `frame` vers le même point de la photo, tous deux en fractions :\ntrois lignes de trois nombres, la dernière donnant le diviseur. Les zones sont\nattachées à la photo, l'écran les dessine sur `frame`.",
+          "items": {
+            "format": "double",
+            "type": "number"
+          },
+          "maxItems": 9,
+          "minItems": 9,
+          "type": "array"
         }
       },
       "required": [
@@ -7872,6 +9015,7 @@
         "size",
         "frame",
         "crop",
+        "toPhoto",
         "cutsPeople"
       ],
       "type": "object"
@@ -8504,6 +9648,84 @@
         "metadata"
       ],
       "type": "object"
+    },
+    "Repair": {
+      "additionalProperties": false,
+      "description": "Trait qui remplace une poussière, une rayure ou un détail par un autre endroit de la même\nphoto. Toujours posé à la main (doc 19, classe E).",
+      "properties": {
+        "disabled": {
+          "description": "Gardée mais sans effet.",
+          "type": "boolean"
+        },
+        "feather": {
+          "$ref": "#/$defs/Unit",
+          "description": "Part du rayon où l'effet s'efface."
+        },
+        "kind": {
+          "$ref": "#/$defs/RepairKind"
+        },
+        "opacity": {
+          "$ref": "#/$defs/Unit"
+        },
+        "points": {
+          "items": {
+            "$ref": "#/$defs/Position"
+          },
+          "maxItems": 2000,
+          "minItems": 1,
+          "type": "array"
+        },
+        "radius": {
+          "description": "Fraction du grand côté.",
+          "format": "double",
+          "maximum": 0.1,
+          "minimum": 0.0002,
+          "type": "number"
+        },
+        "source": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/Offset"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "description": "Où prendre la matière. `null` : l'endroit proche qui ressemble le plus est cherché."
+        }
+      },
+      "required": [
+        "kind",
+        "points",
+        "radius",
+        "feather",
+        "opacity",
+        "disabled"
+      ],
+      "type": "object"
+    },
+    "RepairKind": {
+      "description": "Comment une réparation prend sa matière.",
+      "oneOf": [
+        {
+          "const": "heal",
+          "description": "Morceau d'à côté, raccordé en couleur.",
+          "type": "string"
+        },
+        {
+          "const": "clone",
+          "description": "Morceau copié tel quel.",
+          "type": "string"
+        }
+      ]
+    },
+    "Repairs": {
+      "items": {
+        "$ref": "#/$defs/Repair"
+      },
+      "maxItems": 300,
+      "minItems": 1,
+      "type": "array"
     },
     "RequestId": {
       "description": "Requête envoyée à un worker.",
@@ -9979,6 +11201,40 @@
             "size",
             "metrics",
             "warningKeys"
+          ],
+          "type": "object"
+        },
+        {
+          "additionalProperties": false,
+          "description": "Agrandissement composé, avec son dosage.",
+          "properties": {
+            "dose": {
+              "$ref": "#/$defs/Dose"
+            },
+            "kind": {
+              "const": "blended",
+              "type": "string"
+            },
+            "metrics": {
+              "$ref": "#/$defs/WorkerMetrics"
+            },
+            "path": {
+              "$ref": "#/$defs/RelativePath"
+            },
+            "sha256": {
+              "$ref": "#/$defs/Sha256Hex"
+            },
+            "size": {
+              "$ref": "#/$defs/PixelSize"
+            }
+          },
+          "required": [
+            "kind",
+            "path",
+            "sha256",
+            "size",
+            "dose",
+            "metrics"
           ],
           "type": "object"
         },

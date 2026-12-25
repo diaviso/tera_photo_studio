@@ -1,0 +1,29 @@
+{
+ "schemaVersion": 1,
+ "id": "render-press-01",
+ "version": 1,
+ "name": "Rendu presse noir et blanc",
+ "author": "TeraPhoto Studio",
+ "description": "Noir et blanc contrasté, plus sensible au rouge.",
+ "license": "TeraPhoto Studio",
+ "intent": "creative",
+ "compatibleAppVersion": 1,
+ "parameters": {
+  "contrast": 10,
+  "highlights": -8,
+  "shadows": 4,
+  "monochrome": {
+   "red": 0.4,
+   "green": 0.45,
+   "blue": 0.15
+  }
+ },
+ "intensityInterpolatableKeys": [
+  "contrast",
+  "highlights",
+  "shadows"
+ ],
+ "requiredCapabilities": [],
+ "policy": "inherit",
+ "createdAt": "2026-12-25T00:00:00Z"
+}

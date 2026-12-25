@@ -92,6 +92,9 @@ pub const COMMANDS: &[(&str, u8)] = &[
     ("model.installed", 5),
     ("model.probe", 5),
     ("model.install", 5),
+    ("model.import", 5),
+    ("model.pause", 5),
+    ("model.resume", 5),
     ("model.cancel", 5),
     ("model.remove", 5),
     ("model.selfTest", 5),
@@ -129,5 +132,13 @@ pub const COMMANDS: &[(&str, u8)] = &[
     ("updater.install", 9),
 ];
 
-/// Phases dont les contrats sont écrits.
-pub const DEFINED: [u8; 5] = [1, 2, 3, 4, 6];
+/// Phases dont les contrats sont écrits, sauf [`TO_COME`].
+pub const DEFINED: [u8; 6] = [1, 2, 3, 4, 5, 6];
+
+/// Commandes de ces phases dont le contrat reste à écrire : elles sont encore refusées.
+pub const TO_COME: &[&str] = &[
+    "system.benchmark",
+    "consent.create",
+    "consent.revoke",
+    "consent.list",
+];

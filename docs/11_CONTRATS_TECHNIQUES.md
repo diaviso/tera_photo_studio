@@ -55,15 +55,19 @@ Toutes vérifient permissions, existence, limites ; pagination `cursor,limit<=20
 | preset.apply | photo, réglages d'avant le style, style, dosage | réglages obtenus et bornes, sans rien enregistrer ; réglages du style sans objet |
 | preset.import/export | fichiers ou dossier accordés | styles ajoutés, fichiers refusés et pourquoi ; nom du fichier écrit |
 | profile.list/import/remove | fichiers `.cube` accordés | tables de couleurs, écart sur les teintes de peau |
-| batch.plan | assets + workflow + policy + profiles | immutable plan, estimates |
-| batch.start | planId, planHash, consentRefs | batch/job IDs |
+| batch.plan | assets + workflow + policy + profiles ; `enhance` pour ajouter le détail estimé par un modèle : dosage de 0 à 1, processeur seul ou non ; pour un enchaînement, `folderGrantId` : dossier choisi dans la boîte de Windows, sans taille ni `enhance` | immutable plan, estimates ; parmi les avertissements, chaque raison de garder la méthode classique et le nombre de photos |
+| batch.start | planId, planHash, consentRefs | batch/job IDs ; `changeId` si un enchaînement a retouché des photos : `library.undo` les remet |
 | queue.list/get/pause/resume/cancel/retry/reprioritize | ids, version | state snapshot |
-| guard.get/review | artifactId ; guardId, artifactSha256, accept ou refuse | dernier contrôle : verdict, raisons, écarts mesurés, avis donné, et `blockedKey` si le résultat ne peut pas sortir aujourd'hui ; accepter passe par une boîte native |
+| guard.get/review | artifactId ; guardId, artifactSha256, accept ou refuse | dernier contrôle : verdict, raisons, écarts mesurés, `classicOnly` faux si un détail appris a servi, avis donné, et `blockedKey` si le résultat ne peut pas sortir aujourd'hui ; accepter passe par une boîte native |
 | export.plan | master artifact IDs, RenditionSpec[], destinationGrant | rendus prévus, chemins, validation, estimation |
-| provenance.get | artifactId ou exportId, un seul des deux | rapport sans biométrie ; pour un fichier exporté, avec son empreinte |
+| provenance.get | artifactId ou exportId, un seul des deux | rapport sans biométrie, avec le modèle appris, sa puce et son dosage, ou la raison de s'en être passé ; pour un fichier exporté, avec son empreinte |
 | export.start/cancel/list/reveal | plan ID+hash, collision decision ; exportId | export IDs ; ouvre l'Explorateur |
-| model.catalog/installed/probe | query/id/release | manifest+state |
-| model.install/cancel/remove/selfTest | pinned id, user approval | task/state |
+| model.catalog/installed | — | catalogue signé ou raison de son absence ; modèles installés et place prise |
+| model.probe | modèle, version | à lire avant d'installer : taille, site, licences en entier, place, empêchements, `planHash` ; aucun réseau |
+| model.install | modèle, version, `planHash` ; confirmation dans une boîte native | tâche, ou refus de l'utilisateur |
+| model.import | fichier ONNX accordé ; confirmation dans une boîte native | tâche ; classe D d'office |
+| model.pause/resume/cancel | tâche | tâche ; annuler efface ce qui est déjà reçu |
+| model.remove/selfTest | modèle, version | modèles restants ; résultat de l'essai |
 | provider.list/configure/test/estimate/revoke | typed config, secret via secure UI/core bridge | capability/status, no secret |
 | consent.create/revoke/list | planHash, scope, limits ; confirmation dans une boîte native | reference |
 | cost.list | période, provider, cursor | estimé, réservé, réel, inconnu |

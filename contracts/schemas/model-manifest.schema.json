@@ -125,6 +125,13 @@
           },
           "maxItems": 8,
           "type": "array"
+        },
+        "tileMultiple": {
+          "description": "Largeur et hauteur d'une tuile en sont des multiples. Égal à `maxTile` : le modèle\nn'accepte que cette taille.",
+          "format": "uint32",
+          "maximum": 8192,
+          "minimum": 1,
+          "type": "integer"
         }
       },
       "required": [
@@ -133,6 +140,7 @@
         "inputColor",
         "inputRange",
         "maxTile",
+        "tileMultiple",
         "overlap",
         "identityModes"
       ],
@@ -265,6 +273,13 @@
       ],
       "type": "object"
     },
+    "ModelRelease": {
+      "description": "Version d'un modèle : aussi un nom de dossier.",
+      "maxLength": 64,
+      "minLength": 1,
+      "pattern": "^[0-9A-Za-z](?:[0-9A-Za-z._-]*[0-9A-Za-z])?$",
+      "type": "string"
+    },
     "ModelSelfTest": {
       "additionalProperties": false,
       "properties": {
@@ -358,10 +373,7 @@
       "$ref": "#/$defs/ModelOrigin"
     },
     "release": {
-      "maxLength": 64,
-      "minLength": 1,
-      "pattern": "^[0-9A-Za-z][0-9A-Za-z._-]*$",
-      "type": "string"
+      "$ref": "#/$defs/ModelRelease"
     },
     "schemaVersion": {
       "const": 1

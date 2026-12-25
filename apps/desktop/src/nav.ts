@@ -18,7 +18,8 @@ export function kept<T>(name: string, initial: T): Value<T> {
 
 export type Screen = "library" | "studio" | "flows" | "jobs" | "settings" | "help";
 export const screen = kept<Screen>("screen", "library");
-export type Tab = "retouch" | "crop" | "zones" | "people" | "enlarge" | "export" | "info";
+export type Tab =
+  "retouch" | "crop" | "zones" | "repair" | "people" | "enlarge" | "export" | "info";
 /** Nombre de scènes trouvées, tant que leur page est ouverte. */
 export const sceneCount = value(0);
 
@@ -26,7 +27,15 @@ export const tab = value<Tab>("retouch");
 /** Photo ouverte dans le Studio. */
 export const opened = kept<string | null>("opened", null);
 export type Section =
-  "display" | "library" | "storage" | "export" | "backup" | "privacy" | "keyboard" | "about";
+  | "display"
+  | "library"
+  | "models"
+  | "storage"
+  | "export"
+  | "backup"
+  | "privacy"
+  | "keyboard"
+  | "about";
 export const section = kept<Section>("section", "display");
 /** Liste des commandes, Ctrl+K. */
 export const palette = value(false);

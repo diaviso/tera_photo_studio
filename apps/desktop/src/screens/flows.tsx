@@ -9,7 +9,8 @@ import type {
   WorkflowEntry,
 } from "@teraphoto/contracts";
 import { type KeyboardEvent, useEffect, useId, useMemo, useRef, useState } from "react";
-import { call } from "../api.ts";
+import { call, errorKey } from "../api.ts";
+import { reloadJobs } from "../data.ts";
 import {
   type Added,
   addFile,
@@ -47,10 +48,12 @@ import {
 } from "../flows/session.ts";
 import { type Key, type Translate, useText } from "../i18n.ts";
 import { Icon, type IconName } from "../icons.tsx";
-import { selection } from "../library.ts";
-import { opened } from "../nav.ts";
+import { remember, selection } from "../library.ts";
+import { go, opened } from "../nav.ts";
 import { fail } from "../notices.ts";
+import { chooseFolder, destination } from "../panels/export.tsx";
 import { Dial } from "../retouch/dial.tsx";
+import { flush } from "../retouch/session.ts";
 import { useStore } from "../store.ts";
 import { readStyles, styleName, styles } from "../style/session.ts";
 import {
@@ -588,6 +591,75 @@ function Trial(props: {
   );
 }
 
+/** Lancer l'enchaînement affiché. Une version non enregistrée ne se lance pas. */
+function Launch({ entry, targets }: { entry: WorkflowEntry; targets: string[] }) {
+  const t = useText();
+  const folder = useStore(destination);
+  const [busy, setBusy] = useState(false);
+  const { workflowId, version } = entry.workflow;
+  const ask = () =>
+    call("batch.plan", {
+      assetIds: targets,
+      workflow: { workflowId, version },
+      dimension: null,
+      upscaleOnly: true,
+      folderGrantId: folder?.grantId ?? null,
+    });
+  const key = folder && `${workflowId} ${version} ${folder.grantId} ${targets.join()}`;
+  const plan = useReply(key, ask, 250);
+  const run = async () => {
+    setBusy(true);
+    try {
+      // Les dernières retouches d'abord : le plan part de ce que l'on voit.
+      await flush();
+      const { planId, planHash, jobCount } = await ask();
+      const made = await call("batch.start", { planId, planHash, consentIds: [] });
+      remember(made.changeId, jobCount, t.count("flow.started", jobCount));
+      void reloadJobs().catch(fail);
+      go("jobs");
+    } catch (e) {
+      if (errorKey(e) === "errors.grant_expired") destination.set(null);
+      fail(e);
+    } finally {
+      setBusy(false);
+    }
+  };
+  return (
+    <div className="flow-launch">
+      <Button icon="folder" id="flow-folder" onClick={chooseFolder}>
+        {folder ? folder.name : t("export.choose")}
+      </Button>
+      <Button
+        kind="primary"
+        hue="upscale"
+        icon="flows"
+        id="flow-run"
+        busy={busy}
+        disabled={!plan.data}
+        onClick={run}
+      >
+        {t.count("flow.run", targets.length)}
+      </Button>
+      <p className="note" data-id="flow-plan" aria-live="polite">
+        {!folder && t("flow.folder_first")}
+        {plan.data?.durationMs
+          ? t("activity.left", { time: t.duration(plan.data.durationMs) })
+          : null}
+        {plan.data?.warnings.map((w) => (
+          <span key={w.messageKey} data-tone="warning">
+            {t.count(
+              w.messageKey.startsWith("enhance.") ? "enhance.classic_for" : "plan.skipped",
+              w.count,
+              { reason: t.message(w.messageKey) },
+            )}
+          </span>
+        ))}
+        {plan.error && <span data-tone="warning">{t.message(plan.error)}</span>}
+      </p>
+    </div>
+  );
+}
+
 function Gallery({ items }: { items: WorkflowEntry[] }) {
   const t = useText();
   const chosen = useStore(shown);
@@ -768,6 +840,7 @@ export function Flows() {
               more={targets.length - few.length}
             />
           )}
+          {targets.length > 0 && !now && <Launch entry={entry} targets={targets} />}
         </footer>
       </div>
       {now && <Inspector now={now} issues={issues} />}

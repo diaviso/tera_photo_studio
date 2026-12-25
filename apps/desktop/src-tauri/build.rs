@@ -6,7 +6,7 @@ use std::{env, error::Error, fs, path::Path};
 use sha2::{Digest, Sha256};
 
 /// Fichier livré, et nom de son empreinte dans l'application.
-const SHIPPED: [(&str, &str); 8] = [
+const SHIPPED: [(&str, &str); 9] = [
     (
         "tp-photo-engine-x86_64-pc-windows-msvc.exe",
         "TP_ENGINE_SHA256",
@@ -17,6 +17,7 @@ const SHIPPED: [(&str, &str); 8] = [
         "TP_FINDER_SHA256",
     ),
     ("onnxruntime.dll", "TP_RUNTIME_SHA256"),
+    ("DirectML.dll", "TP_DIRECTML_SHA256"),
     ("msvcp140.dll", "TP_MSVCP140_SHA256"),
     ("msvcp140_1.dll", "TP_MSVCP140_1_SHA256"),
     ("vcruntime140.dll", "TP_VCRUNTIME140_SHA256"),
@@ -51,6 +52,25 @@ fn main() -> Result<(), Box<dyn Error>> {
             Err(_) => return Err(format!("{file} absent : lancer scripts/build.ps1").into()),
         };
         println!("cargo:rustc-env={name}={hash}");
+    }
+
+    // Catalogue des modèles, avec la clé publique qui le vérifie. Sans signature, l'application le
+    // dit et n'installe rien depuis Internet (ADR-18).
+    println!("cargo:rerun-if-env-changed=TP_CATALOG_DIR");
+    let folder = env::var("TP_CATALOG_DIR").unwrap_or_else(|_| "../../../models".into());
+    let folder = Path::new(&folder);
+    println!("cargo:rerun-if-changed={}", folder.display());
+    let catalog = fs::read(folder.join("catalogue.json"))?;
+    fs::write(
+        Path::new(&env::var("OUT_DIR")?).join("catalogue.json"),
+        catalog,
+    )?;
+    for (file, name) in [
+        ("catalogue.pub", "TP_CATALOG_KEY"),
+        ("catalogue.sig", "TP_CATALOG_SIG"),
+    ] {
+        let text = fs::read_to_string(folder.join(file)).unwrap_or_default();
+        println!("cargo:rustc-env={name}={}", text.trim());
     }
 
     let list = Path::new("../../../contracts/samples/commands.json");

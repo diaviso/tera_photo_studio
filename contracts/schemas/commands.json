@@ -501,44 +501,62 @@
     {
       "name": "model.catalog",
       "phase": "P5",
-      "request": null,
-      "response": null
+      "request": "Empty",
+      "response": "ModelCatalogResponse"
     },
     {
       "name": "model.installed",
       "phase": "P5",
-      "request": null,
-      "response": null
+      "request": "Empty",
+      "response": "ModelInstalledResponse"
     },
     {
       "name": "model.probe",
       "phase": "P5",
-      "request": null,
-      "response": null
+      "request": "ModelRef",
+      "response": "ModelPlan"
     },
     {
       "name": "model.install",
       "phase": "P5",
-      "request": null,
-      "response": null
+      "request": "ModelInstallRequest",
+      "response": "ModelInstallResponse"
+    },
+    {
+      "name": "model.import",
+      "phase": "P5",
+      "request": "ModelImportRequest",
+      "response": "ModelInstallResponse"
+    },
+    {
+      "name": "model.pause",
+      "phase": "P5",
+      "request": "ModelTaskRequest",
+      "response": "ModelTask"
+    },
+    {
+      "name": "model.resume",
+      "phase": "P5",
+      "request": "ModelTaskRequest",
+      "response": "ModelTask"
     },
     {
       "name": "model.cancel",
       "phase": "P5",
-      "request": null,
-      "response": null
+      "request": "ModelTaskRequest",
+      "response": "ModelTask"
     },
     {
       "name": "model.remove",
       "phase": "P5",
-      "request": null,
-      "response": null
+      "request": "ModelRef",
+      "response": "ModelInstalledResponse"
     },
     {
       "name": "model.selfTest",
       "phase": "P5",
-      "request": null,
-      "response": null
+      "request": "ModelRef",
+      "response": "ModelSelfTestResponse"
     },
     {
       "name": "provider.list",

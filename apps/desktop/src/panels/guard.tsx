@@ -199,6 +199,22 @@ export function Provenance(props: { artifactId?: string; exportId?: string }) {
                 to: t.pixels(report.finalSize),
               })}
             </dd>
+            {report.learnt && (
+              <>
+                <dt>{t("provenance.learnt")}</dt>
+                <dd>
+                  {report.learnt.name}
+                  {` · ${t("provenance.learnt_part", { n: Math.round(report.learnt.alpha * 100) })}`}
+                  {` · ${report.learnt.chip.maker ?? t("provenance.processor")}`}
+                </dd>
+              </>
+            )}
+            {report.classicBecause && (
+              <>
+                <dt>{t("provenance.classic")}</dt>
+                <dd>{t.message(report.classicBecause)}</dd>
+              </>
+            )}
             {report.engine && (
               <>
                 <dt>{t("provenance.engine")}</dt>

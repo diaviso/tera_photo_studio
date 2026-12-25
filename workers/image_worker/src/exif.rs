@@ -45,6 +45,11 @@ impl Field {
         Self { tag, kind: 4, data }
     }
 
+    pub fn ratio(tag: u16, over: u32, under: u32) -> Self {
+        let data = [over.to_le_bytes(), under.to_le_bytes()].concat();
+        Self { tag, kind: 5, data }
+    }
+
     pub fn bytes(tag: u16, data: Vec<u8>) -> Self {
         Self { tag, kind: 7, data }
     }

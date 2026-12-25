@@ -12,11 +12,14 @@ mod coverage;
 mod db;
 mod duplicates;
 mod engine;
+mod enhance;
 mod export;
 mod fault;
 mod finder;
+mod flow_run;
 mod flows;
 mod guard;
+mod hub;
 mod import;
 mod jobs;
 mod library;
@@ -77,6 +80,7 @@ pub trait Host: Send + Sync + 'static {
 
 pub use db::SCHEMA;
 pub use finder::{Detector, shipped_models};
+pub use hub::{Hub, Internet, Lent, Reply, SignedCatalog, Web, catalogue};
 pub use import::photo_extensions;
 pub use link::Shipped;
 pub use mode::Question;
@@ -91,6 +95,10 @@ pub struct Config {
     pub raw: Option<Shipped>,
     /// Moteur d'analyse. Absent : chaque photo reste entièrement protégée.
     pub detector: Option<Detector>,
+    /// Catalogue des modèles à installer. Absent : seul l'import d'un fichier reste possible.
+    pub hub: Option<Hub>,
+    /// Dossier des modèles d'agrandissement. Absent, ou sans le bon fichier : méthode classique.
+    pub upscalers: Option<PathBuf>,
     pub version: String,
     /// Place accordée aux images de travail. `None` : selon le disque.
     pub store_limit: Option<u64>,
@@ -131,6 +139,8 @@ struct Folders {
     thumbs: PathBuf,
     /// Masques des personnes : ils ne quittent pas l'ordinateur.
     masks: PathBuf,
+    /// Modèles installés, un dossier par version.
+    models: PathBuf,
     log: PathBuf,
     data: PathBuf,
     backups: PathBuf,
@@ -148,6 +158,7 @@ pub(crate) struct Inner {
     /// Images de travail utilisées en ce moment : jamais effacées.
     pinned: Mutex<HashMap<ArtifactId, u32>>,
     masks: people::Masks,
+    enhancer: Mutex<enhance::Enhancer>,
     /// Photos en cours de décodage : une seule fois à la fois.
     decoding: Mutex<HashSet<AssetId>>,
     decoded: Condvar,
@@ -177,6 +188,7 @@ pub(crate) struct Inner {
     revision: AtomicU64,
     sequence: Mutex<u64>,
     stopping: AtomicBool,
+    hub: hub::State,
     log: Mutex<()>,
     _lock: File,
 }
@@ -198,6 +210,7 @@ impl Core {
             work: data.join("work"),
             thumbs: data.join("catalog").join("thumbs"),
             masks: data.join("catalog").join("masks"),
+            models: data.join("models"),
             log: data.join("logs"),
             data: data.clone(),
             backups: data.join("backups"),
@@ -259,6 +272,7 @@ impl Core {
             running: Mutex::default(),
             pinned: Mutex::default(),
             masks: people::Masks::default(),
+            enhancer: Mutex::default(),
             decoding: Mutex::default(),
             decoded: Condvar::new(),
             previews: Mutex::default(),
@@ -268,11 +282,16 @@ impl Core {
             work_wake: Condvar::new(),
             sequence: Mutex::default(),
             stopping: AtomicBool::new(false),
+            hub: hub::State::default(),
             log: Mutex::default(),
             _lock: held,
         });
         inner.recover().map_err(|_| StartError::CatalogDamaged)?;
         inner.write_log("start", "");
+        let models = inner.prepare_models().and_then(|()| inner.recover_models());
+        if let Err(e) = models {
+            inner.write_log("models.recover", e.key);
+        }
         let threads = Mutex::new(inner.spawn_threads());
         Ok(Self { inner, threads })
     }
@@ -305,6 +324,12 @@ impl Core {
         self.inner.requested().unwrap_or(0)
     }
 
+    /// Fichier vérifié et prêté de la version en service d'un modèle (`hub::Lent`), ou la clé du
+    /// texte qui dit pourquoi il manque.
+    pub fn lend_model(&self, id: &str) -> std::result::Result<Lent, &'static str> {
+        self.inner.lend_model(&Slug(id.into())).map_err(|e| e.key)
+    }
+
     /// Retire de Windows l'identité isolée, à la désinstallation.
     pub fn uninstall() {
         let _ = Sandbox::remove(SANDBOX);
@@ -329,6 +354,7 @@ impl Core {
         self.inner.preview_wake.notify_all();
         self.inner.decoded.notify_all();
         self.inner.look_wake.notify_all();
+        self.inner.hub.wake();
         for t in threads {
             let _ = t.join();
         }

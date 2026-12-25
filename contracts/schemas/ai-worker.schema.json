@@ -88,6 +88,56 @@
               "const": "2.0"
             },
             "method": {
+              "const": "try",
+              "type": "string"
+            },
+            "params": {
+              "$ref": "#/$defs/TryParams"
+            }
+          },
+          "required": [
+            "method",
+            "jsonrpc",
+            "id",
+            "params"
+          ],
+          "type": "object"
+        },
+        {
+          "additionalProperties": false,
+          "properties": {
+            "id": {
+              "$ref": "#/$defs/RequestId"
+            },
+            "jsonrpc": {
+              "const": "2.0"
+            },
+            "method": {
+              "const": "prepare",
+              "type": "string"
+            },
+            "params": {
+              "$ref": "#/$defs/PrepareParams"
+            }
+          },
+          "required": [
+            "method",
+            "jsonrpc",
+            "id",
+            "params"
+          ],
+          "type": "object"
+        },
+        {
+          "additionalProperties": false,
+          "properties": {
+            "id": {
+              "$ref": "#/$defs/RequestId"
+            },
+            "jsonrpc": {
+              "const": "2.0"
+            },
+            "method": {
               "const": "run",
               "type": "string"
             },
@@ -180,12 +230,30 @@
             "params"
           ],
           "type": "object"
+        },
+        {
+          "additionalProperties": false,
+          "properties": {
+            "operation": {
+              "const": "image.enlarge",
+              "type": "string"
+            },
+            "params": {
+              "$ref": "#/$defs/EnlargeParams"
+            }
+          },
+          "required": [
+            "operation",
+            "params"
+          ],
+          "type": "object"
         }
       ]
     },
     "AiOperationName": {
       "enum": [
-        "people.detect"
+        "people.detect",
+        "image.enlarge"
       ],
       "type": "string"
     },
@@ -280,6 +348,162 @@
         },
         {
           "additionalProperties": false,
+          "description": "Ce que l'essai a donné. Le cœur juge.",
+          "properties": {
+            "drift": {
+              "description": "Écart moyen avec le carré donné, une fois ramené à sa taille : 0 pour la même\nimage. `null` s'il ne se mesure pas.",
+              "format": "double",
+              "maximum": 1000000.0,
+              "minimum": 0.0,
+              "type": [
+                "number",
+                "null"
+              ]
+            },
+            "elapsedUs": {
+              "description": "Durée du second passage.",
+              "format": "uint64",
+              "maximum": 9007199254740991,
+              "minimum": 0,
+              "type": "integer"
+            },
+            "finite": {
+              "description": "Aucune valeur infinie ou absente.",
+              "type": "boolean"
+            },
+            "kind": {
+              "const": "tried",
+              "type": "string"
+            },
+            "model": {
+              "$ref": "#/$defs/LoadState"
+            },
+            "output": {
+              "anyOf": [
+                {
+                  "$ref": "#/$defs/PixelSize"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "description": "Taille rendue ; `null` si le modèle n'a pas répondu par une image."
+            },
+            "repeatable": {
+              "description": "Deux passages rendent exactement les mêmes valeurs.",
+              "type": "boolean"
+            },
+            "runtime": {
+              "$ref": "#/$defs/LoadState"
+            }
+          },
+          "required": [
+            "kind",
+            "runtime",
+            "model",
+            "finite",
+            "repeatable",
+            "elapsedUs"
+          ],
+          "type": "object"
+        },
+        {
+          "additionalProperties": false,
+          "description": "Le modèle est prêt sur cette puce, ou ne l'est pas du tout.",
+          "properties": {
+            "chip": {
+              "anyOf": [
+                {
+                  "$ref": "#/$defs/Chip"
+                },
+                {
+                  "type": "null"
+                }
+              ]
+            },
+            "fallback": {
+              "anyOf": [
+                {
+                  "$ref": "#/$defs/MessageKey"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "description": "Pourquoi le processeur remplace la puce graphique, en clé de texte."
+            },
+            "kind": {
+              "const": "prepared",
+              "type": "string"
+            },
+            "model": {
+              "$ref": "#/$defs/LoadState"
+            },
+            "runtime": {
+              "$ref": "#/$defs/LoadState"
+            }
+          },
+          "required": [
+            "kind",
+            "runtime",
+            "model"
+          ],
+          "type": "object"
+        },
+        {
+          "additionalProperties": false,
+          "description": "Image apprise écrite, jamais à moitié.",
+          "properties": {
+            "chip": {
+              "$ref": "#/$defs/Chip",
+              "description": "Puce qui a calculé toute l'image."
+            },
+            "fallback": {
+              "anyOf": [
+                {
+                  "$ref": "#/$defs/MessageKey"
+                },
+                {
+                  "type": "null"
+                }
+              ]
+            },
+            "kind": {
+              "const": "enlarged",
+              "type": "string"
+            },
+            "metrics": {
+              "$ref": "#/$defs/WorkerMetrics"
+            },
+            "path": {
+              "$ref": "#/$defs/RelativePath"
+            },
+            "sha256": {
+              "$ref": "#/$defs/Sha256Hex",
+              "description": "Déclarée par le moteur, recalculée par le cœur."
+            },
+            "size": {
+              "$ref": "#/$defs/PixelSize"
+            },
+            "tiles": {
+              "format": "uint32",
+              "minimum": 1,
+              "type": "integer"
+            }
+          },
+          "required": [
+            "kind",
+            "path",
+            "sha256",
+            "size",
+            "chip",
+            "tiles",
+            "metrics"
+          ],
+          "type": "object"
+        },
+        {
+          "additionalProperties": false,
           "properties": {
             "faces": {
               "description": "Du plus sûr au moins sûr.",
@@ -349,14 +573,14 @@
         },
         "input": {
           "$ref": "#/$defs/WorkerInput",
-          "description": "Photo entière, redressée, non recadrée, au format de travail, et réduite à\n4096 pixels au plus."
+          "description": "Recherche des personnes : photo entière, redressée, non recadrée, au format de\ntravail, réduite à 4096 pixels au plus. Agrandissement : photo développée, sans les\npersonnes, préparée par le moteur photo."
         },
         "jobId": {
           "$ref": "#/$defs/JobId"
         },
         "output": {
           "$ref": "#/$defs/RelativePath",
-          "description": "Masque à écrire."
+          "description": "Masque ou image à écrire."
         },
         "protocolVersion": {
           "const": 1
@@ -429,6 +653,53 @@
       ],
       "type": "object"
     },
+    "Chip": {
+      "additionalProperties": false,
+      "description": "Puce qui a réellement calculé.",
+      "properties": {
+        "kind": {
+          "$ref": "#/$defs/ChipKind"
+        },
+        "maker": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/DisplayText"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "description": "Fabricant, tel que Windows le donne."
+        }
+      },
+      "required": [
+        "kind"
+      ],
+      "type": "object"
+    },
+    "ChipChoice": {
+      "description": "Où l'utilisateur veut que le modèle calcule.",
+      "oneOf": [
+        {
+          "enum": [
+            "processor"
+          ],
+          "type": "string"
+        },
+        {
+          "const": "auto",
+          "description": "La puce graphique la plus rapide, sinon le processeur.",
+          "type": "string"
+        }
+      ]
+    },
+    "ChipKind": {
+      "enum": [
+        "graphics",
+        "processor"
+      ],
+      "type": "string"
+    },
     "CoverageState": {
       "description": "État de couverture des personnes (ADR-12).",
       "enum": [
@@ -449,6 +720,20 @@
     "Empty": {
       "additionalProperties": false,
       "description": "Objet vide.",
+      "type": "object"
+    },
+    "EnlargeParams": {
+      "additionalProperties": false,
+      "description": "Agrandit une photo d'où les personnes ont déjà été retirées.",
+      "properties": {
+        "target": {
+          "$ref": "#/$defs/PixelSize",
+          "description": "Taille exacte du résultat, calculée par le cœur."
+        }
+      },
+      "required": [
+        "target"
+      ],
       "type": "object"
     },
     "ErrorCode": {
@@ -755,6 +1040,35 @@
       ],
       "type": "object"
     },
+    "PrepareParams": {
+      "additionalProperties": false,
+      "description": "Prépare un modèle d'agrandissement, une seule fois par moteur. Un moteur ainsi préparé\nne cherche pas de personnes.",
+      "properties": {
+        "chip": {
+          "$ref": "#/$defs/ChipChoice"
+        },
+        "model": {
+          "$ref": "#/$defs/UpscalerFile"
+        },
+        "runtime": {
+          "$ref": "#/$defs/RuntimeFile"
+        },
+        "threads": {
+          "description": "Fils de calcul du processeur.",
+          "format": "uint32",
+          "maximum": 16,
+          "minimum": 1,
+          "type": "integer"
+        }
+      },
+      "required": [
+        "runtime",
+        "model",
+        "chip",
+        "threads"
+      ],
+      "type": "object"
+    },
     "RelativePath": {
       "description": "Chemin relatif au dossier de travail d'un worker, séparé par `/`.",
       "maxLength": 200,
@@ -797,6 +1111,90 @@
       "minLength": 1,
       "pattern": "^[a-z0-9]+(?:[._-][a-z0-9]+)*$",
       "type": "string"
+    },
+    "TryParams": {
+      "additionalProperties": false,
+      "description": "Essaie un modèle qui rend une image, avant de le déclarer prêt : un carré connu, deux\nfois, au processeur. Rien n'en reste chargé.",
+      "properties": {
+        "folder": {
+          "$ref": "#/$defs/LocalPath",
+          "description": "Dossier lu, jamais écrit."
+        },
+        "path": {
+          "$ref": "#/$defs/RelativePath"
+        },
+        "runtime": {
+          "$ref": "#/$defs/RuntimeFile"
+        },
+        "sha256": {
+          "$ref": "#/$defs/Sha256Hex"
+        },
+        "side": {
+          "description": "Côté du carré d'essai, en pixels.",
+          "format": "uint32",
+          "maximum": 1024,
+          "minimum": 16,
+          "type": "integer"
+        },
+        "threads": {
+          "format": "uint32",
+          "maximum": 16,
+          "minimum": 1,
+          "type": "integer"
+        }
+      },
+      "required": [
+        "runtime",
+        "folder",
+        "path",
+        "sha256",
+        "side",
+        "threads"
+      ],
+      "type": "object"
+    },
+    "UpscalerFile": {
+      "additionalProperties": false,
+      "description": "Modèle d'agrandissement, contrôlé par le cœur et de nouveau par le moteur.",
+      "properties": {
+        "look": {
+          "description": "Pixels que le modèle regarde autour d'un point.",
+          "format": "uint32",
+          "maximum": 128,
+          "minimum": 0,
+          "type": "integer"
+        },
+        "path": {
+          "$ref": "#/$defs/LocalPath"
+        },
+        "scale": {
+          "description": "Pixels rendus pour un pixel lu, de chaque côté.",
+          "format": "uint32",
+          "maximum": 8,
+          "minimum": 1,
+          "type": "integer"
+        },
+        "sha256": {
+          "$ref": "#/$defs/Sha256Hex"
+        },
+        "side": {
+          "description": "Côté imposé par le modèle ; `null` : il accepte toutes les tailles.",
+          "format": "uint32",
+          "maximum": 1024,
+          "minimum": 64,
+          "type": [
+            "integer",
+            "null"
+          ]
+        }
+      },
+      "required": [
+        "path",
+        "sha256",
+        "scale",
+        "look"
+      ],
+      "type": "object"
     },
     "WorkerError": {
       "additionalProperties": false,

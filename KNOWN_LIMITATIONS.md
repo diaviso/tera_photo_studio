@@ -12,6 +12,13 @@ Version 0.4, 25 décembre 2026. Ce que l'application ne fait pas, ou fait à moi
 | L'absence de connexion dépend de réglages de WebView2, que Microsoft met à jour seul | une mise à jour pourrait rouvrir un contact avec Microsoft | contrôle à chaque version (ADR-14) |
 | Non essayés (BLOCKED) : compte Windows standard séparé, installation sans Internet, disque plein, photos sur un dossier réseau | comportement non garanti dans ces cas | avant toute diffusion |
 
+## Modèles d'IA à installer (0.5, en cours)
+| Limite | Conséquence | Prévu |
+|---|---|---|
+| Le catalogue n'est pas encore signé : la clé de l'éditeur n'existe pas | aucun modèle ne s'installe depuis Internet, et l'application le dit ; importer un fichier `.onnx` reste possible | clé à créer par le titulaire (ADR-18) |
+| Le téléchargement depuis le vrai site n'a pas été essayé, ni le modèle de débruitage | un modèle qui ne convient pas sera refusé à l'installation | dès que la clé existe |
+| Un modèle importé doit tenir dans un seul fichier de 512 Mo, avec une image en entrée et une en sortie | les autres sont refusés avec leur raison | - |
+
 ## Photos
 | Limite | Conséquence | Prévu |
 |---|---|---|
@@ -29,7 +36,8 @@ Version 0.4, 25 décembre 2026. Ce que l'application ne fait pas, ou fait à moi
 |---|---|---|
 | La recherche des personnes n'a jamais été essayée sur de vrais visages | elle l'a été sur des personnes dessinées et sur dix vraies photos sans personne. Regarder les zones colorées dans l'onglet Personnes, surtout pour les enfants, les coiffures, les voiles, les profils et les personnes de dos | avec les portraits autorisés du titulaire |
 | Elle peut oublier une personne | l'ajouter à la main dans l'onglet Personnes ; une photo où rien n'est trouvé reste protégée en entier tant qu'on n'a pas confirmé | - |
-| Elle peut voir quelqu'un là où il n'y a personne | la photo reste protégée en entier ; « Il n'y a personne » le corrige, photo par photo | P5 |
+| À partir de trois personnes, ou de deux qui se touchent, elle ne se fie plus à elle-même | la photo reste protégée en entier jusqu'à votre regard : sur des groupes dessinés, elle en oubliait une sur 10 photos parmi 92 (ADR-12) | quand elle aura été mesurée sur de vrais portraits |
+| Elle peut voir quelqu'un là où il n'y a personne | 4 vraies photos sans personne sur 10 sont encore dites incertaines. La photo reste protégée en entier ; « Il n'y a personne » le corrige, photo par photo | P5 |
 | « Il n'y a personne sur cette photo » lève toute protection | si l'application a cru voir quelqu'un, Windows demande confirmation ; si elle n'a rien vu, la réponse suffit. « Revenir à l'avis de l'application » l'annule | - |
 | La tête, les cheveux et une marge sont protégés, pas les mains ni le corps | en Strict, seules la lumière et la couleur y changent, dans des limites ; un tatouage ou une main peut recevoir la retouche du décor | P5 |
 | Netteté, bruit et flou se jugent à 100 % | sur la photo entière, réduite à l'écran, leur effet se voit mal | - |

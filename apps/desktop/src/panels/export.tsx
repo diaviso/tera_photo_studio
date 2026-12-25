@@ -18,7 +18,17 @@ import { useStore, value } from "../store.ts";
 import { Button, Done, Field, Panel, Segments, Select, Steps, Toggle } from "../ui.tsx";
 
 /** Dossier choisi, valable tant que l'application reste ouverte. */
-const destination = value<{ grantId: string; name: string } | null>(null);
+export const destination = value<{ grantId: string; name: string } | null>(null);
+
+export async function chooseFolder(): Promise<void> {
+  try {
+    const { grants } = await call("picker.open", { purpose: "export_folder", multiple: false });
+    const grant = grants[0];
+    if (grant) destination.set({ grantId: grant.grantId, name: grant.displayName });
+  } catch (e) {
+    fail(e);
+  }
+}
 
 type Choices = Settings["export"];
 
@@ -146,6 +156,7 @@ async function prepare(
     workflow: { workflowId: "classic-upscale", version: 1 },
     dimension: null,
     upscaleOnly: true,
+    folderGrantId: null,
   });
   const { jobIds } = await call("batch.start", { planId, planHash, consentIds: [] });
   for (const id of jobIds) watched.add(id);
@@ -212,16 +223,6 @@ export function ExportPanel(props: {
       watched.delete(job);
     };
   }, [job]);
-
-  const choose = async () => {
-    try {
-      const { grants } = await call("picker.open", { purpose: "export_folder", multiple: false });
-      const grant = grants[0];
-      if (grant) destination.set({ grantId: grant.grantId, name: grant.displayName });
-    } catch (e) {
-      fail(e);
-    }
-  };
 
   const start = async () => {
     if (!folder) return;
@@ -307,7 +308,7 @@ export function ExportPanel(props: {
         <span className="label">{t("export.folder")}</span>
         <div className="row">
           {folder && <strong className="ellipsis">{folder.name}</strong>}
-          <Button icon="folder" id="export-folder" onClick={choose}>
+          <Button icon="folder" id="export-folder" onClick={chooseFolder}>
             {folder ? t("export.change") : t("export.choose")}
           </Button>
         </div>

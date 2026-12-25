@@ -1,0 +1,26 @@
+{
+ "schemaVersion": 1,
+ "id": "render-neutral-01",
+ "version": 1,
+ "name": "Rendu neutre",
+ "author": "TeraPhoto Studio",
+ "description": "Image douce et sans parti pris, bonne base pour retoucher.",
+ "license": "TeraPhoto Studio",
+ "intent": "creative",
+ "compatibleAppVersion": 1,
+ "parameters": {
+  "contrast": -6,
+  "highlights": -12,
+  "shadows": 10,
+  "saturation": -4
+ },
+ "intensityInterpolatableKeys": [
+  "contrast",
+  "highlights",
+  "shadows",
+  "saturation"
+ ],
+ "requiredCapabilities": [],
+ "policy": "inherit",
+ "createdAt": "2026-12-25T00:00:00Z"
+}

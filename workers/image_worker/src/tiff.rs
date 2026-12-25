@@ -10,7 +10,7 @@ use tiff::tags::Tag;
 use tiff::{ColorType, TiffError};
 use tp_image_core::color::Output;
 
-use crate::codec::{Header, Kind, NextRow, Samples, Tags};
+use crate::codec::{Header, Kind, NextRow, PRINT_DPI, Samples, Tags};
 use crate::exif::{Exif, Field, directories};
 use crate::{Failure, Result, damaged, unsupported};
 
@@ -210,7 +210,10 @@ pub fn write(
         Field::shorts(0x0115, &[n as u16]),
         Field::longs(0x0116, &[per_strip as u32]),
         Field::longs(0x0117, &counts),
+        Field::ratio(0x011a, PRINT_DPI, 1),
+        Field::ratio(0x011b, PRINT_DPI, 1),
         Field::shorts(0x011c, &[1]),
+        Field::shorts(0x0128, &[2]),
         Field::shorts(0x013d, &[2]),
         Field::bytes(0x8773, tags.icc),
     ];

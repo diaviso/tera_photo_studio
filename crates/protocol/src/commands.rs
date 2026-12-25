@@ -13,6 +13,7 @@ use crate::cohort::*;
 use crate::common::*;
 use crate::decode::{Contract, ContractError, Problem, decode};
 use crate::flow::*;
+use crate::hub::*;
 use crate::identity::*;
 use crate::library::*;
 use crate::preset::*;
@@ -26,6 +27,7 @@ words! {
     PickerPurpose {
         ImportFiles, ImportFolder, ExportFolder, SearchFolder, WorkFolder, BackupFolder, ColourTables,
         Styles, Workflows,
+        ModelFile,
     }
     GrantKind { File, Folder }
     AssetStatus { Available, Missing, Changed }
@@ -236,6 +238,17 @@ dto! {
     CompareItem { artifact: ArtifactRef, transform: CompareTransform }
     CompareResolveResponse { #[schemars(length(max = 4))] items: Vec<CompareItem> }
 
+    /// Détail ajouté par un modèle appris, loin des personnes seulement (ADR-06). Le cœur
+    /// décide photo par photo : sans certitude sur les personnes, il garde la méthode
+    /// classique et dit pourquoi.
+    EnhanceRequest {
+        /// 1 : dosage normal ; 0 : méthode classique.
+        strength: Unit,
+        /// Se passe de la puce graphique, plus lentement.
+        processor_only: bool,
+        /// Modèle ajouté par l'utilisateur ; `null` : celui de l'application.
+        model: Option<Slug>,
+    }
     BatchPlanRequest {
         #[schemars(length(min = 1, max = 10_000))]
         asset_ids: Vec<AssetId>,
@@ -243,6 +256,10 @@ dto! {
         /// Taille du maître ; `null` : taille d'origine.
         dimension: Option<DimensionSpec>,
         upscale_only: bool,
+        /// `null` : méthode classique seule.
+        enhance: Option<EnhanceRequest>,
+        /// Dossier des fichiers d'un enchaînement ; `null` pour un agrandissement seul.
+        folder_grant_id: Option<GrantId>,
     }
     PlanWarning {
         message_key: MessageKey,
@@ -274,6 +291,8 @@ dto! {
         batch_id: BatchId,
         #[schemars(length(min = 1, max = 10_000))]
         job_ids: Vec<JobId>,
+        /// Pour annuler d'un coup les retouches d'un enchaînement.
+        change_id: Option<ChangeId>,
     }
 
     QueueListRequest {
@@ -627,4 +646,15 @@ commands! {
     "backup.list": Empty => BackupListResponse;
     "backup.verify": BackupVerifyRequest => BackupVerifyResponse;
     "backup.reveal": BackupRevealRequest => Empty;
+
+    "model.catalog": Empty => ModelCatalogResponse;
+    "model.installed": Empty => ModelInstalledResponse;
+    "model.probe": ModelRef => ModelPlan;
+    "model.install": ModelInstallRequest => ModelInstallResponse;
+    "model.import": ModelImportRequest => ModelInstallResponse;
+    "model.pause": ModelTaskRequest => ModelTask;
+    "model.resume": ModelTaskRequest => ModelTask;
+    "model.cancel": ModelTaskRequest => ModelTask;
+    "model.remove": ModelRef => ModelInstalledResponse;
+    "model.selfTest": ModelRef => ModelSelfTestResponse;
 }

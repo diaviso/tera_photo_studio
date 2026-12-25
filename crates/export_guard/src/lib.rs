@@ -3,23 +3,30 @@
 //! Cette bibliothèque tourne dans le cœur, pas dans le worker qui a produit
 //! l'image. Elle ne lit que le format interne et refait elle-même les calculs.
 //!
-//! Aucune IA ne touche une photo : le résultat doit être exactement la photo développée
-//! selon sa recette, puis agrandie par la méthode classique. Les bornes de la recette sont
-//! contrôlées par le cœur (doc 19).
+//! Sans modèle appris, le résultat doit être exactement la photo développée selon sa recette,
+//! puis agrandie par la méthode classique. Les bornes de la recette sont contrôlées par le
+//! cœur (doc 19).
+//!
+//! Avec un modèle appris ([`check_learnt`]), chaque pixel d'une personne reste celui de cette
+//! méthode classique, au bit près, et le reste est exactement le dosage annoncé.
 //!
 //! La recette peut en plus traiter un endroit autrement que le reste. Les pixels protégés
 //! sont alors comparés à la même photo sans rien de local : identiques en Strict, écart
 //! mesuré en Pro.
 
+use std::cell::RefCell;
+
 use rayon::prelude::*;
+use tp_enhance::blend::{Choice, Classic, Measured, STEPS, TARGET, compose};
+use tp_enhance::crown::Scene;
 use tp_image_core::color::Output;
-use tp_image_core::raster::{Rows, Space};
+use tp_image_core::raster::{Info, Rows, Space};
 use tp_image_core::resample::{Plan, Scratch};
 use tp_image_core::tone::{Rgb, luminance, to_oklab};
 use tp_image_core::{Error, Progress, Result};
 
 /// Version des règles ci-dessous. Change avec elles.
-pub const POLICY: &str = "classic-modes-3";
+pub const POLICY: &str = "learnt-around-1";
 
 /// Écart admis pour un JPEG relu, sur 255 : moyenne de chaque carré de 8 × 8
 /// pixels, et écart quadratique de toute l'image. Mesuré sur 26 photos et quatre
@@ -80,6 +87,110 @@ pub fn check_master(
     }
     progress(to.height, to.height);
     Ok(None)
+}
+
+/// Référence classique du cœur. À chaque lecture, les personnes du résultat lui sont comparées :
+/// cette comparaison ne passe par aucun calcul de la composition.
+struct Watched<'a, 'b> {
+    classic: Classic<'a>,
+    master: &'a RefCell<&'b mut dyn Rows>,
+    scene: &'a Scene<'a>,
+    touched: bool,
+}
+
+impl Rows for Watched<'_, '_> {
+    fn info(&self) -> Info {
+        self.classic.info()
+    }
+
+    fn read(&mut self, y: u32, out: &mut [f32]) -> Result<()> {
+        self.classic.read(y, out)?;
+        let (info, scene) = (self.info(), self.scene);
+        let mut made = vec![0.0f32; out.len()];
+        self.master.borrow_mut().read(y, &mut made)?;
+        let (row, n) = (info.row_len(), info.channels as usize);
+        let lines = out.par_chunks_exact(row).zip(made.par_chunks_exact(row));
+        let same = lines
+            .zip(y..y + (out.len() / row) as u32)
+            .all(|((a, b), y)| {
+                let mut pixels = (0u32..).zip(a.chunks_exact(n).zip(b.chunks_exact(n)));
+                let same = |a: &[f32], b: &[f32]| {
+                    let mut values = a.iter().zip(b);
+                    values.all(|(a, b)| a.to_bits() == b.to_bits())
+                };
+                pixels.all(|(x, (a, b))| same(a, b) || !scene.covers(x, y))
+            });
+        self.touched |= !same;
+        Ok(())
+    }
+}
+
+/// Limites de la dérive d'une image apprise, en valeurs perçues : moyenne des carrés de 16
+/// pixels de la photo, et le plus écarté.
+pub const DRIFT_MEAN: f32 = 0.01;
+pub const DRIFT_WORST: f32 = 0.08;
+
+/// Contrôle d'un résultat qui porte un détail appris.
+#[derive(Clone, Copy, Debug)]
+pub struct Learnt {
+    pub refusal: Refusal,
+    pub measured: Measured,
+}
+
+/// L'image apprise ressemble à la photo.
+pub fn faithful(m: &Measured) -> bool {
+    m.drift.mean <= DRIFT_MEAN && m.drift.worst <= DRIFT_WORST
+}
+
+/// Refait la référence depuis `base`, puis la composition avec le dosage annoncé. Exige que
+/// chaque personne soit celle de la référence, que tout le reste soit exactement le dosage
+/// annoncé, et que le raccord mesuré ici tienne dans la cible.
+pub fn check_learnt(
+    base: &mut dyn Rows,
+    learnt: &mut dyn Rows,
+    master: &mut dyn Rows,
+    scene: &Scene<'_>,
+    choice: Choice,
+    progress: Progress<'_>,
+) -> Result<Learnt> {
+    let (info, row) = (master.info(), master.info().row_len());
+    let nothing = Measured {
+        seam: None,
+        drift: Default::default(),
+    };
+    if info != scene.to || choice.step > STEPS || !(0.0..=1.0).contains(&choice.grain) {
+        return Ok(Learnt {
+            refusal: Some("guard.wrong_shape"),
+            measured: nothing,
+        });
+    }
+    let master = RefCell::new(master);
+    let mut watched = Watched {
+        classic: Classic::new(base, info.width, info.height)?,
+        master: &master,
+        scene,
+        touched: false,
+    };
+    let (mut y, mut differs, mut made) = (0, false, Vec::new());
+    let mut compare = |rows: &[f32]| {
+        made.resize(rows.len(), 0.0f32);
+        master.borrow_mut().read(y, &mut made)?;
+        y += (rows.len() / row) as u32;
+        let lines = rows.par_chunks(row).zip(made.par_chunks(row));
+        differs |= !lines.all(|(a, b)| a == b);
+        Ok(())
+    };
+    let measured = compose(scene, &mut watched, learnt, choice, progress, &mut compare)?;
+    let refusal = if watched.touched {
+        Some("guard.people_touched")
+    } else if differs || y != info.height {
+        Some("guard.not_as_told")
+    } else if measured.seam.is_some_and(|s| !TARGET.contains(&s)) {
+        Some("guard.seam_visible")
+    } else {
+        None
+    };
+    Ok(Learnt { refusal, measured })
 }
 
 /// Écart de couleur (OKLab × 100) à partir duquel un carré compte comme retouché : en
@@ -396,8 +507,12 @@ pub fn check_file(
 #[cfg(test)]
 mod tests {
     use super::*;
+    use tp_enhance::blend::choose;
+    use tp_enhance::crown::Crown;
     use tp_image_core::color::{Gamut, decode};
+    use tp_image_core::geometry::Geometry;
     use tp_image_core::raster::{Info, Memory};
+    use tp_image_core::shield::Shield;
 
     fn photo() -> Memory {
         let value = |i: u32| decode(((i * 37) % 200 + 20) as f32 / 255.0);
@@ -436,6 +551,89 @@ mod tests {
             info,
             samples: samples.map(|v| f32::from(v) / 255.0).collect(),
         }
+    }
+
+    #[test]
+    fn learnt_detail_passes_only_as_told_and_never_on_someone() {
+        const SIZE: (u32, u32) = (400, 300);
+        let value = |i: u32| decode(((i * 37) % 200 + 20) as f32 / 255.0);
+        let mut base = Memory {
+            info: Info::new(SIZE.0, SIZE.1, 3, Space::LinearSrgb).unwrap(),
+            samples: (0..SIZE.0 * SIZE.1 * 3).map(value).collect(),
+        };
+        let (w, h) = Shield::size_for(SIZE.0, SIZE.1).unwrap();
+        let inside = |i: u32| (i % w).abs_diff(w / 2) < w / 10 && (i / w).abs_diff(h / 2) < h / 8;
+        let cells = (0..w * h).map(|i| u8::from(inside(i)) * 255).collect();
+        let shield = Shield::new(w, h, cells).unwrap().completed();
+        let crown = Crown::new(&shield, SIZE, 20.0).unwrap();
+        let neutral = serde_json::from_str("{}").unwrap();
+        let geometry = Geometry::new(&neutral, SIZE.0, SIZE.1).unwrap();
+        let to = Info::new(SIZE.0 * 2, SIZE.1 * 2, 3, Space::LinearSrgb).unwrap();
+        let scene = Scene {
+            geometry: &geometry,
+            photo: SIZE,
+            to,
+            crown: Some(&crown),
+        };
+        let mut learnt = Memory {
+            info: to,
+            samples: vec![0.0; to.row_len() * to.height as usize],
+        };
+        let mut classic = Classic::new(&mut base, to.width, to.height).unwrap();
+        classic.read(0, &mut learnt.samples).unwrap();
+        for (i, v) in learnt.samples.iter_mut().enumerate() {
+            *v += ((i * 7919) % 13) as f32 * 1e-4;
+        }
+        let choice = choose(&scene, &mut classic, &mut learnt, 1.0, &mut |_, _| true).unwrap();
+        assert!(choice.step > 0);
+        let mut made = Vec::new();
+        compose(
+            &scene,
+            &mut classic,
+            &mut learnt,
+            choice,
+            &mut |_, _| true,
+            &mut |r| {
+                made.extend_from_slice(r);
+                Ok(())
+            },
+        )
+        .unwrap();
+        drop(classic);
+        let mut master = Memory {
+            info: to,
+            samples: made,
+        };
+        let mut check = |learnt: &mut Memory, master: &mut Memory, choice| {
+            let tick = &mut |_, _| true;
+            let found = check_learnt(&mut base, learnt, master, &scene, choice, tick).unwrap();
+            (found.refusal, faithful(&found.measured))
+        };
+        assert_eq!(check(&mut learnt, &mut master, choice), (None, true));
+
+        // Une seule valeur, de la plus petite différence qui existe.
+        let at = |x: usize, y: usize| (y * to.width as usize + x) * 3 + 1;
+        for (place, reason) in [
+            (at(400, 300), "guard.people_touched"),
+            (at(5, 5), "guard.not_as_told"),
+        ] {
+            let before = master.samples[place];
+            for changed in [f32::from_bits(before.to_bits() + 1), f32::NAN] {
+                master.samples[place] = changed;
+                assert_eq!(check(&mut learnt, &mut master, choice).0, Some(reason));
+            }
+            master.samples[place] = before;
+        }
+        // Un autre dosage, ou une autre image, que ceux annoncés.
+        let told = check(&mut learnt, &mut master, choice.lower()).0;
+        assert_eq!(told, Some("guard.not_as_told"));
+        learnt.samples[at(5, 5)] *= 1.5;
+        let told = check(&mut learnt, &mut master, choice).0;
+        assert_eq!(told, Some("guard.not_as_told"));
+        let short = Info::new(to.width, to.height - 1, 3, to.space).unwrap();
+        master.info = short;
+        let told = check(&mut learnt, &mut master, choice).0;
+        assert_eq!(told, Some("guard.wrong_shape"));
     }
 
     #[test]

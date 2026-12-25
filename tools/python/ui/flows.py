@@ -7,7 +7,7 @@ from gestes import fresh, overflow, prints
 from pilot import wait
 from retouche import opened, pictures
 
-SHIPPED = 10
+SHIPPED = 11
 
 
 def flows(start, work, report):
@@ -55,6 +55,19 @@ def flows(start, work, report):
             app.js("document.querySelector(arguments[0]).click()", f'[data-flow="{flow}"]')
             wait(f"{flow} essayé", lambda: all(states(app).values()), 20)
             report[flow] = states(app)
+        app.click('[data-flow="4k-upgrade"]')
+
+        # Lancé pour de vrai : une retouche, un fichier, et tout s'annule.
+        app.click('[data-flow="identity-lock"]')
+        assert app.js("return document.querySelector('[data-id=\"flow-run\"]').disabled"), "lancement sans dossier"
+        app.click('[data-id="flow-folder"]')
+        app.choose(out, folder=True)
+        wait("plan prêt", lambda: app.js("return !document.querySelector('[data-id=\"flow-run\"]').disabled"), 20)
+        app.screenshot(shots / "lancer.png")
+        app.click('[data-id="flow-run"]')
+        wait("fichier écrit", lambda: any(p.suffix == ".jpg" for p in out.iterdir()), 60)
+        report["fichiers"] = sorted(p.name for p in out.iterdir())
+        app.click('[data-id="nav-flows"]')
         app.click('[data-flow="4k-upgrade"]')
 
         app.click('[data-id="flow-edit"]')

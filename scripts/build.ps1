@@ -39,7 +39,7 @@ try {
   Copy-Item $raw (Join-Path $dossier 'tp-raw.dll')
   & (Join-Path $PSScriptRoot 'modeles.ps1') | Out-Null
   $modeles = Join-Path $racine '.local/modeles'
-  Copy-Item (Join-Path $modeles 'onnxruntime.dll') $dossier
+  foreach ($nom in 'onnxruntime.dll', 'DirectML.dll') { Copy-Item (Join-Path $modeles $nom) $dossier }
   New-Item -ItemType Directory -Force (Join-Path $dossier 'modeles') | Out-Null
   $noms = (Get-Content 'tools/models/files.json' -Raw | ConvertFrom-Json).name -like '*.onnx'
   foreach ($nom in $noms) { Copy-Item (Join-Path $modeles $nom) (Join-Path $dossier 'modeles') }

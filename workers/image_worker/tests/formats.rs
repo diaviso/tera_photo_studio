@@ -184,3 +184,29 @@ fn a_tiff_or_webp_export_keeps_the_shot_but_not_the_place() {
         }
     }
 }
+
+#[test]
+fn a_print_shop_reads_300_dots_per_inch() {
+    let mut w = Worker::new("dpi");
+    colours(&w, 3);
+    let per_meter = 11_811u32.to_be_bytes();
+    let png = [&b"pHYs"[..], &per_meter, &per_meter, &[1]].concat();
+    let marks: [(OutputFormat, Vec<u8>); 3] = [
+        // JFIF 1.02, unité « pouce », 300 dans chaque sens.
+        (OutputFormat::Jpeg, vec![1, 1, 0x2c, 1, 0x2c]),
+        (OutputFormat::Png, png),
+        // Champ 0x0128 : pouce.
+        (OutputFormat::Tiff, vec![0x28, 1, 3, 0, 1, 0, 0, 0, 2, 0]),
+    ];
+    for (format, mark) in marks {
+        let quality = (format == OutputFormat::Jpeg).then_some(90);
+        let mut r = rendition(format, quality);
+        r.bit_depth = BitDepth::Eight;
+        let step = Operation::ImageEncode(EncodeParams { rendition: r });
+        w.run(step, &["master.tpr"], Some("o.bin")).unwrap();
+        let file = fs::read(w.dir.join("o.bin")).unwrap();
+        let there = file.windows(mark.len()).any(|b| b == mark);
+        assert!(there, "{format:?}");
+        fs::remove_file(w.dir.join("o.bin")).unwrap();
+    }
+}

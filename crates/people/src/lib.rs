@@ -7,6 +7,7 @@
 //!
 //! Rien n'est enregistré ni journalisé : ni visage, ni repère, ni empreinte.
 
+pub mod coverage;
 pub mod faces;
 pub mod found;
 pub mod persons;

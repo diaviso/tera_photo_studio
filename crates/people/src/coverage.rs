@@ -1,0 +1,424 @@
+//! À quel point sait-on où sont les personnes ? Les quatre états de l'ADR-12.
+
+use tp_protocol::ai_worker::{LoadState, ModelRole, ModelStatus};
+use tp_protocol::common::CoverageState;
+
+use crate::faces::{CLEAR, detector};
+use crate::found::Found;
+use crate::persons;
+use crate::picture::finest;
+
+/// Visages d'une photo fiable, au plus.
+pub const MAX_FACES: usize = 12;
+/// Visages douteux d'une photo fiable, au plus. Ils sont protégés eux aussi.
+pub const MAX_DOUBTFUL: usize = 3;
+/// Au-dessous, en pixels de l'échelle la plus fine, un visage n'est jamais net.
+const SMALLEST: f64 = 10.0;
+/// Un visage est au moins cette part de sa personne. Plus petit, c'est celui d'un autre.
+const FACE_SHARE: f64 = 0.05;
+/// Deux visages nets qui se recouvrent autant ne comptent que pour une personne.
+const SAME_HEAD: f64 = 0.4;
+/// Un visage douteux contenu à ce point dans un visage net n'en est qu'un morceau.
+const PART_OF: f64 = 0.7;
+/// Grand côté sur petit côté : au-delà, la photo est trop déformée pour les détecteurs.
+const MAX_RATIO: u32 = 8;
+
+/// Ce que les détecteurs ont vu, et s'ils ont pu voir.
+#[derive(Clone, Copy, Debug)]
+pub struct Evidence<'a> {
+    /// Taille de la photo analysée, en pixels.
+    pub size: (u32, u32),
+    /// Un par visage.
+    pub faces: &'a [Found],
+    /// Une par personne.
+    pub persons: &'a [Found],
+    /// Tous les modèles demandés, prêts ou non.
+    pub models: &'a [ModelStatus],
+}
+
+#[derive(Clone, Debug, PartialEq)]
+pub struct Verdict {
+    /// Jamais `Confirmed` : seul l'utilisateur confirme.
+    pub state: CoverageState,
+    /// Pourquoi la photo est incertaine, en clés de texte. Vide sinon.
+    pub reasons: Vec<&'static str>,
+    /// Personnes sans visage net : de dos, cachées, trop loin.
+    pub faceless: Vec<Found>,
+}
+
+/// Visage net : assez sûr, et assez grand pour que cette confiance ait un sens.
+pub fn is_clear(face: &Found, (width, height): (u32, u32)) -> bool {
+    let scale = f64::from(finest(width, height));
+    let side = (face.width * f64::from(width)).min(face.height * f64::from(height));
+    face.score >= CLEAR && side * scale >= SMALLEST
+}
+
+/// Retire les visages douteux qui ne sont qu'un morceau d'un visage net, vu coupé par le bord
+/// d'une fenêtre. Ils restent dans le masque.
+pub fn counted(faces: Vec<Found>, size: (u32, u32)) -> Vec<Found> {
+    let clear: Vec<Found> = faces
+        .iter()
+        .filter(|f| is_clear(f, size))
+        .copied()
+        .collect();
+    let part = |f: &Found| clear.iter().any(|c| f != c && f.inside(c) >= PART_OF);
+    let keep = |f: &Found| is_clear(f, size) || !part(f);
+    faces.into_iter().filter(keep).collect()
+}
+
+/// Ce visage peut-il être celui de cette personne ?
+fn belongs(face: &Found, person: &Found, (width, height): (u32, u32)) -> bool {
+    let [x, y] = face.center();
+    let across = (x - person.x) / person.width;
+    let down = (y - person.y) / person.height;
+    let long = |f: &Found| (f.width * f64::from(width)).max(f.height * f64::from(height));
+    (-0.1..=1.1).contains(&across)
+        && (-0.15..=0.6).contains(&down)
+        && long(face) >= FACE_SHARE * long(person)
+}
+
+/// Personnes qui n'ont pas chacune leur propre visage net. Un visage ne sert qu'une fois :
+/// devant une personne de dos, celui de son voisin ne rassure pas.
+fn faceless(persons: &[Found], clear: &[Found], size: (u32, u32)) -> Vec<Found> {
+    let mut heads: Vec<&Found> = Vec::new();
+    for f in clear {
+        let same = |h: &&Found| f.inside(h) >= SAME_HEAD || h.inside(f) >= SAME_HEAD;
+        if !heads.iter().any(same) {
+            heads.push(f);
+        }
+    }
+    // Attribution qui sert le plus de personnes : chacune peut déplacer les précédentes.
+    fn seat(
+        person: usize,
+        wants: &[Vec<usize>],
+        tried: &mut [bool],
+        owner: &mut [Option<usize>],
+    ) -> bool {
+        for &head in &wants[person] {
+            if std::mem::replace(&mut tried[head], true) {
+                continue;
+            }
+            if owner[head].is_none_or(|other| seat(other, wants, tried, owner)) {
+                owner[head] = Some(person);
+                return true;
+            }
+        }
+        false
+    }
+    let wants: Vec<Vec<usize>> = persons
+        .iter()
+        .map(|p| {
+            let own = |(i, h): (usize, &&Found)| belongs(h, p, size).then_some(i);
+            heads.iter().enumerate().filter_map(own).collect()
+        })
+        .collect();
+    let mut owner = vec![None; heads.len()];
+    let mut out = Vec::new();
+    for (i, p) in persons.iter().enumerate() {
+        if !seat(i, &wants, &mut vec![false; heads.len()], &mut owner) {
+            out.push(*p);
+        }
+    }
+    out
+}
+
+/// L'état de la photo. Toutes les raisons de douter sont rendues, pas seulement la première.
+pub fn judge(e: &Evidence<'_>) -> Verdict {
+    let mut reasons = Vec::new();
+    let faces = |r: ModelRole| detector(r).is_some();
+    let bodies = |r: ModelRole| r == persons::ROLE;
+    let detectors: [(&dyn Fn(ModelRole) -> bool, _, _); 2] = [
+        (
+            &faces,
+            "coverage.faces_unavailable",
+            "coverage.faces_failed",
+        ),
+        (
+            &bodies,
+            "coverage.persons_unavailable",
+            "coverage.persons_failed",
+        ),
+    ];
+    for (wanted, unavailable, failed) in detectors {
+        let states = || e.models.iter().filter(|m| wanted(m.role)).map(|m| m.state);
+        let absent = |s| matches!(s, LoadState::Missing | LoadState::Refused);
+        if states().next().is_none() || states().any(absent) {
+            reasons.push(unavailable);
+        }
+        if states().any(|s| s == LoadState::Failed) {
+            reasons.push(failed);
+        }
+    }
+    let (long, short) = (e.size.0.max(e.size.1), e.size.0.min(e.size.1));
+    if u64::from(long) > u64::from(short) * u64::from(MAX_RATIO) {
+        reasons.push("coverage.extreme_shape");
+    }
+    let clear: Vec<Found> = e
+        .faces
+        .iter()
+        .filter(|f| is_clear(f, e.size))
+        .copied()
+        .collect();
+    let faceless = faceless(e.persons, &clear, e.size);
+    if !faceless.is_empty() {
+        reasons.push("coverage.person_without_clear_face");
+    }
+    if !e.faces.is_empty() && clear.is_empty() {
+        reasons.push("coverage.no_clear_face");
+    }
+    if e.faces.len() > MAX_FACES {
+        reasons.push("coverage.crowd");
+    }
+    if e.faces.len() - clear.len() > MAX_DOUBTFUL {
+        reasons.push("coverage.many_doubtful_faces");
+    }
+    let state = if !reasons.is_empty() {
+        CoverageState::Uncertain
+    } else if e.faces.is_empty() {
+        CoverageState::NoneFound
+    } else {
+        CoverageState::Reliable
+    };
+    Verdict {
+        state,
+        reasons,
+        faceless,
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use CoverageState::{NoneFound, Reliable, Uncertain};
+
+    use super::*;
+
+    const SIZE: (u32, u32) = (2000, 1500);
+    const ALL: [ModelRole; 2] = [ModelRole::FacesYunet, ModelRole::Persons];
+
+    fn face(x: f64, score: f64) -> Found {
+        Found::new(x, 0.3, 0.05, 0.08, score).unwrap()
+    }
+
+    /// Debout, le visage en haut, à la même place que [`face`].
+    fn person(x: f64) -> Found {
+        Found::new(x - 0.05, 0.27, 0.15, 0.7, 0.9).unwrap()
+    }
+
+    fn verdict_of(models: &[ModelStatus], faces: &[Found], persons: &[Found]) -> Verdict {
+        judge(&Evidence {
+            size: SIZE,
+            faces,
+            persons,
+            models,
+        })
+    }
+
+    fn verdict(faces: &[Found], persons: &[Found]) -> Verdict {
+        let state = LoadState::Ready;
+        verdict_of(&ALL.map(|role| ModelStatus { role, state }), faces, persons)
+    }
+
+    fn row(n: usize, score: f64) -> Vec<Found> {
+        (0..n).map(|i| face(i as f64 * 0.06, score)).collect()
+    }
+
+    #[test]
+    fn a_landscape_has_nobody_but_is_not_free() {
+        let v = verdict(&[], &[]);
+        assert_eq!((v.state, v.reasons.len()), (NoneFound, 0));
+    }
+
+    #[test]
+    fn each_person_with_a_clear_face_is_reliable() {
+        assert_eq!(verdict(&[face(0.3, 0.8)], &[person(0.3)]).state, Reliable);
+        let v = verdict(&row(3, 0.9), &[person(0.0), person(0.06), person(0.12)]);
+        assert_eq!((v.state, v.faceless.len()), (Reliable, 0));
+        // Portrait serré : le détecteur de personnes ne voit pas toujours un buste.
+        assert_eq!(verdict(&[face(0.3, 0.95)], &[]).state, Reliable);
+    }
+
+    #[test]
+    fn a_face_just_under_the_threshold_is_not_clear() {
+        let v = verdict(&[face(0.3, 0.7999)], &[person(0.3)]);
+        assert_eq!(v.state, Uncertain);
+        let both = [
+            "coverage.person_without_clear_face",
+            "coverage.no_clear_face",
+        ];
+        assert_eq!(v.reasons, both);
+        let v = verdict(&[face(0.3, 0.31)], &[]);
+        assert_eq!(
+            (v.state, v.reasons),
+            (Uncertain, vec!["coverage.no_clear_face"])
+        );
+    }
+
+    #[test]
+    fn a_person_seen_from_behind_makes_the_photo_uncertain() {
+        let v = verdict(&[], &[person(0.3)]);
+        assert_eq!(v.state, Uncertain);
+        assert_eq!(v.reasons, ["coverage.person_without_clear_face"]);
+        assert_eq!(v.faceless, [person(0.3)]);
+        // Même à côté de quelqu'un de face.
+        let v = verdict(&[face(0.3, 0.95)], &[person(0.3), person(0.6)]);
+        assert_eq!((v.state, v.faceless), (Uncertain, vec![person(0.6)]));
+        // Même enlacée avec quelqu'un de face : un visage ne rassure que pour une personne.
+        let v = verdict(&[face(0.3, 0.95)], &[person(0.3), person(0.32)]);
+        assert_eq!((v.state, v.faceless.len()), (Uncertain, 1));
+        // Même si un petit visage lointain apparaît par-dessus son épaule.
+        let far = Found::new(0.32, 0.3, 0.01, 0.015, 0.95).unwrap();
+        assert!(is_clear(&far, SIZE));
+        assert_eq!(verdict(&[far], &[person(0.3)]).state, Uncertain);
+        // Un même visage trouvé deux fois ne compte pas pour deux.
+        let again = Found::new(0.31, 0.32, 0.03, 0.05, 0.85).unwrap();
+        let v = verdict(&[face(0.3, 0.95), again], &[person(0.3), person(0.32)]);
+        assert_eq!((v.state, v.faceless.len()), (Uncertain, 1));
+    }
+
+    /// Le premier servi peut céder sa place : l'ordre des détections ne crée aucun doute.
+    #[test]
+    fn faces_go_to_the_people_who_need_them() {
+        let (a, b, c) = (face(0.30, 0.9), face(0.40, 0.9), face(0.50, 0.9));
+        let wide = Found::new(0.25, 0.27, 0.35, 0.7, 0.9).unwrap();
+        let people = [wide, person(0.30), person(0.50)];
+        for turn in 0..3 {
+            let mut people = people;
+            people.rotate_left(turn);
+            assert_eq!(verdict(&[a, b, c], &people).state, Reliable);
+            assert_eq!(verdict(&[c, b, a], &people).state, Reliable);
+            assert_eq!(verdict(&[a, c], &people).state, Uncertain);
+        }
+    }
+
+    #[test]
+    fn twelve_faces_at_most() {
+        assert_eq!(verdict(&row(12, 0.9), &[]).state, Reliable);
+        let v = verdict(&row(13, 0.9), &[]);
+        assert_eq!((v.state, v.reasons), (Uncertain, vec!["coverage.crowd"]));
+        // Les visages douteux comptent dans la foule.
+        let mixed = [row(11, 0.9), vec![face(0.8, 0.4), face(0.9, 0.4)]].concat();
+        assert_eq!(verdict(&mixed, &[]).reasons, ["coverage.crowd"]);
+        assert_eq!(verdict(&mixed[..12], &[]).state, Reliable);
+    }
+
+    #[test]
+    fn three_doubtful_faces_at_most() {
+        let faces = [row(4, 0.5), vec![face(0.5, 0.9)]].concat();
+        assert_eq!(verdict(&faces[1..], &[]).state, Reliable);
+        let v = verdict(&faces, &[]);
+        assert_eq!(v.reasons, ["coverage.many_doubtful_faces"]);
+    }
+
+    #[test]
+    fn a_tiny_face_is_never_clear() {
+        // Neuf pixels de large sur une photo de 2000, puis onze.
+        let tiny = |w: f64| Found::new(0.3, 0.3, w / 2000.0, 12.0 / 1500.0, 0.99).unwrap();
+        assert!(!is_clear(&tiny(9.0), SIZE) && is_clear(&tiny(11.0), SIZE));
+        assert_eq!(verdict(&[tiny(9.0)], &[]).state, Uncertain);
+        // Une petite photo est regardée agrandie : six pixels en deviennent douze.
+        let six = Found::new(0.3, 0.3, 6.0 / 600.0, 6.0 / 400.0, 0.99).unwrap();
+        assert!(is_clear(&six, (600, 400)) && !is_clear(&six, (300, 200)));
+    }
+
+    #[test]
+    fn a_missing_or_broken_detector_is_always_uncertain() {
+        let ready = |role| ModelStatus {
+            role,
+            state: LoadState::Ready,
+        };
+        let photos: [(&[Found], &[Found]); 2] = [(&[], &[]), (&[face(0.3, 0.95)], &[person(0.3)])];
+        for (faces, persons) in photos {
+            for state in [LoadState::Missing, LoadState::Refused, LoadState::Failed] {
+                let failed = state == LoadState::Failed;
+                for (role, name) in [(ALL[0], "faces"), (ALL[1], "persons")] {
+                    let mut models = ALL.map(ready);
+                    for m in models.iter_mut().filter(|m| m.role == role) {
+                        m.state = state;
+                    }
+                    let v = verdict_of(&models, faces, persons);
+                    let end = if failed { "failed" } else { "unavailable" };
+                    assert_eq!(v.state, Uncertain);
+                    assert_eq!(v.reasons, [format!("coverage.{name}_{end}")]);
+                }
+                // Deux détecteurs de visages demandés, un seul marche : le doute reste.
+                let mut both = ALL.map(ready).to_vec();
+                both.push(ModelStatus {
+                    role: ModelRole::FacesBlazeface,
+                    state,
+                });
+                assert_eq!(verdict_of(&both, faces, persons).state, Uncertain);
+                // Les contours ne changent que le masque.
+                let mut parts = ALL.map(ready).to_vec();
+                parts.push(ModelStatus {
+                    role: ModelRole::HeadParts,
+                    state,
+                });
+                assert_ne!(verdict_of(&parts, faces, persons).state, Uncertain);
+            }
+            // Un détecteur jamais demandé manque autant qu'un détecteur absent.
+            assert_eq!(verdict_of(&[], faces, persons).reasons.len(), 2);
+            for role in ALL {
+                assert_eq!(verdict_of(&[ready(role)], faces, persons).state, Uncertain);
+            }
+        }
+    }
+
+    #[test]
+    fn a_ribbon_is_not_a_photo_the_detectors_know() {
+        let models = ALL.map(|role| ModelStatus {
+            role,
+            state: LoadState::Ready,
+        });
+        for (size, state) in [
+            ((4096, 512), NoneFound),
+            ((4096, 511), Uncertain),
+            ((511, 4096), Uncertain),
+        ] {
+            let v = judge(&Evidence {
+                size,
+                faces: &[],
+                persons: &[],
+                models: &models,
+            });
+            assert_eq!(v.state, state);
+        }
+    }
+
+    #[test]
+    fn a_piece_of_a_clear_face_is_not_another_face() {
+        let whole = face(0.3, 0.95);
+        let piece = Found::new(0.31, 0.32, 0.03, 0.03, 0.5).unwrap();
+        let beside = Found::new(0.35, 0.32, 0.03, 0.03, 0.5).unwrap();
+        assert_eq!(counted(vec![whole, piece, beside], SIZE), [whole, beside]);
+        // Un morceau net, ou dans un visage lui-même douteux, compte.
+        let clear = Found {
+            score: 0.9,
+            ..piece
+        };
+        assert_eq!(counted(vec![whole, clear], SIZE).len(), 2);
+        assert_eq!(counted(vec![face(0.3, 0.6), piece], SIZE).len(), 2);
+    }
+
+    /// Ajouter un doute n'améliore jamais l'état.
+    #[test]
+    fn more_doubt_never_frees_a_photo() {
+        let cases = [
+            (vec![], vec![]),
+            (row(2, 0.9), vec![person(0.0)]),
+            (row(12, 0.9), vec![]),
+            (vec![face(0.4, 0.5)], vec![]),
+            (row(3, 0.5), vec![person(0.6)]),
+        ];
+        for (faces, persons) in cases {
+            let before = verdict(&faces, &persons).state;
+            let more = [faces.clone(), vec![face(0.8, 0.5)]].concat();
+            let after = [
+                verdict(&more, &persons).state,
+                verdict(&faces, &[persons.clone(), vec![person(0.8)]].concat()).state,
+            ];
+            for state in after {
+                assert!(state == Uncertain || (before == Reliable && state == Reliable));
+            }
+        }
+    }
+}

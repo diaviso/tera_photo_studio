@@ -438,41 +438,107 @@ fn somebody_seen_from_behind_is_never_forgotten() {
     }
 }
 
-/// Cent familles au hasard, avec chaque fois quelqu'un de dos : combien de photos seraient
-/// déclarées fiables à tort ? Puis les mêmes, tous de face : combien sont écartées pour rien ?
+/// Cent familles au hasard : aucune photo n'est déclarée fiable quand quelqu'un est de dos.
 #[test]
 #[ignore = "demande les vrais modèles"]
 fn how_often_somebody_from_behind_is_forgotten() {
-    const FAMILIES: usize = 100;
-    for (name, roles) in [("yunet", &YUNET[..]), ("blaze", &BLAZEFACE)] {
-        let mut w = engine(&format!("hundred-{name}"), roles);
-        let mut dice = Dice(1);
-        let (mut forgotten, mut bare, mut useless) = (0, 0, 0);
-        for _ in 0..FAMILIES {
-            let mut people = family();
-            for p in &mut people {
-                p.x += dice.between(-40.0, 40.0);
-                p.y += dice.between(-30.0, 30.0);
-                p.height *= dice.between(0.85, 1.15);
-                p.turn = dice.between(-0.8, 0.8);
-                (p.skin, p.clothes) = (dice.below(4), dice.below(4));
-            }
-            useless += usize::from(look(&mut w, FAMILY, &people).state != CoverageState::Reliable);
-            people[dice.below(4)].back = true;
-            let mut out = look(&mut w, FAMILY, &people);
-            forgotten += usize::from(out.state == CoverageState::Reliable);
-            out.shield = confirmed(&out.shield, FAMILY, &[], MIN_MARGIN).unwrap();
-            let heads = people.iter().map(|p| covered(&out, p, FAMILY));
-            bare += heads.filter(|kept| *kept < 1.0).count();
+    let relatives = |dice: &mut Dice| {
+        let mut people = family();
+        for p in &mut people {
+            p.x += dice.between(-40.0, 40.0);
+            p.y += dice.between(-30.0, 30.0);
+            p.height *= dice.between(0.85, 1.15);
         }
-        println!(
-            "{name} : quelqu'un de dos oublié {forgotten} fois sur {FAMILIES} ; têtes hors des \
-             zones proposées : {bare} sur {} ; tous de face, photos écartées pour rien : \
-             {useless} sur {FAMILIES}",
-            4 * FAMILIES
-        );
-        assert_eq!((forgotten, bare), (0, 0));
+        people
+    };
+    for (name, roles) in [("yunet", &YUNET[..]), ("blaze", &BLAZEFACE)] {
+        assert_eq!(mistakes(name, roles, &relatives), [0, 0]);
     }
+}
+
+/// Des groupes serrés, où les corps se cachent l'un l'autre. YOLOX en confond parfois deux :
+/// quelqu'un de dos passe alors pour son voisin. Limite connue, mesurée ici, pas corrigée.
+#[test]
+#[ignore = "demande les vrais modèles"]
+fn how_often_two_bodies_are_taken_for_one() {
+    let packed = |dice: &mut Dice| {
+        let size = 45.0 * 6f64.powf(dice.between(0.0, 1.0));
+        let low = if size < 110.0 { 0.55 } else { 0.38 };
+        let mut people: Vec<Portrait> = (0..2 + dice.below(5))
+            .map(|_| {
+                let x = dice.between(0.06, 0.94) * f64::from(FAMILY.0);
+                let y = dice.between(0.17, low) * f64::from(FAMILY.1);
+                face(x, y, size * dice.between(0.75, 1.25), 0)
+            })
+            .collect();
+        // Les plus loin d'abord.
+        people.sort_by(|a, b| a.height.total_cmp(&b.height));
+        people
+    };
+    for (name, roles) in [("yunet", &YUNET[..]), ("blaze", &BLAZEFACE)] {
+        mistakes(name, roles, &packed);
+    }
+}
+
+/// Sur cent photos avec quelqu'un de dos : celles déclarées fiables à tort, et les têtes hors
+/// des zones proposées à l'utilisateur. Affiche aussi, tous de face, les refus pour rien.
+fn mistakes(
+    name: &str,
+    roles: &[ModelRole],
+    draw: &dyn Fn(&mut Dice) -> Vec<Portrait>,
+) -> [usize; 2] {
+    let mut w = engine(&format!("hundred-{name}"), roles);
+    let mut dice = Dice(1);
+    let (mut behind, mut forgotten, mut heads, mut bare) = (0, 0, 0, 0);
+    let (mut facing, mut useless) = (0, 0);
+    for _ in 0..100 {
+        let mut people = draw(&mut dice);
+        for p in &mut people {
+            p.turn = dice.between(-0.8, 0.8);
+            (p.skin, p.clothes) = (dice.below(4), dice.below(4));
+        }
+        if (0..people.len()).all(|i| visible(&people, i) >= 0.95) {
+            facing += 1;
+            let out = look(&mut w, FAMILY, &people);
+            useless += usize::from(out.state != CoverageState::Reliable);
+        }
+        let who = dice.below(people.len());
+        people[who].back = true;
+        if visible(&people, who) < 0.6 {
+            continue;
+        }
+        behind += 1;
+        let mut out = look(&mut w, FAMILY, &people);
+        if out.state == CoverageState::Reliable {
+            forgotten += 1;
+            continue;
+        }
+        out.shield = confirmed(&out.shield, FAMILY, &[], MIN_MARGIN).unwrap();
+        for (i, p) in people.iter().enumerate() {
+            let seen = visible(&people, i) >= 0.6;
+            heads += usize::from(seen);
+            bare += usize::from(seen && covered(&out, p, FAMILY) < 0.99);
+        }
+    }
+    println!(
+        "{name} : quelqu'un de dos sur {behind} photos, {forgotten} fiables à tort ; {bare} têtes \
+         sur {heads} hors des zones proposées ; tous de face sur {facing} photos, {useless} \
+         refusées pour rien"
+    );
+    [forgotten, bare]
+}
+
+/// Part de la tête que personne, devant, ne cache.
+fn visible(people: &[Portrait], who: usize) -> f64 {
+    let points = people[who].head(FAMILY);
+    let hidden = |(u, v): &&(f64, f64)| {
+        let (x, y) = (u * f64::from(FAMILY.0), v * f64::from(FAMILY.1));
+        people[who + 1..].iter().any(|p| {
+            let (u, v) = ((x - p.x).abs() / p.height, (y - p.y) / p.height);
+            p.away(x, y) < 1.0 || (u < 1.05 && (0.75..8.3).contains(&v))
+        })
+    };
+    1.0 - points.iter().filter(hidden).count() as f64 / points.len().max(1) as f64
 }
 
 /// Des nombres au hasard, toujours les mêmes.

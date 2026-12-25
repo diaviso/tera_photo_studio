@@ -10,8 +10,11 @@ use crate::faces::{Abnormal, Tensor, output, placed, share};
 use crate::found::{Found, distinct};
 use crate::picture::{Feed, Picture, Window, windows};
 
-/// Confiance à partir de laquelle une personne compte.
-pub const SEEN: f64 = 0.25;
+/// Confiance à partir de laquelle une personne compte : basse, car des gens de dos n'ont
+/// guère plus.
+pub const SEEN: f64 = 0.1;
+/// Au-dessous, une zone que d'autres personnes remplissent n'est que leur groupe.
+const FAINT: f64 = 0.5;
 /// Ressemblance à partir de laquelle deux détections sont la même personne : la valeur des
 /// auteurs du modèle. Plus basse, elle confondrait deux personnes enlacées.
 pub const SAME: f64 = 0.65;
@@ -151,6 +154,20 @@ fn strangers(here: &[Found], known: &[Found], likeness: f64) -> Vec<Found> {
         .collect()
 }
 
+/// Un groupe pris pour une personne de plus : une zone peu sûre qui contient au moins deux
+/// personnes plus sûres, et que les plus sûres remplissent.
+fn is_group(f: &Found, all: &[Found]) -> bool {
+    let surer: Vec<&Found> = all.iter().filter(|o| o.score > f.score).collect();
+    let held = surer.iter().filter(|o| o.inside(f) >= 0.7).count();
+    if f.score >= FAINT || held < 2 {
+        return false;
+    }
+    let at = |from: f64, length: f64, i: usize| from + length * (i as f64 + 0.5) / 16.0;
+    let points = (0..256).map(|i| [at(f.x, f.width, i % 16), at(f.y, f.height, i / 16)]);
+    let filled = points.filter(|p| surer.iter().any(|o| o.holds(*p)));
+    filled.count() >= 230
+}
+
 /// Personnes distinctes de toutes les vues : d'abord celles vues entières, puis les corps
 /// coupés par le bord d'une vue. Un tel morceau ne compte pas s'il est dans une personne
 /// connue, ou s'il ressemble à ce que cette vue en montre.
@@ -179,6 +196,9 @@ pub fn gathered(seen: &[(Window, Found)], photo: (u32, u32)) -> Vec<Found> {
         pieces.extend(left);
     }
     out.extend(distinct(&pieces, SAME));
+    let groups: Vec<bool> = out.iter().map(|f| is_group(f, &out)).collect();
+    let mut groups = groups.into_iter();
+    out.retain(|_| groups.next() != Some(true));
     out
 }
 
@@ -255,6 +275,39 @@ mod tests {
             let last = t.values[640 * 640 - 1];
             assert_eq!(last, if w.width == 400 { 114.0 } else { 7.0 });
         }
+    }
+
+    #[test]
+    fn a_faint_group_is_not_another_person() {
+        let size = (2000, 1000);
+        let whole = views(2000, 1000)[0];
+        let count = |all: &[[f64; 5]]| {
+            let zone = |[x, y, w, h, s]: [f64; 5]| {
+                let [x, w] = [x, w].map(|v| v / 2000.0);
+                (whole, Found::new(x, y / 1000.0, w, h / 1000.0, s).unwrap())
+            };
+            gathered(&all.iter().copied().map(zone).collect::<Vec<_>>(), size).len()
+        };
+        let (left, right) = (
+            [100.0, 200.0, 300.0, 800.0, 0.9],
+            [390.0, 220.0, 300.0, 780.0, 0.8],
+        );
+        let both = |s: f64| [120.0, 190.0, 560.0, 810.0, s];
+        assert_eq!(count(&[left, right, both(0.3)]), 2);
+        // Vu nettement, ou plus sûr que l'un des deux : quelqu'un d'autre, peut-être de dos.
+        assert_eq!(count(&[left, right, both(0.6)]), 3);
+        assert_eq!(
+            count(&[left, [390.0, 220.0, 300.0, 780.0, 0.2], both(0.3)]),
+            3
+        );
+        // Un adulte derrière deux enfants : sa tête dépasse.
+        let (boy, girl) = (
+            [150.0, 600.0, 220.0, 400.0, 0.9],
+            [380.0, 600.0, 220.0, 400.0, 0.9],
+        );
+        assert_eq!(count(&[boy, girl, [130.0, 100.0, 480.0, 900.0, 0.3]]), 3);
+        // Un enfant devant deux adultes.
+        assert_eq!(count(&[left, right, [330.0, 600.0, 130.0, 400.0, 0.12]]), 3);
     }
 
     #[test]

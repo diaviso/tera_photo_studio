@@ -22,6 +22,8 @@ const SAME_HEAD: f64 = 0.4;
 const SAME_FACE: f64 = 0.35;
 /// Un visage douteux contenu à ce point dans un visage net n'en est qu'un morceau.
 const PART_OF: f64 = 0.7;
+/// Un écho n'est pas plus de trois fois plus grand ou plus petit que son visage.
+const ECHO_SIZE: f64 = 3.0;
 /// Grand côté sur petit côté : au-delà, la photo est trop déformée pour les détecteurs.
 pub(crate) const MAX_RATIO: u32 = 8;
 
@@ -55,26 +57,37 @@ pub fn is_clear(face: &Found, (width, height): (u32, u32)) -> bool {
     face.score >= CLEAR && side * scale >= SMALLEST
 }
 
+/// Plus grand côté, en pixels.
+fn long(f: &Found, (width, height): (u32, u32)) -> f64 {
+    (f.width * f64::from(width)).max(f.height * f64::from(height))
+}
+
+/// Ce visage douteux est-il un visage net vu autrement ? Soit un morceau, coupé par le bord
+/// d'une fenêtre ; soit un écho, vu à une échelle grossière et mal placé : le milieu de l'un
+/// est encore dans l'autre.
+fn repeats(doubtful: &Found, clear: &Found, size: (u32, u32)) -> bool {
+    let ratio = long(doubtful, size) / long(clear, size);
+    let near = doubtful.holds(clear.center()) || clear.holds(doubtful.center());
+    doubtful.inside(clear) >= PART_OF || near && (1.0 / ECHO_SIZE..=ECHO_SIZE).contains(&ratio)
+}
+
 /// Visages distincts, à partir des détections de toutes les fenêtres. Un visage douteux qui
-/// n'est qu'un morceau d'un visage net, coupé par le bord d'une fenêtre, ne compte pas : il
-/// reste seulement dans le masque.
+/// en répète un net ne compte pas : il reste seulement dans le masque.
 pub fn counted(seen: &[Found], size: (u32, u32)) -> Vec<Found> {
     let clear: Vec<&Found> = seen.iter().filter(|f| is_clear(f, size)).collect();
-    let piece = |f: &Found| clear.iter().any(|c| f.inside(c) >= PART_OF);
     let mut out = distinct(seen, SAME_FACE);
-    out.retain(|f| is_clear(f, size) || !piece(f));
+    out.retain(|f| is_clear(f, size) || !clear.iter().any(|c| repeats(f, c, size)));
     out
 }
 
 /// Ce visage peut-il être celui de cette personne ?
-fn belongs(face: &Found, person: &Found, (width, height): (u32, u32)) -> bool {
+fn belongs(face: &Found, person: &Found, size: (u32, u32)) -> bool {
     let [x, y] = face.center();
     let across = (x - person.x) / person.width;
     let down = (y - person.y) / person.height;
-    let long = |f: &Found| (f.width * f64::from(width)).max(f.height * f64::from(height));
     (-0.1..=1.1).contains(&across)
         && (-0.15..=0.6).contains(&down)
-        && long(face) >= FACE_SHARE * long(person)
+        && long(face, size) >= FACE_SHARE * long(person, size)
 }
 
 /// Personnes qui n'ont pas chacune leur propre visage net. Un visage ne sert qu'une fois :
@@ -407,6 +420,26 @@ mod tests {
         let strip = Found::new(whole.x, whole.y, whole.width, 0.02, 0.5).unwrap();
         assert!(strip.inside(&coarse) < PART_OF);
         assert_eq!(counted(&[whole, coarse, strip], SIZE), [coarse]);
+    }
+
+    #[test]
+    fn an_echo_of_a_clear_face_is_not_another_face() {
+        // 100 × 120 pixels.
+        let whole = face(0.3, 0.95);
+        // Décalé d'un demi-visage et deux fois plus grand : vu à une échelle grossière.
+        let echo = Found::new(0.28, 0.33, 0.09, 0.15, 0.4).unwrap();
+        assert!(echo.likeness(&whole) < SAME_FACE && echo.inside(&whole) < PART_OF);
+        assert_eq!(counted(&[whole, echo], SIZE), [whole]);
+        // Un voisin qui dépasse derrière lui compte : son milieu est ailleurs.
+        let neighbour = Found::new(0.345, 0.3, 0.05, 0.08, 0.4).unwrap();
+        assert_eq!(counted(&[whole, neighbour], SIZE).len(), 2);
+        // Un visage flou bien plus grand, tout près de l'appareil, compte aussi.
+        let giant = Found::new(0.2, 0.1, 0.3, 0.5, 0.4).unwrap();
+        assert_eq!(counted(&[whole, giant], SIZE).len(), 2);
+        // Un écho net, ou l'écho d'un visage lui-même douteux, compte.
+        let clear = Found { score: 0.9, ..echo };
+        assert_eq!(counted(&[whole, clear], SIZE).len(), 2);
+        assert_eq!(counted(&[face(0.3, 0.6), echo], SIZE).len(), 2);
     }
 
     /// Ajouter un doute n'améliore jamais l'état.

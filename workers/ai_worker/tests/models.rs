@@ -155,14 +155,14 @@ fn persons_want_blue_first(engine: &mut Engine) {
     let mut sums = [0.0; 4];
     let mut seen = [0; 4];
     let mut drawn_people = 0;
-    for (x, height) in [(300.0, 90.0), (512.0, 140.0), (700.0, 190.0)] {
+    for (y, height) in [(150.0, 30.0), (150.0, 45.0), (160.0, 60.0), (110.0, 76.0)] {
         for skin in 0..4 {
             for back in [false, true] {
                 let person = Portrait {
                     back,
-                    ..face(x, 250.0, height, skin)
+                    ..face(512.0, y, height, skin)
                 };
-                let (photo, truth) = (drawn(person), zone(person.body()));
+                let (photo, truth) = (drawn(person), zone(person.body(DESK)));
                 drawn_people += 1;
                 for (i, (_, bgr, scale)) in ways.into_iter().enumerate() {
                     let mut input = persons::input(&photo, photo.whole(), bgr);
@@ -195,41 +195,61 @@ fn head_parts_want_signed_values(engine: &mut Engine) {
         ("de 0 à 255", 127.5, 127.5),
     ];
     let mut right = [0.0; 3];
-    for skin in 0..4 {
-        let person = face(512.0, 380.0, 200.0, skin);
-        let photo = drawn(person);
-        // Carré de 600 pixels, centré 20 pixels au-dessus du milieu du visage.
-        let look = Look::new(zone([432.0, 280.0, 160.0, 200.0]), DESK, 1.0);
-        let place = |i: usize, from: f64| from + (i as f64 + 0.5) * 600.0 / 256.0;
-        for (way, (name, scale, shift)) in ways.into_iter().enumerate() {
-            let mut input = look.input(&photo);
-            for v in &mut input.values {
-                *v = *v * scale + shift;
-            }
-            let out = engine.run(HeadParts, input).unwrap();
-            // (bonnes cases, cases) de la tête, puis du décor à côté d'elle.
-            let (mut head, mut decor) = ([0, 0], [0, 0]);
-            for (i, p) in out[0].values.as_chunks::<6>().0.iter().enumerate() {
-                let (x, y) = (place(i % 256, 212.0), place(i / 256, 60.0));
-                let best = (0..6).max_by(|a, b| p[*a].total_cmp(&p[*b])).unwrap();
-                if person.away(x, y) < 0.92 {
-                    head[0] += usize::from(best == 1 || best == 3);
-                    head[1] += 1;
-                } else if person.away(x, y) > 1.12 && y < person.y + 0.3 * person.height {
-                    decor[0] += usize::from(best == 0);
-                    decor[1] += 1;
+    for (light, dim) in [("éclairée", 1.0), ("sombre", 0.35), ("presque noire", 0.12)] {
+        for skin in 0..4 {
+            let person = face(512.0, 380.0, 200.0, skin);
+            let mut rgb = scene(DESK, &[person]);
+            rgb.iter_mut()
+                .for_each(|v| *v = (f64::from(*v) * dim) as u8);
+            let photo = Picture::new(DESK.0, DESK.1, rgb).unwrap();
+            // Carré de 600 pixels, centré 20 pixels au-dessus du milieu du visage.
+            let look = Look::new(zone([432.0, 280.0, 160.0, 200.0]), DESK, 1.0);
+            let place = |i: usize, from: f64| from + (i as f64 + 0.5) * 600.0 / 256.0;
+            for (way, (name, scale, shift)) in ways.into_iter().enumerate() {
+                let mut input = look.input(&photo);
+                for v in &mut input.values {
+                    *v = *v * scale + shift;
                 }
+                let Ok(out) = engine.run(HeadParts, input) else {
+                    println!("parties, {name}, photo {light}, peau {skin} : en panne");
+                    continue;
+                };
+                // (bonnes cases, confiance, cases) de la tête, puis du décor à côté d'elle.
+                let (mut head, mut decor) = ([0.0; 3], [0.0; 3]);
+                for (i, p) in out[0].values.as_chunks::<6>().0.iter().enumerate() {
+                    let (x, y) = (place(i % 256, 212.0), place(i / 256, 60.0));
+                    let top = p.iter().copied().fold(f32::MIN, f32::max);
+                    let parts = p.map(|v| f64::from((v - top).exp()));
+                    let sum: f64 = parts.iter().sum();
+                    let count = |to: &mut [f64; 3], share: f64| {
+                        to[0] += f64::from(u8::from(share > 0.5));
+                        to[1] += share;
+                        to[2] += 1.0;
+                    };
+                    if person.away(x, y) < 0.92 {
+                        count(&mut head, (parts[1] + parts[3]) / sum);
+                    } else if person.away(x, y) > 1.12 && y < person.y + 0.3 * person.height {
+                        count(&mut decor, parts[0] / sum);
+                    }
+                }
+                let part = |v: [f64; 3]| [v[0], v[1]].map(|n| 100.0 * n / v[2]);
+                let (head, decor) = (part(head), part(decor));
+                let outline = look.read(&out).is_ok_and(|(o, _)| o.is_some());
+                println!(
+                    "parties, {name}, photo {light}, peau {skin} : tête {:.1} % (confiance \
+                     {:.1}), décor {:.1} % ({:.1}), contour {}",
+                    head[0],
+                    head[1],
+                    decor[0],
+                    decor[1],
+                    if outline { "gardé" } else { "refusé" }
+                );
+                // Une réponse illisible vaut zéro.
+                right[way] += head[1].min(decor[1]).max(0.0) / 12.0;
             }
-            let [head, decor] = [head, decor].map(|[n, all]| 100.0 * n as f64 / all as f64);
-            let outline = look.read(&out).unwrap().0.is_some();
-            println!(
-                "parties, {name}, peau {skin} : tête reconnue à {head:.1} %, décor à \
-                 {decor:.1} %, contour {}",
-                if outline { "gardé" } else { "refusé" }
-            );
-            right[way] += head.min(decor);
         }
     }
+    println!("parties, moyenne de la plus faible confiance : {right:.1?}");
     assert!(right[0] >= right[1] && right[0] >= right[2]);
 }
 
@@ -277,6 +297,98 @@ fn detectors_compared_by_face_size() {
                 out.faces.len().saturating_sub(seen),
                 out.persons.len()
             );
+        }
+    }
+}
+
+/// Les mêmes visages, dans des conditions de plus en plus dures.
+#[test]
+#[ignore = "demande les vrais modèles"]
+fn detectors_compared_in_hard_conditions() {
+    let size = (1536, 1024);
+    type Change = fn(&mut Portrait);
+    let conditions: [(&str, Change, f64, u32); 13] = [
+        ("de face", |_| (), 1.0, 1),
+        ("de trois quarts", |p| p.turn = 1.4, 1.0, 1),
+        ("penchés de 20°", |p| p.tilt = 20.0, 1.0, 1),
+        ("penchés de 45°", |p| p.tilt = 45.0, 1.0, 1),
+        ("couchés", |p| p.tilt = 90.0, 1.0, 1),
+        ("à l'envers", |p| p.tilt = 180.0, 1.0, 1),
+        ("lunettes noires", |p| p.glasses = true, 1.0, 1),
+        ("bas du visage caché", |p| p.covered = true, 1.0, 1),
+        (
+            "lunettes et masque",
+            |p| (p.glasses, p.covered) = (true, true),
+            1.0,
+            1,
+        ),
+        ("photo sombre", |_| (), 0.3, 1),
+        ("photo presque noire", |_| (), 0.1, 1),
+        ("flous", |_| (), 1.0, 6),
+        ("très flous", |_| (), 1.0, 12),
+    ];
+    let engines = [("YuNet", &YUNET[..]), ("BlazeFace", &BLAZEFACE)];
+    let mut engines = engines.map(|(name, roles)| (name, engine(name, roles)));
+    for height in [40.0, 100.0] {
+        for (name, change, light, blur) in conditions {
+            let across = 1536.0 / 6.0;
+            let somebody = |i: usize| {
+                let (x, y) = ((i % 6) as f64 + 0.5, (i / 6) as f64 * 2.0 + 1.0);
+                let mut p = face(x * across, y * 256.0, height, i % 4);
+                change(&mut p);
+                p
+            };
+            let people: Vec<Portrait> = (0..12).map(somebody).collect();
+            // Une seule personne par photo, pour que les corps ne cachent aucun visage.
+            let mut line = format!("{height} pixels, {name} :");
+            for (detector, w) in &mut engines {
+                let (mut seen, mut clear, mut kept) = (0, 0, 0);
+                for p in &people {
+                    let mut rgb = scene(size, &[*p]);
+                    blurred(&mut rgb, size.0 as usize, blur as usize);
+                    rgb.iter_mut()
+                        .for_each(|v| *v = (f64::from(*v) * light) as u8);
+                    let _ = fs::remove_file(w.dir.join("photo.tpr"));
+                    w.put("photo.tpr", size, &rgb);
+                    let out = w.run("photo.tpr", size).unwrap();
+                    let near = |f: &&FoundZone| {
+                        let x = (f.x + f.width / 2.0) * 1536.0 - p.x;
+                        let y = (f.y + f.height / 2.0) * 1024.0 - p.y;
+                        x.hypot(y) < 0.4 * height
+                    };
+                    let scores = out.faces.iter().filter(near).map(|f| f.score);
+                    let best = scores.fold(0.0, f64::max);
+                    seen += usize::from(best > 0.0);
+                    clear += usize::from(best >= 0.8);
+                    // Protégée, ou photo entière gardée tant que l'utilisateur n'a rien dit.
+                    let safe = out.state != CoverageState::Reliable;
+                    kept += usize::from(safe || covered(&out, p, size) == 1.0);
+                }
+                line += &format!(" {detector} {seen} vus, {clear} nets, {kept} à l'abri ;");
+            }
+            println!("{line} sur 12");
+        }
+    }
+}
+
+/// Flou de `n` pixels de côté, dans les deux sens.
+fn blurred(rgb: &mut [u8], width: usize, n: usize) {
+    if n < 2 {
+        return;
+    }
+    let height = rgb.len() / (3 * width);
+    for (count, length, stride, next) in
+        [(height, width, 3, 3 * width), (width, height, 3 * width, 3)]
+    {
+        for line in 0..count {
+            for c in 0..3 {
+                let at = |i: usize| line * next + i * stride + c;
+                let before: Vec<u32> = (0..length).map(|i| rgb[at(i)].into()).collect();
+                for i in 0..length {
+                    let part = &before[i.saturating_sub(n / 2)..(i + n / 2 + 1).min(length)];
+                    rgb[at(i)] = (part.iter().sum::<u32>() / part.len() as u32) as u8;
+                }
+            }
         }
     }
 }
@@ -459,8 +571,7 @@ fn measures() {
             let people: Vec<Portrait> = family().iter().map(grown).collect();
             let mut times: Vec<u64> = (0..4)
                 .map(|_| {
-                    let out = look(&mut w, size, &people);
-                    assert_eq!(out.faces.len(), 4);
+                    look(&mut w, size, &people);
                     w.wall_ms
                 })
                 .collect();

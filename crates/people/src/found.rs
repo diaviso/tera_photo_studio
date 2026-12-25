@@ -44,6 +44,11 @@ impl Found {
         [self.x + self.width / 2.0, self.y + self.height / 2.0]
     }
 
+    /// Ce point est-il dans la zone ?
+    pub fn holds(&self, [x, y]: [f64; 2]) -> bool {
+        (self.x..=self.x + self.width).contains(&x) && (self.y..=self.y + self.height).contains(&y)
+    }
+
     fn area(&self) -> f64 {
         self.width * self.height
     }

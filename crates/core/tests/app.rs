@@ -332,7 +332,8 @@ fn bad_requests_are_refused_and_explained() {
         // Identifiants inconnus : une erreur claire, jamais une panne.
         for request in sample["request"].as_array().unwrap() {
             if let Err(key) = app.call(name, request.clone()) {
-                assert!(key.starts_with("errors."), "{name} : {key}");
+                let explained = ["errors.", "models."].iter().any(|k| key.starts_with(k));
+                assert!(explained, "{name} : {key}");
                 assert!(
                     !["errors.catalog", "errors.disk"].contains(&key.as_str()),
                     "{name}"

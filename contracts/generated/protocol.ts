@@ -494,6 +494,15 @@ export type OperationName = ("image.probe" | "image.decode" | "image.thumbnail" 
 export type PickerPurpose = ("import_files" | "import_folder" | "export_folder" | "search_folder" | "work_folder" | "backup_folder" | "colour_tables")
 export type PixelFormat = "rgba8-srgb"
 /**
+ * `use_conservative` : appliqué, mais plus doucement que demandé.
+ */
+export type PolicyAction = ("allow" | "deny" | "require_review" | "use_conservative")
+/**
+ * Pixels protégés : toute la photo, les personnes délimitées par un masque vérifié, ou
+ * aucun parce que l'utilisateur a confirmé qu'il n'y a personne.
+ */
+export type ProtectedZone = ("whole" | "people" | "nobody")
+/**
  * Chemin relatif au dossier de travail d'un worker, séparé par `/`.
  */
 export type RelativePath = string
@@ -1971,6 +1980,13 @@ export interface PickerOpenResponse {
  */
 grants: Grant[]
 }
+export interface PolicyDecision {
+action: PolicyAction
+/**
+ * @maxItems 32
+ */
+reasonKeys: MessageKey[]
+}
 /**
  * Preset : des réglages, jamais du code, une adresse ou un mode de protection.
  */
@@ -2186,6 +2202,7 @@ adjustments: Adjustments
  */
 changes: RecipeChange[]
 crop: CropRect1
+decision: PolicyDecision
 frame: PixelSize5
 size: PixelSize6
 }
@@ -2281,6 +2298,13 @@ limits: RecipeLimit[]
  * Vrai si l'utilisateur a confirmé qu'il n'y a personne sur la photo.
  */
 nobody: boolean
+/**
+ * Bornes plus serrées qui restent celles des personnes, quand un masque les délimite.
+ * 
+ * @maxItems 64
+ */
+people: RecipeLimit[]
+zone: ProtectedZone
 }
 export interface RecipeRestoreRequest {
 assetId: AssetId

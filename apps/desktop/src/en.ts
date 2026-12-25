@@ -915,7 +915,15 @@ export const en: Record<Key, string> = {
   "guard.nobody": "You said that there is nobody in this photo.",
   "guard.within_limits": "The edits stay within the limits that protect a face.",
   "guard.outside_limits": "The edits go beyond the limits that protect a face.",
+  "guard.brought_back": "Some settings went beyond the limit of the mode: they were brought back.",
+  "guard.people_spared": "People do not receive the sharpening, the deblurring or the zones.",
+  "guard.people_softened": "People receive a gentler edit than the rest.",
+  "guard.will_be_measured":
+    "A person may be affected: the difference will be measured on the result.",
+  "guard.documentary_forbids": "Documentary mode forbids this operation on the whole photo.",
   "errors.outside_limits": "These settings go beyond the limits that protect a face.",
+  "errors.restoration_unavailable":
+    "Restoration mode does not exist yet: it needs an AI that is not installed.",
   "errors.profile_unknown": "This colour table is no longer in the application.",
   "errors.recipe_too_large": "This edit is too long. Delete a few painted areas.",
   "errors.revision_unknown": "This step no longer exists.",

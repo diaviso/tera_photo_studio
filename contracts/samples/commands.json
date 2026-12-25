@@ -298,6 +298,10 @@
      "createdAt": "2026-12-24T10:15:00Z"
     },
     "check": {
+     "decision": {
+      "action": "allow",
+      "reasonKeys": []
+     },
      "adjustments": {
       "exposure_ev": 0.5
      },
@@ -321,6 +325,7 @@
      "identityMode": "STRICT",
      "coverage": "UNCERTAIN",
      "nobody": false,
+     "zone": "whole",
      "limits": [
       {
        "key": "recipe.exposure_ev",
@@ -332,7 +337,8 @@
        "min": 0,
        "max": 0
       }
-     ]
+     ],
+     "people": []
     },
     "shotKelvin": 5200
    },
@@ -351,6 +357,10 @@
      "createdAt": "2026-12-24T10:15:00Z"
     },
     "check": {
+     "decision": {
+      "action": "allow",
+      "reasonKeys": []
+     },
      "adjustments": {
       "exposure_ev": 0.5
      },
@@ -374,7 +384,9 @@
      "identityMode": "STRICT",
      "coverage": "CONFIRMED",
      "nobody": true,
-     "limits": []
+     "zone": "nobody",
+     "limits": [],
+     "people": []
     },
     "shotKelvin": null
    }
@@ -397,6 +409,12 @@
   ],
   "response": [
    {
+    "decision": {
+     "action": "use_conservative",
+     "reasonKeys": [
+      "guard.brought_back"
+     ]
+    },
     "adjustments": {
      "exposure_ev": 2
     },
@@ -510,6 +528,10 @@
      "createdAt": "2026-12-24T10:15:00Z"
     },
     "check": {
+     "decision": {
+      "action": "allow",
+      "reasonKeys": []
+     },
      "adjustments": {
       "exposure_ev": 0.5
      },
@@ -533,6 +555,7 @@
      "identityMode": "STRICT",
      "coverage": "UNCERTAIN",
      "nobody": false,
+     "zone": "whole",
      "limits": [
       {
        "key": "recipe.exposure_ev",
@@ -544,7 +567,8 @@
        "min": 0,
        "max": 0
       }
-     ]
+     ],
+     "people": []
     },
     "shotKelvin": 5200
    }
@@ -615,6 +639,10 @@
      "createdAt": "2026-12-24T10:15:00Z"
     },
     "check": {
+     "decision": {
+      "action": "allow",
+      "reasonKeys": []
+     },
      "adjustments": {
       "exposure_ev": 0.5
      },
@@ -638,6 +666,7 @@
      "identityMode": "STRICT",
      "coverage": "UNCERTAIN",
      "nobody": false,
+     "zone": "whole",
      "limits": [
       {
        "key": "recipe.exposure_ev",
@@ -649,7 +678,8 @@
        "min": 0,
        "max": 0
       }
-     ]
+     ],
+     "people": []
     },
     "shotKelvin": 5200
    }

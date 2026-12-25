@@ -32,10 +32,13 @@ pub fn fill(db: &Connection) -> rusqlite::Result<()> {
 }
 
 pub fn rules(db: &Connection, asset: AssetId) -> Result<Rules> {
-    let sql = "SELECT a.width, a.height, a.shot_kelvin, c.state, c.nobody
-               FROM assets a LEFT JOIN coverage c ON c.asset_id = a.id WHERE a.id = ?1";
+    let sql = "SELECT a.width, a.height, a.shot_kelvin, c.state, c.nobody, r.policy_mode
+               FROM assets a JOIN revisions r ON r.id = a.current_revision_id
+               LEFT JOIN coverage c ON c.asset_id = a.id WHERE a.id = ?1";
     let row = db.query_row(sql, [word(&asset)], |r| {
         Ok(Rules {
+            mode: r.get::<_, Word<_>>(5)?.0,
+            mask: false,
             size: PixelSize {
                 width: r.get(0)?,
                 height: r.get(1)?,
@@ -157,6 +160,7 @@ fn shown(c: Checked) -> RecipeCheck {
             width,
             height,
         },
+        decision: c.decision,
         adjustments: c.adjustments,
         changes: c.changes,
     }

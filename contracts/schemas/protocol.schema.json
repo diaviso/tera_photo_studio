@@ -5625,6 +5625,36 @@
       ],
       "type": "object"
     },
+    "PolicyAction": {
+      "description": "`use_conservative` : appliqué, mais plus doucement que demandé.",
+      "enum": [
+        "allow",
+        "deny",
+        "require_review",
+        "use_conservative"
+      ],
+      "type": "string"
+    },
+    "PolicyDecision": {
+      "additionalProperties": false,
+      "properties": {
+        "action": {
+          "$ref": "#/$defs/PolicyAction"
+        },
+        "reasonKeys": {
+          "items": {
+            "$ref": "#/$defs/MessageKey"
+          },
+          "maxItems": 32,
+          "type": "array"
+        }
+      },
+      "required": [
+        "action",
+        "reasonKeys"
+      ],
+      "type": "object"
+    },
     "PolicyDefault": {
       "enum": [
         "policy_default"
@@ -6267,6 +6297,15 @@
       ],
       "type": "object"
     },
+    "ProtectedZone": {
+      "description": "Pixels protégés : toute la photo, les personnes délimitées par un masque vérifié, ou\naucun parce que l'utilisateur a confirmé qu'il n'y a personne.",
+      "enum": [
+        "whole",
+        "people",
+        "nobody"
+      ],
+      "type": "string"
+    },
     "Provider": {
       "description": "Moteur de calcul (ADR-05).",
       "enum": [
@@ -6435,6 +6474,9 @@
           "$ref": "#/$defs/CropRect",
           "description": "Cadre retenu, en fractions de `frame`."
         },
+        "decision": {
+          "$ref": "#/$defs/PolicyDecision"
+        },
         "frame": {
           "$ref": "#/$defs/PixelSize",
           "description": "Taille de la photo tournée, avant recadrage."
@@ -6445,6 +6487,7 @@
         }
       },
       "required": [
+        "decision",
         "adjustments",
         "changes",
         "size",
@@ -6618,13 +6661,26 @@
         "nobody": {
           "description": "Vrai si l'utilisateur a confirmé qu'il n'y a personne sur la photo.",
           "type": "boolean"
+        },
+        "people": {
+          "description": "Bornes plus serrées qui restent celles des personnes, quand un masque les délimite.",
+          "items": {
+            "$ref": "#/$defs/RecipeLimit"
+          },
+          "maxItems": 64,
+          "type": "array"
+        },
+        "zone": {
+          "$ref": "#/$defs/ProtectedZone"
         }
       },
       "required": [
         "identityMode",
         "coverage",
         "nobody",
-        "limits"
+        "zone",
+        "limits",
+        "people"
       ],
       "type": "object"
     },

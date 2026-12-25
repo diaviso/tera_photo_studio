@@ -8,6 +8,8 @@ use tp_protocol::adjustments::{Mask, MaskShape, Position, Stroke};
 
 /// Grand côté de la carte où se dessine un pinceau.
 const EDGE: f32 = 2048.0;
+/// Le même, pour une simple estimation.
+const SKETCH: f32 = 256.0;
 
 enum Shape {
     /// Carte calculée une fois, puis interpolée.
@@ -42,11 +44,20 @@ fn smooth(t: f32) -> f32 {
 
 impl Shade {
     pub fn new(mask: &Mask, width: u32, height: u32) -> Self {
+        Self::drawn(mask, width, height, EDGE)
+    }
+
+    /// Dessin grossier : assez pour savoir où des zones se superposent, et vite fait.
+    pub fn sketch(mask: &Mask, width: u32, height: u32) -> Self {
+        Self::drawn(mask, width, height, SKETCH)
+    }
+
+    fn drawn(mask: &Mask, width: u32, height: u32, edge: f32) -> Self {
         let long = width.max(height) as f32;
         let aspect = [width as f32 / long, height as f32 / long];
         let place = |p: &Position| [p.0[0] as f32 * aspect[0], p.0[1] as f32 * aspect[1]];
         let shape = match &mask.shape {
-            MaskShape::Brush { strokes } => brush(strokes, aspect),
+            MaskShape::Brush { strokes } => brush(strokes, aspect, edge),
             MaskShape::Linear { from, to } => {
                 let (a, b) = (place(from), place(to));
                 let d = [b[0] - a[0], b[1] - a[1]];
@@ -122,16 +133,16 @@ pub fn sample(values: &[f32], width: usize, height: usize, x: f32, y: f32) -> f3
     top + (low - top) * fy
 }
 
-fn brush(strokes: &[Stroke], aspect: [f32; 2]) -> Shape {
-    let width = (aspect[0] * EDGE).round().max(1.0) as usize;
-    let height = (aspect[1] * EDGE).round().max(1.0) as usize;
+fn brush(strokes: &[Stroke], aspect: [f32; 2], edge: f32) -> Shape {
+    let width = (aspect[0] * edge).round().max(1.0) as usize;
+    let height = (aspect[1] * edge).round().max(1.0) as usize;
     let mut values = vec![0.0f32; width * height];
     // Chaque trait, en pixels de la carte.
     let lines: Vec<(Vec<[f32; 2]>, f32, f32, bool)> = strokes
         .iter()
         .map(|s| {
             let at = |p: &Position| [p.0[0] as f32 * width as f32, p.0[1] as f32 * height as f32];
-            let radius = (s.radius as f32 * EDGE).max(0.5);
+            let radius = (s.radius as f32 * edge).max(0.5);
             let soft = (s.feather.0 as f32 * radius).max(1.0);
             (s.points.iter().map(at).collect(), radius, soft, s.erase)
         })

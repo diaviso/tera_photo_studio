@@ -926,7 +926,15 @@ export const fr = {
   "guard.nobody": "Vous avez indiqué qu'il n'y a personne sur cette photo.",
   "guard.within_limits": "Les retouches restent dans les limites qui protègent un visage.",
   "guard.outside_limits": "Les retouches dépassent les limites qui protègent un visage.",
+  "guard.brought_back": "Des réglages dépassaient la limite du mode\u00a0: ils y ont été ramenés.",
+  "guard.people_spared": "Les personnes ne reçoivent pas la netteté, le défloutage ni les zones.",
+  "guard.people_softened": "Les personnes reçoivent une retouche plus douce que le reste.",
+  "guard.will_be_measured":
+    "Une personne peut être touchée\u00a0: l'écart sera mesuré sur le résultat.",
+  "guard.documentary_forbids": "Le mode Documentaire interdit cette opération sur toute la photo.",
   "errors.outside_limits": "Ces réglages dépassent les limites qui protègent un visage.",
+  "errors.restoration_unavailable":
+    "Le mode Restauration n'existe pas encore\u00a0: il demande une IA qui n'est pas installée.",
   "errors.profile_unknown": "Cette table de couleurs n'est plus dans l'application.",
   "errors.recipe_too_large": "Cette retouche est trop longue. Supprimez quelques zones peintes.",
   "errors.revision_unknown": "Cette étape n'existe plus.",

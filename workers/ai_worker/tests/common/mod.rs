@@ -54,7 +54,7 @@ pub fn load_params(runtime: &Path, folder: &Path, roles: &[ModelRole]) -> LoadPa
         },
         folder: local(folder),
         models: wanted.map(model).collect(),
-        threads: 6,
+        threads: 4,
     }
 }
 

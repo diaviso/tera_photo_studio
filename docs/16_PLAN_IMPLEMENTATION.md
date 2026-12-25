@@ -117,22 +117,22 @@ Version 0.3 en essai depuis le 25-12-2026. Preuves dans l'[ADR-16](../ADR/ADR-16
 | T07 | en partie : la réduction du bruit est mesurée ; défloutage, carrés du JPEG, points brillants, franges et voile s'appliquent, mais leur effet n'est comparé à aucune image juste |
 | T10 | bon pour les tables de couleurs et la balance des blancs ; pas de profil ICC importé |
 | T11 | bon : volet, côte à côte, avant et après d'une touche, zoom, taille réelle, clavier |
-| T19 | bon pour JPEG, PNG, TIFF et WebP : fichiers relus, couleurs, GPS, informations ; 16 bits prouvé par les essais automatiques seulement ; disque plein non essayé |
+| T19 | bon pour JPEG, PNG, TIFF et WebP : fichiers relus, couleurs, GPS, informations ; un RAW exporté en TIFF 16 bits depuis la fenêtre ; disque plein non essayé |
 | T27 | en partie : originaux identiques après retouche, cadrage, RAW et export ; l'absence de connexion n'a pas été mesurée de nouveau |
-| T30 | en partie : recette refaite à l'identique, catalogue de la 0.1 repris, recette dépassée refusée ; pas d'essai propre à l'aperçu dépassé, que le code écarte |
+| T30 | en partie : recette refaite à l'identique, catalogues de la 0.1 et de la 0.2 repris, recette dépassée refusée ; pas d'essai propre à l'aperçu dépassé, que le code écarte |
 | T31 | bon : tous les écrans et les six onglets du Studio, 4 tailles, 2 thèmes, 2 langues, 200 % ; aucun débordement |
 | T35 | objectif tenu sur cet ordinateur rapide (24 fils), avec l'image allégée du geste : 95 % des images en 57 à 106 ms selon le curseur, 158 ms au pire ; l'image complète et un ordinateur modeste restent à mesurer |
-| Essais des versions précédentes | bons, rejoués dans la fenêtre : `une`, `scenes`, `tri`, `doublons`, `introuvables`, `reglages`, `stockage`, `sauvegardes`, `ecrans`, `ancien` |
+| Essais des versions précédentes | bons, rejoués dans la fenêtre : `une`, `scenes`, `tri`, `doublons`, `introuvables`, `reglages`, `stockage`, `sauvegardes`, `ecrans`, `ancien`, `ancien-0.2`, `grand` |
 
 | Reliquat | Statut | Ce qu'il faut |
 |---|---|---|
-| HEIC | BLOCKED | l'accord du titulaire pour installer les extensions de Microsoft, ou un autre ordinateur ; la lecture reste à écrire |
-| Reprise d'un catalogue de la 0.2, avec albums et étoiles | NOT_STARTED | un essai avant de remettre la 0.3 ; seul un catalogue de la 0.1 a été repris |
+| HEIC | BLOCKED | la lecture à écrire avant la fin de P9 ; pour l'essayer, l'accord du titulaire d'installer les extensions de Microsoft, ou un autre ordinateur |
 | Un CR3 et un RAF d'appareils reconnus | NOT_STARTED | un fichier de chaque, ou ceux du titulaire |
-| T07 : effet des corrections de détail | NOT_STARTED | les comparer aux images de test `quality/`, déjà prêtes |
+| T07 : effet des corrections de détail | NOT_STARTED | en P5 : les comparer aux images de test `quality/`, déjà prêtes ; netteté adaptée à la taille du fichier final |
 | T35 sur un ordinateur modeste, avec l'image complète et tous les réglages | NOT_STARTED | un autre ordinateur ; avant P9 |
-| Alerte si le cadre coupe quelqu'un | NOT_STARTED | la détection de P4 |
-| Prévu en P3, pas fait : photos d'imprimerie (CMJN), IPTC et XMP, profil ICC importé et épreuve à l'écran, pipette, variantes, choix des réglages à coller | NOT_STARTED | une phase à fixer |
+| Alerte si le cadre coupe quelqu'un, pipette, avertissement pour un TIFF de plusieurs pages, raison exacte d'un refus | NOT_STARTED | P4 |
+| Photos d'imprimerie (CMJN), profil ICC importé et épreuve à l'écran, variantes, choix des réglages à coller | NOT_STARTED | P6 |
+| Légendes et droits (IPTC, XMP), étoiles lisibles par un autre logiciel | NOT_STARTED | P7 |
 | Compte Windows standard, ordinateur déconnecté, disque plein, dossier réseau | BLOCKED | inchangé depuis P1 |
 
 Le gate de P3 n'est donc pas passé en entier. Rien de tout cela n'est retiré du périmètre 1.0.

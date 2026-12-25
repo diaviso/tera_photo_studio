@@ -60,12 +60,13 @@ T03, T04, T05, T11, T30 et T35 ; aperçu sous 150 ms au 95ᵉ centile sur une ph
 - Essais automatiques, tous bons : calcul d'image 39, cœur 18, application 10, photothèque 9, retouche 5, contrats 13, contrôle d'export 2, moteur photo 12, formats 4, RAW 4, liaison LibRaw 3, interface 13.
 - 13 vrais fichiers RAW : 10 lus, 3 refusés comme prévu, car leurs appareils manquent à la liste de LibRaw 0.22.2 ([ADR-03](ADR-03-formats.md)).
 - Dans la vraie fenêtre, tous bons :
-  - `retouche` : réglages, annulation et reprise, contraste ramené à sa borne, réglages copiés sur une autre photo, tout retrouvé après fermeture, export en JPEG, PNG, TIFF et WebP qui montrent la même photo ;
+  - `retouche` : réglages, annulation et reprise, contraste ramené à sa borne, réglages copiés sur une autre photo, réglage trop fort réduit au collage et nommé à l'écran, tout retrouvé après fermeture, export en JPEG, PNG, TIFF et WebP qui montrent la même photo ;
   - `cadre` : quart de tour, cadre tiré à la souris, carré exact de 916 × 916 après redressement ;
   - `zones` : fermées tant qu'une personne peut être là, puis dégradé et pinceau, puis fermées de nouveau ;
-  - `brut` : un RAW de Nikon D2Xs éclairci puis exporté en TIFF de 4312 × 2868 ;
+  - `brut` : un RAW de Nikon D2Xs éclairci puis exporté en TIFF 16 bits de 4312 × 2868 ;
+  - `ancien-0.2` : un catalogue fait par la 0.2 installée (88 photos, 2 albums, 1 projet, 1 étiquette) ouvert par la 0.3, 339 lignes comparées une à une, aucune perte ;
+  - `grand` : 10 000 photos ouvertes en 1,5 seconde, retenues puis annulées d'un coup ;
   - les six onglets du Studio à quatre tailles de fenêtre et à 200 %, en français et en anglais : aucun texte ne déborde.
-- Dans la vraie fenêtre, ces TIFF étaient en 8 bits. L'export en 16 bits est prouvé par les essais automatiques seulement.
 - Calcul seul de l'aperçu complet, photo de 24 millions de pixels, fenêtre de 1512 × 1008 : exposition 38 ms, ombres 57 ms, saturation 62 ms ; tous les réglages avec débruitage : 253 ms.
 
 ### Vitesse de l'aperçu pendant un geste (T35)
@@ -81,7 +82,6 @@ L'objectif, 150 ms pour 95 % des images, est tenu ; une image des ombres l'a dé
 
 ## Reste à prouver
 - T35 sur un ordinateur modeste, et avec tous les réglages à la fois : là, le calcul complet dépasse déjà l'objectif.
-- Export en 16 bits depuis la fenêtre.
 - HEIC, CR3 et RAF d'appareils reconnus : voir l'[ADR-03](ADR-03-formats.md).
 
 ## Retour arrière

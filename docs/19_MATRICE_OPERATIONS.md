@@ -77,7 +77,7 @@ Avant la 0.4, aucun visage n'est détecté : toute la photo est donc zone proté
 
 **Comportement de l'interface :** un curseur s'arrête à la borne et explique pourquoi (« Limité en mode Strict pour préserver le teint »). Un preset hors borne est ramené à la borne et l'écart est listé. Rien n'est réduit en silence. Sans personne et avec couverture `CONFIRMED`, les domaines complets du doc 04 s'appliquent.
 
-**Ce que fait l'écran en 0.3 :** un curseur s'arrête à sa borne, mais ne dit pas lui-même pourquoi ; seul le bandeau « Visages protégés » l'explique, pour tous. Un réglage fermé porte un bouclier et sa raison ; une courbe adoucie et la correction des lignes qui penchent ont leur phrase. Remettre la protection prévient que des réglages ont été ramenés, sans dire lesquels. **Coller des réglages ne prévient pas** : cette règle n'est donc pas encore tenue partout.
+**Ce que fait l'écran en 0.3 :** un curseur s'arrête à sa borne, mais ne dit pas lui-même pourquoi ; seul le bandeau « Protection des visages » l'explique, pour tous. Un réglage fermé porte un bouclier et sa raison ; une courbe adoucie et la correction des lignes qui penchent ont leur phrase. Remettre la protection prévient que des réglages ont été ramenés, sans dire lesquels. Coller des réglages les nomme ; coller sur plusieurs photos dit combien ont été limitées.
 
 ## Hautes lumières et ombres
 En 1.0, ces réglages sont des courbes ponctuelles (classe A). Une version locale adaptative serait de classe B et relèverait d'une ADR.

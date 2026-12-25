@@ -1,6 +1,6 @@
 # Limites connues
 
-Version 0.3, 25 décembre 2026. Ce que l'application ne fait pas, ou fait à moitié. Les fonctions des étapes suivantes sont dans le [plan](docs/16_PLAN_IMPLEMENTATION.md). « À replanifier » : prévu d'abord pour la 0.3, pas fait.
+Version 0.3, 25 décembre 2026. Ce que l'application ne fait pas, ou fait à moitié. Les fonctions des étapes suivantes sont dans le [plan](docs/16_PLAN_IMPLEMENTATION.md).
 
 ## Installation
 | Limite | Conséquence | Prévu |
@@ -15,13 +15,13 @@ Version 0.3, 25 décembre 2026. Ce que l'application ne fait pas, ou fait à moi
 ## Photos
 | Limite | Conséquence | Prévu |
 |---|---|---|
-| Photos HEIC (iPhone) refusées avec un message | rien n'est écrit pour les lire, et cet ordinateur ne peut pas l'essayer (BLOCKED) : Windows N, sans les codecs de Microsoft | à replanifier |
+| Photos HEIC (iPhone) refusées avec un message | rien n'est écrit pour les lire, et cet ordinateur ne peut pas l'essayer (BLOCKED) : Windows N, sans les codecs de Microsoft | P9 ; annoncé seulement après un essai sur un vrai fichier |
 | RAW d'appareils trop récents pour LibRaw 0.22.2 : Canon EOS R6 Mark III, Fujifilm X-T30 III, Sony ILCE-7M5 | refusés avec un message plutôt qu'ouverts avec de fausses couleurs | quand LibRaw les reconnaîtra |
 | Dix modèles d'appareils RAW essayés ; aucun fichier Canon CR3 ni Fujifilm RAF d'un appareil reconnu | un autre appareil peut mal s'ouvrir | vos propres fichiers RAW |
 | Couleurs des RAW non comparées à une mire, ni au logiciel de la marque | l'image peut paraître plus neutre que le JPEG de l'appareil, dont le style n'est pas repris | P6 |
-| TIFF de plusieurs pages | seule la première est lue, sans avertissement | à replanifier |
-| JPEG et TIFF d'imprimerie (CMJN), TIFF à plans séparés ou à palette, WebP animé | refusés ; le message dit « Format pas encore pris en charge », sans la raison exacte | à replanifier |
-| Légendes et droits enregistrés en IPTC ou XMP | ni lus, ni recopiés dans le fichier exporté | à replanifier |
+| TIFF de plusieurs pages | seule la première est lue, sans avertissement | avertissement en P4 |
+| JPEG et TIFF d'imprimerie (CMJN), TIFF à plans séparés ou à palette, WebP animé | refusés ; le message dit « Format pas encore pris en charge », sans la raison exacte | raison exacte en P4, lecture du CMJN en P6 |
+| Légendes et droits enregistrés en IPTC ou XMP | ni lus, ni recopiés dans le fichier exporté | P7 |
 | Fichier de 1 Go au plus, résultat de 250 millions de pixels au plus | au-delà, la photo n'est pas traitée et la raison est affichée | P5 |
 
 ## Retouche
@@ -29,8 +29,8 @@ Version 0.3, 25 décembre 2026. Ce que l'application ne fait pas, ou fait à moi
 |---|---|---|
 | Aucun visage n'est détecté | toute photo est traitée comme si quelqu'un y était : lumière et couleur restent modérées ; netteté, défloutage, contraste local, voile, grain et zones sont fermés | P4 |
 | « Il n'y a personne sur cette photo » n'est pas vérifié | si c'est une erreur, un visage peut être retouché sans limite ; « Remettre la protection » l'annule | P4 |
-| « Visages protégés » veut dire « limites de prudence » | l'éclairage et le teint changent avec le reste de la photo, dans ces limites, et la réduction du bruit peut adoucir la peau | P4 |
-| Un curseur limité ne dit pas pourquoi il s'arrête | le bandeau « Visages protégés » l'explique, une fois pour tous les réglages | à replanifier |
+| La protection des visages est encore une limite de prudence | l'éclairage et le teint changent avec le reste de la photo, dans ces limites, et la réduction du bruit peut adoucir la peau | P4 |
+| Un curseur limité ne dit pas pourquoi il s'arrête | le bandeau « Protection des visages » l'explique, une fois pour tous les réglages | P4 |
 | Netteté, bruit et flou se jugent à 100 % | sur la photo entière, réduite à l'écran, leur effet se voit mal | - |
 | Vitesse des curseurs mesurée sur un seul ordinateur, rapide (24 fils) | sur une photo de 24 millions de pixels : 13 à 20 images par seconde, presque toujours en 0,11 seconde ou moins, 0,16 au pire. Un ordinateur modeste sera plus lent, comme une photo où tous les réglages et la réduction du bruit servent à la fois | mesure sur un ordinateur modeste avant P9 |
 | La photo affichée est allégée pendant qu'un curseur bouge | elle est un peu moins fine, sans que l'écran le dise ; l'image complète est calculée 0,16 seconde après le dernier mouvement | - |
@@ -38,12 +38,12 @@ Version 0.3, 25 décembre 2026. Ce que l'application ne fait pas, ou fait à moi
 | Seul l'effet de la réduction du bruit est mesuré par un essai | netteté, défloutage, voile, carrés du JPEG, points brillants et franges colorées s'appliquent, sans preuve chiffrée qu'ils améliorent la photo : juger à 100 % avant d'exporter | P5 |
 | La netteté se calcule avant l'agrandissement | elle n'est pas adaptée à la taille du fichier final | P5 |
 | Ni moiré, ni déformation d'objectif corrigés | seules les franges colorées le sont | P5 pour le moiré |
-| Pas de pipette pour la balance des blancs | régler la température et la teinte à l'œil | à replanifier |
+| Pas de pipette pour la balance des blancs | régler la température et la teinte à l'œil | P4 |
 | Zones placées à la main seulement | le sujet et le ciel ne sont pas trouvés tout seuls ; la zone n'est pas coloriée sur la photo | P5 |
 | Le cadre peut couper un sujet sans prévenir | regarder les bords avant d'exporter | P4 |
-| Une seule retouche par photo | pas de variantes ; l'historique permet de revenir à une étape | à replanifier |
-| Copier prend tous les réglages, sauf le cadre et les zones | on ne choisit pas lesquels coller ; ceux qui dépassent les limites y sont ramenés sans message | à replanifier |
-| Tables de couleurs `.cube` seulement | pas de profil ICC d'imprimante, pas d'aperçu avant impression ; une table faite pour la vidéo « log » donne de fausses couleurs | à replanifier |
+| Une seule retouche par photo | pas de variantes ; l'historique permet de revenir à une étape | P6 |
+| Copier prend tous les réglages, sauf le cadre et les zones | on ne choisit pas lesquels coller ; ceux qui dépassent les limites y sont ramenés, et l'écran dit lesquels | P6 |
+| Tables de couleurs `.cube` seulement | pas de profil ICC d'imprimante, pas d'aperçu avant impression ; une table faite pour la vidéo « log » donne de fausses couleurs | P6 |
 
 ## Photothèque
 | Limite | Conséquence | Prévu |
@@ -54,14 +54,14 @@ Version 0.3, 25 décembre 2026. Ce que l'application ne fait pas, ou fait à moi
 | Une sauvegarde ne contient pas les photos | copier aussi ses dossiers de photos sur un autre disque | - |
 | « Annuler » un rangement ne vaut que jusqu'à la fermeture | après une réouverture, corriger à la main ; les retouches, elles, gardent leur historique | - |
 | Le dossier des images de travail doit être sur un disque NTFS | une clé USB en FAT32 ou exFAT est refusée, avec un message | - |
-| Étoiles, étiquettes et retouches restent dans le catalogue | elles ne sont pas écrites dans les fichiers, ni lues par un autre logiciel | à replanifier |
+| Étoiles, étiquettes et retouches restent dans le catalogue | elles ne sont pas écrites dans les fichiers, ni lues par un autre logiciel | P7 |
 
 ## Résultat
 | Limite | Conséquence | Prévu |
 |---|---|---|
 | Agrandissement sans IA | plus grand et net, mais aucun détail nouveau | P5 |
 | WebP écrit sans perte seulement | fichier plus lourd qu'un WebP avec perte, 16 383 pixels de côté au plus | - |
-| Aperçu en couleurs sRGB | un écran à couleurs étendues n'est pas exploité ; le fichier exporté peut garder des couleurs plus larges | à replanifier |
+| Aperçu en couleurs sRGB | un écran à couleurs étendues n'est pas exploité ; le fichier exporté peut garder des couleurs plus larges | P9 |
 | Calcul sur le processeur seulement | la carte graphique ne sert pas encore | P5 |
 | Images de travail limitées à 30 % de la place libre, de 2 à 60 Go, sauf autre choix dans les réglages | un ancien résultat peut être recalculé au moment de l'export, à l'identique | - |
 

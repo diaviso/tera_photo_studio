@@ -1,10 +1,18 @@
-import type { ExportSummary, JobSummary, RenditionSpec } from "@teraphoto/contracts";
+import type {
+  ExportSummary,
+  JobSummary,
+  PixelSize,
+  RenditionSpec,
+  Settings,
+} from "@teraphoto/contracts";
 import { type CSSProperties, useEffect, useRef, useState } from "react";
 import { call, errorKey } from "../api.ts";
-import { finished, jobs, progress, refreshJob, watched } from "../data.ts";
+import { allFinished, finished, jobs, progress, refreshJob, watched } from "../data.ts";
 import { useText } from "../i18n.ts";
+import { status } from "../model.ts";
 import { still } from "../motion.ts";
-import { fail } from "../notices.ts";
+import { fail, toast } from "../notices.ts";
+import { flush } from "../retouch/session.ts";
 import { change, useSettings } from "../settings.ts";
 import { useStore, value } from "../store.ts";
 import { Button, Done, Field, Panel, Segments, Select, Steps } from "../ui.tsx";
@@ -12,11 +20,29 @@ import { Button, Done, Field, Panel, Segments, Select, Steps } from "../ui.tsx";
 /** Dossier choisi, valable tant que l'application reste ouverte. */
 const destination = value<{ grantId: string; name: string } | null>(null);
 
+type Choices = Settings["export"];
+
+/** Ce que chaque format sait garder. ProPhoto est trop large pour 8 bits : il lui faut 16. */
+export function suited(c: Choices): Choices {
+  const deep = c.format === "png" || c.format === "tiff";
+  const wide = c.color.kind === "prophoto";
+  const color = wide && !deep ? ({ kind: "srgb" } as const) : c.color;
+  return { ...c, color, bitDepth: deep ? (wide ? 16 : c.bitDepth) : 8 };
+}
+
+const LOOKS = [
+  ["srgb", "export.srgb"],
+  ["display_p3", "export.p3"],
+  ["adobe_rgb", "export.adobe"],
+  ["prophoto", "export.prophoto"],
+] as const;
+
 /** Format et options, retenus d'un export à l'autre. Les mêmes choix sont dans les réglages. */
 export function ExportChoices() {
   const t = useText();
-  const c = useSettings().export;
-  const set = (part: Partial<typeof c>) => change("export", part);
+  const c = suited(useSettings().export);
+  const set = (part: Partial<Choices>) => change("export", suited({ ...c, ...part }));
+  const deep = c.format === "png" || c.format === "tiff";
   return (
     <>
       <Segments
@@ -26,6 +52,8 @@ export function ExportChoices() {
         options={[
           { value: "jpeg", label: "JPEG" },
           { value: "png", label: "PNG" },
+          { value: "tiff", label: "TIFF" },
+          { value: "webp", label: "WebP" },
         ]}
       />
       {c.format === "jpeg" ? (
@@ -55,6 +83,9 @@ export function ExportChoices() {
           )}
         </Field>
       ) : (
+        <p className="note">{t(`export.about_${c.format}`)}</p>
+      )}
+      {deep && c.color.kind !== "prophoto" && (
         <Select
           label={t("export.depth")}
           value={c.bitDepth}
@@ -67,12 +98,12 @@ export function ExportChoices() {
       )}
       <Select
         label={t("export.color")}
-        value={c.color.kind === "display_p3" ? "display_p3" : "srgb"}
+        value={c.color.kind === "custom" ? "srgb" : c.color.kind}
         onChange={(kind) => set({ color: { kind } })}
-        options={[
-          ["srgb", t("export.srgb")],
-          ["display_p3", t("export.p3")],
-        ]}
+        options={LOOKS.filter(([kind]) => deep || kind !== "prophoto").map(([k, name]) => [
+          k,
+          t(name),
+        ])}
       />
       <Select
         label={t("export.metadata")}
@@ -97,12 +128,60 @@ export function ExportChoices() {
   );
 }
 
-export function ExportPanel(props: { artifactIds: string[]; onEnlarge?: () => void }) {
-  const { artifactIds, onEnlarge } = props;
+/** Rend ces photos à leur taille, retouches comprises : c'est ce que l'on exporte. */
+async function prepare(assetIds: string[], onJobs: (ids: string[]) => void): Promise<string[]> {
+  const { planId, planHash } = await call("batch.plan", {
+    assetIds,
+    workflow: { workflowId: "classic-upscale", version: 1 },
+    dimension: null,
+    upscaleOnly: true,
+  });
+  const { jobIds } = await call("batch.start", { planId, planHash, consentIds: [] });
+  for (const id of jobIds) watched.add(id);
+  onJobs(jobIds);
+  try {
+    const done = await allFinished(jobIds);
+    return done.flatMap((j) =>
+      j.state === "completed" && j.artifact ? [j.artifact.artifactId] : [],
+    );
+  } finally {
+    for (const id of jobIds) watched.delete(id);
+  }
+}
+
+/** Avancement des photos que l'on prépare, avant l'export lui-même. */
+function Preparing({ ids }: { ids: string[] }) {
   const t = useText();
-  const c = useSettings().export;
+  const steps = useStore(progress);
+  const mine = useStore(jobs).filter((j) => ids.includes(j.jobId));
+  const now = status({ id: "", jobs: mine }, steps);
+  const step = now.running ? steps.get(now.running.jobId) : undefined;
+  const inside = step?.done != null && step.total ? step.done / step.total : null;
+  return (
+    <div aria-live="polite" data-id="preparing">
+      <Steps kind="develop" phase={now.phase} part={inside} />
+      <p className="note">
+        {ids.length > 1
+          ? t("export.preparing_many", { done: now.over, total: ids.length })
+          : t("export.preparing")}
+      </p>
+    </div>
+  );
+}
+
+/** Exporte des résultats déjà calculés, ou des photos à leur propre taille. */
+export function ExportPanel(props: {
+  artifactIds: string[];
+  /** Photos à préparer d'abord, s'il n'y a pas encore de résultat. */
+  assetIds?: string[];
+  size?: PixelSize;
+}) {
+  const { artifactIds, assetIds = [], size } = props;
+  const t = useText();
+  const c = suited(useSettings().export);
   const folder = useStore(destination);
   const [job, setJob] = useState<string | null>(null);
+  const [preparing, setPreparing] = useState<string[] | null>(null);
   const [starting, setStarting] = useState(false);
   const [done, setDone] = useState<{ job: JobSummary; file: ExportSummary | null } | null>(null);
   const outcome = useRef<HTMLDivElement>(null);
@@ -130,13 +209,12 @@ export function ExportPanel(props: { artifactIds: string[]; onEnlarge?: () => vo
 
   const start = async () => {
     if (!folder) return;
-    const jpeg = c.format === "jpeg";
     const rendition: RenditionSpec = {
       dimension: null,
       upscaleOnly: true,
       format: c.format,
-      bitDepth: jpeg ? 8 : c.bitDepth,
-      quality: jpeg ? c.quality : null,
+      bitDepth: c.bitDepth,
+      quality: c.format === "jpeg" ? c.quality : null,
       color: c.color,
       metadata: c.metadata,
       watermarkId: null,
@@ -144,8 +222,16 @@ export function ExportPanel(props: { artifactIds: string[]; onEnlarge?: () => vo
     setStarting(true);
     setDone(null);
     try {
+      // Les derniers réglages d'abord : l'export porte sur ce que l'on voit.
+      await flush();
+      const ready = artifactIds.length > 0 ? artifactIds : await prepare(assetIds, setPreparing);
+      setPreparing(null);
+      if (ready.length === 0) {
+        toast(t("toast.develop_failed"), "bad");
+        return;
+      }
       const plan = await call("export.plan", {
-        artifactIds,
+        artifactIds: ready,
         renditions: [rendition],
         destinationGrantId: folder.grantId,
         nameTemplate: "{stem}_{width}x{height}",
@@ -164,6 +250,7 @@ export function ExportPanel(props: { artifactIds: string[]; onEnlarge?: () => vo
       fail(e);
     } finally {
       setStarting(false);
+      setPreparing(null);
       setJob(null);
     }
   };
@@ -177,100 +264,95 @@ export function ExportPanel(props: { artifactIds: string[]; onEnlarge?: () => vo
   };
 
   // La suite s'affiche sous le bouton : elle vient à l'écran d'elle-même.
-  // biome-ignore lint/correctness/useExhaustiveDependencies: `job` et `done` signalent la suite.
+  // biome-ignore lint/correctness/useExhaustiveDependencies: ces valeurs signalent la suite.
   useEffect(() => {
     outcome.current?.scrollIntoView({ block: "nearest", behavior: still() ? "auto" : "smooth" });
-  }, [job, done]);
+  }, [job, done, preparing]);
 
   const busy = starting || job !== null;
-  const many = artifactIds.length > 1;
+  const count = artifactIds.length || assetIds.length;
+  const many = count > 1;
   const report = done?.job.report;
   return (
     <Panel title={t("export.title")} id="export" icon="export" hue="export">
-      {artifactIds.length === 0 ? (
-        <>
-          <p className="note">{t("export.need_result")}</p>
-          {onEnlarge && (
-            <Button icon="upscale" onClick={onEnlarge}>
-              {t("export.go_enlarge")}
-            </Button>
-          )}
-        </>
-      ) : (
-        <>
-          <ExportChoices />
-          <div className="field">
-            <span className="label">{t("export.folder")}</span>
-            <div className="row">
-              {folder && <strong className="ellipsis">{folder.name}</strong>}
-              <Button icon="folder" id="export-folder" onClick={choose}>
-                {folder ? t("export.change") : t("export.choose")}
-              </Button>
-            </div>
-          </div>
-          <Button
-            kind="primary"
-            hue="export"
-            icon="export"
-            id="export-start"
-            onClick={start}
-            busy={busy}
-            disabled={!folder}
-          >
-            {many ? t("export.start_many", { n: artifactIds.length }) : t("export.start")}
-          </Button>
-          <div ref={outcome} className="outcome">
-            {job && (
-              <div aria-live="polite">
-                <Steps
-                  kind="export"
-                  phase={step?.phase ?? null}
-                  part={step?.done != null && step.total ? step.done / step.total : null}
-                />
-                {many && (
-                  <p className="note" data-id="export-count">
-                    {t("jobs.progress", {
-                      done: known?.report?.succeeded ?? 0,
-                      total: artifactIds.length,
-                    })}
-                  </p>
-                )}
-              </div>
-            )}
-            {done && report && (
-              <div className="receipt" role="status" data-id="export-done">
-                {report.succeeded > 0 && (
-                  <div className="row">
-                    <Done hue="export" />
-                    <p>
-                      <strong>
-                        {t(many ? "export.done_many" : "export.done", { n: report.succeeded })}
-                      </strong>
-                      {!many && done.file && (
-                        <span className="muted file-name">{done.file.fileName}</span>
-                      )}
-                    </p>
-                  </div>
-                )}
-                {(report.skipped > 0 || report.failed > 0) && (
-                  <p>{t.report("export", { ...report, cancelled: 0 })}</p>
-                )}
-                {report.items.slice(0, 5).map((i) => (
-                  <p className="note warning" key={i.name}>
-                    {i.name} : {t.message(i.reasonKey)}
-                  </p>
-                ))}
-                {done.file && (
-                  <Button icon="folder" onClick={() => reveal(done.file?.exportId ?? "")}>
-                    {t("export.reveal")}
-                  </Button>
-                )}
-              </div>
-            )}
-          </div>
-          <p className="note">{t("export.never_replaces")}</p>
-        </>
+      {size && (
+        <p className="size-now">
+          <strong data-id="export-size">{t.pixels(size)}</strong>
+          <span className="muted">{t.megapixels(size)}</span>
+        </p>
       )}
+      <ExportChoices />
+      <div className="field">
+        <span className="label">{t("export.folder")}</span>
+        <div className="row">
+          {folder && <strong className="ellipsis">{folder.name}</strong>}
+          <Button icon="folder" id="export-folder" onClick={choose}>
+            {folder ? t("export.change") : t("export.choose")}
+          </Button>
+        </div>
+      </div>
+      <Button
+        kind="primary"
+        hue="export"
+        icon="export"
+        id="export-start"
+        onClick={start}
+        busy={busy}
+        disabled={!folder}
+      >
+        {many ? t("export.start_many", { n: count }) : t("export.start")}
+      </Button>
+      <div ref={outcome} className="outcome">
+        {preparing && <Preparing ids={preparing} />}
+        {job && (
+          <div aria-live="polite">
+            <Steps
+              kind="export"
+              phase={step?.phase ?? null}
+              part={step?.done != null && step.total ? step.done / step.total : null}
+            />
+            {many && (
+              <p className="note" data-id="export-count">
+                {t("jobs.progress", {
+                  done: known?.report?.succeeded ?? 0,
+                  total: count,
+                })}
+              </p>
+            )}
+          </div>
+        )}
+        {done && report && (
+          <div className="receipt" role="status" data-id="export-done">
+            {report.succeeded > 0 && (
+              <div className="row">
+                <Done hue="export" />
+                <p>
+                  <strong>
+                    {t(many ? "export.done_many" : "export.done", { n: report.succeeded })}
+                  </strong>
+                  {!many && done.file && (
+                    <span className="muted file-name">{done.file.fileName}</span>
+                  )}
+                </p>
+              </div>
+            )}
+            {(report.skipped > 0 || report.failed > 0) && (
+              <p>{t.report("export", { ...report, cancelled: 0 })}</p>
+            )}
+            {report.items.slice(0, 5).map((i) => (
+              <p className="note warning" key={i.name}>
+                {i.name} : {t.message(i.reasonKey)}
+              </p>
+            ))}
+            {done.file && (
+              <Button icon="folder" onClick={() => reveal(done.file?.exportId ?? "")}>
+                {t("export.reveal")}
+              </Button>
+            )}
+          </div>
+        )}
+      </div>
+      <p className="note">{t("export.never_replaces")}</p>
     </Panel>
   );
 }

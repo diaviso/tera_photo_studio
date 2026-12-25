@@ -10,7 +10,7 @@ import type {
   LibraryOverview,
   Project,
 } from "@teraphoto/contracts";
-import { call } from "./api.ts";
+import { call, noteThumbnails } from "./api.ts";
 import { current, type Key } from "./i18n.ts";
 import { kept } from "./nav.ts";
 import { fail, toast } from "./notices.ts";
@@ -89,6 +89,7 @@ export async function reloadPhotos(): Promise<void> {
       items.set((first + i) * PAGE + j, a);
     });
   });
+  noteThumbnails(items.values());
   asked.clear();
   for (const p of pages) asked.add(p);
   listing.set({ key, total: got[0]?.total ?? 0, items, loaded: true });
@@ -105,6 +106,7 @@ export function need(from: number, to: number): void {
     page(p)
       .then((got) => {
         if (mine !== generation) return;
+        noteThumbnails(got.items);
         listing.update((l) => {
           const items = new Map(l.items);
           got.items.forEach((a, i) => {

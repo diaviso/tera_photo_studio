@@ -975,6 +975,86 @@
    ],
    "depth": 16,
    "icc": "prophoto"
+  },
+  {
+   "path": "webp/alpha.webp",
+   "sha256": "19b617f7cee71516811ef7e22de7c1a7cd403f0f084e6edc16ed4efedb679b30",
+   "bytes": 18800,
+   "about": "WebP transparent",
+   "tests": [
+    "T03"
+   ],
+   "expect": "open",
+   "alpha": true,
+   "size": [
+    240,
+    160
+   ],
+   "depth": 8
+  },
+  {
+   "path": "webp/animated.webp",
+   "sha256": "7a6c9ddffdf8317c89e03d16d1eb71eb5cabf04b314a682583e6a241ca2dea2d",
+   "bytes": 140,
+   "about": "Animation : refusée",
+   "tests": [
+    "T26"
+   ],
+   "expect": "refuse",
+   "size": [
+    32,
+    32
+   ],
+   "depth": 8
+  },
+  {
+   "path": "webp/lossless.webp",
+   "sha256": "750343e55ea6ce03c38bba6b9524198eb0e53a509815cdd18ab4e276ec4071b4",
+   "bytes": 14874,
+   "about": "WebP sans perte, à redresser",
+   "tests": [
+    "T03",
+    "T04"
+   ],
+   "expect": "open",
+   "orientation": 6,
+   "reference": "webp/plain.png",
+   "tolerance": 0,
+   "size": [
+    240,
+    160
+   ],
+   "depth": 8
+  },
+  {
+   "path": "webp/lossy.webp",
+   "sha256": "78f5216d93da8b06856696830603f8cfb439845e697324b4968cd264fdaa7c9e",
+   "bytes": 7680,
+   "about": "WebP avec perte",
+   "tests": [
+    "T03"
+   ],
+   "expect": "open",
+   "size": [
+    240,
+    160
+   ],
+   "depth": 8
+  },
+  {
+   "path": "webp/plain.png",
+   "sha256": "f2f6549bb951dd05e4521ccceb2762c9461b4483803cae67d0324d91b05e580f",
+   "bytes": 20188,
+   "about": "La même image en PNG, non tournée",
+   "tests": [
+    "T03"
+   ],
+   "expect": "open",
+   "size": [
+    240,
+    160
+   ],
+   "depth": 8
   }
  ]
 }

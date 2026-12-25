@@ -2,9 +2,11 @@
 
 use std::collections::VecDeque;
 use std::fs;
+use std::sync::atomic::Ordering;
 use std::time::{Duration, Instant};
 
 use rusqlite::OptionalExtension;
+use tp_image_core::geometry::Geometry;
 use tp_protocol::adjustments::Adjustments;
 use tp_protocol::commands::{PreviewAccepted, PreviewRequest};
 use tp_protocol::common::*;
@@ -14,6 +16,9 @@ use tp_protocol::worker::*;
 use crate::db::{Word, word};
 use crate::engine::{Engine, Request};
 use crate::fault::{Fault, Result};
+use crate::import::THUMB_EDGE;
+use crate::policy::framing;
+use crate::recipe::{recipe_of, rules};
 use crate::store::{Task, store_name, time_limit};
 use crate::{Inner, lock};
 
@@ -21,24 +26,26 @@ use crate::{Inner, lock};
 pub const MAX_PREVIEW: u64 = 3840 * 2400;
 const IDLE: Duration = Duration::from_secs(120);
 
+/// Sans demande depuis ce temps, les vignettes en retard se refont.
+const CALM: Duration = Duration::from_millis(1500);
+
 pub struct Wanted {
     id: PreviewId,
     request: PreviewRequest,
+    /// Recette à montrer ; rien pour un résultat déjà fait.
+    adjustments: Option<Adjustments>,
 }
 
 pub type Requests = VecDeque<Wanted>;
 
 impl Inner {
     pub fn request_preview(&self, r: PreviewRequest) -> Result<PreviewAccepted> {
-        if r.draft
-            .as_ref()
-            .is_some_and(|d| *d != Adjustments::default())
-        {
-            return Err(Fault::invalid("errors.not_delivered"));
-        }
-        let from = match r.artifact_id {
-            None => self.asset_size(r.asset_id)?.0,
-            Some(id) => self.result_size(r.asset_id, id)?,
+        let (from, adjustments) = match r.artifact_id {
+            None => {
+                let (size, a) = self.photo_view(&r)?;
+                (size, Some(a))
+            }
+            Some(id) => (self.result_size(r.asset_id, id)?, None),
         };
         let v = &r.viewport;
         let inside = v.x + v.size.width <= from.width && v.y + v.size.height <= from.height;
@@ -52,16 +59,41 @@ impl Inner {
             generation: r.generation,
         };
         let mut queue = lock(&self.previews);
-        // Une vue dépassée de la même image ne sera pas calculée.
-        queue
-            .retain(|w| (w.request.asset_id, w.request.artifact_id) != (r.asset_id, r.artifact_id));
+        // Une vue dépassée du même volet ne sera pas calculée.
+        queue.retain(|w| w.request.pane != r.pane);
         queue.push_back(Wanted {
             id: accepted.preview_id,
             request: r,
+            adjustments,
         });
         drop(queue);
         self.preview_wake.notify_all();
         Ok(accepted)
+    }
+
+    /// Recette demandée et taille de la photo qu'elle donne.
+    fn photo_view(&self, r: &PreviewRequest) -> Result<(PixelSize, Adjustments)> {
+        self.db(|db| {
+            let rules = rules(db, r.asset_id)?;
+            let mut a = match (&r.revision_id, &r.draft) {
+                (Some(id), _) => recipe_of(db, r.asset_id, *id)?,
+                (None, Some(draft)) => {
+                    crate::profiles::known(db, draft)?;
+                    rules.check(draft)?.adjustments
+                }
+                (None, None) => Adjustments::default(),
+            };
+            if r.untouched {
+                a = framing(&a);
+            }
+            let shown = Geometry::fitted(&a, rules.size.width, rules.size.height);
+            let size = if r.uncropped {
+                shown.frame()
+            } else {
+                shown.size()
+            };
+            Ok((size, a))
+        })
     }
 
     fn result_size(&self, asset: AssetId, id: ArtifactId) -> Result<PixelSize> {
@@ -90,6 +122,10 @@ impl Inner {
         while !self.stopping() {
             let next = lock(&self.previews).pop_front();
             let Some(wanted) = next else {
+                if last.elapsed() > CALM && self.thumbs_due.load(Ordering::SeqCst) {
+                    self.redraw_one(&mut engine);
+                    continue;
+                }
                 if last.elapsed() > IDLE {
                     engine.stop();
                 }
@@ -102,9 +138,9 @@ impl Inner {
                 continue;
             };
             let started = Instant::now();
-            let shown = match self.draw(&mut engine, &wanted.request) {
+            let shown = match self.draw(&mut engine, &wanted) {
                 // Le moteur a pu tomber sur une autre image : un second essai suffit.
-                Err(e) if e.transient() => self.draw(&mut engine, &wanted.request),
+                Err(e) if e.transient() => self.draw(&mut engine, &wanted),
                 other => other,
             };
             let generation = wanted.request.generation;
@@ -130,7 +166,12 @@ impl Inner {
         }
     }
 
-    fn draw(&self, engine: &mut Engine, r: &PreviewRequest) -> Result<u32> {
+    fn draw(&self, engine: &mut Engine, w: &Wanted) -> Result<u32> {
+        let r = &w.request;
+        let look = match &w.adjustments {
+            Some(a) => Some(self.prepare(r.asset_id, a.clone())?),
+            None => None,
+        };
         let job = JobId::random();
         let folder = self.folders.job(job);
         fs::create_dir_all(&folder)?;
@@ -149,14 +190,20 @@ impl Inner {
         };
         let _ = fs::remove_dir_all(&folder);
         let image = image?;
+        let mut inputs = vec![(store_name(image.id), image.sha256.clone())];
+        let development = look.map(|l| {
+            inputs.extend(l.table);
+            l.development
+        });
         let request = Request {
             job,
             step: Operation::PreviewRender(Box::new(PreviewParams {
-                adjustments: Adjustments::default(),
+                development: development.unwrap_or_default(),
+                uncropped: r.uncropped,
                 viewport: r.viewport.clone(),
                 generation: r.generation,
             })),
-            inputs: vec![(store_name(image.id), image.sha256.clone())],
+            inputs,
             output: None,
             limit: time_limit(crate::size::pixels(r.viewport.size)),
             cancelled: &cancelled,
@@ -171,13 +218,86 @@ impl Inner {
         }
     }
 
+    /// Des vignettes sont à refaire : quand l'utilisateur ne bouge plus.
+    pub fn redraw_thumbs(&self) {
+        self.thumbs_due.store(true, Ordering::SeqCst);
+        self.preview_wake.notify_all();
+    }
+
+    /// Refait une vignette qui ne montre plus la recette courante.
+    fn redraw_one(&self, engine: &mut Engine) {
+        self.thumbs_due.store(false, Ordering::SeqCst);
+        let sql = "SELECT a.id, r.recipe_json, r.recipe_hash FROM assets a
+                   JOIN revisions r ON r.id = a.current_revision_id
+                   WHERE a.thumb_hash <> r.recipe_hash AND a.removed_at IS NULL
+                   ORDER BY a.seq DESC LIMIT 1";
+        type Late = (AssetId, String, String);
+        let late: Result<Option<Late>> = self.db(|db| {
+            let row = db.query_row(sql, [], |r| {
+                Ok((r.get::<_, Word<_>>(0)?.0, r.get(1)?, r.get(2)?))
+            });
+            Ok(row.optional()?)
+        });
+        let Ok(Some((asset, recipe, hash))) = late else {
+            return;
+        };
+        let done = self.redraw(engine, asset, &recipe);
+        if self.stopping() {
+            return;
+        }
+        if let Err(e) = &done {
+            // Original absent, par exemple : ne pas recommencer sans fin.
+            self.write_log("thumbnail", e.key);
+        }
+        let noted = self.db(|db| {
+            let sql = "UPDATE assets SET thumb_hash = ?2, thumb_version = thumb_version + ?3
+                       WHERE id = ?1";
+            db.execute(sql, (word(&asset), &hash, done.is_ok()))?;
+            Ok(())
+        });
+        if noted.is_ok() {
+            // Il y en a peut-être d'autres.
+            self.thumbs_due.store(true, Ordering::SeqCst);
+            self.touch();
+        }
+    }
+
+    fn redraw(&self, engine: &mut Engine, asset: AssetId, recipe: &str) -> Result<()> {
+        let look = self.prepare(asset, serde_json::from_str(recipe)?)?;
+        let job = JobId::random();
+        let folder = self.folders.job(job);
+        fs::create_dir_all(&folder)?;
+        let cancelled = || self.stopping();
+        let mut task = Task {
+            engine,
+            job,
+            cancelled: &cancelled,
+            progress: &mut |_, _, _| {},
+        };
+        let made = self.base(&mut task, asset).and_then(|base| {
+            let mut inputs = vec![(store_name(base.id), base.sha256.clone())];
+            inputs.extend(look.table);
+            let step = Operation::DevelopThumbnail(Box::new(DevelopThumbnailParams {
+                development: look.development,
+                long_edge: THUMB_EDGE,
+            }));
+            task.run(self, step, inputs, Some("thumb.jpg"), 0)?;
+            let thumb = fs::read(folder.join("thumb.jpg"))?;
+            if !thumb.starts_with(&[0xff, 0xd8]) || thumb.len() > 2 << 20 {
+                return Err(Fault::ENGINE);
+            }
+            self.folders.write_thumb(asset, &thumb)
+        });
+        let _ = fs::remove_dir_all(&folder);
+        made
+    }
+
     pub fn compare(
         &self,
         asset: AssetId,
         ids: &[ArtifactId],
     ) -> Result<tp_protocol::commands::CompareResolveResponse> {
         use tp_protocol::commands::{CompareItem, CompareResolveResponse, CompareTransform};
-        let (from, _) = self.asset_size(asset)?;
         let sql = "SELECT sha256, revision_id FROM artifacts WHERE id = ?1";
         let items = ids.iter().map(|id| {
             let size = self.result_size(asset, *id)?;
@@ -185,6 +305,7 @@ impl Inner {
                 let read = |r: &rusqlite::Row<'_>| Ok((r.get(0)?, r.get::<_, Word<_>>(1)?.0));
                 Ok(db.query_row(sql, [word(id)], read)?)
             })?;
+            let from = self.developed_size(asset, revision)?.0;
             Ok(CompareItem {
                 artifact: ArtifactRef {
                     artifact_id: *id,

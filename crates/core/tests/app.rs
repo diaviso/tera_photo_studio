@@ -132,8 +132,7 @@ fn hostile_files_never_stop_an_import() {
         if !["hostile", "geometry", "orientation", "tiff"].contains(&folder) {
             continue;
         }
-        let ours = name.ends_with(".png") || name.ends_with(".jpg");
-        if ours && f["expect"] == "open" {
+        if f["expect"] == "open" {
             opened += 1;
             contents.insert(f["sha256"].as_str().unwrap());
         } else if f["expect"] != "data" {
@@ -352,12 +351,8 @@ fn bad_requests_are_refused_and_explained() {
     assert_eq!(refused, "plan.already_large_enough");
     let id = app.enlarge(&asset, 2);
     let to = room.join("sorties");
-    for (what, value) in [("format", json!("tiff")), ("quality", json!(20))] {
-        let mut r = rendition("jpeg", json!(90), "srgb", "none");
-        r[what] = value;
-        if what == "format" {
-            r["quality"] = Value::Null;
-        }
+    for (what, format, quality) in [("webp", "webp", 80), ("quality", "jpeg", 20)] {
+        let r = rendition(format, json!(quality), "srgb", "none");
         let refused = app.plan_export(std::slice::from_ref(&id), json!([r]), &to);
         assert_eq!(refused.unwrap_err(), "errors.not_delivered", "{what}");
     }

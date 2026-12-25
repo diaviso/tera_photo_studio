@@ -149,7 +149,7 @@ impl Inner {
         // Importer des photos n'attend pas la fin d'un long lot.
         let lanes: [(&str, &'static str); 2] = [
             ("tp-import", "('import', 'relink', 'analyze')"),
-            ("tp-process", "('upscale', 'export')"),
+            ("tp-process", "('upscale', 'develop', 'export')"),
         ];
         let mut threads: Vec<_> = lanes
             .into_iter()
@@ -327,7 +327,7 @@ impl Inner {
             .map_err(Fault::from)
             .and_then(|()| match job.kind {
                 JobKind::Import => self.import(&mut task, job),
-                JobKind::Upscale => self.upscale(&mut task, job),
+                JobKind::Upscale | JobKind::Develop => self.upscale(&mut task, job),
                 JobKind::Export => self.export(&mut task, job),
                 JobKind::Analyze => self.analyze(&mut task, job),
                 JobKind::Relink => self.relink(&mut task, job),
@@ -501,14 +501,17 @@ impl Inner {
             let sql = "SELECT report, position FROM jobs WHERE id = ?1";
             Ok(db.query_row(sql, [word(&id)], |r| Ok((r.get(0)?, r.get(1)?)))?)
         })?;
-        let empty = JobReport {
-            succeeded: 0,
-            skipped: 0,
-            failed: 0,
-            items: Vec::new(),
-        };
         let report = report.and_then(|t| serde_json::from_str(&t).ok());
-        Ok((report.unwrap_or(empty), position as usize))
+        Ok((report.unwrap_or_else(empty_report), position as usize))
+    }
+}
+
+pub fn empty_report() -> JobReport {
+    JobReport {
+        succeeded: 0,
+        skipped: 0,
+        failed: 0,
+        items: Vec::new(),
     }
 }
 

@@ -1,8 +1,8 @@
 /** Travaux et événements du cœur. Le cœur fait foi : tout se relit. */
 
-import type { EventMessage, JobProgress, JobSummary } from "@teraphoto/contracts";
+import type { EventMessage, JobKind, JobProgress, JobSummary } from "@teraphoto/contracts";
 import { call, onEvent } from "./api.ts";
-import { current } from "./i18n.ts";
+import { current, type Key } from "./i18n.ts";
 import { overview, query, reloadOverview, reloadPhotos, revision } from "./library.ts";
 import { isOver, status } from "./model.ts";
 import { go, opened, screen } from "./nav.ts";
@@ -73,6 +73,21 @@ export async function olderJobs(): Promise<void> {
   jobs.update((all) => [...all, ...items.filter((j) => !known.has(j.jobId))]);
 }
 
+/** Attend la fin de travaux lancés depuis un panneau ; rend leur dernier état. */
+export function allFinished(jobIds: string[]): Promise<JobSummary[]> {
+  const wanted = new Set(jobIds);
+  return new Promise((resolve) => {
+    const look = () => {
+      const mine = jobs.get().filter((j) => wanted.has(j.jobId));
+      if (mine.length < wanted.size || !mine.every(isOver)) return;
+      stop();
+      resolve(mine);
+    };
+    const stop = jobs.subscribe(look);
+    void reloadJobs().then(look).catch(fail);
+  });
+}
+
 /** Attend la fin d'un travail lancé depuis un panneau. */
 export function finished(jobId: string): Promise<JobSummary> {
   return new Promise((resolve) => {
@@ -137,6 +152,8 @@ function announceSearch(job: JobSummary): void {
 /** Exports dont le résultat s'affiche déjà sous les yeux de l'utilisateur. */
 export const watched = new Set<string>();
 
+const FAILED: Partial<Record<JobKind, Key>> = { develop: "toast.develop_failed" };
+
 /** Un travail se termine alors qu'on regarde ailleurs : le dire, une fois par lot. */
 function announceEnd(job: JobSummary): void {
   const t = current();
@@ -146,11 +163,17 @@ function announceEnd(job: JobSummary): void {
   if (!mates.every(isOver)) return;
   const now = status({ id: job.jobId, jobs: mates }, new Map());
   const tone = now.failed > 0 ? "bad" : "good";
+  // Une photo préparée pour l'export : c'est l'export qui s'annonce.
+  if (job.kind === "develop" && now.failed === 0) return;
   const report = t.report(job.kind, now);
   if (job.kind === "export") toast(t("toast.export", { report }), tone, see);
   else if (mates.length > 1) toast(t("toast.batch", { n: mates.length, report }), tone, see);
   else if (here !== "studio" || opened.get() !== job.assetId)
-    toast(t(now.failed > 0 ? "toast.enlarge_failed" : "toast.enlarged"), tone, see);
+    toast(
+      t(now.failed > 0 ? (FAILED[job.kind] ?? "toast.enlarge_failed") : "toast.enlarged"),
+      tone,
+      see,
+    );
 }
 
 /** Regroupe les demandes rapprochées : un import de 500 photos ne relit pas 500 fois. */

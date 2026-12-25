@@ -12,11 +12,14 @@ use crate::adjustments::Adjustments;
 use crate::common::*;
 use crate::decode::{Contract, ContractError, Problem, decode};
 use crate::library::*;
+use crate::recipe::*;
 use crate::settings::*;
 use crate::workflow::WorkflowRef;
 
 words! {
-    PickerPurpose { ImportFiles, ImportFolder, ExportFolder, SearchFolder, WorkFolder, BackupFolder }
+    PickerPurpose {
+        ImportFiles, ImportFolder, ExportFolder, SearchFolder, WorkFolder, BackupFolder, ColourTables,
+    }
     GrantKind { File, Folder }
     AssetStatus { Available, Missing, Changed }
     /// État d'un travail (doc 09).
@@ -29,7 +32,8 @@ words! {
     /// Fichier déjà présent à destination. Un original n'est jamais remplacé.
     CollisionPolicy { Rename, Skip, Replace }
     GpuVendor { Nvidia, Intel, Amd, Other }
-    JobKind { Import, Upscale, Export, Analyze, Relink }
+    /// `develop` : la photo retouchée, à sa taille.
+    JobKind { Import, Upscale, Develop, Export, Analyze, Relink }
 }
 
 dto! {
@@ -99,6 +103,10 @@ dto! {
         imported_at: Timestamp,
         status: AssetStatus,
         coverage: CoverageState,
+        /// Vrai si la photo a une retouche.
+        edited: bool,
+        /// Change avec la vignette.
+        thumb_version: u32,
         /// Taille du dernier agrandissement réussi.
         enlarged_to: Option<PixelSize>,
         #[schemars(range(max = 5))]
@@ -160,7 +168,7 @@ dto! {
         created_at: Timestamp,
     }
 
-    /// Partie visible, en pixels de l'image redressée.
+    /// Partie visible, en pixels de l'image montrée.
     Viewport {
         #[schemars(range(max = 1_000_000))]
         x: u32,
@@ -172,13 +180,19 @@ dto! {
     }
     PreviewRequest {
         asset_id: AssetId,
-        /// `null` : image d'origine.
+        /// Une seule source : révision, résultat ou brouillon. Aucune : image d'origine.
         revision_id: Option<RevisionId>,
-        /// Résultat à montrer à la place ; exclut révision et brouillon.
         artifact_id: Option<ArtifactId>,
-        /// Brouillon non enregistré, appliqué par-dessus.
+        /// Recette pas encore enregistrée.
         draft: Option<Adjustments>,
         viewport: Viewport,
+        /// Montre toute la photo tournée, sans la recadrer ; le vide est transparent.
+        uncropped: bool,
+        /// Garde le cadrage, sans aucune retouche : la photo « avant ».
+        untouched: bool,
+        /// Volet qui demande : sa nouvelle demande remplace la précédente.
+        #[schemars(range(max = 7))]
+        pane: u32,
         /// Croît à chaque demande : un résultat plus ancien est ignoré.
         generation: u32,
     }
@@ -190,7 +204,7 @@ dto! {
         #[schemars(length(min = 1, max = 4))]
         artifact_ids: Vec<ArtifactId>,
     }
-    /// Passage des pixels de l'original redressé à ceux de l'image comparée.
+    /// Passage des pixels de la photo, cadrée comme le résultat, à ceux du résultat.
     CompareTransform {
         #[schemars(range(min = 0.001, max = 1000.0))]
         scale_x: f64,
@@ -428,9 +442,18 @@ impl Contract for PreviewRequest {
             .draft
             .as_ref()
             .map_or_else(Vec::new, |d| d.problems("/draft"));
-        if self.artifact_id.is_some() && (self.revision_id.is_some() || self.draft.is_some()) {
-            let m = "un résultat se montre tel quel, sans révision ni brouillon";
+        let asked = [
+            self.artifact_id.is_some(),
+            self.revision_id.is_some(),
+            self.draft.is_some(),
+        ];
+        if asked.iter().filter(|a| **a).count() > 1 {
+            let m = "résultat, révision et brouillon s'excluent";
             out.push(Problem::new("/artifactId", m));
+        }
+        if (self.uncropped || self.untouched) && self.artifact_id.is_some() {
+            let m = "un résultat est déjà recadré et retouché";
+            out.push(Problem::new("/uncropped", m));
         }
         out
     }
@@ -507,7 +530,15 @@ commands! {
     "asset.list": AssetListRequest => AssetListResponse;
     "asset.get": AssetGetRequest => AssetDetail;
     "coverage.get": CoverageGetRequest => CoverageGetResponse;
-    "recipe.commit": RecipeCommitRequest => RecipeSnapshot;
+    "coverage.confirm": CoverageConfirmRequest => CoverageConfirmResponse;
+    "recipe.get": RecipeGetRequest => RecipeState;
+    "recipe.validate": RecipeValidateRequest => RecipeCheck;
+    "recipe.commit": RecipeCommitRequest => RecipeState;
+    "recipe.history": RecipeHistoryRequest => RecipeHistoryResponse;
+    "recipe.restore": RecipeRestoreRequest => RecipeState;
+    "profile.list": Empty => ProfileListResponse;
+    "profile.import": ProfileImportRequest => ProfileImportResponse;
+    "profile.remove": ProfileRemoveRequest => ProfileListResponse;
     "preview.request": PreviewRequest => PreviewAccepted;
     "preview.cancel": PreviewCancelRequest => Empty;
     "compare.resolve": CompareResolveRequest => CompareResolveResponse;

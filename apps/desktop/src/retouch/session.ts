@@ -1,0 +1,273 @@
+/** Retouche en cours : ce que l'on voit, ce que le cœur a gardé, et comment revenir. */
+
+import type { Adjustments, RecipeCheck, RecipeState } from "@teraphoto/contracts";
+import { call } from "../api.ts";
+import { current } from "../i18n.ts";
+import { revision } from "../library.ts";
+import { fail, toast } from "../notices.ts";
+import { useStore, value } from "../store.ts";
+import { pasted } from "./recipe.ts";
+
+export interface Session {
+  assetId: string;
+  /** Recette enregistrée, avec les bornes de cette photo. */
+  saved: RecipeState;
+  /** Recette telle que les curseurs la montrent. */
+  draft: Adjustments;
+  /** Dernière recette vérifiée par le cœur, et le cadre qu'elle donne. */
+  seen: Adjustments;
+  check: RecipeCheck;
+  past: Adjustments[];
+  future: Adjustments[];
+  /** Le brouillon vient d'un retour en arrière : il ne compte pas pour une étape. */
+  turned: boolean;
+}
+
+export const session = value<Session | null>(null);
+/** Enregistrement en cours : l'écran le montre. */
+export const saving = value(false);
+/** Réglages copiés d'une photo, à coller sur d'autres. */
+export const copied = value<Adjustments | null>(null);
+
+export function useSession(): Session | null {
+  return useStore(session);
+}
+
+const STEPS = 100;
+
+function dirty(s: Session): boolean {
+  return s.draft !== s.saved.snapshot.adjustments;
+}
+
+/** Change la photo ouverte, sauf si une autre l'a déjà remplacée. */
+function update(assetId: string, change: (s: Session) => Session): void {
+  const s = session.get();
+  if (s?.assetId === assetId) session.set(change(s));
+}
+
+export async function openRecipe(assetId: string): Promise<void> {
+  if (session.get()?.assetId === assetId) return;
+  await flush();
+  session.set(null);
+  opening = assetId;
+  try {
+    const saved = await call("recipe.get", { assetId });
+    if (opening === assetId) session.set(start(assetId, saved));
+  } catch (e) {
+    fail(e);
+  }
+}
+let opening: string | null = null;
+
+function start(assetId: string, saved: RecipeState): Session {
+  const now = saved.snapshot.adjustments;
+  const { check } = saved;
+  return { assetId, saved, draft: now, seen: now, check, past: [], future: [], turned: false };
+}
+
+export async function closeRecipe(): Promise<void> {
+  opening = null;
+  await flush();
+  session.set(null);
+}
+
+/** Relit la recette : elle a pu changer depuis la bibliothèque. */
+async function refresh(): Promise<void> {
+  const s = session.get();
+  if (!s || dirty(s) || saving.get()) return;
+  const saved = await call("recipe.get", { assetId: s.assetId });
+  update(s.assetId, (now) => {
+    if (dirty(now) || now.saved.snapshot.revisionId !== s.saved.snapshot.revisionId) return now;
+    const same = saved.snapshot.revisionId === now.saved.snapshot.revisionId;
+    if (!same) return start(s.assetId, saved);
+    const kept = { ...saved, snapshot: now.saved.snapshot };
+    return { ...now, saved: kept };
+  });
+}
+revision.subscribe(() => void refresh().catch(() => {}));
+
+/** Change la recette montrée. Elle s'enregistre à la fin du geste. */
+export function adjust(change: (a: Adjustments) => Adjustments): void {
+  const s = session.get();
+  if (!s) return;
+  session.set({ ...s, draft: change(s.draft), turned: false });
+  void verify();
+  saveSoon();
+}
+
+let checking = false;
+/** Le cœur dit ce qui est permis et le cadre obtenu ; seul le dernier état compte. */
+async function verify(): Promise<void> {
+  if (checking) return;
+  checking = true;
+  try {
+    for (;;) {
+      const s = session.get();
+      if (!s || s.seen === s.draft) break;
+      const { assetId, draft } = s;
+      const check = await call("recipe.validate", { assetId, adjustments: draft });
+      update(assetId, (now) => ({ ...now, seen: draft, check }));
+    }
+  } catch (e) {
+    fail(e);
+    const s = session.get();
+    if (s) session.set(start(s.assetId, s.saved));
+  } finally {
+    checking = false;
+  }
+}
+
+let held = false;
+let timer: ReturnType<typeof setTimeout> | undefined;
+globalThis.addEventListener?.(
+  "pointerdown",
+  () => {
+    held = true;
+  },
+  true,
+);
+for (const end of ["pointerup", "pointercancel"])
+  globalThis.addEventListener?.(
+    end,
+    () => {
+      held = false;
+      const s = session.get();
+      if (s && dirty(s)) saveSoon(150);
+    },
+    true,
+  );
+
+function saveSoon(wait = 700): void {
+  clearTimeout(timer);
+  timer = setTimeout(() => {
+    // Un geste n'est qu'une étape : on attend que le bouton soit relâché.
+    if (!held) void flush();
+  }, wait);
+}
+
+let writing: Promise<void> | null = null;
+
+/** Enregistre ce qui ne l'est pas encore. */
+export function flush(): Promise<void> {
+  clearTimeout(timer);
+  writing ??= write().finally(() => {
+    writing = null;
+    saving.set(false);
+  });
+  return writing;
+}
+
+async function write(): Promise<void> {
+  for (;;) {
+    const s = session.get();
+    if (!s || !dirty(s)) return;
+    const { assetId, draft } = s;
+    const before = s.saved.snapshot;
+    saving.set(true);
+    let saved: RecipeState;
+    try {
+      const expectedRevisionId = before.revisionId;
+      saved = await call("recipe.commit", { assetId, expectedRevisionId, adjustments: draft });
+    } catch (e) {
+      fail(e);
+      // Le cœur fait foi : on repart de ce qu'il a gardé.
+      const kept = await call("recipe.get", { assetId }).catch(() => s.saved);
+      update(assetId, () => start(assetId, kept));
+      return;
+    }
+    update(assetId, (now) => {
+      const fresh = saved.snapshot.adjustments;
+      const moved = saved.snapshot.revisionId !== before.revisionId;
+      const step = moved && !s.turned;
+      const past = step ? [...now.past, before.adjustments].slice(-STEPS) : now.past;
+      const next = { ...now, saved, past, future: step ? [] : now.future };
+      if (now.draft !== draft) return next;
+      return { ...next, draft: fresh, seen: fresh, check: saved.check, turned: false };
+    });
+  }
+}
+
+/** Revient d'une étape, ou en refait une. Faux s'il n'y en a pas. */
+export function turn(by: -1 | 1): boolean {
+  const s = session.get();
+  if (!s) return false;
+  // Un geste pas encore enregistré compte déjà pour une étape.
+  const past = dirty(s) && !s.turned ? [...s.past, s.saved.snapshot.adjustments] : s.past;
+  const [from, to] = by < 0 ? [past, s.future] : [s.future, past];
+  const target = from.at(-1);
+  if (!target) return false;
+  const left = from.slice(0, -1);
+  const added = [...to, s.draft];
+  session.set({
+    ...s,
+    draft: target,
+    turned: true,
+    past: by < 0 ? left : added,
+    future: by < 0 ? added : left,
+  });
+  void verify();
+  void flush();
+  return true;
+}
+
+/** Revient à une étape de l'historique. */
+export async function restore(revisionId: string): Promise<void> {
+  await flush();
+  const s = session.get();
+  if (!s) return;
+  try {
+    const { assetId } = s;
+    const now = s.saved.snapshot;
+    const saved = await call("recipe.restore", {
+      assetId,
+      revisionId,
+      expectedRevisionId: now.revisionId,
+    });
+    const past = [...s.past, now.adjustments].slice(-STEPS);
+    update(assetId, () => ({ ...start(assetId, saved), past }));
+  } catch (e) {
+    fail(e);
+  }
+}
+
+/** Dit s'il n'y a personne sur ces photos. Rend le nombre de retouches ramenées aux bornes. */
+export async function confirmNobody(assetIds: string[], nobody: boolean): Promise<number> {
+  await flush();
+  const { limited } = await call("coverage.confirm", { assetIds, nobody });
+  const s = session.get();
+  if (s && assetIds.includes(s.assetId)) {
+    const saved = await call("recipe.get", { assetId: s.assetId });
+    update(s.assetId, () => ({ ...start(s.assetId, saved), past: s.past }));
+  }
+  return limited;
+}
+
+/** Colle les réglages copiés sur ces photos. Chacune garde son cadrage et ses zones. */
+export async function pasteOn(assetIds: string[]): Promise<void> {
+  const clip = copied.get();
+  if (!clip) return;
+  const t = current();
+  let done = 0;
+  try {
+    for (const assetId of assetIds) {
+      const { snapshot } = await call("recipe.get", { assetId });
+      const adjustments = pasted(snapshot.adjustments, clip);
+      const expectedRevisionId = snapshot.revisionId;
+      await call("recipe.commit", { assetId, expectedRevisionId, adjustments });
+      done += 1;
+    }
+    toast(t.count("toast.pasted", done), "good");
+  } catch (e) {
+    fail(e);
+    if (done > 0) toast(t.count("toast.pasted", done));
+  }
+}
+
+export async function nobodyOn(assetIds: string[]): Promise<void> {
+  try {
+    await confirmNobody(assetIds, true);
+    toast(current().count("toast.nobody", assetIds.length), "good");
+  } catch (e) {
+    fail(e);
+  }
+}

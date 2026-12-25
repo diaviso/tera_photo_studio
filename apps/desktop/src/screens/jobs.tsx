@@ -79,7 +79,7 @@ function Card(props: { group: Group; onExport: (ids: string[]) => void }) {
   const redo = list.filter((j) => j.state === "failed" || j.state === "cancelled");
   const failures = list.filter((j) => j.state === "failed");
   const results = list.flatMap((j) =>
-    j.kind === "upscale" && j.state === "completed" && j.artifact ? [j.artifact.artifactId] : [],
+    j.state === "completed" && j.artifact ? [j.artifact.artifactId] : [],
   );
   const took =
     Math.max(...list.map((j) => Date.parse(j.updatedAt))) -

@@ -1,5 +1,5 @@
-import type { ArtifactRef } from "@teraphoto/contracts";
-import { useCallback, useEffect, useRef, useState } from "react";
+import type { ArtifactRef, PixelSize } from "@teraphoto/contracts";
+import { type ReactNode, useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { call } from "../api.ts";
 import { jobs } from "../data.ts";
 import { Filmstrip } from "../filmstrip.tsx";
@@ -8,8 +8,15 @@ import { Icon } from "../icons.tsx";
 import { Facts } from "../library/details.tsx";
 import { mark, rate, revealPhoto } from "../library.ts";
 import { go, opened, type Tab, tab } from "../nav.ts";
+import { CropFrame, CropPanel } from "../panels/crop.tsx";
 import { EnlargePanel } from "../panels/enlarge.tsx";
 import { ExportPanel } from "../panels/export.tsx";
+import { RetouchBar, RetouchPanel } from "../panels/retouch.tsx";
+import { ZonesFrame, ZonesPanel } from "../panels/zones.tsx";
+import type { Shot } from "../preview.ts";
+import { measure } from "../retouch/histogram.tsx";
+import { FRAMING, without } from "../retouch/recipe.ts";
+import { closeRecipe, openRecipe, useSession } from "../retouch/session.ts";
 import { useStore } from "../store.ts";
 import {
   Button,
@@ -22,7 +29,7 @@ import {
   usePhoto,
   useReply,
 } from "../ui.tsx";
-import { type Mode, Viewer } from "../viewer.tsx";
+import { type Mode, type Place, Viewer } from "../viewer.tsx";
 
 /** Résultats de la photo, relus à chaque travail terminé. */
 function useResults(assetId: string): { list: ArtifactRef[]; fresh: string | null } {
@@ -76,22 +83,42 @@ function Guard({ artifactId }: { artifactId: string }) {
 
 function Results(props: {
   results: ArtifactRef[];
-  chosen: ArtifactRef | null;
-  onChoose: (artifactId: string) => void;
+  chosen: string | null;
+  /** Recette d'aujourd'hui : un résultat plus ancien le dit. */
+  current: string | undefined;
+  onChoose: (artifactId: string | null) => void;
+  /** Taille de la photo elle-même, si on peut la choisir aussi. */
+  own?: PixelSize;
 }) {
   const t = useText();
+  const { own, chosen, current } = props;
   return (
     <div className="choices">
+      {own && (
+        <label>
+          <input
+            type="radio"
+            name="result"
+            checked={chosen === null}
+            data-id="own-size"
+            onChange={() => props.onChoose(null)}
+          />
+          <span>{t.pixels(own)}</span>
+          <span className="muted">{t("export.own_size")}</span>
+        </label>
+      )}
       {props.results.map((r) => (
         <label key={r.artifactId}>
           <input
             type="radio"
             name="result"
-            checked={r.artifactId === props.chosen?.artifactId}
+            checked={r.artifactId === chosen}
             onChange={() => props.onChoose(r.artifactId)}
           />
           <span>{t.pixels(r.size)}</span>
-          <span className="muted">{t.megapixels(r.size)}</span>
+          <span className={r.revisionId === current ? "muted" : "problem"}>
+            {r.revisionId === current ? t.megapixels(r.size) : t("studio.stale")}
+          </span>
         </label>
       ))}
     </div>
@@ -104,6 +131,10 @@ function Info({ assetId }: { assetId: string }) {
   if (!photo) return null;
   return (
     <Panel title={t("studio.info")} id="info" icon="info">
+      <div className="judge">
+        <Stars value={photo.summary.rating} onChange={(n) => rate([assetId], n)} />
+        <Flags value={photo.summary.flag} onChange={(f) => mark([assetId], f)} />
+      </div>
       <Facts assetId={assetId} />
       <dl className="facts">
         <dt>{t("studio.depth")}</dt>
@@ -120,35 +151,139 @@ function Info({ assetId }: { assetId: string }) {
   );
 }
 
+/** Taille de la photo d'où vient ce résultat, retouchée comme à ce moment-là. */
+function useOrigin(assetId: string, result: ArtifactRef | null): PixelSize | null {
+  const { data } = useReply(result?.artifactId ?? null, () =>
+    call("compare.resolve", { assetId, artifactIds: result ? [result.artifactId] : [] }),
+  );
+  const found = data?.items[0];
+  if (!found) return null;
+  const { size } = found.artifact;
+  const { scaleX, scaleY } = found.transform;
+  return {
+    width: Math.round(size.width / scaleX),
+    height: Math.round(size.height / scaleY),
+  };
+}
+
+const SHOWN = {
+  artifactId: null,
+  revisionId: null,
+  draft: null,
+  uncropped: false,
+  untouched: false,
+};
+
+/** Versions de la photo à montrer, selon l'onglet et le résultat choisi. */
+function useShots(assetId: string, result: ArtifactRef | null, cropping: boolean) {
+  const t = useText();
+  const s = useSession();
+  const origin = useOrigin(assetId, result);
+  const { seen, check } = s ?? {};
+  return useMemo((): { before: Shot | null; after: Shot } | null => {
+    if (!seen || !check) return null;
+    if (cropping) {
+      const draft = without(seen, ["crop"]);
+      const version = JSON.stringify(draft);
+      const ask = { ...SHOWN, draft, uncropped: true };
+      const label = t("studio.photo");
+      return { before: null, after: { key: "frame", version, size: check.frame, label, ask } };
+    }
+    if (result && origin) {
+      const { artifactId, revisionId, size } = result;
+      const photo = {
+        key: revisionId,
+        version: revisionId,
+        size: origin,
+        label: t("studio.photo"),
+        ask: { ...SHOWN, revisionId },
+      };
+      const made = { key: artifactId, version: "", size, label: t("studio.result") };
+      return { before: photo, after: { ...made, ask: { ...SHOWN, artifactId } } };
+    }
+    const framed = Object.fromEntries(FRAMING.map((n) => [n, seen[n]]));
+    const { size } = check;
+    const plain = without(seen, FRAMING);
+    const edited = Object.keys(plain).length > 0;
+    return {
+      before: edited
+        ? {
+            key: "before",
+            version: JSON.stringify(framed),
+            size,
+            label: t("studio.before"),
+            ask: { ...SHOWN, draft: seen, untouched: true },
+          }
+        : null,
+      after: {
+        key: "photo",
+        version: JSON.stringify(seen),
+        size,
+        label: edited ? t("studio.after") : t("studio.photo"),
+        ask: { ...SHOWN, draft: seen },
+      },
+    };
+  }, [t, seen, check, result, origin, cropping]);
+}
+
+const OVERLAYS: Partial<Record<Tab, (place: Place) => ReactNode>> = {
+  crop: (place) => <CropFrame place={place} />,
+  zones: (place) => <ZonesFrame place={place} />,
+};
+
 function Open({ assetId }: { assetId: string }) {
   const t = useText();
   const photo = usePhoto(assetId);
+  const s = useSession();
   const { list, fresh } = useResults(assetId);
-  const [chosen, setChosen] = useState<string | null>(null);
-  const [mode, setMode] = useState<Mode>("split");
+  /** Résultat choisi à la main ; `null` : la photo elle-même. */
+  const [picked, setPicked] = useState<string | null | undefined>(undefined);
+  /** Une retouche se regarde seule, un agrandissement se compare. */
+  const [alone, setAlone] = useState<Mode>("result");
+  const [compared, setCompared] = useState<Mode>("split");
   const [revealed, setRevealed] = useState<string | null>(null);
   const shown = useStore(tab);
+  useEffect(() => {
+    void openRecipe(assetId);
+    return () => {
+      void closeRecipe();
+    };
+  }, [assetId]);
   // Un nouveau résultat s'affiche dès qu'il est prêt, en comparaison.
   useEffect(() => {
     if (!fresh) return;
-    setChosen(null);
-    setMode("split");
+    setPicked(undefined);
+    setCompared("split");
   }, [fresh]);
   const onRevealed = useCallback(() => setRevealed(fresh), [fresh]);
-  const result = list.find((r) => r.artifactId === chosen) ?? list[0] ?? null;
+  const current = s?.saved.snapshot.revisionId;
+  const enlarged = list.filter(
+    (r) => !s || !same(r.size, s.check.size) || r.revisionId !== current,
+  );
+  const latest = enlarged.find((r) => r.revisionId === current) ?? null;
+  const chosen =
+    picked === undefined ? latest : (enlarged.find((r) => r.artifactId === picked) ?? null);
+  const comparing = shown === "enlarge" || shown === "export" || shown === "info";
+  const result = comparing ? chosen : null;
+  const shots = useShots(assetId, result, shown === "crop");
+  const made = shots?.after.key === result?.artifactId;
   const summary = photo?.summary;
+  /** Photo déjà rendue à sa taille avec la recette d'aujourd'hui. */
+  const ready = list.find((r) => s && r.revisionId === current && same(r.size, s.check.size));
   return (
     <div className="with-panel">
       <div className="main">
-        {summary ? (
+        {shots ? (
           <Viewer
             assetId={assetId}
-            size={summary.size}
-            result={result}
-            mode={mode}
-            onMode={setMode}
-            fresh={fresh === revealed ? null : fresh}
+            {...shots}
+            mode={made ? compared : alone}
+            onMode={made ? setCompared : setAlone}
+            reveal={made && fresh !== revealed && fresh === result?.artifactId}
             onRevealed={onRevealed}
+            framing={shown === "crop" ? "crop" : "photo"}
+            overlay={OVERLAYS[shown]}
+            onPicture={measure}
           />
         ) : (
           <div className="stage" />
@@ -168,16 +303,16 @@ function Open({ assetId }: { assetId: string }) {
               onClick={() => void revealPhoto(assetId)}
             />
           </div>
-          <div className="judge">
-            <Stars value={summary?.rating ?? 0} onChange={(n) => rate([assetId], n)} />
-            <Flags value={summary?.flag ?? "unmarked"} onChange={(f) => mark([assetId], f)} />
-          </div>
           <Segments<Tab>
             label={t("studio.tools")}
             id="tab"
+            look="tabs"
             value={shown}
             onChange={tab.set}
             options={[
+              { value: "retouch", label: t("retouch.tab"), icon: "develop", hue: "sort" },
+              { value: "crop", label: t("crop.tab"), icon: "crop", hue: "sort" },
+              { value: "zones", label: t("zones.tab"), icon: "gradient", hue: "sort" },
               { value: "enlarge", label: t("enlarge.title"), icon: "upscale" },
               { value: "export", label: t("export.title"), icon: "export", hue: "export" },
               { value: "info", label: t("studio.info"), icon: "info", hue: "import" },
@@ -185,15 +320,25 @@ function Open({ assetId }: { assetId: string }) {
           />
         </header>
         <div className="side-body tabbed" key={shown}>
+          {shown === "retouch" && <RetouchPanel />}
+          {shown === "crop" && <CropPanel />}
+          {shown === "zones" && <ZonesPanel />}
           {shown === "enlarge" && (
             <>
-              {summary && <EnlargePanel assetIds={[assetId]} size={summary.size} />}
+              {s && <EnlargePanel assetIds={[assetId]} size={s.check.size} />}
               <Panel title={t("studio.results")} id="results" icon="result">
-                {list.length === 0 && <p className="note">{t("studio.no_result")}</p>}
-                {result && (
+                {enlarged.length === 0 && <p className="note">{t("studio.no_result")}</p>}
+                {enlarged.length > 0 && (
+                  <Results
+                    results={enlarged}
+                    chosen={chosen?.artifactId ?? null}
+                    current={current}
+                    onChoose={setPicked}
+                  />
+                )}
+                {chosen && (
                   <>
-                    <Results results={list} chosen={result} onChoose={setChosen} />
-                    <Guard artifactId={result.artifactId} />
+                    <Guard artifactId={chosen.artifactId} />
                     <Button icon="export" id="to-export" onClick={() => tab.set("export")}>
                       {t("studio.to_export")}
                     </Button>
@@ -202,26 +347,36 @@ function Open({ assetId }: { assetId: string }) {
               </Panel>
             </>
           )}
-          {shown === "export" && (
+          {shown === "export" && s && (
             <>
-              {list.length > 1 && (
+              {enlarged.length > 0 && (
                 <Panel title={t("export.result")} id="results" icon="result">
-                  <Results results={list} chosen={result} onChoose={setChosen} />
+                  <Results
+                    results={enlarged}
+                    chosen={chosen?.artifactId ?? null}
+                    current={current}
+                    onChoose={setPicked}
+                    own={s.check.size}
+                  />
                 </Panel>
               )}
               <ExportPanel
-                key={result?.artifactId}
-                artifactIds={result ? [result.artifactId] : []}
-                onEnlarge={() => tab.set("enlarge")}
+                key={chosen?.artifactId ?? "own"}
+                artifactIds={chosen ? [chosen.artifactId] : ready ? [ready.artifactId] : []}
+                assetIds={[assetId]}
+                size={chosen?.size ?? s.check.size}
               />
             </>
           )}
           {shown === "info" && <Info assetId={assetId} />}
         </div>
+        {(shown === "retouch" || shown === "crop" || shown === "zones") && <RetouchBar />}
       </aside>
     </div>
   );
 }
+
+const same = (a: PixelSize, b: PixelSize) => a.width === b.width && a.height === b.height;
 
 export function Studio() {
   const t = useText();

@@ -3,9 +3,10 @@
 //! Cette bibliothèque tourne dans le cœur, pas dans le worker qui a produit
 //! l'image. Elle ne lit que le format interne et refait elle-même les calculs.
 //!
-//! En 0.1, aucune IA ne touche une photo et aucun détecteur ne cherche de
-//! personne : tout pixel est donc protégé. Le résultat doit être exactement
-//! l'agrandissement classique de la photo.
+//! Aucune IA ne touche une photo et aucun détecteur ne cherche de personne : tout
+//! pixel est donc protégé. Le résultat doit être exactement la photo développée
+//! selon sa recette, puis agrandie par la méthode classique. Les bornes de la
+//! recette sont contrôlées par le cœur (doc 19).
 
 use rayon::prelude::*;
 use tp_image_core::color::Output;
@@ -14,7 +15,7 @@ use tp_image_core::resample::{Plan, Scratch};
 use tp_image_core::{Error, Progress, Result};
 
 /// Version des règles ci-dessous. Change avec elles.
-pub const POLICY: &str = "classic-full-1";
+pub const POLICY: &str = "classic-full-2";
 
 /// Écart admis pour un JPEG relu, sur 255 : moyenne de chaque carré de 8 × 8
 /// pixels, et écart quadratique de toute l'image. Mesuré sur 26 photos et quatre
@@ -36,7 +37,7 @@ const BLOCK: usize = 8;
 /// Raison d'un refus : clé d'un texte de l'interface. `None` : l'image passe.
 pub type Refusal = Option<&'static str>;
 
-/// Refait tout l'agrandissement depuis la photo décodée et exige l'égalité exacte.
+/// Refait tout l'agrandissement depuis `base`, la photo développée par le cœur, et exige l'égalité exacte.
 pub fn check_master(
     base: &mut dyn Rows,
     master: &mut dyn Rows,

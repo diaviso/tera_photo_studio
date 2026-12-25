@@ -24,7 +24,7 @@ use crate::names;
 use crate::size::pixels;
 use crate::store::{Task, open_locked, store_name};
 use crate::time::{now_ms, text};
-use crate::upscale::{open_plan, record_guard, save_plan};
+use crate::upscale::{REFUSED, open_plan, record_guard, save_plan};
 
 const MAX_NUMBER: u32 = 10_000;
 
@@ -45,18 +45,38 @@ struct Plan {
 
 fn extension(format: OutputFormat) -> &'static str {
     match format {
+        OutputFormat::Jpeg => "jpg",
         OutputFormat::Png => "png",
-        _ => "jpg",
+        OutputFormat::Tiff => "tif",
+        OutputFormat::Webp => "webp",
     }
 }
 
-/// Ce que la version 0.1 sait écrire.
+/// Plus grand côté accepté par le format.
+fn longest(format: OutputFormat) -> u32 {
+    match format {
+        OutputFormat::Jpeg => 65_535,
+        OutputFormat::Webp => 16_383,
+        _ => u32::MAX,
+    }
+}
+
+fn too_large(format: OutputFormat) -> &'static str {
+    if format == OutputFormat::Webp {
+        "export.too_large_for_webp"
+    } else {
+        "export.too_large_for_jpeg"
+    }
+}
+
+/// Ce que cette version sait écrire.
 fn delivered(r: &RenditionSpec) -> bool {
     let quality = r
         .quality
         .is_none_or(|q| q >= tp_export_guard::MIN_JPEG_QUALITY);
-    matches!(r.format, OutputFormat::Jpeg | OutputFormat::Png)
-        && matches!(r.color, OutputColor::Srgb | OutputColor::DisplayP3)
+    // Le WebP est écrit sans perte : un réglage de qualité n'y aurait pas de sens.
+    !(r.format == OutputFormat::Webp && r.quality.is_some())
+        && !matches!(r.color, OutputColor::Custom { .. })
         && r.dimension.is_none()
         && r.watermark_id.is_none()
         && quality
@@ -134,8 +154,7 @@ impl Inner {
                     stem = format!("{base} ({n})");
                 }
                 let file_name = format!("{stem}.{e}");
-                let jpeg = rendition.format == OutputFormat::Jpeg;
-                let refused = jpeg && size.width.max(size.height) > 65_535;
+                let refused = size.width.max(size.height) > longest(rendition.format);
                 shown.push(ExportPlanItem {
                     artifact_id: *artifact,
                     rendition: rank as u32,
@@ -143,7 +162,7 @@ impl Inner {
                     file_name: DisplayText(file_name),
                     size,
                     estimated_bytes: None,
-                    refused_key: refused.then(|| MessageKey("export.too_large_for_jpeg".into())),
+                    refused_key: refused.then(|| MessageKey(too_large(rendition.format).into())),
                 });
                 if !refused {
                     plan.push(Item {
@@ -156,7 +175,11 @@ impl Inner {
             }
         }
         if plan.is_empty() {
-            return Err(Fault::invalid("export.too_large_for_jpeg"));
+            let format = r
+                .renditions
+                .first()
+                .map_or(OutputFormat::Jpeg, |r| r.format);
+            return Err(Fault::invalid(too_large(format)));
         }
         let total = shown.len() as u32;
         shown.truncate(200);
@@ -179,7 +202,8 @@ impl Inner {
         let sql = "SELECT a.width, a.height,
             (SELECT name FROM assets p WHERE p.id = a.asset_id),
             (SELECT verdict FROM guards g WHERE g.artifact_id = a.id AND g.export_id IS NULL
-             AND g.artifact_hash = a.sha256 ORDER BY seq DESC LIMIT 1)
+             AND g.artifact_hash = a.sha256 ORDER BY seq DESC LIMIT 1),
+            a.asset_id, a.revision_id
             FROM artifacts a WHERE a.id = ?1 AND a.kind = 'master'";
         let row = self.db(|db| {
             let row = db.query_row(sql, [word(&id)], |r| {
@@ -188,19 +212,19 @@ impl Inner {
                     height: r.get(1)?,
                 };
                 let (name, verdict) = (r.get::<_, Option<String>>(2)?, r.get(3)?);
-                Ok((name.unwrap_or_default(), size, verdict))
+                let photo = (r.get::<_, Word<_>>(4)?.0, r.get::<_, Word<_>>(5)?.0);
+                Ok((name.unwrap_or_default(), size, verdict, photo))
             });
             row.optional()?
                 .ok_or(Fault::missing("errors.result_unknown"))
         })?;
-        let (name, size, verdict): (_, _, Option<Word<GuardVerdict>>) = row;
-        match verdict {
-            Some(Word(GuardVerdict::Pass)) => Ok((name, size)),
-            _ => Err(Fault::new(
-                ErrorCode::GuardRejected,
-                "errors.guard_rejected",
-            )),
+        let (name, size, verdict, (asset, revision)): (_, _, Option<Word<GuardVerdict>>, _) = row;
+        if !verdict.is_some_and(|v| v.0 == GuardVerdict::Pass) {
+            return Err(REFUSED);
         }
+        // Une personne a pu être signalée depuis.
+        self.permitted(asset, revision)?;
+        Ok((name, size))
     }
 
     pub fn start_export(&self, r: &ExportStartRequest) -> Result<ExportStartResponse> {
@@ -489,6 +513,7 @@ impl Inner {
     /// Écrit le fichier dans le dossier de travail, le relit et le contrôle.
     fn write_and_check(&self, task: &mut Task<'_>, e: &Pending) -> Result<Made> {
         let count = pixels(e.size);
+        self.exportable(e.artifact)?;
         let master = self.master(task, e.artifact)?;
         let mut reference = self.open_image(&master)?;
         let sql = "SELECT asset_id FROM artifacts WHERE id = ?1";
@@ -524,11 +549,13 @@ impl Inner {
         let (mut back, _) = self.receive(task, "read.tpr", &result, e.size)?;
         let out = Output {
             gamut: match e.rendition.color {
+                OutputColor::Srgb | OutputColor::Custom { .. } => Gamut::Srgb,
                 OutputColor::DisplayP3 => Gamut::DisplayP3,
-                _ => Gamut::Srgb,
+                OutputColor::AdobeRgb => Gamut::AdobeRgb,
+                OutputColor::Prophoto => Gamut::Prophoto,
             },
             sixteen_bits: e.rendition.bit_depth == BitDepth::Sixteen,
-            alpha: e.rendition.format == OutputFormat::Png && reference.info().channels == 4,
+            alpha: e.rendition.format != OutputFormat::Jpeg && reference.info().channels == 4,
         };
         let verdict = {
             let (progress, cancelled) = (&mut *task.progress, task.cancelled);
@@ -540,17 +567,19 @@ impl Inner {
             tp_export_guard::check_file(&mut reference, &mut back, out, quality, &mut tick)?
         };
         let guard = self.db(|db| {
-            let (id, hash) = (Some(e.id), &master.sha256);
-            record_guard(db, e.artifact, id, &sha256, hash, verdict)
+            record_guard(
+                db,
+                (e.artifact, Some(e.id)),
+                &sha256,
+                &master.sha256,
+                verdict,
+            )
         })?;
         drop(back);
         let _ = fs::remove_file(folder.join("read.tpr"));
         if let Some(reason) = verdict {
             self.write_log("guard", reason);
-            return Err(Fault::new(
-                ErrorCode::GuardRejected,
-                "errors.guard_rejected",
-            ));
+            return Err(REFUSED);
         }
         Ok(Made {
             name,

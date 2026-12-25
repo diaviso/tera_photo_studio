@@ -10,6 +10,7 @@ use rusqlite::OptionalExtension;
 use sha2::{Digest, Sha256};
 use tp_image_core::raster::hex;
 use tp_platform::files::FileId;
+use tp_protocol::adjustments::Adjustments;
 use tp_protocol::commands::{GrantKind, JobAccepted, JobKind};
 use tp_protocol::common::*;
 use tp_protocol::events::JobPhase;
@@ -20,16 +21,24 @@ use crate::fault::{Fault, Result};
 use crate::jobs::{Job, Outcome, insert, note, reject};
 use crate::organize::{add_to_project, read_project};
 use crate::places::{Found, locate, modified, name, path_key};
+use crate::recipe::{insert_revision, neutral_hash};
 use crate::store::Task;
 use crate::time::{now_ms, photo_ms};
 use crate::{Inner, lock};
 
-const OPENED: &[&str] = &["jpg", "jpeg", "jpe", "jfif", "png"];
-/// Photos que l'on sait reconnaître mais pas encore ouvrir : signalées dans le bilan.
-const LATER: &[&str] = &[
-    "tif", "tiff", "webp", "heic", "heif", "avif", "bmp", "gif", "psd", "cr2", "cr3", "crw", "nef",
-    "nrw", "arw", "srf", "sr2", "dng", "raf", "orf", "rw2", "pef", "srw", "x3f", "3fr", "iiq",
+const OPENED: &[&str] = &["jpg", "jpeg", "jpe", "jfif", "png", "tif", "tiff", "webp"];
+/// Ouverts si le lecteur RAW est là.
+const RAW: &[&str] = &[
+    "3fr", "arw", "cr2", "cr3", "crw", "dcr", "dng", "erf", "iiq", "kdc", "mef", "mos", "mrw",
+    "nef", "nrw", "orf", "pef", "raf", "rw2", "rwl", "sr2", "srf", "srw", "x3f",
 ];
+/// Photos que l'on sait reconnaître mais pas encore ouvrir : signalées dans le bilan.
+const LATER: &[&str] = &["avif", "bmp", "gif", "heic", "heif", "hif", "jxl", "psd"];
+/// Extensions proposées dans la boîte de choix.
+pub fn photo_extensions() -> Vec<&'static str> {
+    OPENED.iter().chain(RAW).copied().collect()
+}
+
 const MAX_FILE: u64 = 1 << 30;
 const MAX_FILES: usize = 100_000;
 const MAX_DEPTH: u32 = 32;
@@ -266,7 +275,7 @@ impl Inner {
         let seen = inspect(self, task, &copied.sha256)?;
         let info = seen.info;
         let id = AssetId::random();
-        fs::write(self.folders.thumb(id), &seen.thumb)?;
+        self.folders.write_thumb(id, &seen.thumb)?;
         let turned = info.exif_orientation > 4;
         let (w, h) = if turned {
             (info.size.height, info.size.width)
@@ -278,8 +287,9 @@ impl Inner {
             db.execute(
                 "INSERT INTO assets(id, content_sha256, size_bytes, media_type, width, height,
                    orientation, bit_depth, has_alpha, has_gps, icc_name, current_revision_id,
-                   imported_at, camera, taken_ms, import_id)
-                 VALUES (?1, ?2, ?3, ?4, ?5, ?6, ?7, ?8, ?9, ?10, ?11, ?12, ?13, ?14, ?15, ?16)",
+                   imported_at, camera, taken_ms, import_id, shot_kelvin, thumb_hash)
+                 VALUES (?1, ?2, ?3, ?4, ?5, ?6, ?7, ?8, ?9, ?10, ?11, ?12, ?13, ?14, ?15, ?16,
+                   ?17, ?18)",
                 rusqlite::params![
                     word(&id),
                     copied.sha256,
@@ -297,9 +307,11 @@ impl Inner {
                     info.camera.map(|c| c.0),
                     info.taken_at.as_ref().and_then(photo_ms),
                     word(&task.job),
+                    info.shot_kelvin,
+                    neutral_hash(),
                 ],
             )?;
-            crate::upscale::insert_revision(db, revision, id, None)?;
+            insert_revision(db, revision, id, None, &Adjustments::default())?;
             record(db, id, Some(&seen.measured))?;
             body.project.map_or(Ok(()), |p| add_to_project(db, p, id))?;
             locate(db, id, &found)
@@ -365,7 +377,7 @@ pub fn walk(
         let extension = extension(&path);
         if LATER.contains(&extension.as_str()) {
             skipped(&shown, "files.unsupported");
-        } else if OPENED.contains(&extension.as_str()) {
+        } else if OPENED.contains(&extension.as_str()) || RAW.contains(&extension.as_str()) {
             match path.to_str() {
                 Some(p) if files.len() < MAX_FILES => files.push(p.to_owned()),
                 Some(_) => skipped(&shown, "files.too_many"),

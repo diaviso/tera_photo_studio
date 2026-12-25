@@ -1,0 +1,136 @@
+//! Recette d'une photo : bornes, contrôle, historique, présence de personnes,
+//! profils de couleur importés (P3).
+
+use schemars::JsonSchema;
+use serde::{Deserialize, Serialize};
+
+use crate::adjustments::{Adjustments, CropRect};
+use crate::commands::{CoverageItem, JobReportItem, RecipeSnapshot, unique};
+use crate::common::*;
+use crate::decode::{Contract, Problem};
+
+dto! {
+    /// Domaine permis à un réglage. Deux zéros : réglage indisponible.
+    RecipeLimit { key: MessageKey, min: f64, max: f64 }
+    RecipeLimits {
+        identity_mode: IdentityMode,
+        coverage: CoverageState,
+        /// Vrai si l'utilisateur a confirmé qu'il n'y a personne sur la photo.
+        nobody: bool,
+        /// Réglages bornés (doc 19). Les autres gardent tout leur domaine.
+        #[schemars(length(max = 64))]
+        limits: Vec<RecipeLimit>,
+    }
+    RecipeGetRequest { asset_id: AssetId }
+    RecipeState {
+        snapshot: RecipeSnapshot,
+        check: RecipeCheck,
+        limits: RecipeLimits,
+        /// Lumière notée par l'appareil, en kelvins ; fichiers RAW seulement.
+        #[schemars(range(min = 1000.0, max = 40_000.0))]
+        shot_kelvin: Option<f64>,
+    }
+    RecipeValidateRequest { asset_id: AssetId, adjustments: Adjustments }
+    /// Réglage ramené à la borne permise.
+    RecipeChange { key: MessageKey, asked: f64, kept: f64 }
+    /// Recette telle qu'elle peut être appliquée. Rien n'est réduit en silence.
+    RecipeCheck {
+        adjustments: Adjustments,
+        #[schemars(length(max = 64))]
+        changes: Vec<RecipeChange>,
+        /// Taille de la photo retouchée.
+        size: PixelSize,
+        /// Taille de la photo tournée, avant recadrage.
+        frame: PixelSize,
+        /// Cadre retenu, en fractions de `frame`.
+        crop: CropRect,
+    }
+    RecipeHistoryRequest {
+        asset_id: AssetId,
+        cursor: Option<Cursor>,
+        #[schemars(range(min = 1, max = 100))]
+        limit: u32,
+    }
+    /// Réglage modifié par une étape. `null` : neutre, ou valeur qui n'est pas un nombre.
+    RecipeEdit { key: MessageKey, before: Option<f64>, after: Option<f64> }
+    RecipeStep {
+        revision_id: RevisionId,
+        created_at: Timestamp,
+        current: bool,
+        #[schemars(length(max = 12))]
+        edits: Vec<RecipeEdit>,
+        /// Nombre exact de réglages modifiés.
+        edit_count: u32,
+    }
+    RecipeHistoryResponse {
+        #[schemars(length(max = 100))]
+        items: Vec<RecipeStep>,
+        next_cursor: Option<Cursor>,
+    }
+    RecipeRestoreRequest {
+        asset_id: AssetId,
+        revision_id: RevisionId,
+        expected_revision_id: RevisionId,
+    }
+
+    /// `nobody` : l'utilisateur confirme qu'aucune personne n'est sur ces photos.
+    CoverageConfirmRequest {
+        #[schemars(length(min = 1, max = 10_000))]
+        asset_ids: Vec<AssetId>,
+        nobody: bool,
+    }
+    CoverageConfirmResponse {
+        /// Premières photos seulement ; `count` est exact.
+        #[schemars(length(max = 200))]
+        items: Vec<CoverageItem>,
+        count: u32,
+        /// Photos dont la retouche a dû être ramenée aux bornes.
+        limited: u32,
+    }
+
+    /// Table de couleurs importée (`.cube`).
+    Profile {
+        profile_id: ColorProfileId,
+        name: ShortName,
+        /// Écart moyen sur des teintes de peau de référence, en ΔE (OKLab × 100).
+        #[schemars(range(min = 0.0, max = 1000.0))]
+        skin_shift: f64,
+        imported_at: Timestamp,
+    }
+    ProfileListResponse { #[schemars(length(max = 500))] items: Vec<Profile> }
+    ProfileImportRequest {
+        #[schemars(length(min = 1, max = 100))]
+        grant_ids: Vec<GrantId>,
+    }
+    ProfileImportResponse {
+        #[schemars(length(max = 100))]
+        items: Vec<Profile>,
+        #[schemars(length(max = 100))]
+        refused: Vec<JobReportItem>,
+    }
+    ProfileRemoveRequest { profile_id: ColorProfileId }
+}
+
+contracts! {
+    RecipeGetRequest, RecipeState, RecipeCheck, RecipeHistoryRequest, RecipeHistoryResponse,
+    RecipeRestoreRequest, CoverageConfirmResponse, ProfileListResponse, ProfileImportResponse,
+    ProfileRemoveRequest,
+}
+
+impl Contract for RecipeValidateRequest {
+    fn problems(&self) -> Vec<Problem> {
+        self.adjustments.problems("/adjustments")
+    }
+}
+
+impl Contract for CoverageConfirmRequest {
+    fn problems(&self) -> Vec<Problem> {
+        unique(&self.asset_ids, "/assetIds")
+    }
+}
+
+impl Contract for ProfileImportRequest {
+    fn problems(&self) -> Vec<Problem> {
+        unique(&self.grant_ids, "/grantIds")
+    }
+}

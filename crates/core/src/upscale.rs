@@ -1,7 +1,11 @@
 //! Agrandissement : plan figé, calcul, contrôle.
 
+use std::sync::Arc;
+
 use rusqlite::{Connection, OptionalExtension};
 use sha2::{Digest, Sha256};
+use tp_image_core::develop::{Developed, Developer, Facts, Recipe};
+use tp_image_core::geometry::Geometry;
 use tp_image_core::raster::{Rows, hex};
 use tp_protocol::adjustments::Adjustments;
 use tp_protocol::commands::*;
@@ -13,9 +17,10 @@ use crate::Inner;
 use crate::db::{Word, word};
 use crate::fault::{Fault, Result};
 use crate::jobs::{Job, Outcome, insert};
+use crate::recipe::{current_revision, neutral_hash, recipe_of, rules};
 use crate::size::{pixels, target, work_bytes};
 use crate::store::{Pin, Task};
-use crate::time::{now_ms, text};
+use crate::time::now_ms;
 
 /// Seul parcours livré en 0.1.
 const WORKFLOW: (&str, u32) = ("classic-upscale", 1);
@@ -27,45 +32,13 @@ struct Step {
     size: PixelSize,
     /// Choisi à l'avance : relancer le travail ne crée pas un second résultat.
     artifact: ArtifactId,
+    /// Photo rendue à sa taille, sans agrandissement.
+    #[serde(default)]
+    develop: bool,
 }
 
 pub fn digest(text: &str) -> String {
     hex(&Sha256::digest(text))
-}
-
-/// Enregistre une recette. En 0.1, elle est toujours neutre.
-pub fn insert_revision(
-    db: &Connection,
-    id: RevisionId,
-    asset: AssetId,
-    parent: Option<RevisionId>,
-) -> Result<RecipeSnapshot> {
-    let recipe = serde_json::to_string(&Adjustments::default())?;
-    let snapshot = RecipeSnapshot {
-        revision_id: id,
-        parent_revision_id: parent,
-        asset_id: asset,
-        recipe_hash: Sha256Hex(digest(&recipe)),
-        identity_mode: IdentityMode::Strict,
-        policy_version: Slug(tp_export_guard::POLICY.into()),
-        working_space: LinearSrgbUnbounded,
-        adjustments: Adjustments::default(),
-        created_at: text(now_ms()),
-    };
-    db.execute(
-        "INSERT INTO revisions(id, asset_id, parent_id, recipe_json, recipe_hash, policy_mode,
-           created_at) VALUES (?1, ?2, ?3, ?4, ?5, ?6, ?7)",
-        (
-            word(&id),
-            word(&asset),
-            parent.map(|p| word(&p)),
-            &recipe,
-            &snapshot.recipe_hash.0,
-            word(&IdentityMode::Strict),
-            now_ms(),
-        ),
-    )?;
-    Ok(snapshot)
 }
 
 /// Plan enregistré, ou identifiant du travail qu'il a déjà lancé.
@@ -103,25 +76,6 @@ pub fn save_plan(db: &Connection, kind: &str, body: &str) -> Result<(PlanId, Sha
 }
 
 impl Inner {
-    pub fn commit_recipe(&self, r: &RecipeCommitRequest) -> Result<RecipeSnapshot> {
-        if r.adjustments != Adjustments::default() {
-            return Err(Fault::invalid("errors.not_delivered"));
-        }
-        self.transaction(|db| {
-            let current = current_revision(db, r.asset_id)?;
-            if r.expected_revision_id != Some(current) {
-                return Err(Fault::invalid("errors.changed_meanwhile"));
-            }
-            let id = RevisionId::random();
-            let snapshot = insert_revision(db, id, r.asset_id, Some(current))?;
-            db.execute(
-                "UPDATE assets SET current_revision_id = ?2 WHERE id = ?1",
-                (word(&r.asset_id), word(&id)),
-            )?;
-            Ok(snapshot)
-        })
-    }
-
     pub fn plan_batch(&self, r: &BatchPlanRequest) -> Result<BatchPlanResponse> {
         if (r.workflow.workflow_id.0.as_str(), r.workflow.version) != WORKFLOW {
             return Err(Fault::invalid("errors.not_delivered"));
@@ -134,7 +88,8 @@ impl Inner {
         };
         let sources = self.check_sources(&r.asset_ids)?;
         for asset in &r.asset_ids {
-            let (from, channels) = self.asset_size(*asset)?;
+            let revision = self.db(|db| current_revision(db, *asset))?;
+            let (from, channels) = self.developed_size(*asset, revision)?;
             let source = sources.get(asset).copied();
             if source.unwrap_or(AssetStatus::Missing) == AssetStatus::Missing {
                 refuse("plan.source_missing");
@@ -142,13 +97,15 @@ impl Inner {
             }
             match target(from, r.dimension, r.upscale_only) {
                 Ok(size) => {
-                    let needed = work_bytes(from, channels) + work_bytes(size, channels);
+                    let whole = self.asset_size(*asset)?.0;
+                    let needed = work_bytes(whole, channels) + work_bytes(size, channels);
                     (bytes, heaviest) = (bytes + needed, heaviest.max(needed));
                     steps.push(Step {
                         asset: *asset,
-                        revision: self.db(|db| current_revision(db, *asset))?,
+                        revision,
                         size,
                         artifact: ArtifactId::random(),
+                        develop: r.dimension.is_none(),
                     });
                 }
                 Err(e) if e.key.starts_with("plan.") => refuse(e.key),
@@ -220,8 +177,12 @@ impl Inner {
             let mut job_ids = Vec::new();
             for s in steps {
                 let body = serde_json::to_string(&s)?;
-                let (kind, asset) = (JobKind::Upscale, Some(s.asset));
-                job_ids.push(insert(db, kind, Some(batch), asset, &body)?);
+                let kind = if s.develop {
+                    JobKind::Develop
+                } else {
+                    JobKind::Upscale
+                };
+                job_ids.push(insert(db, kind, Some(batch), Some(s.asset), &body)?);
             }
             Ok(BatchStartResponse {
                 batch_id: batch,
@@ -252,7 +213,8 @@ impl Inner {
                 cancelled: task.cancelled,
                 progress: &mut watch,
             };
-            self.enlarge(&mut task, s.asset, s.size, s.artifact, |db, sha, bytes| {
+            let photo = (s.asset, s.revision);
+            self.enlarge(&mut task, photo, s.size, s.artifact, |db, sha, bytes| {
                 db.execute(
                     "INSERT INTO artifacts(id, asset_id, revision_id, kind, sha256, width, height,
                        size_bytes, stored, last_used, created_at)
@@ -274,84 +236,129 @@ impl Inner {
             })?
         };
         let sha = baseline.unwrap_or_default();
-        self.db(|db| record_guard(db, s.artifact, None, &sha, &base, None))?;
+        self.db(|db| record_guard(db, (s.artifact, None), &sha, &base, None))?;
         Ok(Outcome {
             artifact: Some(s.artifact),
         })
     }
 
-    /// Agrandit, contrôle, puis range. Rend le résultat et l'empreinte de sa référence.
+    /// Taille de la photo retouchée par cette recette, et ses canaux.
+    pub fn developed_size(&self, asset: AssetId, revision: RevisionId) -> Result<(PixelSize, u64)> {
+        let (size, channels) = self.asset_size(asset)?;
+        let recipe = self.db(|db| recipe_of(db, asset, revision))?;
+        let shown = Geometry::new(&recipe, size.width, size.height)?;
+        Ok((shown.size(), channels))
+    }
+
+    /// Développe et agrandit, contrôle, puis range. Rend le résultat et l'empreinte de
+    /// sa référence.
     pub fn enlarge(
         &self,
         task: &mut Task<'_>,
-        asset: AssetId,
+        (asset, revision): (AssetId, RevisionId),
         size: PixelSize,
         id: ArtifactId,
         record: impl FnOnce(&Connection, &str, u64) -> Result<()>,
     ) -> Result<(Pin<'_>, String)> {
+        let recipe = self.permitted(asset, revision)?;
+        let look = self.prepare(asset, recipe)?;
         let base = self.base(task, asset)?;
-        let (from, channels) = self.asset_size(asset)?;
+        let (from, channels) = self.developed_size(asset, revision)?;
         self.make_room(work_bytes(size, channels))?;
         let kernel = if size.width >= from.width && size.height >= from.height {
             ResampleKernel::Lanczos3Clamped
         } else {
             ResampleKernel::Area
         };
-        let step = Operation::ClassicResample(ResampleParams {
+        let step = Operation::ClassicResample(Box::new(ResampleParams {
+            development: look.development.clone(),
             target: size,
             kernel,
-        });
-        let input = vec![(crate::store::store_name(base.id), base.sha256.clone())];
-        let result = task.run(self, step, input, Some("master.tpr"), pixels(size))?;
+        }));
+        let mut inputs = vec![(crate::store::store_name(base.id), base.sha256.clone())];
+        inputs.extend(look.table.clone());
+        let result = task.run(self, step, inputs, Some("master.tpr"), pixels(size))?;
 
         // Contrôle indépendant : le cœur refait tout le calcul (doc 05).
         let mut reference = self.open_image(&base)?;
         let (mut made, sha256) = self.receive(task, "master.tpr", &result, size)?;
-        if made.info().channels != reference.info().channels {
-            return Err(Fault::ENGINE);
-        }
         let verdict = {
+            let adjustments = &look.development.adjustments;
+            let native = (reference.info().width, reference.info().height);
+            let mut facts = Facts::default();
+            facts.complete(&mut reference, adjustments)?;
+            let recipe = Recipe {
+                kelvin: look.development.shot_kelvin,
+                lut: self.trusted_table(&look)?,
+                ..Recipe::new(adjustments)
+            };
+            let developer = Developer::new(&recipe, native, &Arc::new(facts), 0)?;
+            let mut developed = Developed::new(&mut reference, &developer)?;
             let (progress, cancelled) = (&mut *task.progress, task.cancelled);
             let mut tick = |done, total| {
                 progress(JobPhase::Check, done, total);
                 !cancelled()
             };
-            tp_export_guard::check_master(&mut reference, &mut made, &mut tick)?
+            tp_export_guard::check_master(&mut developed, &mut made, &mut tick)?
         };
         if let Some(reason) = verdict {
             self.write_log("guard", reason);
-            return Err(Fault::new(
-                ErrorCode::GuardRejected,
-                "errors.guard_rejected",
-            ));
+            return Err(REFUSED);
         }
         drop((made, reference));
         let pin = self.keep(task, "master.tpr", id, sha256, record)?;
         Ok((pin, base.sha256.clone()))
     }
+
+    /// Recette de cette révision, si les bornes d'aujourd'hui la permettent encore.
+    pub fn permitted(&self, asset: AssetId, revision: RevisionId) -> Result<Adjustments> {
+        let (recipe, allowed) = self.db(|db| {
+            let recipe = recipe_of(db, asset, revision)?;
+            let allowed = rules(db, asset)?.allows(&recipe)?;
+            Ok((recipe, allowed))
+        })?;
+        if allowed {
+            Ok(recipe)
+        } else {
+            self.write_log("guard", "guard.outside_limits");
+            Err(Fault::new(
+                ErrorCode::GuardRejected,
+                "errors.outside_limits",
+            ))
+        }
+    }
 }
 
-pub fn current_revision(db: &Connection, asset: AssetId) -> Result<RevisionId> {
-    let sql = "SELECT current_revision_id FROM assets WHERE id = ?1";
-    let row: Option<Word<RevisionId>> =
-        db.query_row(sql, [word(&asset)], |r| r.get(0)).optional()?;
-    row.map(|w| w.0)
-        .ok_or(Fault::missing("errors.photo_unknown"))
-}
+pub const REFUSED: Fault = Fault::new(ErrorCode::GuardRejected, "errors.guard_rejected");
 
 /// Un verdict par image produite, lié à son empreinte exacte.
 pub fn record_guard(
     db: &Connection,
-    artifact: ArtifactId,
-    export: Option<ExportId>,
+    (artifact, export): (ArtifactId, Option<ExportId>),
     hash: &str,
     baseline: &str,
     refusal: Option<&str>,
 ) -> Result<GuardId> {
     let id = GuardId::random();
-    let (verdict, reason) = match refusal {
-        None => (GuardVerdict::Pass, "guard.full_protection"),
-        Some(reason) => (GuardVerdict::Reject, reason),
+    let sql = "SELECT a.asset_id, r.recipe_hash FROM artifacts a
+               JOIN revisions r ON r.id = a.revision_id WHERE a.id = ?1";
+    let (asset, recipe): (AssetId, String) = db.query_row(sql, [word(&artifact)], |r| {
+        Ok((r.get::<_, Word<_>>(0)?.0, r.get(1)?))
+    })?;
+    let rules = rules(db, asset)?;
+    let (verdict, reasons) = match refusal {
+        None => {
+            let mut reasons = vec!["guard.full_protection"];
+            if recipe != neutral_hash() {
+                reasons.push(if rules.nobody {
+                    "guard.nobody"
+                } else {
+                    "guard.within_limits"
+                });
+            }
+            (GuardVerdict::Pass, reasons)
+        }
+        Some(reason) => (GuardVerdict::Reject, vec![reason]),
     };
     db.execute(
         "INSERT INTO guards(id, artifact_id, export_id, artifact_hash, baseline_hash,
@@ -365,10 +372,9 @@ pub fn record_guard(
             baseline,
             tp_export_guard::POLICY,
             word(&IdentityMode::Strict),
-            // Aucun détecteur en 0.1 : la présence d'une personne reste inconnue.
-            word(&CoverageState::Uncertain),
+            word(&rules.coverage),
             word(&verdict),
-            serde_json::to_string(&[reason])?,
+            serde_json::to_string(&reasons)?,
             now_ms(),
         ],
     )?;

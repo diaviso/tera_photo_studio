@@ -33,18 +33,14 @@ pub const COMMANDS: &[(&str, u8)] = &[
     ("collection.update", 2),
     ("collection.remove", 2),
     ("coverage.get", 1),
-    ("coverage.confirm", 4),
+    ("coverage.confirm", 3),
     ("duplicates.list", 2),
     ("duplicates.dismiss", 2),
     ("cohort.list", 6),
     ("cohort.split", 6),
     ("cohort.merge", 6),
     ("cohort.setReference", 6),
-    ("mask.create", 3),
-    ("mask.update", 3),
-    ("mask.list", 3),
-    ("mask.delete", 3),
-    ("recipe.new", 3),
+    ("recipe.get", 3),
     ("recipe.validate", 3),
     ("recipe.commit", 1),
     ("recipe.history", 3),
@@ -125,8 +121,7 @@ pub const COMMANDS: &[(&str, u8)] = &[
     ("diagnostics.export", 9),
     ("updater.check", 9),
     ("updater.install", 9),
-    ("history.list", 3),
 ];
 
 /// Phase la plus avancée dont les contrats sont écrits.
-pub const DEFINED_UP_TO: u8 = 2;
+pub const DEFINED_UP_TO: u8 = 3;

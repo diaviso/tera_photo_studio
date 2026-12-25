@@ -43,7 +43,15 @@ impl Host for Window {
         let one = |f: Option<FilePath>| f.map(|f| vec![f]);
         let chosen = match (purpose, multiple) {
             (PickerPurpose::ImportFiles, many) => {
-                let dialog = dialog.add_filter("JPEG, PNG", &["jpg", "jpeg", "jpe", "jfif", "png"]);
+                let dialog = dialog.add_filter("Photos", &tp_core::photo_extensions());
+                if many {
+                    dialog.blocking_pick_files()
+                } else {
+                    one(dialog.blocking_pick_file())
+                }
+            }
+            (PickerPurpose::ColourTables, many) => {
+                let dialog = dialog.add_filter("LUT (.cube)", &["cube"]);
                 if many {
                     dialog.blocking_pick_files()
                 } else {

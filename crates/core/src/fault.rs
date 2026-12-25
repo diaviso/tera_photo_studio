@@ -3,6 +3,7 @@
 use std::io;
 
 use tp_protocol::common::{ApiError, ErrorCode, MessageKey};
+use tp_protocol::worker::WorkerErrorData;
 
 #[derive(Clone, Debug, PartialEq, Eq)]
 pub struct Fault {
@@ -46,15 +47,18 @@ impl Fault {
     }
 
     /// Erreur annoncée par le moteur photo.
-    pub fn from_worker(code: ErrorCode) -> Self {
-        let key = match code {
+    pub fn from_worker(e: &WorkerErrorData) -> Self {
+        let reason = e.reason.as_ref().map(|r| r.0.as_str());
+        let key = match e.code {
+            _ if reason == Some("import.raw_unknown") => "files.raw_unknown",
+            _ if reason == Some("import.raw_absent") => "files.raw_absent",
             ErrorCode::FormatUnsupported => "files.unsupported",
             ErrorCode::InvalidInput => "files.damaged",
             ErrorCode::OutOfSpace => "errors.out_of_space",
             ErrorCode::Cancelled => "errors.cancelled",
             _ => "errors.engine_failed",
         };
-        Self::new(code, key)
+        Self::new(e.code, key)
     }
 }
 

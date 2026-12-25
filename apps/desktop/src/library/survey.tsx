@@ -1,30 +1,31 @@
 /** Deux à quatre photos côte à côte, en grand, pour choisir la meilleure. */
 
 import { useEffect, useRef, useState } from "react";
-import { thumbnailUrl } from "../api.ts";
+import { call, thumbnailUrl } from "../api.ts";
 import { useText } from "../i18n.ts";
 import { Icon } from "../icons.tsx";
-import { listing, mark, rate } from "../library.ts";
+import { listing, mark, rate, revision } from "../library.ts";
 import { openPhoto } from "../nav.ts";
 import { request } from "../preview.ts";
 import { useStore, value } from "../store.ts";
-import { Button, Flags, IconButton, Stars, usePhoto } from "../ui.tsx";
+import { Button, Flags, IconButton, Stars, usePhoto, useReply } from "../ui.tsx";
 import { SIGNALS } from "./grid.tsx";
 
 export const survey = value<string[]>([]);
 
 /** L'image à la taille de sa place, calculée par le moteur ; la vignette en attendant. */
-function Picture({ assetId }: { assetId: string }) {
-  const photo = usePhoto(assetId);
+function Picture({ assetId, pane }: { assetId: string; pane: number }) {
+  const at = useStore(revision);
+  const { data } = useReply(`${assetId}/${at}`, () => call("recipe.get", { assetId }));
+  const revisionId = data?.snapshot.revisionId;
   const canvas = useRef<HTMLCanvasElement>(null);
   const [ready, setReady] = useState(false);
-  const size = photo?.summary.size;
-  const width = size?.width;
-  const height = size?.height;
+  const width = data?.check.size.width;
+  const height = data?.check.size.height;
   useEffect(() => {
     const target = canvas.current;
     const room = target?.parentElement;
-    if (!target || !room || !width || !height) return;
+    if (!target || !room || !revisionId || !width || !height) return;
     let current = true;
     let timer = 0;
     const draw = async () => {
@@ -38,8 +39,16 @@ function Picture({ assetId }: { assetId: string }) {
         height: Math.max(1, Math.round(height * k)),
       };
       const area = { x: 0, y: 0, size: { width, height }, output };
-      const picture = await request(assetId, null, area);
-      if (!current || !picture) return;
+      const shown = {
+        artifactId: null,
+        revisionId,
+        draft: null,
+        uncropped: false,
+        untouched: false,
+      };
+      const shot = { key: assetId, version: revisionId, size: area.size, label: "", ask: shown };
+      const picture = await request(assetId, shot, area, pane);
+      if (!current || !picture || picture === "dropped") return;
       target.width = output.width;
       target.height = output.height;
       target.getContext("2d")?.drawImage(picture.canvas, 0, 0);
@@ -55,7 +64,7 @@ function Picture({ assetId }: { assetId: string }) {
       clearTimeout(timer);
       observer.disconnect();
     };
-  }, [assetId, width, height]);
+  }, [assetId, revisionId, width, height, pane]);
   return (
     <div className="survey-photo" data-ready={ready}>
       <img src={thumbnailUrl(assetId)} alt="" draggable={false} />
@@ -72,7 +81,7 @@ function Candidate({ assetId, rank }: { assetId: string; rank: number }) {
   const summary = quick ?? photo?.summary;
   return (
     <li className="candidate" data-flag={summary?.flag} data-id="candidate">
-      <Picture assetId={assetId} />
+      <Picture assetId={assetId} pane={rank} />
       <div className="candidate-bar">
         <kbd>{rank}</kbd>
         <button type="button" className="link ellipsis" onClick={() => openPhoto(assetId)}>

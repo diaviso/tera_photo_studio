@@ -1,0 +1,11 @@
+# Automatically generated - DO NOT EDIT!
+
+[[permission]]
+identifier = "allow-recipe-restore"
+description = "Enables the recipe_restore command without any pre-configured scope."
+commands.allow = ["recipe_restore"]
+
+[[permission]]
+identifier = "deny-recipe-restore"
+description = "Denies the recipe_restore command without any pre-configured scope."
+commands.deny = ["recipe_restore"]

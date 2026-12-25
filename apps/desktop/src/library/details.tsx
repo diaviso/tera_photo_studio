@@ -30,6 +30,7 @@ import {
 } from "../library.ts";
 import { go, openPhoto } from "../nav.ts";
 import { EnlargePanel } from "../panels/enlarge.tsx";
+import { ExportPanel } from "../panels/export.tsx";
 import { useSettings } from "../settings.ts";
 import { useStore, value } from "../store.ts";
 import {
@@ -412,7 +413,7 @@ function Pile({ ids }: { ids: string[] }) {
   );
 }
 
-type Panel = "sort" | "enlarge";
+type Panel = "sort" | "enlarge" | "export";
 const panel = value<Panel>("sort");
 
 export function Details({ removed }: { removed: boolean }) {
@@ -455,6 +456,7 @@ export function Details({ removed }: { removed: boolean }) {
             options={[
               { value: "sort", label: t("details.sort"), icon: "star", hue: "analyze" },
               { value: "enlarge", label: t("enlarge.title"), icon: "upscale", hue: "upscale" },
+              { value: "export", label: t("export.title"), icon: "export", hue: "export" },
             ]}
           />
         )}
@@ -472,6 +474,7 @@ export function Details({ removed }: { removed: boolean }) {
         {many && !removed && shown === "enlarge" && (
           <EnlargePanel assetIds={ids} onStarted={() => go("jobs")} />
         )}
+        {many && !removed && shown === "export" && <ExportPanel artifactIds={[]} assetIds={ids} />}
         {ids.length > 0 && (removed || !many || shown === "sort") && (
           <div className="panel details" data-id="details">
             {only && <One assetId={only} removed={removed} />}

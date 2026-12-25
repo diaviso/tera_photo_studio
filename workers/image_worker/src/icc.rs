@@ -4,7 +4,7 @@ use lcms2::{
     CIExyY, CIExyYTRIPLE, ColorSpaceSignature, DisallowCache, Flags, GlobalContext, InfoType,
     Intent, Locale, MLU, PixelFormat, Profile, Tag, TagSignature, ToneCurve, Transform,
 };
-use tp_image_core::color::{Gamut, encode};
+use tp_image_core::color::{ADOBE_GAMMA, Gamut, encode};
 
 use crate::{Result, internal};
 
@@ -31,21 +31,33 @@ const D65: CIExyY = CIExyY {
     Y: 1.0,
 };
 
-fn rgb(primaries: [(f64, f64); 3], curve: &ToneCurve) -> Result<Profile> {
+const D50: CIExyY = CIExyY {
+    x: 0.3457,
+    y: 0.3585,
+    Y: 1.0,
+};
+
+fn rgb(primaries: [(f64, f64); 3], white: &CIExyY, curve: &ToneCurve) -> Result<Profile> {
     let [r, g, b] = primaries.map(|(x, y)| CIExyY { x, y, Y: 1.0 });
     let triple = CIExyYTRIPLE {
         Red: r,
         Green: g,
         Blue: b,
     };
-    Profile::new_rgb(&D65, &triple, &[curve, curve, curve]).map_err(|_| internal("profil refusé"))
+    Profile::new_rgb(white, &triple, &[curve, curve, curve]).map_err(|_| internal("profil refusé"))
 }
 
 const SRGB: [(f64, f64); 3] = [(0.64, 0.33), (0.30, 0.60), (0.15, 0.06)];
 const P3: [(f64, f64); 3] = [(0.680, 0.320), (0.265, 0.690), (0.150, 0.060)];
+const ADOBE: [(f64, f64); 3] = [(0.64, 0.33), (0.21, 0.71), (0.15, 0.06)];
+const PROPHOTO: [(f64, f64); 3] = [
+    (0.734_699, 0.265_301),
+    (0.159_597, 0.840_403),
+    (0.036_598, 0.000_105),
+];
 
 fn convert<T: lcms2::Pod>(profile: &Profile, format: PixelFormat) -> Option<Convert<T>> {
-    let working = rgb(SRGB, &ToneCurve::new(1.0)).ok()?;
+    let working = rgb(SRGB, &D65, &ToneCurve::new(1.0)).ok()?;
     let flags = Flags::NO_CACHE | Flags::HIGHRES_PRECALC;
     let intent = Intent::RelativeColorimetric;
     Transform::new_flags_context(
@@ -127,15 +139,22 @@ pub fn input(icc: Option<&[u8]>, gray: bool) -> Input {
 /// Profil écrit dans un export. Toujours le même, à l'octet près.
 pub fn output(gamut: Gamut) -> Result<Vec<u8>> {
     let failed = |_| internal("profil de sortie impossible");
-    // Courbe sRGB, forme paramétrique 4 de la norme ICC.
-    let curve =
-        ToneCurve::new_parametric(4, &[2.4, 1.0 / 1.055, 0.055 / 1.055, 1.0 / 12.92, 0.04045])
-            .map_err(failed)?;
-    let (primaries, name) = match gamut {
-        Gamut::Srgb => (SRGB, "sRGB"),
-        Gamut::DisplayP3 => (P3, "Display P3"),
+    // Forme paramétrique à cinq valeurs : une droite près du noir, puis une puissance.
+    let bent = |p: [f64; 5]| ToneCurve::new_parametric(4, &p).map_err(failed);
+    let srgb = [2.4, 1.0 / 1.055, 0.055 / 1.055, 1.0 / 12.92, 0.04045];
+    let (primaries, white, curve, name) = match gamut {
+        Gamut::Srgb => (SRGB, D65, bent(srgb)?, "sRGB"),
+        Gamut::DisplayP3 => (P3, D65, bent(srgb)?, "Display P3"),
+        Gamut::AdobeRgb => {
+            let curve = ToneCurve::new(ADOBE_GAMMA.into());
+            (ADOBE, D65, curve, "Adobe RGB (1998) compatible")
+        }
+        Gamut::Prophoto => {
+            let curve = bent([1.8, 1.0, 0.0, 1.0 / 16.0, 1.0 / 32.0])?;
+            (PROPHOTO, D50, curve, "ProPhoto RGB compatible")
+        }
     };
-    let mut profile = rgb(primaries, &curve)?;
+    let mut profile = rgb(primaries, &white, &curve)?;
     let mut text = MLU::new(1);
     text.set_text(name, Locale::new("en_US"));
     profile.write_tag(TagSignature::ProfileDescriptionTag, Tag::MLU(&text));

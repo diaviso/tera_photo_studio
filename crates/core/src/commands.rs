@@ -122,17 +122,17 @@ impl Inner {
             "backup.reveal" => out(self.reveal_backup(&read(q)?)?),
             "coverage.get" => {
                 let r: CoverageGetRequest = read(q)?;
-                let item = |asset_id| {
-                    self.asset_size(asset_id)?;
-                    Ok(CoverageItem {
-                        asset_id,
-                        state: CoverageState::Uncertain,
-                        confirmed_at: None,
-                    })
-                };
-                let items = r.asset_ids.into_iter().map(item).collect::<Result<_>>()?;
+                let items = self.coverage(&r.asset_ids)?;
                 out(CoverageGetResponse { items })
             }
+            "coverage.confirm" => out(self.confirm_coverage(&read(q)?)?),
+            "recipe.get" => out(self.recipe(&read(q)?)?),
+            "recipe.validate" => out(self.validate_recipe(&read(q)?)?),
+            "recipe.history" => out(self.recipe_history(&read(q)?)?),
+            "recipe.restore" => out(self.restore_recipe(&read(q)?)?),
+            "profile.list" => read::<Empty>(q).and_then(|_| out(self.list_profiles()?)),
+            "profile.import" => out(self.import_profiles(&read(q)?)?),
+            "profile.remove" => out(self.remove_profile(&read(q)?)?),
             "recipe.commit" => out(self.commit_recipe(&read(q)?)?),
             "preview.request" => out(self.request_preview(read(q)?)?),
             "preview.cancel" => {
@@ -175,12 +175,14 @@ impl Inner {
     }
 
     fn capabilities(&self) -> Result<Capabilities> {
-        let format = |media: &str, ready: bool| FormatSupport {
+        let format = |media: &str, read: bool, write: bool, why: &str| FormatSupport {
             media_type: MediaType(media.into()),
-            read: ready,
-            write: ready,
-            reason_key: (!ready).then(|| MessageKey("formats.later".into())),
+            read,
+            write,
+            reason_key: (!why.is_empty()).then(|| MessageKey(why.into())),
         };
+        let raw = self.launcher.reads_raw();
+        let no_raw = if raw { "" } else { "files.raw_absent" };
         let (os_name, os_build) = system::windows_version();
         let gpus = system::gpus().into_iter().map(|g| Gpu {
             name: crate::names::display(&g.name),
@@ -204,12 +206,12 @@ impl Inner {
             free_disk_bytes: tp_platform::files::free_space(&self.folders.data)?,
             gpus: gpus.collect(),
             formats: vec![
-                format("image/jpeg", true),
-                format("image/png", true),
-                format("image/tiff", false),
-                format("image/webp", false),
-                format("image/heic", false),
-                format("image/x-raw", false),
+                format("image/jpeg", true, true, ""),
+                format("image/png", true, true, ""),
+                format("image/tiff", true, true, ""),
+                format("image/webp", true, true, ""),
+                format("image/x-raw", raw, false, no_raw),
+                format("image/heic", false, false, "formats.heic"),
             ],
         })
     }

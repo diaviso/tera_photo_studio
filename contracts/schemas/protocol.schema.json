@@ -150,6 +150,12 @@
             }
           ]
         },
+        "flip_horizontal": {
+          "type": [
+            "boolean",
+            "null"
+          ]
+        },
         "grain": {
           "anyOf": [
             {
@@ -206,10 +212,30 @@
             }
           ]
         },
+        "masks": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/Masks"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
         "monochrome": {
           "anyOf": [
             {
               "$ref": "#/$defs/Monochrome"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "perspective": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/Perspective"
             },
             {
               "type": "null"
@@ -1010,6 +1036,10 @@
         "coverage": {
           "$ref": "#/$defs/CoverageState"
         },
+        "edited": {
+          "description": "Vrai si la photo a une retouche.",
+          "type": "boolean"
+        },
         "enlargedTo": {
           "anyOf": [
             {
@@ -1070,6 +1100,12 @@
             }
           ],
           "description": "Heure de l'appareil, sans fuseau."
+        },
+        "thumbVersion": {
+          "description": "Change avec la vignette.",
+          "format": "uint32",
+          "minimum": 0,
+          "type": "integer"
         }
       },
       "required": [
@@ -1081,6 +1117,8 @@
         "importedAt",
         "status",
         "coverage",
+        "edited",
+        "thumbVersion",
         "rating",
         "flag",
         "signals"
@@ -2006,7 +2044,7 @@
     },
     "CompareTransform": {
       "additionalProperties": false,
-      "description": "Passage des pixels de l'original redressé à ceux de l'image comparée.",
+      "description": "Passage des pixels de la photo, cadrée comme le résultat, à ceux du résultat.",
       "properties": {
         "offsetX": {
           "format": "double",
@@ -2050,6 +2088,58 @@
       "description": "Suit une action de bout en bout.",
       "pattern": "^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$",
       "type": "string"
+    },
+    "CoverageConfirmRequest": {
+      "additionalProperties": false,
+      "description": "`nobody` : l'utilisateur confirme qu'aucune personne n'est sur ces photos.",
+      "properties": {
+        "assetIds": {
+          "items": {
+            "$ref": "#/$defs/AssetId"
+          },
+          "maxItems": 10000,
+          "minItems": 1,
+          "type": "array"
+        },
+        "nobody": {
+          "type": "boolean"
+        }
+      },
+      "required": [
+        "assetIds",
+        "nobody"
+      ],
+      "type": "object"
+    },
+    "CoverageConfirmResponse": {
+      "additionalProperties": false,
+      "properties": {
+        "count": {
+          "format": "uint32",
+          "minimum": 0,
+          "type": "integer"
+        },
+        "items": {
+          "description": "Premières photos seulement ; `count` est exact.",
+          "items": {
+            "$ref": "#/$defs/CoverageItem"
+          },
+          "maxItems": 200,
+          "type": "array"
+        },
+        "limited": {
+          "description": "Photos dont la retouche a dû être ramenée aux bornes.",
+          "format": "uint32",
+          "minimum": 0,
+          "type": "integer"
+        }
+      },
+      "required": [
+        "items",
+        "count",
+        "limited"
+      ],
+      "type": "object"
     },
     "CoverageGetRequest": {
       "additionalProperties": false,
@@ -2234,6 +2324,49 @@
         }
       ],
       "description": "Dosage du détail IA : celui de la politique, ou une valeur qu'elle plafonne."
+    },
+    "DevelopThumbnailParams": {
+      "additionalProperties": false,
+      "description": "Vignette JPEG de la photo retouchée, à partir de la photo décodée.",
+      "properties": {
+        "development": {
+          "$ref": "#/$defs/Development"
+        },
+        "longEdge": {
+          "format": "uint32",
+          "maximum": 1024,
+          "minimum": 16,
+          "type": "integer"
+        }
+      },
+      "required": [
+        "development",
+        "longEdge"
+      ],
+      "type": "object"
+    },
+    "Development": {
+      "additionalProperties": false,
+      "description": "Recette à appliquer à la photo décodée. Si elle utilise une table de couleurs,\nle fichier `.cube` est la deuxième entrée.",
+      "properties": {
+        "adjustments": {
+          "$ref": "#/$defs/Adjustments"
+        },
+        "shotKelvin": {
+          "description": "Lumière notée par l'appareil ; RAW seulement.",
+          "format": "double",
+          "maximum": 40000.0,
+          "minimum": 1000.0,
+          "type": [
+            "number",
+            "null"
+          ]
+        }
+      },
+      "required": [
+        "adjustments"
+      ],
+      "type": "object"
     },
     "DimensionSpec": {
       "description": "Taille demandée.",
@@ -3549,9 +3682,11 @@
       "type": "string"
     },
     "JobKind": {
+      "description": "`develop` : la photo retouchée, à sa taille.",
       "enum": [
         "import",
         "upscale",
+        "develop",
         "export",
         "analyze",
         "relink"
@@ -4038,6 +4173,83 @@
         }
       ]
     },
+    "LocalAdjustments": {
+      "additionalProperties": false,
+      "description": "Lumière et couleur d'une zone : classe A seulement.",
+      "properties": {
+        "contrast": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/Percent"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "exposure_ev": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/ExposureEv"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "highlights": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/Percent"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "saturation": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/Percent"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "shadows": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/Percent"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "temperature_shift": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/Percent"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "tint": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/Percent"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        }
+      },
+      "type": "object"
+    },
     "LutUse": {
       "additionalProperties": false,
       "properties": {
@@ -4054,6 +4266,31 @@
       ],
       "type": "object"
     },
+    "Mask": {
+      "additionalProperties": false,
+      "properties": {
+        "adjustments": {
+          "$ref": "#/$defs/LocalAdjustments"
+        },
+        "disabled": {
+          "description": "Masque gardé mais sans effet.",
+          "type": "boolean"
+        },
+        "invert": {
+          "type": "boolean"
+        },
+        "shape": {
+          "$ref": "#/$defs/MaskShape"
+        }
+      },
+      "required": [
+        "shape",
+        "invert",
+        "disabled",
+        "adjustments"
+      ],
+      "type": "object"
+    },
     "MaskEditParams": {
       "additionalProperties": false,
       "properties": {
@@ -4065,6 +4302,102 @@
         "adjustments"
       ],
       "type": "object"
+    },
+    "MaskShape": {
+      "oneOf": [
+        {
+          "additionalProperties": false,
+          "properties": {
+            "kind": {
+              "const": "brush",
+              "type": "string"
+            },
+            "strokes": {
+              "items": {
+                "$ref": "#/$defs/Stroke"
+              },
+              "maxItems": 200,
+              "minItems": 1,
+              "type": "array"
+            }
+          },
+          "required": [
+            "kind",
+            "strokes"
+          ],
+          "type": "object"
+        },
+        {
+          "additionalProperties": false,
+          "description": "Plein avant `from`, nul après `to`.",
+          "properties": {
+            "from": {
+              "$ref": "#/$defs/Position"
+            },
+            "kind": {
+              "const": "linear",
+              "type": "string"
+            },
+            "to": {
+              "$ref": "#/$defs/Position"
+            }
+          },
+          "required": [
+            "kind",
+            "from",
+            "to"
+          ],
+          "type": "object"
+        },
+        {
+          "additionalProperties": false,
+          "description": "Ellipse : rayons en fraction du grand côté.",
+          "properties": {
+            "angle": {
+              "$ref": "#/$defs/Degrees"
+            },
+            "center": {
+              "$ref": "#/$defs/Position"
+            },
+            "feather": {
+              "$ref": "#/$defs/Unit"
+            },
+            "kind": {
+              "const": "radial",
+              "type": "string"
+            },
+            "radius_x": {
+              "format": "double",
+              "maximum": 2.0,
+              "minimum": 0.001,
+              "type": "number"
+            },
+            "radius_y": {
+              "format": "double",
+              "maximum": 2.0,
+              "minimum": 0.001,
+              "type": "number"
+            }
+          },
+          "required": [
+            "kind",
+            "center",
+            "radius_x",
+            "radius_y",
+            "angle",
+            "feather"
+          ],
+          "type": "object"
+        }
+      ]
+    },
+    "Masks": {
+      "items": {
+        "$ref": "#/$defs/Mask"
+      },
+      "maxItems": 16,
+      "minItems": 1,
+      "type": "array"
     },
     "MediaType": {
       "description": "Type de média.",
@@ -4889,6 +5222,23 @@
           "additionalProperties": false,
           "properties": {
             "operation": {
+              "const": "develop.thumbnail",
+              "type": "string"
+            },
+            "params": {
+              "$ref": "#/$defs/DevelopThumbnailParams"
+            }
+          },
+          "required": [
+            "operation",
+            "params"
+          ],
+          "type": "object"
+        },
+        {
+          "additionalProperties": false,
+          "properties": {
+            "operation": {
               "const": "classic.resample",
               "type": "string"
             },
@@ -4950,11 +5300,12 @@
       "type": "string"
     },
     "OperationName": {
-      "description": "Opérations de `tp-image-worker` livrées en 0.1. Celles de l'IA arrivent en P4 et P5.",
+      "description": "Opérations de `tp-image-worker`. Celles de l'IA arrivent en P4 et P5.",
       "enum": [
         "image.probe",
         "image.decode",
         "image.thumbnail",
+        "develop.thumbnail",
         "classic.resample",
         "preview.render",
         "image.encode"
@@ -5051,6 +5402,27 @@
       "maximum": 100.0,
       "minimum": -100.0,
       "type": "number"
+    },
+    "Perspective": {
+      "additionalProperties": false,
+      "description": "Redressement des lignes fuyantes.",
+      "properties": {
+        "horizontal": {
+          "default": 0.0,
+          "format": "double",
+          "maximum": 100.0,
+          "minimum": -100.0,
+          "type": "number"
+        },
+        "vertical": {
+          "default": 0.0,
+          "format": "double",
+          "maximum": 100.0,
+          "minimum": -100.0,
+          "type": "number"
+        }
+      },
+      "type": "object"
     },
     "PhotoAnalysis": {
       "additionalProperties": false,
@@ -5193,7 +5565,8 @@
         "export_folder",
         "search_folder",
         "work_folder",
-        "backup_folder"
+        "backup_folder",
+        "colour_tables"
       ],
       "type": "string"
     },
@@ -5262,6 +5635,17 @@
       "description": "Extrémité d'un lien : `noeud.port`.",
       "pattern": "^[a-z][a-z0-9_]{0,31}\\.[a-z]{1,16}$",
       "type": "string"
+    },
+    "Position": {
+      "description": "Position dans l'image redressée, de 0 à 1 sur chaque côté.",
+      "items": {
+        "maximum": 2,
+        "minimum": -1,
+        "type": "number"
+      },
+      "maxItems": 2,
+      "minItems": 2,
+      "type": "array"
     },
     "Preset": {
       "additionalProperties": false,
@@ -5400,20 +5784,25 @@
     "PreviewParams": {
       "additionalProperties": false,
       "properties": {
-        "adjustments": {
-          "$ref": "#/$defs/Adjustments"
+        "development": {
+          "$ref": "#/$defs/Development"
         },
         "generation": {
           "format": "uint32",
           "minimum": 0,
           "type": "integer"
         },
+        "uncropped": {
+          "description": "Montre toute la photo tournée ; le vide est transparent.",
+          "type": "boolean"
+        },
         "viewport": {
           "$ref": "#/$defs/Viewport"
         }
       },
       "required": [
-        "adjustments",
+        "development",
+        "uncropped",
         "viewport",
         "generation"
       ],
@@ -5466,8 +5855,7 @@
             {
               "type": "null"
             }
-          ],
-          "description": "Résultat à montrer à la place ; exclut révision et brouillon."
+          ]
         },
         "assetId": {
           "$ref": "#/$defs/AssetId"
@@ -5481,11 +5869,18 @@
               "type": "null"
             }
           ],
-          "description": "Brouillon non enregistré, appliqué par-dessus."
+          "description": "Recette pas encore enregistrée."
         },
         "generation": {
           "description": "Croît à chaque demande : un résultat plus ancien est ignoré.",
           "format": "uint32",
+          "minimum": 0,
+          "type": "integer"
+        },
+        "pane": {
+          "description": "Volet qui demande : sa nouvelle demande remplace la précédente.",
+          "format": "uint32",
+          "maximum": 7,
           "minimum": 0,
           "type": "integer"
         },
@@ -5498,7 +5893,15 @@
               "type": "null"
             }
           ],
-          "description": "`null` : image d'origine."
+          "description": "Une seule source : révision, résultat ou brouillon. Aucune : image d'origine."
+        },
+        "uncropped": {
+          "description": "Montre toute la photo tournée, sans la recadrer ; le vide est transparent.",
+          "type": "boolean"
+        },
+        "untouched": {
+          "description": "Garde le cadrage, sans aucune retouche : la photo « avant ».",
+          "type": "boolean"
         },
         "viewport": {
           "$ref": "#/$defs/Viewport"
@@ -5507,6 +5910,9 @@
       "required": [
         "assetId",
         "viewport",
+        "uncropped",
+        "untouched",
+        "pane",
         "generation"
       ],
       "type": "object"
@@ -5554,6 +5960,16 @@
         "mediaType": {
           "$ref": "#/$defs/MediaType"
         },
+        "shotKelvin": {
+          "description": "Lumière notée par l'appareil ; RAW seulement.",
+          "format": "double",
+          "maximum": 40000.0,
+          "minimum": 1000.0,
+          "type": [
+            "number",
+            "null"
+          ]
+        },
         "size": {
           "$ref": "#/$defs/PixelSize",
           "description": "Taille stockée, avant orientation."
@@ -5576,6 +5992,104 @@
         "bitDepth",
         "hasAlpha",
         "hasGps"
+      ],
+      "type": "object"
+    },
+    "Profile": {
+      "additionalProperties": false,
+      "description": "Table de couleurs importée (`.cube`).",
+      "properties": {
+        "importedAt": {
+          "$ref": "#/$defs/Timestamp"
+        },
+        "name": {
+          "$ref": "#/$defs/ShortName"
+        },
+        "profileId": {
+          "$ref": "#/$defs/ColorProfileId"
+        },
+        "skinShift": {
+          "description": "Écart moyen sur des teintes de peau de référence, en ΔE (OKLab × 100).",
+          "format": "double",
+          "maximum": 1000.0,
+          "minimum": 0.0,
+          "type": "number"
+        }
+      },
+      "required": [
+        "profileId",
+        "name",
+        "skinShift",
+        "importedAt"
+      ],
+      "type": "object"
+    },
+    "ProfileImportRequest": {
+      "additionalProperties": false,
+      "properties": {
+        "grantIds": {
+          "items": {
+            "$ref": "#/$defs/GrantId"
+          },
+          "maxItems": 100,
+          "minItems": 1,
+          "type": "array"
+        }
+      },
+      "required": [
+        "grantIds"
+      ],
+      "type": "object"
+    },
+    "ProfileImportResponse": {
+      "additionalProperties": false,
+      "properties": {
+        "items": {
+          "items": {
+            "$ref": "#/$defs/Profile"
+          },
+          "maxItems": 100,
+          "type": "array"
+        },
+        "refused": {
+          "items": {
+            "$ref": "#/$defs/JobReportItem"
+          },
+          "maxItems": 100,
+          "type": "array"
+        }
+      },
+      "required": [
+        "items",
+        "refused"
+      ],
+      "type": "object"
+    },
+    "ProfileListResponse": {
+      "additionalProperties": false,
+      "properties": {
+        "items": {
+          "items": {
+            "$ref": "#/$defs/Profile"
+          },
+          "maxItems": 500,
+          "type": "array"
+        }
+      },
+      "required": [
+        "items"
+      ],
+      "type": "object"
+    },
+    "ProfileRemoveRequest": {
+      "additionalProperties": false,
+      "properties": {
+        "profileId": {
+          "$ref": "#/$defs/ColorProfileId"
+        }
+      },
+      "required": [
+        "profileId"
       ],
       "type": "object"
     },
@@ -5880,6 +6394,65 @@
       "minimum": 0.3,
       "type": "number"
     },
+    "RecipeChange": {
+      "additionalProperties": false,
+      "description": "Réglage ramené à la borne permise.",
+      "properties": {
+        "asked": {
+          "format": "double",
+          "type": "number"
+        },
+        "kept": {
+          "format": "double",
+          "type": "number"
+        },
+        "key": {
+          "$ref": "#/$defs/MessageKey"
+        }
+      },
+      "required": [
+        "key",
+        "asked",
+        "kept"
+      ],
+      "type": "object"
+    },
+    "RecipeCheck": {
+      "additionalProperties": false,
+      "description": "Recette telle qu'elle peut être appliquée. Rien n'est réduit en silence.",
+      "properties": {
+        "adjustments": {
+          "$ref": "#/$defs/Adjustments"
+        },
+        "changes": {
+          "items": {
+            "$ref": "#/$defs/RecipeChange"
+          },
+          "maxItems": 64,
+          "type": "array"
+        },
+        "crop": {
+          "$ref": "#/$defs/CropRect",
+          "description": "Cadre retenu, en fractions de `frame`."
+        },
+        "frame": {
+          "$ref": "#/$defs/PixelSize",
+          "description": "Taille de la photo tournée, avant recadrage."
+        },
+        "size": {
+          "$ref": "#/$defs/PixelSize",
+          "description": "Taille de la photo retouchée."
+        }
+      },
+      "required": [
+        "adjustments",
+        "changes",
+        "size",
+        "frame",
+        "crop"
+      ],
+      "type": "object"
+    },
     "RecipeCommitRequest": {
       "additionalProperties": false,
       "description": "Le mode de protection n'est pas un paramètre : il est hérité, et ne change\nque par `identity.setMode`.",
@@ -5905,6 +6478,173 @@
       "required": [
         "assetId",
         "adjustments"
+      ],
+      "type": "object"
+    },
+    "RecipeEdit": {
+      "additionalProperties": false,
+      "description": "Réglage modifié par une étape. `null` : neutre, ou valeur qui n'est pas un nombre.",
+      "properties": {
+        "after": {
+          "format": "double",
+          "type": [
+            "number",
+            "null"
+          ]
+        },
+        "before": {
+          "format": "double",
+          "type": [
+            "number",
+            "null"
+          ]
+        },
+        "key": {
+          "$ref": "#/$defs/MessageKey"
+        }
+      },
+      "required": [
+        "key"
+      ],
+      "type": "object"
+    },
+    "RecipeGetRequest": {
+      "additionalProperties": false,
+      "properties": {
+        "assetId": {
+          "$ref": "#/$defs/AssetId"
+        }
+      },
+      "required": [
+        "assetId"
+      ],
+      "type": "object"
+    },
+    "RecipeHistoryRequest": {
+      "additionalProperties": false,
+      "properties": {
+        "assetId": {
+          "$ref": "#/$defs/AssetId"
+        },
+        "cursor": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/Cursor"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "limit": {
+          "format": "uint32",
+          "maximum": 100,
+          "minimum": 1,
+          "type": "integer"
+        }
+      },
+      "required": [
+        "assetId",
+        "limit"
+      ],
+      "type": "object"
+    },
+    "RecipeHistoryResponse": {
+      "additionalProperties": false,
+      "properties": {
+        "items": {
+          "items": {
+            "$ref": "#/$defs/RecipeStep"
+          },
+          "maxItems": 100,
+          "type": "array"
+        },
+        "nextCursor": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/Cursor"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        }
+      },
+      "required": [
+        "items"
+      ],
+      "type": "object"
+    },
+    "RecipeLimit": {
+      "additionalProperties": false,
+      "description": "Domaine permis à un réglage. Deux zéros : réglage indisponible.",
+      "properties": {
+        "key": {
+          "$ref": "#/$defs/MessageKey"
+        },
+        "max": {
+          "format": "double",
+          "type": "number"
+        },
+        "min": {
+          "format": "double",
+          "type": "number"
+        }
+      },
+      "required": [
+        "key",
+        "min",
+        "max"
+      ],
+      "type": "object"
+    },
+    "RecipeLimits": {
+      "additionalProperties": false,
+      "properties": {
+        "coverage": {
+          "$ref": "#/$defs/CoverageState"
+        },
+        "identityMode": {
+          "$ref": "#/$defs/IdentityMode"
+        },
+        "limits": {
+          "description": "Réglages bornés (doc 19). Les autres gardent tout leur domaine.",
+          "items": {
+            "$ref": "#/$defs/RecipeLimit"
+          },
+          "maxItems": 64,
+          "type": "array"
+        },
+        "nobody": {
+          "description": "Vrai si l'utilisateur a confirmé qu'il n'y a personne sur la photo.",
+          "type": "boolean"
+        }
+      },
+      "required": [
+        "identityMode",
+        "coverage",
+        "nobody",
+        "limits"
+      ],
+      "type": "object"
+    },
+    "RecipeRestoreRequest": {
+      "additionalProperties": false,
+      "properties": {
+        "assetId": {
+          "$ref": "#/$defs/AssetId"
+        },
+        "expectedRevisionId": {
+          "$ref": "#/$defs/RevisionId"
+        },
+        "revisionId": {
+          "$ref": "#/$defs/RevisionId"
+        }
+      },
+      "required": [
+        "assetId",
+        "revisionId",
+        "expectedRevisionId"
       ],
       "type": "object"
     },
@@ -5958,6 +6698,87 @@
       ],
       "type": "object"
     },
+    "RecipeState": {
+      "additionalProperties": false,
+      "properties": {
+        "check": {
+          "$ref": "#/$defs/RecipeCheck"
+        },
+        "limits": {
+          "$ref": "#/$defs/RecipeLimits"
+        },
+        "shotKelvin": {
+          "description": "Lumière notée par l'appareil, en kelvins ; fichiers RAW seulement.",
+          "format": "double",
+          "maximum": 40000.0,
+          "minimum": 1000.0,
+          "type": [
+            "number",
+            "null"
+          ]
+        },
+        "snapshot": {
+          "$ref": "#/$defs/RecipeSnapshot"
+        }
+      },
+      "required": [
+        "snapshot",
+        "check",
+        "limits"
+      ],
+      "type": "object"
+    },
+    "RecipeStep": {
+      "additionalProperties": false,
+      "properties": {
+        "createdAt": {
+          "$ref": "#/$defs/Timestamp"
+        },
+        "current": {
+          "type": "boolean"
+        },
+        "editCount": {
+          "description": "Nombre exact de réglages modifiés.",
+          "format": "uint32",
+          "minimum": 0,
+          "type": "integer"
+        },
+        "edits": {
+          "items": {
+            "$ref": "#/$defs/RecipeEdit"
+          },
+          "maxItems": 12,
+          "type": "array"
+        },
+        "revisionId": {
+          "$ref": "#/$defs/RevisionId"
+        }
+      },
+      "required": [
+        "revisionId",
+        "createdAt",
+        "current",
+        "edits",
+        "editCount"
+      ],
+      "type": "object"
+    },
+    "RecipeValidateRequest": {
+      "additionalProperties": false,
+      "properties": {
+        "adjustments": {
+          "$ref": "#/$defs/Adjustments"
+        },
+        "assetId": {
+          "$ref": "#/$defs/AssetId"
+        }
+      },
+      "required": [
+        "assetId",
+        "adjustments"
+      ],
+      "type": "object"
+    },
     "RelativePath": {
       "description": "Chemin relatif au dossier de travail d'un worker, séparé par `/`.",
       "maxLength": 200,
@@ -6005,7 +6826,7 @@
           "$ref": "#/$defs/MetadataPolicy"
         },
         "quality": {
-          "description": "JPEG et WebP seulement.",
+          "description": "JPEG et WebP seulement. WebP sans qualité : sans perte.",
           "format": "uint32",
           "maximum": 100,
           "minimum": 1,
@@ -6084,7 +6905,11 @@
     },
     "ResampleParams": {
       "additionalProperties": false,
+      "description": "Développe la photo, puis l'amène à la taille demandée.",
       "properties": {
+        "development": {
+          "$ref": "#/$defs/Development"
+        },
         "kernel": {
           "$ref": "#/$defs/ResampleKernel"
         },
@@ -6094,6 +6919,7 @@
         }
       },
       "required": [
+        "development",
         "target",
         "kernel"
       ],
@@ -6592,6 +7418,40 @@
       ],
       "type": "object"
     },
+    "Stroke": {
+      "additionalProperties": false,
+      "description": "Trait de pinceau. Le rayon est une fraction du grand côté.",
+      "properties": {
+        "erase": {
+          "type": "boolean"
+        },
+        "feather": {
+          "$ref": "#/$defs/Unit",
+          "description": "Part du rayon où l'effet s'efface."
+        },
+        "points": {
+          "items": {
+            "$ref": "#/$defs/Position"
+          },
+          "maxItems": 2000,
+          "minItems": 1,
+          "type": "array"
+        },
+        "radius": {
+          "format": "double",
+          "maximum": 0.5,
+          "minimum": 0.0005,
+          "type": "number"
+        }
+      },
+      "required": [
+        "points",
+        "radius",
+        "feather",
+        "erase"
+      ],
+      "type": "object"
+    },
     "TagCount": {
       "additionalProperties": false,
       "properties": {
@@ -6704,7 +7564,7 @@
     },
     "Viewport": {
       "additionalProperties": false,
-      "description": "Partie visible, en pixels de l'image redressée.",
+      "description": "Partie visible, en pixels de l'image montrée.",
       "properties": {
         "output": {
           "$ref": "#/$defs/PixelSize",
@@ -6892,6 +7752,17 @@
       "properties": {
         "code": {
           "$ref": "#/$defs/ErrorCode"
+        },
+        "reason": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/MessageKey"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "description": "Texte plus précis que celui du code."
         },
         "retryable": {
           "type": "boolean"

@@ -423,6 +423,32 @@ def tiff_variants(out):
     )
 
 
+def webp(out):
+    """Pillow utilise la bibliothèque de référence, libwebp ; le moteur en a une autre."""
+    ref = "webp/lossless.webp"
+    a = scene(240, 160)
+    a = a if a.dtype == np.uint8 else u8(a)
+    kw = {"size": [240, 160], "depth": 8}
+    out.add(
+        ref,
+        pil(np.ascontiguousarray(np.rot90(a)), "WEBP", lossless=True, exif=exif(6)),
+        "WebP sans perte, à redresser",
+        ["T03", "T04"],
+        orientation=6,
+        reference="webp/plain.png",
+        tolerance=0,
+        **kw,
+    )
+    out.add("webp/plain.png", png(a), "La même image en PNG, non tournée", ["T03"], **kw)
+    out.add("webp/lossy.webp", pil(a, "WEBP", quality=90), "WebP avec perte", ["T03"], **kw)
+    clear = np.dstack([a, np.linspace(0, 255, a.shape[1]).round().astype(np.uint8)[None].repeat(a.shape[0], 0)])
+    out.add("webp/alpha.webp", pil(clear, "WEBP", lossless=True, exact=True), "WebP transparent", ["T03"], alpha=True, **kw)
+    frames = [Image.fromarray(np.full((32, 32, 3), v, np.uint8)) for v in (0, 255)]
+    b = io.BytesIO()
+    frames[0].save(b, "WEBP", save_all=True, append_images=frames[1:], lossless=True)
+    out.add("webp/animated.webp", b.getvalue(), "Animation : refusée", ["T26"], expect="refuse", size=[32, 32], depth=8)
+
+
 def hostile(out):
     """Fichiers abîmés ou piégés : refus propre attendu, sans blocage ni mémoire démesurée."""
     good = png(oriented())
@@ -502,7 +528,7 @@ def lot(count, folder):
 def build(base):
     entries.clear()
     out = Out(base)
-    for step in (tonal, colour, geometry, orientation, quality, protection, tiff_variants, hostile):
+    for step in (tonal, colour, geometry, orientation, quality, protection, tiff_variants, webp, hostile):
         step(out)
     return {
         "schemaVersion": 1,

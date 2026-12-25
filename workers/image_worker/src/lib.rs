@@ -6,9 +6,12 @@ mod exif;
 mod icc;
 mod measure;
 mod ops;
+mod raw;
 mod serve;
+mod tiff;
 
 pub use ops::measure_file;
+pub use raw::{cameras as raw_cameras, load as load_raw};
 pub use serve::serve;
 
 use std::fmt;
@@ -16,10 +19,21 @@ use std::fmt;
 use tp_protocol::common::ErrorCode;
 
 /// Erreur rendue au cœur. Le texte est fixe : ni chemin, ni contenu de fichier.
-#[derive(Debug)]
+#[derive(Clone, Copy, Debug)]
 pub struct Failure {
     pub code: ErrorCode,
     pub message: &'static str,
+    /// Texte de l'interface plus précis que celui du code.
+    pub reason: Option<&'static str>,
+}
+
+impl Failure {
+    pub(crate) fn because(self, key: &'static str) -> Self {
+        Self {
+            reason: Some(key),
+            ..self
+        }
+    }
 }
 
 pub type Result<T> = std::result::Result<T, Failure>;
@@ -32,17 +46,29 @@ impl fmt::Display for Failure {
 
 pub(crate) fn unsupported(message: &'static str) -> Failure {
     let code = ErrorCode::FormatUnsupported;
-    Failure { code, message }
+    Failure {
+        code,
+        message,
+        reason: None,
+    }
 }
 
 pub(crate) fn damaged(message: &'static str) -> Failure {
     let code = ErrorCode::InvalidInput;
-    Failure { code, message }
+    Failure {
+        code,
+        message,
+        reason: None,
+    }
 }
 
 pub(crate) fn internal(message: &'static str) -> Failure {
     let code = ErrorCode::Internal;
-    Failure { code, message }
+    Failure {
+        code,
+        message,
+        reason: None,
+    }
 }
 
 impl From<std::io::Error> for Failure {
@@ -53,7 +79,11 @@ impl From<std::io::Error> for Failure {
             std::io::ErrorKind::PermissionDenied => (ErrorCode::PermissionDenied, "accès refusé"),
             _ => (ErrorCode::Internal, "lecture ou écriture impossible"),
         };
-        Self { code, message }
+        Self {
+            code,
+            message,
+            reason: None,
+        }
     }
 }
 
@@ -65,6 +95,7 @@ impl From<tp_image_core::Error> for Failure {
             tp_image_core::Error::Cancelled => Self {
                 code: ErrorCode::Cancelled,
                 message: "annulé",
+                reason: None,
             },
         }
     }

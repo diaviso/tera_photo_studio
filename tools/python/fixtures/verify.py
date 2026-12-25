@@ -107,6 +107,9 @@ def hostile(path, e):
     if path.endswith("cmyk.tif"):
         with Image.open(BASE / "images" / path) as im:
             return check(path, im.mode == "CMYK", "n'est pas en CMJN")
+    if path.endswith("animated.webp"):
+        with Image.open(BASE / "images" / path) as im:
+            return check(path, im.is_animated, "n'est pas animée")
     try:
         with Image.open(BASE / "images" / path) as im:
             im.load()

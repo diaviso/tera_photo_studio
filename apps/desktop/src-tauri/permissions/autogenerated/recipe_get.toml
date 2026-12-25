@@ -1,0 +1,11 @@
+# Automatically generated - DO NOT EDIT!
+
+[[permission]]
+identifier = "allow-recipe-get"
+description = "Enables the recipe_get command without any pre-configured scope."
+commands.allow = ["recipe_get"]
+
+[[permission]]
+identifier = "deny-recipe-get"
+description = "Denies the recipe_get command without any pre-configured scope."
+commands.deny = ["recipe_get"]

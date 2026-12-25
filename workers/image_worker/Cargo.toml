@@ -12,13 +12,17 @@ name = "tp_image_worker"
 
 [dependencies]
 image = { version = "0.25.10", default-features = false, features = ["jpeg"] }
+image-webp = "0.2.5"
 lcms2 = "6.3.0"
+flate2 = "1.1"
 png = "0.18.1"
 rayon.workspace = true
 serde_json.workspace = true
 sha2.workspace = true
+tiff = { version = "0.11.3", default-features = false, features = ["deflate", "jpeg", "lzw"] }
 tp-image-core.workspace = true
 tp-protocol.workspace = true
+tp-raw.workspace = true
 zune-core = "0.5.6"
 zune-jpeg = "0.5.19"
 

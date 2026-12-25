@@ -170,9 +170,9 @@
     },
     {
       "name": "coverage.confirm",
-      "phase": "P4",
-      "request": null,
-      "response": null
+      "phase": "P3",
+      "request": "CoverageConfirmRequest",
+      "response": "CoverageConfirmResponse"
     },
     {
       "name": "duplicates.list",
@@ -211,58 +211,34 @@
       "response": null
     },
     {
-      "name": "mask.create",
+      "name": "recipe.get",
       "phase": "P3",
-      "request": null,
-      "response": null
-    },
-    {
-      "name": "mask.update",
-      "phase": "P3",
-      "request": null,
-      "response": null
-    },
-    {
-      "name": "mask.list",
-      "phase": "P3",
-      "request": null,
-      "response": null
-    },
-    {
-      "name": "mask.delete",
-      "phase": "P3",
-      "request": null,
-      "response": null
-    },
-    {
-      "name": "recipe.new",
-      "phase": "P3",
-      "request": null,
-      "response": null
+      "request": "RecipeGetRequest",
+      "response": "RecipeState"
     },
     {
       "name": "recipe.validate",
       "phase": "P3",
-      "request": null,
-      "response": null
+      "request": "RecipeValidateRequest",
+      "response": "RecipeCheck"
     },
     {
       "name": "recipe.commit",
       "phase": "P1",
       "request": "RecipeCommitRequest",
-      "response": "RecipeSnapshot"
+      "response": "RecipeState"
     },
     {
       "name": "recipe.history",
       "phase": "P3",
-      "request": null,
-      "response": null
+      "request": "RecipeHistoryRequest",
+      "response": "RecipeHistoryResponse"
     },
     {
       "name": "recipe.restore",
       "phase": "P3",
-      "request": null,
-      "response": null
+      "request": "RecipeRestoreRequest",
+      "response": "RecipeState"
     },
     {
       "name": "identity.setMode",
@@ -369,20 +345,20 @@
     {
       "name": "profile.list",
       "phase": "P3",
-      "request": null,
-      "response": null
+      "request": "Empty",
+      "response": "ProfileListResponse"
     },
     {
       "name": "profile.import",
       "phase": "P3",
-      "request": null,
-      "response": null
+      "request": "ProfileImportRequest",
+      "response": "ProfileImportResponse"
     },
     {
       "name": "profile.remove",
       "phase": "P3",
-      "request": null,
-      "response": null
+      "request": "ProfileRemoveRequest",
+      "response": "ProfileListResponse"
     },
     {
       "name": "batch.plan",
@@ -717,12 +693,6 @@
     {
       "name": "updater.install",
       "phase": "P9",
-      "request": null,
-      "response": null
-    },
-    {
-      "name": "history.list",
-      "phase": "P3",
       "request": null,
       "response": null
     }

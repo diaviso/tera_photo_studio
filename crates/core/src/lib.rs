@@ -18,7 +18,10 @@ mod library;
 mod names;
 mod organize;
 mod places;
+mod policy;
 mod preview;
+mod profiles;
+mod recipe;
 mod settings;
 mod size;
 mod store;
@@ -57,12 +60,17 @@ pub trait Host: Send + Sync + 'static {
     fn reveal(&self, file: &Path);
 }
 
+pub use db::SCHEMA;
+pub use import::photo_extensions;
+
 pub struct Config {
     /// Dossier de données de l'application.
     pub data: PathBuf,
     /// Programme du moteur photo, et son empreinte connue à la construction.
     pub worker: PathBuf,
     pub worker_sha256: String,
+    /// Lecteur RAW, à côté du moteur, et son empreinte.
+    pub raw: Option<(PathBuf, String)>,
     pub version: String,
     /// Place accordée aux images de travail. `None` : selon le disque.
     pub store_limit: Option<u64>,
@@ -122,6 +130,8 @@ pub(crate) struct Inner {
     decoded: Condvar,
     previews: Mutex<preview::Requests>,
     preview_wake: Condvar,
+    /// Des vignettes ne montrent plus la recette courante.
+    thumbs_due: AtomicBool,
     /// Compte les réveils de la file, pour n'en manquer aucun.
     work_count: Mutex<u64>,
     work_wake: Condvar,
@@ -194,6 +204,7 @@ impl Core {
         let launcher = Launcher {
             program: config.worker.clone(),
             sha256: config.worker_sha256.clone(),
+            raw: config.raw.clone(),
             sandbox,
             folder: folders.work.clone(),
             max_memory: memory.max(2 << 30),
@@ -218,6 +229,7 @@ impl Core {
             decoded: Condvar::new(),
             previews: Mutex::default(),
             preview_wake: Condvar::new(),
+            thumbs_due: AtomicBool::new(true),
             work_count: Mutex::default(),
             work_wake: Condvar::new(),
             sequence: Mutex::default(),
@@ -292,6 +304,13 @@ impl Folders {
 
     fn catalog(&self) -> PathBuf {
         self.data.join("catalog").join("catalog.sqlite")
+    }
+
+    /// Remplace la vignette d'un coup : l'interface peut la lire à tout moment.
+    fn write_thumb(&self, asset: AssetId, bytes: &[u8]) -> Result<()> {
+        let draft = self.thumbs.join(format!("{}.tmp", asset.0));
+        fs::write(&draft, bytes)?;
+        Ok(fs::rename(&draft, self.thumb(asset))?)
     }
 
     fn job(&self, job: JobId) -> PathBuf {

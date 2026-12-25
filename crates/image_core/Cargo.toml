@@ -11,6 +11,10 @@ license.workspace = true
 bytemuck.workspace = true
 rayon.workspace = true
 sha2.workspace = true
+tp-protocol.workspace = true
+
+[dev-dependencies]
+serde_json.workspace = true
 
 [lints]
 workspace = true

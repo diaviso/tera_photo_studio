@@ -58,7 +58,7 @@ impl Filter {
             }
             LibraryView::Enlarged => self.and(
                 "EXISTS (SELECT 1 FROM jobs j WHERE j.asset_id = a.id
-                 AND j.state = 'completed' AND j.artifact_id IS NOT NULL)",
+                 AND j.kind = 'upscale' AND j.state = 'completed' AND j.artifact_id IS NOT NULL)",
             ),
             LibraryView::Missing => self.and("a.source <> 'available'"),
         }
@@ -172,9 +172,11 @@ const ASSET: &str = "SELECT a.id, a.name, a.media_type, a.width, a.height, a.siz
     a.imported_at, a.source, a.rating, a.flag, a.taken_ms, a.camera, a.content_sha256,
     a.orientation, a.bit_depth, a.icc_name, a.has_alpha, a.has_gps, a.current_revision_id,
     d.blurry, d.dark, d.bright, d.sharpness, d.brightness, d.black, d.white,
-    m.width, m.height FROM assets a LEFT JOIN diagnostics d ON d.asset_id = a.id
+    m.width, m.height, a.edited, a.thumb_version, c.state FROM assets a
+    LEFT JOIN diagnostics d ON d.asset_id = a.id LEFT JOIN coverage c ON c.asset_id = a.id
     LEFT JOIN artifacts m ON m.id = (SELECT j.artifact_id
-    FROM jobs j WHERE j.asset_id = a.id AND j.state = 'completed' AND j.artifact_id IS NOT NULL
+    FROM jobs j WHERE j.asset_id = a.id AND j.kind = 'upscale' AND j.state = 'completed'
+    AND j.artifact_id IS NOT NULL
     ORDER BY j.seq DESC LIMIT 1)";
 
 fn detail(r: &Row<'_>) -> rusqlite::Result<AssetDetail> {
@@ -211,7 +213,11 @@ fn detail(r: &Row<'_>) -> rusqlite::Result<AssetDetail> {
         file_bytes: r.get("size_bytes")?,
         imported_at: text(r.get("imported_at")?),
         status: r.get::<_, Word<_>>("source")?.0,
-        coverage: CoverageState::Uncertain,
+        coverage: r
+            .get::<_, Option<Word<_>>>(30)?
+            .map_or(CoverageState::Uncertain, |w| w.0),
+        edited: r.get(28)?,
+        thumb_version: r.get(29)?,
         enlarged_to: match (r.get(26)?, r.get(27)?) {
             (Some(width), Some(height)) => Some(PixelSize { width, height }),
             _ => None,

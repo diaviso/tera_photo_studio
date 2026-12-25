@@ -23,23 +23,25 @@ const MAX_PIXELS = 3840 * 2400;
 
 const clamp = (v: number, low: number, high: number) => Math.min(Math.max(v, low), high);
 
-export function fitScale(image: PixelSize, screen: PixelSize): number {
-  const scale = Math.min(screen.width / image.width, screen.height / image.height);
+/** `margin` : bord laissé libre autour de l'image, pour attraper les poignées d'un cadre. */
+export function fitScale(image: PixelSize, screen: PixelSize, margin = 0): number {
+  const room = (side: number) => Math.max(side - 2 * margin, 1);
+  const scale = Math.min(room(screen.width) / image.width, room(screen.height) / image.height);
   // Une petite photo n'est pas gonflée : elle s'affiche à sa taille réelle.
   return Math.min(scale, 1);
 }
 
-export function fit(image: PixelSize, screen: PixelSize): View {
+export function fit(image: PixelSize, screen: PixelSize, margin = 0): View {
   return {
-    scale: fitScale(image, screen),
+    scale: fitScale(image, screen, margin),
     centerX: image.width / 2,
     centerY: image.height / 2,
   };
 }
 
 /** Garde l'image à l'écran et le zoom dans ses bornes. */
-export function settle(view: View, image: PixelSize, screen: PixelSize): View {
-  const scale = clamp(view.scale, fitScale(image, screen), MAX_SCALE);
+export function settle(view: View, image: PixelSize, screen: PixelSize, margin = 0): View {
+  const scale = clamp(view.scale, fitScale(image, screen, margin), MAX_SCALE);
   const half = (side: number, length: number) => Math.min(side / 2 / scale, length / 2);
   const w = half(screen.width, image.width);
   const h = half(screen.height, image.height);
@@ -58,15 +60,16 @@ export function zoomAt(
   y: number,
   image: PixelSize,
   screen: PixelSize,
+  margin = 0,
 ): View {
-  const scale = clamp(view.scale * factor, fitScale(image, screen), MAX_SCALE);
+  const scale = clamp(view.scale * factor, fitScale(image, screen, margin), MAX_SCALE);
   const shift = 1 / view.scale - 1 / scale;
   const next = {
     scale,
     centerX: view.centerX + (x - screen.width / 2) * shift,
     centerY: view.centerY + (y - screen.height / 2) * shift,
   };
-  return settle(next, image, screen);
+  return settle(next, image, screen, margin);
 }
 
 /** Où tombe à l'écran une zone d'une version de l'image, de taille `layer`. */

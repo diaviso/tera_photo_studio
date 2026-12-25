@@ -18,8 +18,8 @@ export function kept<T>(name: string, initial: T): Value<T> {
 
 export type Screen = "library" | "studio" | "jobs" | "settings" | "help";
 export const screen = kept<Screen>("screen", "library");
-export type Tab = "enlarge" | "export" | "info";
-export const tab = value<Tab>("enlarge");
+export type Tab = "retouch" | "crop" | "zones" | "enlarge" | "export" | "info";
+export const tab = value<Tab>("retouch");
 /** Photo ouverte dans le Studio. */
 export const opened = kept<string | null>("opened", null);
 export type Section =

@@ -24,6 +24,7 @@ use crate::shared::Shared;
 
 const TITLE: &str = "TeraPhoto Studio";
 const ENGINE: &str = "tp-photo-engine.exe";
+const RAW: &str = "tp-raw.dll";
 
 /// Le cœur, absent seulement pendant l'arrêt.
 #[derive(Default)]
@@ -67,7 +68,15 @@ commands! {
     asset_list = "asset.list",
     asset_get = "asset.get",
     coverage_get = "coverage.get",
+    coverage_confirm = "coverage.confirm",
+    recipe_get = "recipe.get",
+    recipe_validate = "recipe.validate",
     recipe_commit = "recipe.commit",
+    recipe_history = "recipe.history",
+    recipe_restore = "recipe.restore",
+    profile_list = "profile.list",
+    profile_import = "profile.import",
+    profile_remove = "profile.remove",
     preview_request = "preview.request",
     preview_cancel = "preview.cancel",
     compare_resolve = "compare.resolve",
@@ -248,10 +257,12 @@ fn data_folder(app: &AppHandle) -> Result<PathBuf, Box<dyn std::error::Error>> {
 }
 
 fn open_core(app: &AppHandle) -> Result<(), Box<dyn std::error::Error>> {
+    let program = std::env::current_exe()?;
     let config = Config {
         data: data_folder(app)?,
-        worker: std::env::current_exe()?.with_file_name(ENGINE),
+        worker: program.with_file_name(ENGINE),
         worker_sha256: env!("TP_ENGINE_SHA256").into(),
+        raw: Some((program.with_file_name(RAW), env!("TP_RAW_SHA256").into())),
         version: app.package_info().version.to_string(),
         store_limit: None,
     };

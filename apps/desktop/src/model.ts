@@ -34,6 +34,7 @@ export function group(all: JobSummary[], more = false): Group[] {
 export const PHASES: Record<JobKind, JobPhase[]> = {
   import: ["decode"],
   upscale: ["decode", "process", "check"],
+  develop: ["decode", "process", "check"],
   export: ["encode", "check", "publish"],
   analyze: ["decode"],
   relink: ["prepare", "check"],
@@ -78,7 +79,7 @@ export function status(group: Group, steps: ReadonlyMap<string, JobProgress>): S
     over = step.done ?? 0;
   } else if (jobs.length > 1) {
     part = (over + weight(kind, step?.phase, inside)) / total;
-  } else if (kind === "upscale") {
+  } else if (kind === "upscale" || kind === "develop") {
     part = step ? weight(kind, step.phase, inside) : null;
   }
   const single = jobs.length === 1 && report;

@@ -4,7 +4,10 @@
     "active": true,
     "targets": ["nsis"],
     "externalBin": ["binaries/tp-photo-engine"],
-    "resources": { "binaries/licences-tierces.txt": "licences-tierces.txt" },
+    "resources": {
+      "binaries/licences-tierces.txt": "licences-tierces.txt",
+      "binaries/tp-raw.dll": "tp-raw.dll"
+    },
     "publisher": "TeraPhoto Studio",
     "category": "Photography",
     "shortDescription": "Agrandir ses photos sur son ordinateur, sans toucher aux originaux.",

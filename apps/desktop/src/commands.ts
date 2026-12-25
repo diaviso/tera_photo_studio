@@ -18,6 +18,7 @@ import {
   visitGroups,
 } from "./library.ts";
 import { go, goSettings, opened, palette, type Section, screen, tab } from "./nav.ts";
+import { turn } from "./retouch/session.ts";
 import { change, settings, type TileSize } from "./settings.ts";
 
 export interface Command {
@@ -232,11 +233,16 @@ export function onKey(e: KeyboardEvent): void {
     k: () => palette.update((open) => !open),
   };
   const target = e.target instanceof HTMLElement ? e.target : null;
-  const typing = !!target?.closest("input:not([type=radio], [type=checkbox]), select, textarea");
+  const typing = !!target?.closest(
+    "input:not([type=radio], [type=checkbox], [type=range]), select, textarea",
+  );
   if (e.ctrlKey && !e.altKey) {
-    if (key === "z" && !typing) {
+    const here = screen.get() === "studio";
+    if ((key === "z" || key === "y") && !typing) {
       e.preventDefault();
-      void undo();
+      const forward = key === "y" || e.shiftKey;
+      // Dans le Studio, on annule d'abord la retouche ; ailleurs, le rangement.
+      if (!(here && turn(forward ? 1 : -1)) && !forward) void undo();
     } else if (command[key]) {
       e.preventDefault();
       command[key]();

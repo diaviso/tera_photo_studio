@@ -13,7 +13,7 @@ use crate::common::*;
 use crate::decode::{Contract, Problem};
 use crate::events::JobPhase;
 
-/// Opérations de `tp-image-worker` livrées en 0.1. Celles de l'IA arrivent en P4 et P5.
+/// Opérations de `tp-image-worker`. Celles de l'IA arrivent en P4 et P5.
 #[derive(Clone, Copy, Debug, PartialEq, Eq, Serialize, Deserialize, JsonSchema)]
 pub enum OperationName {
     #[serde(rename = "image.probe")]
@@ -22,6 +22,8 @@ pub enum OperationName {
     ImageDecode,
     #[serde(rename = "image.thumbnail")]
     ImageThumbnail,
+    #[serde(rename = "develop.thumbnail")]
+    DevelopThumbnail,
     #[serde(rename = "classic.resample")]
     ClassicResample,
     #[serde(rename = "preview.render")]
@@ -48,8 +50,10 @@ pub enum Operation {
     ImageDecode(DecodeParams),
     #[serde(rename = "image.thumbnail")]
     ImageThumbnail(ThumbnailParams),
+    #[serde(rename = "develop.thumbnail")]
+    DevelopThumbnail(Box<DevelopThumbnailParams>),
     #[serde(rename = "classic.resample")]
-    ClassicResample(ResampleParams),
+    ClassicResample(Box<ResampleParams>),
     #[serde(rename = "preview.render")]
     PreviewRender(Box<PreviewParams>),
     #[serde(rename = "image.encode")]
@@ -76,18 +80,42 @@ pub struct ThumbnailParams {
     pub long_edge: u32,
 }
 
-#[derive(Clone, Copy, Debug, PartialEq, Eq, Serialize, Deserialize, JsonSchema)]
+/// Recette à appliquer à la photo décodée. Si elle utilise une table de couleurs,
+/// le fichier `.cube` est la deuxième entrée.
+#[derive(Clone, Debug, Default, PartialEq, Serialize, Deserialize, JsonSchema)]
+#[serde(rename_all = "camelCase", deny_unknown_fields)]
+pub struct Development {
+    pub adjustments: Adjustments,
+    /// Lumière notée par l'appareil ; RAW seulement.
+    #[schemars(range(min = 1000.0, max = 40_000.0))]
+    pub shot_kelvin: Option<f64>,
+}
+
+/// Développe la photo, puis l'amène à la taille demandée.
+#[derive(Clone, Debug, PartialEq, Serialize, Deserialize, JsonSchema)]
 #[serde(rename_all = "camelCase", deny_unknown_fields)]
 pub struct ResampleParams {
+    pub development: Development,
     /// Taille exacte, calculée par le cœur.
     pub target: PixelSize,
     pub kernel: ResampleKernel,
 }
 
+/// Vignette JPEG de la photo retouchée, à partir de la photo décodée.
+#[derive(Clone, Debug, PartialEq, Serialize, Deserialize, JsonSchema)]
+#[serde(rename_all = "camelCase", deny_unknown_fields)]
+pub struct DevelopThumbnailParams {
+    pub development: Development,
+    #[schemars(range(min = 16, max = 1024))]
+    pub long_edge: u32,
+}
+
 #[derive(Clone, Debug, PartialEq, Serialize, Deserialize, JsonSchema)]
 #[serde(rename_all = "camelCase", deny_unknown_fields)]
 pub struct PreviewParams {
-    pub adjustments: Adjustments,
+    pub development: Development,
+    /// Montre toute la photo tournée ; le vide est transparent.
+    pub uncropped: bool,
     pub viewport: Viewport,
     pub generation: u32,
 }
@@ -201,7 +229,7 @@ pub struct WorkerMetrics {
 }
 
 /// Informations lues dans un fichier, avant tout décodage complet.
-#[derive(Clone, Debug, PartialEq, Eq, Serialize, Deserialize, JsonSchema)]
+#[derive(Clone, Debug, PartialEq, Serialize, Deserialize, JsonSchema)]
 #[serde(rename_all = "camelCase", deny_unknown_fields)]
 pub struct ProbeInfo {
     pub media_type: MediaType,
@@ -216,6 +244,9 @@ pub struct ProbeInfo {
     /// Marque et modèle de l'appareil.
     pub camera: Option<DisplayText>,
     pub taken_at: Option<PhotoDate>,
+    /// Lumière notée par l'appareil ; RAW seulement.
+    #[schemars(range(min = 1000.0, max = 40_000.0))]
+    pub shot_kelvin: Option<f64>,
 }
 
 /// Méthode de mesure en cours : à augmenter dès qu'une mesure change de sens.
@@ -303,6 +334,8 @@ pub enum WorkerResult {
 pub struct WorkerErrorData {
     pub code: ErrorCode,
     pub retryable: bool,
+    /// Texte plus précis que celui du code.
+    pub reason: Option<MessageKey>,
 }
 
 #[derive(Clone, Debug, PartialEq, Serialize, Deserialize, JsonSchema)]
@@ -373,6 +406,8 @@ pub enum WorkerMessage {
     Notification(WorkerNotification),
 }
 
+const DEVELOPMENT: &str = "/params/step/params/development/adjustments";
+
 impl Contract for WorkerCommand {
     fn problems(&self) -> Vec<Problem> {
         let Self::Run { params, .. } = self else {
@@ -382,16 +417,22 @@ impl Contract for WorkerCommand {
         let writes = match &params.step {
             Operation::ImageProbe(_) => false,
             Operation::PreviewRender(p) => {
-                out.extend(p.adjustments.problems("/params/step/params/adjustments"));
+                out.extend(p.development.adjustments.problems(DEVELOPMENT));
                 false
+            }
+            Operation::DevelopThumbnail(p) => {
+                out.extend(p.development.adjustments.problems(DEVELOPMENT));
+                true
+            }
+            Operation::ClassicResample(p) => {
+                out.extend(p.development.adjustments.problems(DEVELOPMENT));
+                true
             }
             Operation::ImageEncode(p) => {
                 out.extend(p.rendition.problems("/params/step/params/rendition"));
                 true
             }
-            Operation::ImageDecode(_)
-            | Operation::ImageThumbnail(_)
-            | Operation::ClassicResample(_) => true,
+            Operation::ImageDecode(_) | Operation::ImageThumbnail(_) => true,
         };
         if writes != params.output.is_some() {
             let m = "sortie obligatoire pour une opération qui écrit, interdite sinon";

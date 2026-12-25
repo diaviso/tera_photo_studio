@@ -1,0 +1,349 @@
+//! Retouche, de la recette au fichier exporté.
+
+#![allow(clippy::unwrap_used, clippy::expect_used, clippy::panic)]
+
+mod common;
+
+use std::fs;
+use std::time::{Duration, Instant};
+
+use common::*;
+use rusqlite::Connection;
+use serde_json::{Value, json};
+
+impl App {
+    fn recipe(&self, id: &Value) -> Value {
+        self.ok("recipe.get", json!({"assetId": id}))
+    }
+
+    fn try_edit(&self, id: &Value, adjustments: Value) -> Result<Value, String> {
+        let current = self.recipe(id)["snapshot"]["revisionId"].clone();
+        let request = json!({"assetId": id, "expectedRevisionId": current,
+            "adjustments": adjustments});
+        self.call("recipe.commit", request)
+    }
+
+    fn edit(&self, id: &Value, adjustments: Value) -> Value {
+        self.try_edit(id, adjustments).unwrap()
+    }
+
+    fn nobody(&self, id: &Value, nobody: bool) -> Value {
+        let request = json!({"assetIds": [id], "nobody": nobody});
+        self.ok("coverage.confirm", request)
+    }
+
+    fn version(&self) -> u64 {
+        self.assets()[0]["thumbVersion"].as_u64().unwrap()
+    }
+
+    /// Attend une vignette plus récente que celle-ci.
+    fn redrawn(&self, id: &Value, than: u64) -> Vec<u8> {
+        let started = Instant::now();
+        while self.version() <= than {
+            assert!(started.elapsed() < Duration::from_secs(30));
+            std::thread::sleep(Duration::from_millis(20));
+        }
+        self.core.thumbnail(id.as_str().unwrap()).unwrap()
+    }
+
+    fn view(&self, id: &Value, size: (u32, u32), what: Value) -> Vec<u8> {
+        self.preview_of(id, size, size, what)
+    }
+}
+
+fn one(name: &str) -> (std::path::PathBuf, App, Value) {
+    let room = room(name);
+    let photo = room.join("photos/décor.png");
+    scene(&photo, 320, 240, 1, 0.0);
+    let app = open(&room);
+    app.import(vec![photo]);
+    app.settle();
+    let id = app.assets()[0]["assetId"].clone();
+    (room, app, id)
+}
+
+#[test]
+fn a_photo_is_edited_enlarged_and_exported() {
+    let (room, app, id) = one("retouche");
+    let original = app.core.thumbnail(id.as_str().unwrap()).unwrap();
+    let start = app.recipe(&id);
+    assert_eq!(start["snapshot"]["adjustments"], json!({}));
+    assert_eq!(start["check"]["size"], json!({"width": 320, "height": 240}));
+
+    let version = app.version();
+    let first = app.edit(
+        &id,
+        json!({"exposure_ev": 0.8, "hsl": {"green": {"saturation": 20}}, "vignette": 0.4,
+            "curve_luma": [[0, 0.02], [0.5, 0.55], [1, 1]],
+            "rotation_deg": 90, "crop": {"x": 0.25, "y": 0, "width": 0.5, "height": 0.5}}),
+    );
+    assert_eq!(first["check"]["changes"], json!([]));
+    assert_eq!(first["check"]["size"], json!({"width": 120, "height": 160}));
+    assert_eq!(app.assets()[0]["edited"], true);
+    let edited = app.redrawn(&id, version);
+    assert_ne!(edited, original);
+
+    // Même recette : rien de nouveau. Une recette fondée sur une vieille : refusée.
+    let same = app.edit(&id, first["snapshot"]["adjustments"].clone());
+    assert_eq!(same["snapshot"], first["snapshot"]);
+    let stale = json!({"assetId": id, "adjustments": {},
+        "expectedRevisionId": start["snapshot"]["revisionId"]});
+    let stale = app.call("recipe.commit", stale).unwrap_err();
+    assert_eq!(stale, "errors.changed_meanwhile");
+
+    // L'aperçu de la révision, du brouillon et du résultat à la même taille : une seule image.
+    let revision = first["snapshot"]["revisionId"].clone();
+    let shown = app.view(&id, (120, 160), json!({"revisionId": revision}));
+    let draft = json!({"draft": first["snapshot"]["adjustments"]});
+    assert_eq!(app.view(&id, (120, 160), draft), shown);
+    let before = json!({"revisionId": revision, "untouched": true});
+    assert_ne!(app.view(&id, (120, 160), before), shown);
+    let frame = json!({"revisionId": revision, "uncropped": true});
+    assert_eq!(app.view(&id, (240, 320), frame).len(), 240 * 320 * 4);
+
+    let asset = app.assets().remove(0);
+    let result = app.enlarge(&asset, 3);
+    let guard = app.ok("guard.get", json!({"artifactId": result}));
+    assert_eq!(guard["verdict"], "PASS");
+    assert_eq!(
+        guard["reasonKeys"],
+        json!(["guard.full_protection", "guard.within_limits"])
+    );
+    let compared = app.ok(
+        "compare.resolve",
+        json!({"assetId": id, "artifactIds": [result]}),
+    );
+    let item = &compared["items"][0];
+    assert_eq!(
+        item["artifact"]["size"],
+        json!({"width": 360, "height": 480})
+    );
+    assert_eq!(item["transform"]["scaleX"], 3.0);
+
+    // Tous les formats de sortie, relus et contrôlés.
+    let deep = |format: &str, color: &str| {
+        let mut r = rendition(format, Value::Null, color, "all");
+        r["bitDepth"] = json!(16);
+        r
+    };
+    let all = json!([
+        deep("tiff", "prophoto"),
+        deep("png", "adobe_rgb"),
+        rendition("webp", Value::Null, "display_p3", "without_gps"),
+        rendition("jpeg", json!(92), "adobe_rgb", "none"),
+    ]);
+    let out = room.join("sorties");
+    let done = app.export(&[result], all, &out, "rename");
+    assert_eq!(done["report"]["succeeded"], 4, "{done}");
+    let ends = ["jpg", "png", "tif", "webp"].map(|e| format!("décor_360x480.{e}"));
+    assert_eq!(names(&out), ends);
+    let tiff = fs::read(out.join(&ends[2])).unwrap();
+    assert!(tiff.starts_with(b"II*\0") || tiff.starts_with(b"MM\0*"));
+
+    // Sans agrandir : la photo retouchée, à sa taille, sort aussi.
+    let plan = app.plan(std::slice::from_ref(&asset), Value::Null).unwrap();
+    assert_eq!(plan["outputSize"], json!({"width": 120, "height": 160}));
+    let job = app.wait(&app.start(&plan)[0]);
+    assert_eq!(
+        (&job["kind"], &job["state"]),
+        (&json!("develop"), &json!("completed"))
+    );
+    let own = job["artifact"]["artifactId"].clone();
+    let png = json!([rendition("png", Value::Null, "srgb", "none")]);
+    let done = app.export(&[own], png, &out, "rename");
+    assert_eq!(done["report"]["succeeded"], 1, "{done}");
+    assert!(names(&out).contains(&"décor_120x160.png".to_owned()));
+    let enlarged = &app.assets()[0]["enlargedTo"];
+    assert_eq!(*enlarged, json!({"width": 360, "height": 480}));
+
+    // L'historique nomme ce qui a changé ; revenir en arrière ajoute une étape.
+    let list = json!({"assetId": id, "cursor": null, "limit": 10});
+    let steps = app.ok("recipe.history", list.clone())["items"].clone();
+    assert_eq!(steps.as_array().unwrap().len(), 2);
+    assert_eq!(
+        (&steps[0]["current"], &steps[1]["edits"]),
+        (&json!(true), &json!([]))
+    );
+    let keys = steps[0]["edits"].as_array().unwrap().iter();
+    let keys: Vec<_> = keys.map(|e| e["key"].as_str().unwrap()).collect();
+    assert_eq!(
+        keys,
+        [
+            "recipe.crop",
+            "recipe.curve_luma",
+            "recipe.exposure_ev",
+            "recipe.hsl.green.saturation",
+            "recipe.rotation_deg",
+            "recipe.vignette"
+        ]
+    );
+    let back = json!({"assetId": id, "revisionId": steps[1]["revisionId"],
+        "expectedRevisionId": steps[0]["revisionId"]});
+    let version = app.version();
+    let back = app.ok("recipe.restore", back);
+    assert_eq!(back["snapshot"]["adjustments"], json!({}));
+    assert_eq!(app.assets()[0]["edited"], false);
+    app.redrawn(&id, version);
+    let steps = app.ok("recipe.history", list)["items"].clone();
+    assert_eq!(steps.as_array().unwrap().len(), 3);
+    assert_eq!(steps[0]["editCount"], 6);
+}
+
+#[test]
+fn the_core_holds_the_limits_whoever_asks() {
+    let (room, app, id) = one("bornes");
+    let hard = json!({"exposure_ev": 4, "sharpen_amount": 0.8, "saturation": 60});
+    let check = json!({"assetId": id, "adjustments": hard});
+    let check = app.ok("recipe.validate", check);
+    assert_eq!(check["changes"].as_array().unwrap().len(), 3);
+    let kept = app.edit(&id, hard.clone());
+    let limited = json!({"exposure_ev": 2.0, "saturation": 25.0});
+    assert_eq!(kept["snapshot"]["adjustments"], limited);
+
+    // Personne sur la photo, et l'utilisateur le confirme : tout le domaine s'ouvre.
+    app.nobody(&id, true);
+    assert_eq!(app.assets()[0]["coverage"], "CONFIRMED");
+    let free = app.edit(&id, hard);
+    assert_eq!(
+        (&free["check"]["changes"], &free["limits"]["limits"]),
+        (&json!([]), &json!([]))
+    );
+    assert_eq!(free["snapshot"]["adjustments"]["exposure_ev"], 4.0);
+    let asset = app.assets().remove(0);
+    let result = app.enlarge(&asset, 2);
+    let guard = app.ok("guard.get", json!({"artifactId": result}));
+    assert_eq!(
+        (&guard["coverage"], &guard["reasonKeys"][1]),
+        (&json!("CONFIRMED"), &json!("guard.nobody"))
+    );
+
+    // Il se dédit : la retouche revient aux bornes, et l'ancien résultat ne sort plus.
+    assert_eq!(app.nobody(&id, false)["limited"], 1);
+    assert_eq!(app.recipe(&id)["snapshot"]["adjustments"], limited);
+    let png = json!([rendition("png", Value::Null, "srgb", "none")]);
+    let refused = app.plan_export(&[result], png, &room.join("sorties"));
+    assert_eq!(refused.unwrap_err(), "errors.outside_limits");
+
+    // Une recette glissée dans la base par un autre programme ne passe pas non plus.
+    let plan = app.plan(&[asset], json!({"mode": "scale", "factor": 2}));
+    let db = Connection::open(room.join("data/catalog/catalog.sqlite")).unwrap();
+    db.busy_timeout(Duration::from_secs(5)).unwrap();
+    let revision = app.recipe(&id)["snapshot"]["revisionId"].clone();
+    db.execute(
+        "UPDATE revisions SET recipe_json = '{\"deblur\":1.0}' WHERE id = ?1",
+        [revision.as_str().unwrap()],
+    )
+    .unwrap();
+    let job = app.wait(&app.start(&plan.unwrap())[0]);
+    assert_eq!(
+        (&job["state"], &job["errorCode"]),
+        (&json!("failed"), &json!("GUARD_REJECTED"))
+    );
+}
+
+/// Table qui échange le rouge et le bleu.
+fn swapped() -> String {
+    let corner = |i: u32| format!("{} {} {}\n", i >> 2 & 1, i >> 1 & 1, i & 1);
+    let table: String = (0..8).map(corner).collect();
+    format!("TITLE \"Échange\"\nLUT_3D_SIZE 2\n{table}")
+}
+
+#[test]
+fn a_colour_table_is_imported_used_and_removed() {
+    let (room, app, id) = one("tables");
+    let good = room.join("photos/Film chaud.cube");
+    fs::write(&good, swapped()).unwrap();
+    let bad = room.join("photos/abîmée.cube");
+    fs::write(&bad, "LUT_3D_SIZE 2\n0 0 0\n").unwrap();
+    let grants = app.grant(vec![good.clone(), bad]);
+    let got = app.ok("profile.import", json!({"grantIds": grants}));
+    assert_eq!(got["items"][0]["name"], "Film chaud");
+    assert!(got["items"][0]["skinShift"].as_f64().unwrap() > 5.0);
+    assert_eq!(got["refused"][0]["reasonKey"], "files.not_a_lut");
+    let again = app.grant(vec![good]);
+    app.ok("profile.import", json!({"grantIds": again}));
+    let list = app.ok("profile.list", json!({}));
+    assert_eq!(list["items"].as_array().unwrap().len(), 1);
+
+    let table = got["items"][0]["profileId"].clone();
+    let with = |amount: f64| json!({"lut": {"profile_id": table, "amount": amount}});
+    let half = app.view(&id, (320, 240), json!({"draft": with(0.5)}));
+    let full = app.view(&id, (320, 240), json!({"draft": with(1.0)}));
+    let none = app.view(&id, (320, 240), json!({}));
+    assert!(full != half && half != none);
+    let turned = full.chunks(4).zip(none.chunks(4));
+    assert!(turned.clone().all(|(a, b)| a[0].abs_diff(b[2]) <= 1));
+
+    app.edit(&id, with(1.0));
+    let list = app.ok("profile.remove", json!({"profileId": table}));
+    assert_eq!(list["items"], json!([]));
+    // Retirée de la liste, elle reste là pour la photo qui s'en sert.
+    app.enlarge(&app.assets()[0], 2);
+    let ghost = json!({"lut": {"amount": 1,
+        "profile_id": "00000000-0000-4000-8000-00000000000f"}});
+    assert_eq!(
+        app.try_edit(&id, ghost).unwrap_err(),
+        "errors.profile_unknown"
+    );
+}
+
+#[test]
+fn a_raw_photo_goes_all_the_way() {
+    let raw = root().join(".local/raw/Olympus_SP550UZ.orf");
+    if raw_reader().is_none() || !raw.is_file() {
+        println!("NON CONTRÔLÉ : LibRaw ou la photo RAW manque");
+        return;
+    }
+    let room = room("raw");
+    let photo = room.join("photos/vacances.orf");
+    fs::copy(raw, &photo).unwrap();
+    let newer = root().join(".local/raw/Fujifilm_X_T30_III.raf");
+    fs::copy(newer, room.join("photos/trop récent.raf")).unwrap();
+    let app = open(&room);
+    let report = app.import(vec![room.join("photos")])["report"].clone();
+    assert_eq!(
+        (&report["succeeded"], &report["items"][0]["reasonKey"]),
+        (&json!(1), &json!("files.raw_unknown"))
+    );
+    let asset = app.assets().remove(0);
+    assert_eq!(asset["mediaType"], "image/x-raw");
+    let id = asset["assetId"].clone();
+    let state = app.recipe(&id);
+    let shot = state["shotKelvin"].as_f64().unwrap();
+    let limits = state["limits"]["limits"].as_array().unwrap().clone();
+    let light = limits
+        .iter()
+        .find(|l| l["key"] == "recipe.temperature_kelvin");
+    assert_eq!(light.unwrap()["max"], json!(shot + 1500.0));
+    app.edit(
+        &id,
+        json!({"temperature_kelvin": shot + 800.0, "highlights": -40,
+        "crop": {"x": 0.4, "y": 0.4, "width": 0.1, "height": 0.1}}),
+    );
+    let result = app.enlarge(&asset, 2);
+    let out = room.join("sorties");
+    let r = json!([rendition("jpeg", json!(90), "srgb", "without_gps")]);
+    let done = app.export(&[result], r, &out, "rename");
+    assert_eq!(done["report"]["succeeded"], 1, "{done}");
+    let formats = app.ok("system.capabilities", json!({}))["formats"].clone();
+    let formats = formats.as_array().unwrap().iter();
+    let mut raw = formats.filter(|f| f["mediaType"] == "image/x-raw");
+    assert_eq!(raw.next().unwrap()["read"], true);
+}
+
+#[test]
+fn a_replaced_raw_reader_is_never_loaded() {
+    let room = room("faux-lecteur");
+    let fake = room.join("tp-raw.dll");
+    fs::write(&fake, b"MZ pas un lecteur").unwrap();
+    let mut config = config(&room);
+    config.raw = Some((fake, "0".repeat(64)));
+    let app = try_open(config).unwrap();
+    let formats = app.ok("system.capabilities", json!({}))["formats"].clone();
+    let raw = formats.as_array().unwrap().iter();
+    let raw = raw.clone().find(|f| f["mediaType"] == "image/x-raw");
+    assert_eq!(raw.unwrap()["reasonKey"], "files.raw_absent");
+    let photo = room.join("photos/a.png");
+    picture(&photo, 40, 30, 1);
+    assert_eq!(app.import(vec![photo])["report"]["succeeded"], 1);
+}

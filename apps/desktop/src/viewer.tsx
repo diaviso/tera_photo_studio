@@ -1,7 +1,8 @@
-import type { ArtifactRef, PixelSize, Viewport } from "@teraphoto/contracts";
+import type { PixelSize, Viewport } from "@teraphoto/contracts";
 import {
   type KeyboardEvent,
   type PointerEvent,
+  type ReactNode,
   useCallback,
   useEffect,
   useRef,
@@ -10,7 +11,8 @@ import {
 import { thumbnailUrl } from "./api.ts";
 import { useText } from "./i18n.ts";
 import { animate, easeInOut, easeOut, still } from "./motion.ts";
-import { connected, type Picture, request } from "./preview.ts";
+import { connected, type Picture, request, type Shot } from "./preview.ts";
+import { clipping } from "./retouch/histogram.tsx";
 import { type Backdrop, change, useSettings } from "./settings.ts";
 import { useStore } from "./store.ts";
 import { Button, IconButton, Segments } from "./ui.tsx";
@@ -18,20 +20,32 @@ import * as geometry from "./view.ts";
 
 export type Mode = "original" | "split" | "side" | "result";
 
+/** Où tombe l'image à l'écran, en pixels de la page. */
+export interface Place {
+  scale: number;
+  left: number;
+  top: number;
+  /** Côtés de la surface d'affichage. */
+  width: number;
+  height: number;
+}
+
 /** Une version de l'image : vue d'ensemble, puis zone visible en détail. */
 interface Layer {
-  size: PixelSize;
   overview: Picture | null;
   detail: Picture | null;
   wanted: Viewport | null;
   busy: boolean;
-  failed: boolean;
+  /** Version que le cœur n'a pas pu montrer. */
+  failed: string | null;
 }
 
 interface Shown {
   image: PixelSize;
   pane: PixelSize;
   at: geometry.View;
+  /** Bord laissé libre autour de l'image. */
+  margin: number;
 }
 
 type Change = (v: geometry.View, image: PixelSize, pane: PixelSize) => geometry.View;
@@ -40,23 +54,36 @@ const close = (a: number, b: number) => Math.abs(a / b - 1) < 1e-3;
 
 export function Viewer(props: {
   assetId: string;
-  size: PixelSize;
-  result: ArtifactRef | null;
+  /** Ce que l'on compare ; seul `after` existe s'il n'y a rien à comparer. */
+  before: Shot | null;
+  after: Shot;
   mode: Mode;
   onMode: (mode: Mode) => void;
-  /** Résultat qui vient d'arriver : la séparation le dévoile. */
-  fresh: string | null;
-  onRevealed: () => void;
+  /** Le résultat vient d'arriver : la séparation le dévoile. */
+  reveal?: boolean;
+  onRevealed?: () => void;
+  /** Changer cette valeur remet l'image entière à l'écran. */
+  framing?: string;
+  /** Dessin posé sur la photo : cadre, zones. */
+  overlay?: ((place: Place) => ReactNode) | undefined;
+  /** Chaque nouvelle image de `after`. */
+  onPicture?: ((picture: Picture) => void) | undefined;
 }) {
   const t = useText();
-  const { assetId, size, result, onMode, fresh, onRevealed } = props;
-  const mode: Mode = result ? props.mode : "original";
-  // Avec un résultat, l'original s'affiche à la même taille que lui.
-  const image = result?.size ?? size;
+  const { assetId, before, after, onMode, onRevealed, framing = "", overlay, onPicture } = props;
+  const mode: Mode = before ? props.mode : "result";
+  // Les deux versions s'affichent à la même taille, celle de la seconde.
+  const image = after.size;
 
   const canvas = useRef<HTMLCanvasElement>(null);
+  const surface = useRef<HTMLDivElement>(null);
   const layers = useRef(new Map<string, Layer>());
   const view = useRef<Shown | null>(null);
+  const framed = useRef(framing);
+  const [place, setPlace] = useState<Place | null>(null);
+  /** Le cadre et les zones ont des poignées jusque sur les bords de la photo. */
+  const margin = overlay ? 28 * devicePixelRatio : 0;
+  const marked = useStore(clipping);
   const [stage, setStage] = useState<PixelSize | null>(null);
   const [divider, setDivider] = useState(0.5);
   const [zoom, setZoom] = useState(1);
@@ -79,21 +106,35 @@ export function Viewer(props: {
     });
   }, []);
 
-  const fetchNext = async (key: string, artifactId: string | null, layer: Layer) => {
-    if (layer.busy || layer.failed) return;
-    const first = !layer.overview;
+  const fetchNext = async (shot: Shot, layer: Layer, pane: number) => {
+    if (layer.busy || layer.failed === shot.version) return;
+    const whole = geometry.overview(shot.size);
+    const current = (p: Picture | null) => p?.version === shot.version;
+    const fits = (p: Picture | null, area: Viewport) =>
+      p !== null && current(p) && geometry.sameViewport(p.area, area);
+    let area: Viewport | null = null;
+    if (!layer.overview) area = whole;
     // Pendant un zoom animé, seule la destination mérite un calcul.
-    if (!first && glide.current) return;
-    const area = first ? geometry.overview(layer.size) : layer.wanted;
+    else if (glide.current) return;
+    else if (layer.wanted && !fits(layer.detail, layer.wanted)) area = layer.wanted;
+    else if (!current(layer.overview)) area = whole;
     if (!area) return;
-    if (!first && layer.detail && geometry.sameViewport(layer.detail.area, area)) return;
     layer.busy = true;
-    const picture = await request(assetId, artifactId, area);
+    const picture = await request(assetId, shot, area, pane);
     layer.busy = false;
-    if (!picture) layer.failed = true;
-    else if (first) layer.overview = picture;
-    else layer.detail = picture;
-    if (layers.current.get(key) === layer) later();
+    if (!picture) layer.failed = shot.version;
+    else if (picture !== "dropped") {
+      layer.failed = null;
+      const first = !layer.overview;
+      if (area === whole) layer.overview = picture;
+      else layer.detail = picture;
+      if (first || area !== whole) onSeen.current?.(shot, picture);
+    }
+    if (layers.current.get(shot.key) === layer) later();
+  };
+  const onSeen = useRef<((shot: Shot, picture: Picture) => void) | null>(null);
+  onSeen.current = (shot, picture) => {
+    if (shot.key === after.key) onPicture?.(picture);
   };
 
   redraw.current = () => {
@@ -110,9 +151,22 @@ export function Viewer(props: {
         : stage;
     const last = view.current;
     let at: geometry.View;
-    if (!last || close(last.at.scale, geometry.fitScale(last.image, last.pane))) {
+    const again = framed.current !== framing;
+    framed.current = framing;
+    const alike = (a: PixelSize, b: PixelSize) => a.width === b.width && a.height === b.height;
+    if (
+      again ||
+      !last ||
+      close(last.at.scale, geometry.fitScale(last.image, last.pane, last.margin))
+    ) {
       // Image entière avant, image entière après : fenêtre, mode ou résultat ont pu changer.
-      at = last && last.image === image && last.pane === pane ? last.at : geometry.fit(image, pane);
+      const same =
+        !again &&
+        last &&
+        alike(last.image, image) &&
+        alike(last.pane, pane) &&
+        last.margin === margin;
+      at = same ? last.at : geometry.fit(image, pane, margin);
     } else {
       // Nouveau résultat, d'une autre taille : même cadrage.
       const k = image.width / last.image.width;
@@ -121,67 +175,72 @@ export function Viewer(props: {
         { scale: scale / k, centerX: centerX * k, centerY: centerY * k },
         image,
         pane,
+        margin,
       );
     }
-    view.current = { image, pane, at };
+    view.current = { image, pane, at, margin };
     setZoom(at.scale);
+    if (overlay) {
+      const k = devicePixelRatio;
+      const next: Place = {
+        scale: at.scale / k,
+        left: (pane.width / 2 - at.centerX * at.scale) / k,
+        top: (pane.height / 2 - at.centerY * at.scale) / k,
+        width: stage.width / k,
+        height: stage.height / k,
+      };
+      const keys = Object.keys(next) as (keyof Place)[];
+      setPlace((old) => (old && keys.every((n) => old[n] === next[n]) ? old : next));
+    }
 
     pen.clearRect(0, 0, stage.width, stage.height);
     pen.imageSmoothingEnabled = at.scale < 4;
     pen.imageSmoothingQuality = "high";
     const cut = Math.round(stage.width * divider);
     const far = stage.width - pane.width;
-    const parts: { artifact: ArtifactRef | null; from: number; to: number; shift: number }[] = [];
-    if (mode !== "result")
-      parts.push({ artifact: null, from: 0, to: mode === "split" ? cut : pane.width, shift: 0 });
-    if (mode !== "original" && result)
+    const parts: { shot: Shot; from: number; to: number; shift: number }[] = [];
+    if (mode !== "result" && before)
+      parts.push({ shot: before, from: 0, to: mode === "split" ? cut : pane.width, shift: 0 });
+    if (mode !== "original")
       parts.push({
-        artifact: result,
+        shot: after,
         from: mode === "split" ? cut : far,
         to: stage.width,
         shift: far,
       });
     let ready = true;
     let failed = false;
-    for (const part of parts) {
-      const artifactId = part.artifact?.artifactId ?? null;
-      const key = `${assetId}/${artifactId ?? ""}`;
-      let layer = layers.current.get(key);
+    for (const { shot, from, to, shift } of parts) {
+      let layer = layers.current.get(shot.key);
       if (!layer) {
-        layer = {
-          size: part.artifact?.size ?? size,
-          overview: null,
-          detail: null,
-          wanted: null,
-          busy: false,
-          failed: false,
-        };
-        layers.current.set(key, layer);
+        layer = { overview: null, detail: null, wanted: null, busy: false, failed: null };
+        layers.current.set(shot.key, layer);
       }
-      layer.wanted = geometry.visible(layer.size, at, image, pane);
-      void fetchNext(key, artifactId, layer);
+      layer.wanted = geometry.visible(shot.size, at, image, pane);
+      void fetchNext(shot, layer, shot === before ? 1 : 0);
       ready &&= layer.overview !== null;
-      failed ||= layer.failed && !layer.overview;
+      failed ||= layer.failed === shot.version;
       pen.save();
       pen.beginPath();
-      pen.rect(part.from, 0, part.to - part.from, stage.height);
+      pen.rect(from, 0, to - from, stage.height);
       pen.clip();
       for (const picture of [layer.overview, layer.detail]) {
         if (!picture) continue;
         const { x, y, size: s } = picture.area;
         const area = { x, y, width: s.width, height: s.height };
-        const to = geometry.place(area, layer.size, at, image, pane);
-        pen.drawImage(picture.canvas, to.x + part.shift, to.y, to.width, to.height);
+        const box = geometry.place(area, picture.size, at, image, pane);
+        const drawn = marked && shot === after ? marks(picture) : picture.canvas;
+        pen.drawImage(drawn, box.x + shift, box.y, box.width, box.height);
       }
       pen.restore();
       if (layer.overview) setSeen(true);
     }
     setBroken(failed);
-    setShown(ready ? `${mode}/${result?.artifactId ?? ""}` : null);
+    setShown(ready ? `${mode}/${after.key}` : null);
   };
 
   // biome-ignore lint/correctness/useExhaustiveDependencies: tout changement se redessine.
-  useEffect(later, [stage, divider, mode, result, memory, later]);
+  useEffect(later, [stage, divider, mode, before, after, framing, marked, memory, later, !overlay]);
 
   const move = useCallback(
     (change: Change) => {
@@ -239,10 +298,13 @@ export function Viewer(props: {
 
   const zoomBy = useCallback(
     (factor: number) =>
-      glideTo((v, i, p) => geometry.zoomAt(v, factor, p.width / 2, p.height / 2, i, p)),
-    [glideTo],
+      glideTo((v, i, p) => geometry.zoomAt(v, factor, p.width / 2, p.height / 2, i, p, margin)),
+    [glideTo, margin],
   );
-  const fit = useCallback(() => glideTo((_, i, p) => geometry.fit(i, p)), [glideTo]);
+  const fit = useCallback(
+    () => glideTo((_, i, p) => geometry.fit(i, p, margin)),
+    [glideTo, margin],
+  );
   const actual = useCallback(
     () => glideTo((v, i, p) => geometry.settle({ ...v, scale: 1 }, i, p)),
     [glideTo],
@@ -257,7 +319,8 @@ export function Viewer(props: {
 
   useEffect(() => {
     const target = canvas.current;
-    if (!target) return;
+    const around = surface.current;
+    if (!target || !around) return;
     const observer = new ResizeObserver(([entry]) => {
       const box = entry?.devicePixelContentBoxSize[0];
       if (box) setStage({ width: Math.max(1, box.inlineSize), height: Math.max(1, box.blockSize) });
@@ -265,25 +328,27 @@ export function Viewer(props: {
     observer.observe(target, { box: "device-pixel-content-box" });
     const onWheel = (e: WheelEvent) => {
       e.preventDefault();
-      const [x, y] = pointed(e.offsetX, e.offsetY);
+      // La molette agit aussi au-dessus d'un cadre ou d'une poignée.
+      const box = around.getBoundingClientRect();
+      const [x, y] = pointed(e.clientX - box.left, e.clientY - box.top);
       const factor = Math.exp(-e.deltaY * 0.0015);
-      move((v, i, p) => geometry.zoomAt(v, factor, x, y, i, p));
+      move((v, i, p) => geometry.zoomAt(v, factor, x, y, i, p, margin));
     };
-    target.addEventListener("wheel", onWheel, { passive: false });
+    around.addEventListener("wheel", onWheel, { passive: false });
     return () => {
       observer.disconnect();
-      target.removeEventListener("wheel", onWheel);
+      around.removeEventListener("wheel", onWheel);
       glide.current?.stop();
     };
-  }, [move, pointed]);
+  }, [move, pointed, margin]);
 
   // Le résultat attend derrière la séparation, puis se dévoile d'un balayage.
-  const reveal = fresh !== null && fresh === result?.artifactId && mode === "split";
-  const visible = shown === `split/${fresh}`;
+  const reveal = !!props.reveal && mode === "split";
+  const visible = shown === `split/${after.key}`;
   useEffect(() => {
     if (!reveal) return;
     if (still()) {
-      onRevealed();
+      onRevealed?.();
       return;
     }
     if (!visible) {
@@ -314,6 +379,7 @@ export function Viewer(props: {
         { ...v, centerX: v.centerX - dx / v.scale, centerY: v.centerY - dy / v.scale },
         i,
         p,
+        margin,
       ),
     );
   };
@@ -326,7 +392,7 @@ export function Viewer(props: {
       return;
     }
     const [x, y] = pointed(e.nativeEvent.offsetX, e.nativeEvent.offsetY);
-    glideTo((v, i, p) => geometry.zoomAt(v, 1 / v.scale, x, y, i, p));
+    glideTo((v, i, p) => geometry.zoomAt(v, 1 / v.scale, x, y, i, p, margin));
   };
 
   const onKey = (e: KeyboardEvent) => {
@@ -348,6 +414,7 @@ export function Viewer(props: {
           },
           i,
           p,
+          margin,
         ),
       );
     } else if (e.key === "+" || e.key === "=") zoomBy(1.5);
@@ -359,19 +426,22 @@ export function Viewer(props: {
   useEffect(() => {
     const onShortcut = (e: globalThis.KeyboardEvent) => {
       const typing =
-        e.target instanceof HTMLElement && e.target.closest("input:not([type=radio]), select");
+        e.target instanceof HTMLElement &&
+        e.target.closest(
+          "input:not([type=radio], [type=checkbox], [type=range]), select, textarea",
+        );
       if (typing || e.ctrlKey || e.altKey || e.metaKey) return;
       // Les touches de chiffres d'un clavier français demandent Maj : la position suffit.
       if (e.code === "Digit0" || e.code === "Numpad0") fit();
       else if (e.code === "Digit1" || e.code === "Numpad1") actual();
-      else if (e.key.toLowerCase() === "p" && result)
+      else if (e.key.toLowerCase() === "p" && before)
         onMode(mode === "original" ? "result" : "original");
       else return;
       e.preventDefault();
     };
     window.addEventListener("keydown", onShortcut);
     return () => window.removeEventListener("keydown", onShortcut);
-  }, [fit, actual, result, mode, onMode]);
+  }, [fit, actual, before, mode, onMode]);
 
   const onDivider = (e: PointerEvent<HTMLDivElement>) => {
     if (!e.currentTarget.hasPointerCapture(e.pointerId)) return;
@@ -391,20 +461,20 @@ export function Viewer(props: {
   return (
     <div className="viewer">
       <div className="toolbar">
-        {result && (
+        {before && (
           <Segments<Mode>
             label={t("studio.mode")}
             value={mode}
             onChange={onMode}
             options={[
-              { value: "original", label: t("studio.original"), icon: "original" },
+              { value: "original", label: before.label, icon: "original" },
               { value: "split", label: t("studio.split"), icon: "split" },
               { value: "side", label: t("studio.side"), icon: "side" },
-              { value: "result", label: t("studio.result"), icon: "result" },
+              { value: "result", label: after.label, icon: "result" },
             ]}
           />
         )}
-        {!result && <span className="muted">{t.pixels(size)}</span>}
+        {!before && <span className="muted">{t.pixels(after.size)}</span>}
         <span className="spring" />
         <Segments<Backdrop>
           label={t("studio.backdrop")}
@@ -436,6 +506,7 @@ export function Viewer(props: {
         </div>
       </div>
       <div
+        ref={surface}
         className="stage"
         data-state={state}
         data-seen={seen}
@@ -449,8 +520,8 @@ export function Viewer(props: {
           alt=""
           draggable={false}
           style={{
-            maxWidth: size.width / devicePixelRatio,
-            maxHeight: size.height / devicePixelRatio,
+            maxWidth: after.size.width / devicePixelRatio,
+            maxHeight: after.size.height / devicePixelRatio,
           }}
         />
         <canvas
@@ -467,11 +538,12 @@ export function Viewer(props: {
         />
         {(mode === "split" || mode === "side") && (
           <>
-            <span className="tag left">{t("studio.tag_original")}</span>
-            <span className="tag right">{t("studio.result")}</span>
+            <span className="tag left">{before?.label}</span>
+            <span className="tag right">{after.label}</span>
           </>
         )}
         {mode === "side" && <span className="middle" />}
+        {overlay && place && mode === "result" && <div className="overlay">{overlay(place)}</div>}
         {mode === "split" && (
           <div
             className="divider"
@@ -483,7 +555,7 @@ export function Viewer(props: {
             aria-valuenow={Math.round(divider * 100)}
             style={{ left: `${divider * 100}%` }}
             onPointerDown={(e) => {
-              if (reveal) onRevealed();
+              if (reveal) onRevealed?.();
               e.currentTarget.setPointerCapture(e.pointerId);
             }}
             onPointerMove={onDivider}
@@ -513,4 +585,27 @@ export function Viewer(props: {
       </div>
     </div>
   );
+}
+
+const painted = new WeakMap<OffscreenCanvas, OffscreenCanvas>();
+
+/** L'image, avec en bleu ce qui est bouché et en rouge ce qui est brûlé. */
+function marks({ canvas }: Picture): OffscreenCanvas {
+  const known = painted.get(canvas);
+  if (known) return known;
+  const { width, height } = canvas;
+  const out = new OffscreenCanvas(width, height);
+  const pen = out.getContext("2d", { willReadFrequently: true });
+  if (!pen) return canvas;
+  pen.drawImage(canvas, 0, 0);
+  const image = pen.getImageData(0, 0, width, height);
+  const p = image.data;
+  for (let i = 0; i < p.length; i += 4) {
+    const [r = 0, g = 0, b = 0] = [p[i], p[i + 1], p[i + 2]];
+    if (r >= 254 || g >= 254 || b >= 254) [p[i], p[i + 1], p[i + 2]] = [255, 45, 60];
+    else if (p[i + 3] && r <= 1 && g <= 1 && b <= 1) [p[i], p[i + 1], p[i + 2]] = [40, 110, 255];
+  }
+  pen.putImageData(image, 0, 0);
+  painted.set(canvas, out);
+  return out;
 }

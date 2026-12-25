@@ -25,6 +25,7 @@ import {
 import { isOver, status } from "../model.ts";
 import { opened, openPhoto } from "../nav.ts";
 import { fail } from "../notices.ts";
+import { copied, nobodyOn, pasteOn } from "../retouch/session.ts";
 import { change, type TileSize, useSettings } from "../settings.ts";
 import { useStore } from "../store.ts";
 import { Bar, Menu, type MenuItem, type Spot, Stars, Thumb } from "../ui.tsx";
@@ -42,7 +43,13 @@ export const SIGNALS: Record<PhotoSignal, Key> = {
   bright: "signal.bright",
 };
 
-export const FORMATS: Record<string, string> = { "image/jpeg": "JPEG", "image/png": "PNG" };
+export const FORMATS: Record<string, string> = {
+  "image/jpeg": "JPEG",
+  "image/png": "PNG",
+  "image/tiff": "TIFF",
+  "image/webp": "WebP",
+  "image/x-raw": "RAW",
+};
 
 /** Partie visible d'une grille : dix mille photos restent fluides. */
 function useWindow(count: number, wanted: number | null, start: string) {
@@ -92,6 +99,12 @@ function Marks({ photo }: { photo: AssetSummary }) {
   const t = useText();
   return (
     <span className="marks">
+      {photo.edited && (
+        <span className="mark" data-edited="true" title={t("library.edited")}>
+          <Icon name="develop" />
+          <span className="hidden">{t("library.edited")}</span>
+        </span>
+      )}
       {photo.signals.map((s) => (
         <span key={s} className="mark" title={t(SIGNALS[s])}>
           <Icon name={s} />
@@ -305,6 +318,14 @@ export function photoActions(
       icon: "album" as const,
       run: () => inAlbum(ids, a, true),
     })),
+    null,
+    {
+      label: t("actions.paste"),
+      icon: "paste",
+      disabled: !copied.get(),
+      run: () => void pasteOn(ids),
+    },
+    { label: t("actions.nobody"), icon: "shield", run: () => void nobodyOn(ids) },
     null,
     { label: t("actions.analyze"), icon: "analyze", run: () => void analyze(ids) },
     { label: t("actions.relink"), icon: "relink", run: () => void searchOriginals(ids) },

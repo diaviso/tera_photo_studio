@@ -2,7 +2,7 @@
 
 import type { AssetDetail, AssetFlag, JobKind, JobPhase } from "@teraphoto/contracts";
 import { type ReactNode, useEffect, useId, useLayoutEffect, useRef, useState } from "react";
-import { call, errorKey, thumbnailUrl } from "./api.ts";
+import { call, errorKey, noteThumbnails, thumbnailUrl } from "./api.ts";
 import { type Key, useText } from "./i18n.ts";
 import { Icon, type IconName } from "./icons.tsx";
 import { listing, revision } from "./library.ts";
@@ -86,12 +86,16 @@ export function Segments<T extends string | number>(props: {
   onChange: (value: T) => void;
   /** N'affiche que les icônes ; le texte reste lu et montré au survol. */
   compact?: boolean;
-  look?: "cards";
+  look?: "cards" | "tabs";
   id?: string;
 }) {
   const name = useId();
   return (
-    <fieldset className={`segments ${props.look ?? ""}`} data-compact={props.compact}>
+    <fieldset
+      className={`segments ${props.look ?? ""}`}
+      data-compact={props.compact}
+      data-group={props.id}
+    >
       <legend>{props.label}</legend>
       <div>
         {props.options.map((o) => (
@@ -298,7 +302,12 @@ export function usePhoto(assetId: string | null): AssetDetail | null {
       details.set(assetId, detail);
       detail.catch(() => details.delete(assetId));
     }
-    detail.then((d) => current && setFound(d)).catch(() => {});
+    detail
+      .then((d) => {
+        noteThumbnails([d.summary]);
+        if (current) setFound(d);
+      })
+      .catch(() => {});
     return () => {
       current = false;
     };

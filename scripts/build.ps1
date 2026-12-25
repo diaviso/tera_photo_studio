@@ -32,6 +32,9 @@ try {
   New-Item -ItemType Directory -Force $dossier | Out-Null
   $moteur = Join-Path $dossier 'tp-photo-engine-x86_64-pc-windows-msvc.exe'
   Copy-Item 'target/release/tp-image-worker.exe' $moteur
+  $raw = Join-Path $racine '.local/libraw/tp-raw.dll'
+  if (-not (Test-Path $raw)) { & (Join-Path $PSScriptRoot 'libraw.ps1') }
+  Copy-Item $raw (Join-Path $dossier 'tp-raw.dll')
   $python = Join-Path $racine '.local/venv/Scripts/python.exe'
   & $python -I tools/python/checks/notices.py (Join-Path $dossier 'licences-tierces.txt')
   Write-Host '3/3  Application et installateur'

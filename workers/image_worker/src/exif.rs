@@ -9,6 +9,8 @@ use tp_protocol::common::MetadataPolicy;
 const ORIENTATION: u16 = 0x0112;
 const EXIF_IFD: u16 = 0x8769;
 const GPS_IFD: u16 = 0x8825;
+/// TIFF ordinaire, puis Panasonic et Olympus.
+const MAGIC: [u16; 4] = [42, 0x55, 0x4f52, 0x5352];
 const MAX_ENTRIES: usize = 512;
 const MAX_VALUE: usize = 64 * 1024;
 
@@ -23,18 +25,83 @@ const DETAIL: &[u16] = &[
 /// Propriétaire et numéros de série : seulement si tout est demandé.
 const PERSONAL: &[u16] = &[0xa430, 0xa431, 0xa435];
 
-struct Entry {
+/// Champ d'un répertoire TIFF.
+#[derive(Clone)]
+pub struct Field {
     tag: u16,
     kind: u16,
     /// Valeurs petit-boutistes.
     data: Vec<u8>,
 }
 
+impl Field {
+    pub fn shorts(tag: u16, values: &[u16]) -> Self {
+        let data = values.iter().flat_map(|v| v.to_le_bytes()).collect();
+        Self { tag, kind: 3, data }
+    }
+
+    pub fn longs(tag: u16, values: &[u32]) -> Self {
+        let data = values.iter().flat_map(|v| v.to_le_bytes()).collect();
+        Self { tag, kind: 4, data }
+    }
+
+    pub fn bytes(tag: u16, data: Vec<u8>) -> Self {
+        Self { tag, kind: 7, data }
+    }
+}
+
+/// Informations de prise de vue gardées dans un export.
+#[derive(Clone, Default)]
+pub struct Shot {
+    pub main: Vec<Field>,
+    pub detail: Vec<Field>,
+    pub gps: Vec<Field>,
+}
+
+impl Shot {
+    /// Bloc neuf, sans l'en-tête `Exif`.
+    pub fn block(self) -> Vec<u8> {
+        let mut out = b"II*\0\x08\0\0\0".to_vec();
+        out.extend(directories(self.main, self.detail, self.gps, 8));
+        out
+    }
+}
+
+/// Répertoires qui commencent à la position `at` du fichier.
+pub fn directories(
+    mut main: Vec<Field>,
+    detail: Vec<Field>,
+    gps: Vec<Field>,
+    at: usize,
+) -> Vec<u8> {
+    let children: Vec<_> = [(EXIF_IFD, detail), (GPS_IFD, gps)]
+        .into_iter()
+        .filter(|(_, e)| !e.is_empty())
+        .collect();
+    for (tag, _) in &children {
+        main.push(Field::longs(*tag, &[0]));
+    }
+    // Les positions des sous-dossiers dépendent de la taille du premier.
+    let mut next = at + size(&main);
+    for (tag, fields) in &children {
+        if let Some(f) = main.iter_mut().find(|f| f.tag == *tag) {
+            f.data = (next as u32).to_le_bytes().to_vec();
+        }
+        next += size(fields);
+    }
+    let mut out = Vec::new();
+    write(&mut out, at, main);
+    for (_, fields) in children {
+        write(&mut out, at, fields);
+    }
+    out
+}
+
 #[derive(Default)]
 pub struct Exif {
-    main: Vec<Entry>,
-    detail: Vec<Entry>,
-    gps: Vec<Entry>,
+    main: Vec<Field>,
+    detail: Vec<Field>,
+    gps: Vec<Field>,
 }
 
 fn unit(kind: u16) -> Option<(usize, usize)> {
@@ -74,14 +141,14 @@ impl Blob<'_> {
     }
 
     /// Une entrée illisible est ignorée, les autres restent.
-    fn directory(&self, at: usize) -> Vec<Entry> {
+    fn directory(&self, at: usize) -> Vec<Field> {
         let count = self.u16(at).map_or(0, usize::from).min(MAX_ENTRIES);
         (0..count)
             .filter_map(|i| self.entry(at + 2 + i * 12))
             .collect()
     }
 
-    fn entry(&self, at: usize) -> Option<Entry> {
+    fn entry(&self, at: usize) -> Option<Field> {
         let (tag, kind) = (self.u16(at)?, self.u16(at + 2)?);
         let (size, swap) = unit(kind)?;
         let len = (self.u32(at + 4)? as usize).checked_mul(size)?;
@@ -97,7 +164,7 @@ impl Blob<'_> {
         if self.big {
             data.chunks_exact_mut(swap).for_each(<[u8]>::reverse);
         }
-        Some(Entry { tag, kind, data })
+        Some(Field { tag, kind, data })
     }
 }
 
@@ -109,7 +176,9 @@ impl Exif {
             bytes,
             big: bytes.starts_with(b"MM"),
         };
-        if !(blob.big || bytes.starts_with(b"II")) || blob.u16(2) != Some(42) {
+        if !(blob.big || bytes.starts_with(b"II"))
+            || !blob.u16(2).is_some_and(|m| MAGIC.contains(&m))
+        {
             return Self::default();
         }
         let main = blob
@@ -180,54 +249,80 @@ impl Exif {
         valid.then(|| format!("{year:04}-{month:02}-{day:02}T{h:02}:{m:02}:{s:02}"))
     }
 
-    /// Bloc neuf, sans l'en-tête `Exif`. `None` s'il n'y a rien à garder.
-    pub fn rewrite(&self, policy: MetadataPolicy) -> Option<Vec<u8>> {
+    /// Marque un RAW : description d'appareil, mosaïque du capteur, ou image réduite
+    /// suivie des vraies données.
+    pub fn is_raw(&self) -> bool {
+        let photometric = number(&self.main, 0x0106).unwrap_or(0);
+        let reduced = number(&self.main, 0x00fe).is_some_and(|v| v & 1 == 1);
+        let has = |tag| self.main.iter().any(|f| f.tag == tag);
+        has(0xc612) || matches!(photometric, 32_803 | 34_892) || (reduced && has(0x014a))
+    }
+
+    /// Informations d'un RAW. Selon la marque, elles sont au début du fichier, dans la
+    /// photo d'aperçu, ou dans des boîtes nommées.
+    pub fn of_raw(bytes: &[u8]) -> Self {
+        let find = |from: usize, name: &[u8]| {
+            let part = bytes.get(from..bytes.len().min(from + (4 << 20)))?;
+            let at = part.windows(name.len()).position(|w| w == name)?;
+            Some(from + at + name.len())
+        };
+        if bytes.starts_with(b"FUJIFILM") {
+            let at = find(0, b"Exif\0\0");
+            return at.map_or_else(Self::default, |at| Self::parse(&bytes[at..]));
+        }
+        if bytes.get(4..12) == Some(b"ftypcrx ") {
+            let block =
+                |name| find(0, name).map_or_else(Self::default, |a| Self::parse(&bytes[a..]));
+            return Self {
+                main: block(b"CMT1").main,
+                detail: block(b"CMT2").main,
+                gps: block(b"CMT4").main,
+            };
+        }
+        Self::parse(bytes)
+    }
+
+    /// Nom d'appareil connu du lecteur RAW, si le fichier ne le donne pas lisiblement.
+    pub fn with_camera(mut self, (make, model): (String, String)) -> Self {
+        for (tag, name) in [(0x010f, make), (0x0110, model)] {
+            if words(&self.main, tag).is_none() && !name.is_empty() {
+                self.main.retain(|f| f.tag != tag);
+                let mut data = name.into_bytes();
+                data.push(0);
+                self.main.push(Field { tag, kind: 2, data });
+            }
+        }
+        self
+    }
+
+    /// Champs permis par la règle choisie. `None` s'il n'y a rien à garder.
+    pub fn kept(&self, policy: MetadataPolicy) -> Option<Shot> {
         if policy == MetadataPolicy::None {
             return None;
         }
         let all = policy == MetadataPolicy::All;
-        let pick = |from: &[Entry], tags: &[u16]| -> Vec<(u16, u16, Vec<u8>)> {
-            let kept = from.iter().filter(|e| tags.contains(&e.tag));
-            kept.map(|e| (e.tag, e.kind, e.data.clone())).collect()
+        let pick = |from: &[Field], tags: &[u16]| -> Vec<Field> {
+            from.iter()
+                .filter(|e| tags.contains(&e.tag))
+                .cloned()
+                .collect()
         };
-        let mut main = pick(&self.main, MAIN);
-        let mut detail = pick(&self.detail, DETAIL);
+        let mut shot = Shot {
+            main: pick(&self.main, MAIN),
+            detail: pick(&self.detail, DETAIL),
+            gps: Vec::new(),
+        };
         if all {
-            detail.extend(pick(&self.detail, PERSONAL));
+            shot.detail.extend(pick(&self.detail, PERSONAL));
+            shot.gps.clone_from(&self.gps);
         }
-        let gps: Vec<_> = if all { &self.gps[..] } else { &[] }
-            .iter()
-            .map(|e| (e.tag, e.kind, e.data.clone()))
-            .collect();
-        if main.is_empty() && detail.is_empty() && gps.is_empty() {
-            return None;
-        }
-        let mut out = b"II*\0\x08\0\0\0".to_vec();
-        // Les positions des sous-dossiers dépendent de la taille du premier.
-        let children: Vec<_> = [(EXIF_IFD, detail), (GPS_IFD, gps)]
-            .into_iter()
-            .filter(|(_, e)| !e.is_empty())
-            .collect();
-        for (tag, _) in &children {
-            main.push((*tag, 4, vec![0; 4]));
-        }
-        let mut at = 8 + size(&main);
-        for (tag, entries) in &children {
-            if let Some(e) = main.iter_mut().find(|e| e.0 == *tag) {
-                e.2 = (at as u32).to_le_bytes().to_vec();
-            }
-            at += size(entries);
-        }
-        write(&mut out, main);
-        for (_, entries) in children {
-            write(&mut out, entries);
-        }
-        Some(out)
+        let empty = shot.main.is_empty() && shot.detail.is_empty() && shot.gps.is_empty();
+        (!empty).then_some(shot)
     }
 }
 
 /// Texte affichable d'un champ, ou `None` s'il est vide.
-fn words(entries: &[Entry], tag: u16) -> Option<String> {
+fn words(entries: &[Field], tag: u16) -> Option<String> {
     let e = entries.iter().find(|e| e.tag == tag && e.kind == 2)?;
     let text = String::from_utf8_lossy(&e.data);
     let text: String = text
@@ -240,7 +335,7 @@ fn words(entries: &[Entry], tag: u16) -> Option<String> {
     (!text.is_empty()).then_some(text)
 }
 
-fn number(entries: &[Entry], tag: u16) -> Option<u32> {
+fn number(entries: &[Field], tag: u16) -> Option<u32> {
     let e = entries.iter().find(|e| e.tag == tag)?;
     match e.kind {
         3 => Some(u32::from(u16::from_le_bytes(
@@ -251,23 +346,29 @@ fn number(entries: &[Entry], tag: u16) -> Option<u32> {
     }
 }
 
-fn size(entries: &[(u16, u16, Vec<u8>)]) -> usize {
-    let outside = |d: &Vec<u8>| {
-        if d.len() > 4 {
-            d.len().next_multiple_of(2)
+fn size(fields: &[Field]) -> usize {
+    let outside = |f: &Field| {
+        if f.data.len() > 4 {
+            f.data.len().next_multiple_of(2)
         } else {
             0
         }
     };
-    6 + entries.iter().map(|e| 12 + outside(&e.2)).sum::<usize>()
+    6 + fields.iter().map(|f| 12 + outside(f)).sum::<usize>()
 }
 
-fn write(out: &mut Vec<u8>, mut entries: Vec<(u16, u16, Vec<u8>)>) {
-    entries.sort_by_key(|e| e.0);
-    let mut at = out.len() + 6 + entries.len() * 12;
+/// Ajoute un répertoire à `out`, qui commence lui-même à la position `base` du fichier.
+fn write(out: &mut Vec<u8>, base: usize, mut fields: Vec<Field>) {
+    fields.sort_by_key(|f| f.tag);
+    let mut at = base + out.len() + 6 + fields.len() * 12;
     let mut values = Vec::new();
-    out.extend((entries.len() as u16).to_le_bytes());
-    for (tag, kind, mut data) in entries {
+    out.extend((fields.len() as u16).to_le_bytes());
+    for Field {
+        tag,
+        kind,
+        mut data,
+    } in fields
+    {
         let count = data.len() / unit(kind).map_or(1, |u| u.0);
         out.extend(tag.to_le_bytes());
         out.extend(kind.to_le_bytes());
@@ -282,7 +383,7 @@ fn write(out: &mut Vec<u8>, mut entries: Vec<(u16, u16, Vec<u8>)>) {
             values.extend(data);
         }
     }
-    out.extend([0; 4]);
+    out.extend(0u32.to_le_bytes());
     out.extend(values);
 }
 
@@ -321,21 +422,21 @@ mod tests {
         let read = Exif::parse(&sample());
         assert_eq!(read.orientation(), 6);
         assert!(read.has_gps());
-        let out = read.rewrite(MetadataPolicy::WithoutGps).unwrap();
+        let out = read.kept(MetadataPolicy::WithoutGps).unwrap().block();
         let back = Exif::parse(&out);
         assert_eq!(back.main[0].data, b"Zed\0");
         assert_eq!(back.detail[0].data, [1, 0, 0, 0, 250, 0, 0, 0]);
         assert_eq!((back.orientation(), back.has_gps()), (1, false));
         assert!(!out.windows(3).any(|w| w == b"S42"));
 
-        let back = Exif::parse(&read.rewrite(MetadataPolicy::All).unwrap());
+        let back = Exif::parse(&read.kept(MetadataPolicy::All).unwrap().block());
         assert!(back.has_gps() && back.detail.iter().any(|e| e.tag == 0xa431));
-        assert!(read.rewrite(MetadataPolicy::None).is_none());
+        assert!(read.kept(MetadataPolicy::None).is_none());
     }
 
     #[test]
     fn camera_and_date() {
-        let text = |tag, v: &str| Entry {
+        let text = |tag, v: &str| Field {
             tag,
             kind: 2,
             data: v.as_bytes().to_vec(),
@@ -369,7 +470,8 @@ mod tests {
             for v in [0, 1, 0x7f, 0xff] {
                 let mut bad = good.clone();
                 bad[at] = v;
-                let _ = Exif::parse(&bad).rewrite(MetadataPolicy::All);
+                let _ = Exif::parse(&bad).kept(MetadataPolicy::All).map(Shot::block);
+                let _ = Exif::of_raw(&bad);
             }
         }
     }

@@ -5,6 +5,7 @@ import { jobs, progress, reloadJobs } from "../data.ts";
 import { codeKey, useText } from "../i18n.ts";
 import { isOver, status } from "../model.ts";
 import { fail } from "../notices.ts";
+import { flush, session, useSession } from "../retouch/session.ts";
 import { useStore } from "../store.ts";
 import { Button, NumberField, Panel, Segments, Steps, useReply } from "../ui.tsx";
 
@@ -85,24 +86,27 @@ export function EnlargePanel(props: {
   // Chaque agrandissement terminé affine la durée annoncée.
   const measured = all.filter((j) => j.kind === "upscale" && j.state === "completed").length;
   const wanted = dimension && assetIds.length > 0;
-  const key = wanted ? JSON.stringify([assetIds, dimension, measured > 0]) : null;
-  const plan = useReply(
-    key,
-    () =>
-      call("batch.plan", {
-        assetIds,
-        workflow: { workflowId: "classic-upscale", version: 1 },
-        dimension,
-        upscaleOnly: true,
-      }),
-    200,
-  );
+  const open = useSession();
+  // Un recadrage change la taille : le plan suit la recette de la photo ouverte.
+  const recipe = open && assetIds.includes(open.assetId) && open.saved.snapshot.revisionId;
+  const key = wanted ? JSON.stringify([assetIds, dimension, measured > 0, recipe]) : null;
+  const ask = () =>
+    call("batch.plan", {
+      assetIds,
+      workflow: { workflowId: "classic-upscale", version: 1 },
+      dimension,
+      upscaleOnly: true,
+    });
+  const plan = useReply(key, ask, 200);
 
   const start = async () => {
     if (!plan.data) return;
     setBusy(true);
     try {
-      const { planId, planHash } = plan.data;
+      const before = session.get()?.saved;
+      await flush();
+      // La dernière retouche vient d'être enregistrée : le plan d'avant ne vaut plus.
+      const { planId, planHash } = session.get()?.saved === before ? plan.data : await ask();
       const { jobIds } = await call("batch.start", { planId, planHash, consentIds: [] });
       await reloadJobs();
       props.onStarted?.(jobIds);

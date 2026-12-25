@@ -7,6 +7,9 @@ import { test } from "node:test";
 import { fileURLToPath } from "node:url";
 import { en } from "../src/en.ts";
 import { fr } from "../src/fr.ts";
+import { pull, shaped, shift } from "../src/retouch/crop.ts";
+import { added, moved, STRAIGHT, straight, value } from "../src/retouch/curve.ts";
+import { mirrored, pasted, read, rotated, turns, without, write } from "../src/retouch/recipe.ts";
 import * as geometry from "../src/view.ts";
 
 const root = fileURLToPath(new URL("../../..", import.meta.url));
@@ -52,10 +55,10 @@ test("aucun texte ne reste sans usage", () => {
   const all = code.join("\n");
   // Familles composées à l'exécution : `state.${…}`, ou envoyées par le cœur.
   const dynamic =
-    /^(nav|state|phase|code|errors|files|image|formats|plan|guard|view|group|section|help|empty|signal)\.|_one$|^jobs\.(import|analyze|upscale|export|relink)$|^backup\.(damaged|too_recent|no_manifest)$|^library\.(missing|changed)$|^(jobs|studio)\.(import|upscale|export|black|grey|white)$|^report\./;
+    /^(nav|state|phase|code|errors|files|image|formats|plan|guard|view|group|section|help|empty|signal|recipe|hue)\.|_one$|^jobs\.(import|analyze|upscale|develop|export|relink)$|^backup\.(damaged|too_recent|no_manifest)$|^library\.(missing|changed)$|^(jobs|studio)\.(import|upscale|export|black|grey|white)$|^report\.|^crop\.handle_|^zones\.(linear|radial|brush)$|^export\.about_/;
   const unused = Object.keys(fr).filter((k) => !dynamic.test(k) && !all.includes(`"${k}"`));
-  // L'export prévient de la limite du JPEG par un message du cœur.
-  assert.deepEqual(unused, ["export.too_large_for_jpeg"]);
+  // L'export prévient des limites d'un format par un message du cœur.
+  assert.deepEqual(unused, ["export.too_large_for_jpeg", "export.too_large_for_webp"]);
 });
 
 test("cadrage : l'image reste à l'écran et le point visé ne bouge pas", () => {
@@ -173,4 +176,103 @@ test("contrastes lisibles dans les deux thèmes (WCAG AA)", () => {
       for (const front of ["control", "focus", "star"])
         assert.ok(contrast(front, back) >= 3, `${front} sur ${back} : ${contrast(front, back)}`);
   }
+});
+
+test("tout réglage de la recette a un nom", () => {
+  const contract = readFileSync(join(root, "contracts/generated/protocol.ts"), "utf8");
+  const body = contract.match(/export interface Adjustments \{([\s\S]*?)\n\}/)?.[1] ?? "";
+  const names = [...body.matchAll(/^(\w+)\??:/gm)].map((m) => m[1] ?? "");
+  assert.ok(names.length > 25);
+  const missing = names.filter((n) => !Object.hasOwn(fr, `recipe.${n}`));
+  // La courbe et le grain ont un nom de groupe ; la version de la recette ne se montre pas.
+  assert.deepEqual(missing, []);
+});
+
+test("recette : lire, écrire, copier d'une photo à l'autre", () => {
+  const start = write({}, "hsl.blue.saturation", 30);
+  assert.equal(read(start, "hsl.blue.saturation"), 30);
+  assert.equal(read(start, "hsl.red.saturation"), undefined);
+  assert.equal(read(write({}, "split_tone.shadows.saturation", 9), "split_tone.balance"), 0);
+  assert.deepEqual(without(start, ["hsl"]), {});
+  const crop = { x: 0, y: 0, width: 0.5, height: 0.5 };
+  const own = { crop, contrast: 5 };
+  const other = { crop: { ...crop, x: 0.5 }, exposure_ev: 1 };
+  assert.deepEqual(pasted(own, other), { exposure_ev: 1, crop });
+});
+
+test("cadrage : quatre quarts de tour et deux miroirs ne changent rien", () => {
+  const near = (a: unknown, b: unknown): void => {
+    if (typeof a === "number" && typeof b === "number")
+      assert.ok(Math.abs(a - b) < 1e-9, `${a} ${b}`);
+    else if (typeof a === "object" && a && b) {
+      assert.deepEqual(Object.keys(a).sort(), Object.keys(b).sort());
+      for (const [k, v] of Object.entries(a)) near(v, (b as Record<string, unknown>)[k]);
+    } else assert.equal(a, b);
+  };
+  const start = {
+    crop: { x: 0.1, y: 0.2, width: 0.5, height: 0.3 },
+    rotation_deg: 7,
+    perspective: { vertical: 0.1, horizontal: 0.2 },
+  };
+  for (const clockwise of [true, false]) {
+    let a = start as Parameters<typeof rotated>[0];
+    for (let i = 0; i < 4; i++) a = rotated(a, clockwise);
+    near(a, start);
+  }
+  near(mirrored(mirrored(start)), { ...start, flip_horizontal: false });
+  near(rotated(rotated(start, true), false), start);
+  assert.deepEqual(turns(95), { quarter: 1, tilt: 5 });
+  assert.deepEqual(turns(-45), { quarter: 0, tilt: -45 });
+});
+
+test("cadre tiré : il reste dans la photo et garde ses proportions", () => {
+  const frame = { width: 3000, height: 2000 };
+  const whole = { x: 0, y: 0, width: 1, height: 1 };
+  const inside = (c: typeof whole) => {
+    assert.ok(c.x >= -1e-9 && c.y >= -1e-9 && c.width > 0 && c.height > 0);
+    assert.ok(c.x + c.width <= 1 + 1e-9 && c.y + c.height <= 1 + 1e-9);
+  };
+  for (const ratio of [1, 1.5, 0.8, 16 / 9]) {
+    const c = shaped(whole, ratio, frame);
+    inside(c);
+    for (const handle of ["n", "s", "e", "w", "ne", "nw", "se", "sw"] as const)
+      for (const by of [-0.7, -0.1, 0.2, 0.9]) {
+        const p = pull(c, handle, by, by / 2, ratio, frame);
+        inside(p);
+        const got = (p.width * frame.width) / (p.height * frame.height);
+        assert.ok(Math.abs(got - ratio) < 1e-6, `${handle} ${by}`);
+      }
+  }
+  inside(shift({ ...whole, width: 0.4, height: 0.4 }, 3, -3));
+  const free = pull({ x: 0.2, y: 0.2, width: 0.6, height: 0.6 }, "se", 0.1, -0.1, null, frame);
+  assert.ok(Math.abs(free.width - 0.7) < 1e-9 && Math.abs(free.height - 0.5) < 1e-9);
+});
+
+test("courbe : elle passe par ses points et ne redescend jamais entre deux", () => {
+  assert.ok(straight(STRAIGHT));
+  const points = [
+    [0, 0],
+    [0.2, 0.1],
+    [0.5, 0.7],
+    [1, 1],
+  ] as [number, number][];
+  for (const [x, y] of points) assert.ok(Math.abs(value(points, x) - y) < 1e-9);
+  for (let i = 1; i <= 200; i++)
+    assert.ok(value(points, i / 200) >= value(points, (i - 1) / 200) - 1e-9);
+  const more = added(points, 0.35, 0.4);
+  assert.equal(more?.[0].length, 5);
+  assert.ok((moved(points, 1, 0.9, 0.1)[1]?.[0] ?? 1) < 0.5);
+});
+
+test("la fenêtre a le droit de demander chaque commande du cœur", () => {
+  const read = (file: string) => readFileSync(join(root, "apps/desktop/src-tauri", file), "utf8");
+  const names = [...read("src/main.rs").matchAll(/^\s+(\w+) = "[\w.]+",?$/gm)].map(
+    (m) => m[1] ?? "",
+  );
+  const allowed = new Set<string>(JSON.parse(read("capabilities/main.json")).permissions);
+  assert.ok(names.length > 50);
+  assert.deepEqual(
+    names.filter((n) => !allowed.has(`allow-${n.replaceAll("_", "-")}`)),
+    [],
+  );
 });

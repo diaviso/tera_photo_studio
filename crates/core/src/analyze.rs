@@ -242,19 +242,24 @@ impl Inner {
     fn measure_again(&self, task: &mut Task<'_>, asset: AssetId) -> Result<()> {
         let sha256 = self.copy_source(task, asset, "in.bin")?;
         let found = inspect(self, task, &sha256)?;
-        fs::write(self.folders.thumb(asset), &found.thumb)?;
+        self.folders.write_thumb(asset, &found.thumb)?;
         self.transaction(|db| {
             db.execute(
-                "UPDATE assets SET camera = ?2, taken_ms = ?3 WHERE id = ?1",
+                "UPDATE assets SET camera = ?2, taken_ms = ?3, thumb_hash = ?4,
+                   thumb_version = thumb_version + 1 WHERE id = ?1",
                 (
                     word(&asset),
                     found.info.camera.map(|c| c.0),
                     found.info.taken_at.as_ref().and_then(photo_ms),
+                    crate::recipe::neutral_hash(),
                 ),
             )?;
             record(db, asset, Some(&found.measured))?;
             Ok(places::index(db, &word(&asset))?)
-        })
+        })?;
+        // Elle montre l'original : une photo retouchée attend la sienne.
+        self.redraw_thumbs();
+        Ok(())
     }
 
     pub fn plan_relink(&self, folders: Vec<PathBuf>, assets: Vec<AssetId>) -> Result<JobAccepted> {

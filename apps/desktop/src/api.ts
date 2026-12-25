@@ -53,6 +53,13 @@ export async function reopen(): Promise<void> {
   location.reload();
 }
 
+/** Version de chaque vignette : une photo retouchée change d'adresse, donc d'image. */
+const drawn = new Map<string, number>();
+
+export function noteThumbnails(photos: Iterable<{ assetId: string; thumbVersion: number }>): void {
+  for (const p of photos) drawn.set(p.assetId, p.thumbVersion);
+}
+
 export function thumbnailUrl(assetId: string): string {
-  return convertFileSrc(assetId, "tpthumb");
+  return `${convertFileSrc(assetId, "tpthumb")}?v=${drawn.get(assetId) ?? 0}`;
 }

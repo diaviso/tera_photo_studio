@@ -3,25 +3,29 @@
 use std::fs::{self, File};
 use std::io::Read;
 use std::path::Path;
+use std::sync::Arc;
 
 use rayon::prelude::*;
-use tp_image_core::color::{Gamut, Output, decode as to_linear};
+use tp_image_core::color::{Gamut, Output, decode as to_linear, encode as to_screen};
+use tp_image_core::develop::{Developed, Developer, Facts, Recipe};
+use tp_image_core::lut::{self, Lut};
 use tp_image_core::raster::{Info, Memory, Reader, Rows, Space, Writer};
 use tp_image_core::resample::{Kernel, Plan};
 use tp_image_core::view::{Pyramid, Region};
-use tp_protocol::commands::Viewport;
 use tp_protocol::common::{
     BitDepth, DisplayText, MediaType, OutputColor, OutputFormat, PhotoDate, PixelSize,
     RenditionSpec,
 };
 use tp_protocol::worker::{
-    PhotoMetrics, ProbeInfo, ResampleKernel, ResampleParams, ThumbnailParams,
+    DevelopThumbnailParams, Development, PhotoMetrics, PreviewParams, ProbeInfo, ResampleKernel,
+    ResampleParams, ThumbnailParams,
 };
 
 use crate::codec::{self, Header, Samples, Tags};
 use crate::exif::Exif;
 use crate::icc::{self, Source};
 use crate::measure;
+use crate::tiff;
 use crate::{Result, damaged, unsupported};
 
 /// Un fichier compressé plus gros que cela n'est pas une photo.
@@ -49,7 +53,7 @@ pub fn probe(path: &Path) -> Result<ProbeInfo> {
     Ok(ProbeInfo {
         media_type: MediaType(h.kind.media_type().into()),
         size: size(h.width, h.height),
-        exif_orientation: h.exif.orientation(),
+        exif_orientation: h.orientation,
         bit_depth: if h.sixteen_bits {
             BitDepth::Sixteen
         } else {
@@ -60,6 +64,7 @@ pub fn probe(path: &Path) -> Result<ProbeInfo> {
         icc_name: input.name.map(DisplayText),
         camera: h.exif.camera().map(DisplayText),
         taken_at: h.exif.taken_at().map(PhotoDate),
+        shot_kelvin: h.kelvin,
     })
 }
 
@@ -74,14 +79,10 @@ struct Photo {
 }
 
 impl Photo {
-    fn open(path: &Path, max_pixels: u32, encoded: bool) -> Result<(Self, bool)> {
-        let (header, samples) = codec::decode(&read(path)?, max_pixels)?;
+    fn open(path: &Path, max_pixels: u32, encoded: bool, fast: bool) -> Result<(Self, bool)> {
+        let (header, samples) = codec::decode(&read(path)?, max_pixels, fast)?;
         let input = icc::input(header.icc.as_deref(), header.channels < 3);
-        let orientation = if encoded {
-            1
-        } else {
-            header.exif.orientation()
-        };
+        let orientation = if encoded { 1 } else { header.orientation };
         let (w, h) = if orientation > 4 {
             (header.height, header.width)
         } else {
@@ -95,10 +96,14 @@ impl Photo {
         };
         let max = if header.sixteen_bits { 65535u32 } else { 255 };
         let source = if encoded { Source::Srgb } else { input.source };
-        let linear = !encoded && matches!(source, Source::Srgb);
+        let curved = !encoded && matches!(source, Source::Srgb);
         let value = |i: u32| {
             let v = i as f32 / max as f32;
-            if linear { to_linear(v) } else { v }
+            match header.white {
+                Some(white) => v * white,
+                None if curved => to_linear(v),
+                None => v,
+            }
         };
         let photo = Self {
             info: Info::new(w, h, channels, space)?,
@@ -218,7 +223,7 @@ pub fn decode(
     encoded: bool,
     tick: Tick<'_>,
 ) -> Result<Produced> {
-    let (mut photo, ignored) = Photo::open(input, max, encoded)?;
+    let (mut photo, ignored) = Photo::open(input, max, encoded, false)?;
     let info = photo.info;
     let plan = Plan::new(info, info.width, info.height)?;
     let sha256 = plan.write(&mut photo, Writer::create(output, info)?, tick)?;
@@ -229,13 +234,39 @@ pub fn decode(
     })
 }
 
+fn table(path: Option<&Path>) -> Result<Option<Lut>> {
+    let Some(path) = path else { return Ok(None) };
+    if fs::metadata(path)?.len() > lut::MAX_BYTES as u64 {
+        return Err(damaged("table de couleurs trop grosse"));
+    }
+    Ok(Some(Lut::parse(&fs::read_to_string(path)?)?))
+}
+
+fn recipe(d: &Development, lut: Option<Lut>) -> Result<Recipe<'_>> {
+    if d.adjustments.lut.is_some() != lut.is_some() {
+        return Err(damaged("table de couleurs absente"));
+    }
+    Ok(Recipe {
+        kelvin: d.shot_kelvin,
+        lut,
+        ..Recipe::new(&d.adjustments)
+    })
+}
+
+/// Développe la photo, puis l'amène à sa taille. `lut` : table de couleurs de la recette.
 pub fn resample(
     input: &Path,
+    lut: Option<&Path>,
     output: &Path,
     p: &ResampleParams,
     tick: Tick<'_>,
 ) -> Result<Produced> {
-    let mut source = Reader::open(input)?;
+    let mut photo = Reader::open(input)?;
+    let (info, mut facts) = (photo.info(), Facts::default());
+    facts.complete(&mut photo, &p.development.adjustments)?;
+    let recipe = recipe(&p.development, table(lut)?)?;
+    let developer = Developer::new(&recipe, (info.width, info.height), &Arc::new(facts), 0)?;
+    let mut source = Developed::new(&mut photo, &developer)?;
     let plan = Plan::new(source.info(), p.target.width, p.target.height)?;
     let agreed = match plan.kernel {
         Kernel::Identity => true,
@@ -275,7 +306,7 @@ fn reduced(source: &mut dyn Rows, long_edge: u32, tick: Tick<'_>) -> Result<Memo
 
 /// Mesures seules, pour régler les seuils (`examples/mesure.rs`).
 pub fn measure_file(path: &Path) -> Result<PhotoMetrics> {
-    let (mut photo, _) = Photo::open(path, 250_000_000, false)?;
+    let (mut photo, _) = Photo::open(path, 250_000_000, false, true)?;
     let middle = reduced(&mut photo, measure::EDGE, &mut |_, _| true)?;
     Ok(measure::photo(&middle))
 }
@@ -287,7 +318,7 @@ pub fn thumbnail(
     p: ThumbnailParams,
     tick: Tick<'_>,
 ) -> Result<(Produced, PhotoMetrics)> {
-    let (mut photo, ignored) = Photo::open(input, p.max_pixels, false)?;
+    let (mut photo, ignored) = Photo::open(input, p.max_pixels, false, true)?;
     let mut middle = reduced(&mut photo, measure::EDGE.max(p.long_edge), tick)?;
     drop(photo);
     let measured = measure::photo(&middle);
@@ -300,7 +331,7 @@ pub fn thumbnail(
     };
     let tags = Tags {
         icc: icc::output(Gamut::Srgb)?,
-        exif: None,
+        shot: None,
     };
     let file = new_file(output)?;
     codec::write_jpeg(
@@ -316,6 +347,67 @@ pub fn thumbnail(
         warnings: warnings(ignored),
     };
     Ok((produced, measured))
+}
+
+/// Vignette de la photo retouchée, à partir de la photo décodée.
+pub fn develop_thumbnail(
+    input: &Path,
+    lut: Option<&Path>,
+    output: &Path,
+    p: &DevelopThumbnailParams,
+    tick: Tick<'_>,
+) -> Result<Produced> {
+    let mut photo = Reader::open(input)?;
+    let native = photo.info();
+    let pyramid = Pyramid::build(&mut photo, tick)?;
+    let mut facts = Facts::default();
+    facts.complete(&mut photo, &p.development.adjustments)?;
+    let (facts, recipe) = (Arc::new(facts), recipe(&p.development, table(lut)?)?);
+    let native = (native.width, native.height);
+    let whole = Developer::new(&recipe, native, &facts, 0)?
+        .geometry()
+        .size();
+    let scale = f64::from(p.long_edge) / f64::from(whole.width.max(whole.height));
+    let side = |n: u32| ((f64::from(n) * scale.min(1.0)).round() as u32).max(1);
+    let small = size(side(whole.width), side(whole.height));
+    let region = Region {
+        x: 0,
+        y: 0,
+        width: whole.width,
+        height: whole.height,
+        out_width: small.width,
+        out_height: small.height,
+    };
+    let developer = Developer::new(&recipe, native, &facts, pyramid.depth(&region))?;
+    let pixels = pyramid.render(&mut photo, Some(&developer), &region)?;
+    let mut lines = pixels.chunks_exact(small.width as usize * 4);
+    let tags = Tags {
+        icc: icc::output(Gamut::Srgb)?,
+        shot: None,
+    };
+    codec::write_jpeg(
+        new_file(output)?,
+        (small.width, small.height),
+        82,
+        tags,
+        &mut |line| {
+            let from = lines.next().ok_or(damaged("lignes manquantes"))?;
+            for (o, p) in line.chunks_exact_mut(3).zip(from.as_chunks::<4>().0) {
+                let a = f32::from(p[3]) / 255.0;
+                for (o, v) in o.iter_mut().zip(p) {
+                    // Sans transparence, l'image est posée sur du blanc.
+                    let v = to_linear(f32::from(*v) / 255.0) * a + 1.0 - a;
+                    *o = (to_screen(v) * 255.0).round() as u16;
+                }
+            }
+            Ok(())
+        },
+    )?;
+    Ok(Produced {
+        sha256: hash(output)?,
+        size: small,
+        warnings: Vec::new(),
+    })
 }
 
 /// Rend une à une les lignes entières de `source`, calculées par paquets.
@@ -365,12 +457,14 @@ pub fn encode(
     let gamut = match r.color {
         OutputColor::Srgb => Gamut::Srgb,
         OutputColor::DisplayP3 => Gamut::DisplayP3,
-        _ => return Err(unsupported("espace couleur non livré")),
+        OutputColor::AdobeRgb => Gamut::AdobeRgb,
+        OutputColor::Prophoto => Gamut::Prophoto,
+        OutputColor::Custom { .. } => return Err(unsupported("espace couleur non livré")),
     };
     let out = Output {
         gamut,
         sixteen_bits: r.bit_depth == BitDepth::Sixteen,
-        alpha: r.format == OutputFormat::Png && info.channels == 4,
+        alpha: r.format != OutputFormat::Jpeg && info.channels == 4,
     };
     let exif = match original {
         Some(p) => codec::header(&read(p)?)?.exif,
@@ -378,7 +472,7 @@ pub fn encode(
     };
     let tags = Tags {
         icc: icc::output(gamut)?,
-        exif: exif.rewrite(r.metadata),
+        shot: exif.kept(r.metadata),
     };
     let dims = (info.width, info.height);
     let mut make = rows(&mut source, out);
@@ -397,6 +491,10 @@ pub fn encode(
         }
         (OutputFormat::Jpeg, _) => return Err(damaged("trop grand pour un JPEG")),
         (OutputFormat::Png, None) => codec::write_png(file, dims, out, tags, &mut next)?,
+        (OutputFormat::Tiff, None) => tiff::write(file, dims, out, tags, &mut next)?,
+        (OutputFormat::Webp, None) if dims.0.max(dims.1) <= 16_383 => {
+            codec::write_webp(file, dims, out, tags, &mut next)?;
+        }
         _ => return Err(unsupported("format d'export non livré")),
     }
     Ok(Produced {
@@ -419,31 +517,70 @@ pub fn hash(path: &Path) -> Result<String> {
     }
 }
 
-/// Dernières images regardées, avec leurs réductions.
+/// Image regardée, avec ses réductions et ce qu'on y a mesuré.
+struct Open {
+    key: String,
+    reader: Reader,
+    pyramid: Pyramid,
+    facts: Arc<Facts>,
+}
+
+/// Dernières images regardées, et dernière table de couleurs.
 #[derive(Default)]
 pub struct Viewer {
-    open: Vec<(String, Reader, Pyramid)>,
+    open: Vec<Open>,
+    lut: Option<(String, Lut)>,
 }
 
 /// Images gardées prêtes : l'original et le résultat de deux photos.
 const KEPT: usize = 4;
 
+/// Fichier et son empreinte, qui le désigne dans les mémoires.
+pub type Named<'a> = (&'a str, &'a Path);
+
 impl Viewer {
+    fn table(&mut self, file: Option<Named<'_>>) -> Result<Option<Lut>> {
+        let Some((key, path)) = file else {
+            return Ok(None);
+        };
+        if self.lut.as_ref().is_none_or(|l| l.0 != key) {
+            self.lut = table(Some(path))?.map(|l| (key.to_owned(), l));
+        }
+        Ok(self.lut.as_ref().map(|l| l.1.clone()))
+    }
+
+    fn take(&mut self, (key, path): Named<'_>, tick: Tick<'_>) -> Result<Open> {
+        if let Some(i) = self.open.iter().position(|e| e.key == key) {
+            return Ok(self.open.remove(i));
+        }
+        let mut reader = Reader::open(path)?;
+        Ok(Open {
+            key: key.to_owned(),
+            pyramid: Pyramid::build(&mut reader, tick)?,
+            reader,
+            facts: Arc::default(),
+        })
+    }
+
     pub fn render(
         &mut self,
-        key: &str,
-        path: &Path,
-        v: &Viewport,
+        image: Named<'_>,
+        lut: Option<Named<'_>>,
+        p: &PreviewParams,
         tick: Tick<'_>,
     ) -> Result<Vec<u8>> {
-        let mut entry = match self.open.iter().position(|e| e.0 == key) {
-            Some(i) => self.open.remove(i),
-            None => {
-                let mut reader = Reader::open(path)?;
-                let pyramid = Pyramid::build(&mut reader, tick)?;
-                (key.to_owned(), reader, pyramid)
-            }
-        };
+        let lut = self.table(lut)?;
+        let mut open = self.take(image, tick)?;
+        let out = open.render(lut, p);
+        self.open.insert(0, open);
+        self.open.truncate(KEPT);
+        out
+    }
+}
+
+impl Open {
+    fn render(&mut self, lut: Option<Lut>, p: &PreviewParams) -> Result<Vec<u8>> {
+        let v = &p.viewport;
         let region = Region {
             x: v.x,
             y: v.y,
@@ -452,10 +589,20 @@ impl Viewer {
             out_width: v.output.width,
             out_height: v.output.height,
         };
-        let out = entry.2.render(&mut entry.1, &region);
-        self.open.insert(0, entry);
-        self.open.truncate(KEPT);
-        Ok(out?)
+        let a = &p.development.adjustments;
+        let mut facts = (*self.facts).clone();
+        facts.complete(&mut self.reader, a)?;
+        self.facts = Arc::new(facts);
+        let info = self.reader.info();
+        let recipe = Recipe {
+            uncropped: p.uncropped,
+            ..recipe(&p.development, lut)?
+        };
+        let native = (info.width, info.height);
+        let depth = self.pyramid.depth(&region);
+        let developer = Developer::new(&recipe, native, &self.facts, depth)?;
+        let used = (!developer.is_neutral()).then_some(&developer);
+        Ok(self.pyramid.render(&mut self.reader, used, &region)?)
     }
 }
 
@@ -484,7 +631,7 @@ pub fn self_test() -> Vec<&'static str> {
         let mut bytes = Vec::new();
         let tags = Tags {
             icc: icc::output(Gamut::Srgb)?,
-            exif: None,
+            shot: None,
         };
         codec::write_png(&mut bytes, (4, 4), out, tags, &mut rows(&mut new()?, out))?;
         Ok(bytes)
@@ -492,7 +639,7 @@ pub fn self_test() -> Vec<&'static str> {
     check(
         "png",
         png().and_then(|b| {
-            let (h, s) = codec::decode(&b, 100)?;
+            let (h, s) = codec::decode(&b, 100, false)?;
             let want = |i: usize| out.quantize(&[samples[i], 0.0, 0.0])[0];
             let same = matches!(s, Samples::Sixteen(v) if v.iter().enumerate().all(|(i, v)| *v == want(i)));
             Ok(same && h.width == 4)

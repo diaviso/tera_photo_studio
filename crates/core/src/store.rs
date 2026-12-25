@@ -317,6 +317,8 @@ impl Inner {
             fs::remove_dir_all(&jobs)?;
         }
         fs::create_dir_all(&jobs)?;
+        // Réécrites à la demande depuis le catalogue.
+        let _ = fs::remove_dir_all(self.folders.work.join("luts"));
         let store = self.folders.work.join("store");
         fs::create_dir_all(&store)?;
         let sql = "SELECT id, size_bytes FROM artifacts WHERE stored = 1";
@@ -351,7 +353,7 @@ impl Inner {
         if let Some(pin) = self.stored(id)? {
             return Ok(pin);
         }
-        let sql = "SELECT asset_id, sha256, width, height FROM artifacts
+        let sql = "SELECT asset_id, sha256, width, height, revision_id FROM artifacts
                    WHERE id = ?1 AND kind = 'master'";
         let row = self.db(|db| {
             let row = db.query_row(sql, [word(&id)], |r| {
@@ -363,13 +365,14 @@ impl Inner {
                     r.get::<_, Word<AssetId>>(0)?.0,
                     r.get::<_, String>(1)?,
                     size,
+                    r.get::<_, Word<RevisionId>>(4)?.0,
                 ))
             });
             row.optional()?
                 .ok_or(Fault::missing("errors.result_unknown"))
         })?;
-        let (asset, sha256, size) = row;
-        let (pin, _) = self.enlarge(task, asset, size, id, |db, new, _| {
+        let (asset, sha256, size, revision) = row;
+        let (pin, _) = self.enlarge(task, (asset, revision), size, id, |db, new, _| {
             if new != sha256 {
                 // Le moteur a changé depuis : ce n'est plus la même image.
                 return Err(Fault::new(

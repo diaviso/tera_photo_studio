@@ -8,6 +8,7 @@ use std::path::Path;
 
 use sha2::{Digest, Sha256};
 
+use crate::geometry::Rect;
 use crate::{Error, Result};
 
 const MAGIC: &[u8; 8] = b"TPRASTER";
@@ -65,6 +66,25 @@ pub trait Rows {
     fn info(&self) -> Info;
     /// Remplit `out`, dont la longueur donne le nombre de lignes, à partir de `y`.
     fn read(&mut self, y: u32, out: &mut [f32]) -> Result<()>;
+
+    /// Remplit `out` avec le rectangle `r`, ligne après ligne.
+    fn read_rect(&mut self, r: Rect, out: &mut [f32]) -> Result<()> {
+        let info = self.info();
+        let (row, n) = (info.row_len(), info.channels as usize);
+        let wide = r.width as usize * n;
+        if r.right() > info.width || out.len() != wide * r.height as usize || wide == 0 {
+            return Err(Error::Invalid("partie d'image refusée"));
+        }
+        if wide == row {
+            return self.read(r.y, out);
+        }
+        let mut line = vec![0.0; row];
+        for (y, out) in (r.y..).zip(out.chunks_exact_mut(wide)) {
+            self.read(y, &mut line)?;
+            out.copy_from_slice(&line[r.x as usize * n..][..wide]);
+        }
+        Ok(())
+    }
 }
 
 pub struct Reader {
@@ -129,6 +149,24 @@ impl Rows for Reader {
         let at = HEADER as u64 + u64::from(y) * row as u64 * 4;
         self.file.seek(SeekFrom::Start(at))?;
         self.file.read_exact(bytemuck::cast_slice_mut(out))?;
+        Ok(())
+    }
+
+    fn read_rect(&mut self, r: Rect, out: &mut [f32]) -> Result<()> {
+        let (row, n) = (self.info.row_len(), self.info.channels as usize);
+        let wide = r.width as usize * n;
+        let inside = r.right() <= self.info.width && r.bottom() <= self.info.height;
+        if !inside || wide == 0 || out.len() != wide * r.height as usize {
+            return Err(Error::Invalid("partie d'image refusée"));
+        }
+        if wide == row {
+            return self.read(r.y, out);
+        }
+        for (y, out) in (r.y..).zip(out.chunks_exact_mut(wide)) {
+            let at = HEADER as u64 + (y as u64 * row as u64 + r.x as u64 * n as u64) * 4;
+            self.file.seek(SeekFrom::Start(at))?;
+            self.file.read_exact(bytemuck::cast_slice_mut(out))?;
+        }
         Ok(())
     }
 }

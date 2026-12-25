@@ -25,6 +25,23 @@ pub fn decode(encoded: f32) -> f32 {
 pub enum Gamut {
     Srgb,
     DisplayP3,
+    AdobeRgb,
+    /// En 16 bits seulement : 8 bits y laisseraient des paliers visibles.
+    Prophoto,
+}
+
+pub const ADOBE_GAMMA: f32 = 563.0 / 256.0;
+
+impl Gamut {
+    /// Courbe du fichier, pour une valeur entre 0 et 1.
+    fn encode(self, v: f32) -> f32 {
+        match self {
+            Self::Srgb | Self::DisplayP3 => encode(v),
+            Self::AdobeRgb => v.powf(1.0 / ADOBE_GAMMA),
+            Self::Prophoto if v < 1.0 / 512.0 => v * 16.0,
+            Self::Prophoto => v.powf(1.0 / 1.8),
+        }
+    }
 }
 
 /// Primaires sRGB vers Display P3, en linéaire. Même blanc D65 : aucune adaptation.
@@ -32,6 +49,19 @@ const SRGB_TO_P3: [[f32; 3]; 3] = [
     [0.822_461_97, 0.177_538_03, 0.0],
     [0.033_194_2, 0.966_805_8, 0.0],
     [0.017_082_63, 0.072_397_44, 0.910_519_9],
+];
+
+/// Vers Adobe RGB (1998), même blanc.
+const SRGB_TO_ADOBE: [[f32; 3]; 3] = [
+    [0.715_125_6, 0.284_874_4, 0.0],
+    [0.0, 1.0, 0.0],
+    [0.0, 0.041_161_95, 0.958_838_05],
+];
+/// Vers ProPhoto, dont le blanc est D50 : adaptation de Bradford.
+const SRGB_TO_PROPHOTO: [[f32; 3]; 3] = [
+    [0.529_276_98, 0.330_154_5, 0.140_568_52],
+    [0.098_365_86, 0.873_470_7, 0.028_163_43],
+    [0.016_875_34, 0.117_659_41, 0.865_465_25],
 ];
 
 /// Valeurs entières d'un fichier de sortie. Le moteur les écrit, le contrôle les recalcule.
@@ -59,11 +89,17 @@ impl Output {
         if !self.alpha {
             c = c.map(|v| v * alpha + (1.0 - alpha));
         }
-        if self.gamut == Gamut::DisplayP3 {
-            c = SRGB_TO_P3.map(|m| m[0] * c[0] + m[1] * c[1] + m[2] * c[2]);
+        let matrix = match self.gamut {
+            Gamut::Srgb => None,
+            Gamut::DisplayP3 => Some(SRGB_TO_P3),
+            Gamut::AdobeRgb => Some(SRGB_TO_ADOBE),
+            Gamut::Prophoto => Some(SRGB_TO_PROPHOTO),
+        };
+        if let Some(matrix) = matrix {
+            c = matrix.map(|m| m[0] * c[0] + m[1] * c[1] + m[2] * c[2]);
         }
         let max = self.max();
-        let q = |v: f32| (encode(v.clamp(0.0, 1.0)) * max).round() as u16;
+        let q = |v: f32| (self.gamut.encode(v.clamp(0.0, 1.0)) * max).round() as u16;
         [q(c[0]), q(c[1]), q(c[2]), (alpha * max).round() as u16]
     }
 }

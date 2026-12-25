@@ -38,6 +38,37 @@ export type Degrees = number
  * Profil ICC ou LUT importé.
  */
 export type ColorProfileId = string
+export type MaskShape = ({
+kind: "brush"
+/**
+ * @minItems 1
+ * @maxItems 200
+ */
+strokes: Stroke[]
+} | {
+from: Position
+kind: "linear"
+to: Position
+} | {
+angle: Degrees
+center: Position
+feather: Unit
+kind: "radial"
+radius_x: number
+radius_y: number
+})
+/**
+ * Position dans l'image redressée, de 0 à 1 sur chaque côté.
+ * 
+ * @minItems 2
+ * @maxItems 2
+ */
+export type Position = number[]
+/**
+ * @minItems 1
+ * @maxItems 16
+ */
+export type Masks = Mask[]
 /**
  * Poids d'un canal en noir et blanc.
  */
@@ -334,7 +365,10 @@ export type GuardVerdict = ("PASS" | "REVIEW" | "REJECT")
 export type HttpsUrl = string
 export type InputColor = ("srgb" | "linear-srgb")
 export type InputRange = ("0..1" | "0..255")
-export type JobKind = ("import" | "upscale" | "export" | "analyze" | "relink")
+/**
+ * `develop` : la photo retouchée, à sa taille.
+ */
+export type JobKind = ("import" | "upscale" | "develop" | "export" | "analyze" | "relink")
 export type LibraryLayout = ("grid" | "list")
 export type TileSize = ("small" | "medium" | "large")
 /**
@@ -440,6 +474,9 @@ params: DecodeParams
 operation: "image.thumbnail"
 params: ThumbnailParams
 } | {
+operation: "develop.thumbnail"
+params: DevelopThumbnailParams
+} | {
 operation: "classic.resample"
 params: ResampleParams
 } | {
@@ -451,10 +488,10 @@ params: EncodeParams
 })
 export type ResampleKernel = ("lanczos3_clamped" | "area")
 /**
- * Opérations de `tp-image-worker` livrées en 0.1. Celles de l'IA arrivent en P4 et P5.
+ * Opérations de `tp-image-worker`. Celles de l'IA arrivent en P4 et P5.
  */
-export type OperationName = ("image.probe" | "image.decode" | "image.thumbnail" | "classic.resample" | "preview.render" | "image.encode")
-export type PickerPurpose = ("import_files" | "import_folder" | "export_folder" | "search_folder" | "work_folder" | "backup_folder")
+export type OperationName = ("image.probe" | "image.decode" | "image.thumbnail" | "develop.thumbnail" | "classic.resample" | "preview.render" | "image.encode")
+export type PickerPurpose = ("import_files" | "import_folder" | "export_folder" | "search_folder" | "work_folder" | "backup_folder" | "colour_tables")
 export type PixelFormat = "rgba8-srgb"
 /**
  * Chemin relatif au dossier de travail d'un worker, séparé par `/`.
@@ -577,13 +614,16 @@ dehaze?: (Unit | null)
 denoise_chroma?: (Unit | null)
 denoise_luma?: (Unit | null)
 exposure_ev?: (ExposureEv | null)
+flip_horizontal?: (boolean | null)
 grain?: (Grain | null)
 highlights?: (Percent | null)
 hot_pixels?: (boolean | null)
 hsl?: (Hsl | null)
 local_contrast?: (Percent | null)
 lut?: (LutUse | null)
+masks?: (Masks | null)
 monochrome?: (Monochrome | null)
+perspective?: (Perspective | null)
 rotation_deg?: (Degrees | null)
 saturation?: (Percent | null)
 shadows?: (Percent | null)
@@ -677,10 +717,54 @@ export interface LutUse {
 amount: Unit
 profile_id: ColorProfileId
 }
+export interface Mask {
+adjustments: LocalAdjustments
+/**
+ * Masque gardé mais sans effet.
+ */
+disabled: boolean
+invert: boolean
+shape: MaskShape
+}
+/**
+ * Lumière et couleur d'une zone : classe A seulement.
+ */
+export interface LocalAdjustments {
+contrast?: (Percent | null)
+exposure_ev?: (ExposureEv | null)
+highlights?: (Percent | null)
+saturation?: (Percent | null)
+shadows?: (Percent | null)
+temperature_shift?: (Percent | null)
+tint?: (Percent | null)
+}
+/**
+ * Trait de pinceau. Le rayon est une fraction du grand côté.
+ */
+export interface Stroke {
+erase: boolean
+/**
+ * Fraction entre 0 et 1.
+ */
+feather: number
+/**
+ * @minItems 1
+ * @maxItems 2000
+ */
+points: Position[]
+radius: number
+}
 export interface Monochrome {
 blue: ChannelWeight
 green: ChannelWeight
 red: ChannelWeight
+}
+/**
+ * Redressement des lignes fuyantes.
+ */
+export interface Perspective {
+horizontal?: number
+vertical?: number
 }
 export interface SplitTone {
 balance: Percent
@@ -803,6 +887,10 @@ assetId: AssetId
 camera?: (DisplayText | null)
 coverage: CoverageState
 /**
+ * Vrai si la photo a une retouche.
+ */
+edited: boolean
+/**
  * Taille du dernier agrandissement réussi.
  */
 enlargedTo?: (PixelSize | null)
@@ -824,6 +912,10 @@ status: AssetStatus
  * Heure de l'appareil, sans fuseau.
  */
 takenAt?: (PhotoDate | null)
+/**
+ * Change avec la vignette.
+ */
+thumbVersion: number
 }
 /**
  * Dimensions d'une image, en pixels.
@@ -1211,7 +1303,7 @@ artifact: ArtifactRef
 transform: CompareTransform
 }
 /**
- * Passage des pixels de l'original redressé à ceux de l'image comparée.
+ * Passage des pixels de la photo, cadrée comme le résultat, à ceux du résultat.
  */
 export interface CompareTransform {
 offsetX: number
@@ -1233,6 +1325,35 @@ export interface CompareResolveResponse {
  */
 items: CompareItem[]
 }
+/**
+ * `nobody` : l'utilisateur confirme qu'aucune personne n'est sur ces photos.
+ */
+export interface CoverageConfirmRequest {
+/**
+ * @minItems 1
+ * @maxItems 10000
+ */
+assetIds: AssetId[]
+nobody: boolean
+}
+export interface CoverageConfirmResponse {
+count: number
+/**
+ * Premières photos seulement ; `count` est exact.
+ * 
+ * @maxItems 200
+ */
+items: CoverageItem[]
+/**
+ * Photos dont la retouche a dû être ramenée aux bornes.
+ */
+limited: number
+}
+export interface CoverageItem {
+assetId: AssetId
+confirmedAt?: (Timestamp | null)
+state: CoverageState
+}
 export interface CoverageGetRequest {
 /**
  * @minItems 1
@@ -1245,11 +1366,6 @@ export interface CoverageGetResponse {
  * @maxItems 200
  */
 items: CoverageItem[]
-}
-export interface CoverageItem {
-assetId: AssetId
-confirmedAt?: (Timestamp | null)
-state: CoverageState
 }
 export interface DecodeParams {
 /**
@@ -1264,6 +1380,24 @@ maxPixels: number
 export interface DenoiseParams {
 chroma: Unit
 luma: Unit
+}
+/**
+ * Vignette JPEG de la photo retouchée, à partir de la photo décodée.
+ */
+export interface DevelopThumbnailParams {
+development: Development
+longEdge: number
+}
+/**
+ * Recette à appliquer à la photo décodée. Si elle utilise une table de couleurs,
+ * le fichier `.cube` est la deuxième entrée.
+ */
+export interface Development {
+adjustments: Adjustments
+/**
+ * Lumière notée par l'appareil ; RAW seulement.
+ */
+shotKelvin?: (number | null)
 }
 export interface DisplaySettings {
 backdrop: Backdrop
@@ -1330,7 +1464,7 @@ dimension?: (DimensionSpec | null)
 format: OutputFormat
 metadata: MetadataPolicy
 /**
- * JPEG et WebP seulement.
+ * JPEG et WebP seulement. WebP sans qualité : sans perte.
  */
 quality?: (number | null)
 upscaleOnly: boolean
@@ -1751,7 +1885,11 @@ export interface ThumbnailParams {
 longEdge: number
 maxPixels: number
 }
+/**
+ * Développe la photo, puis l'amène à la taille demandée.
+ */
 export interface ResampleParams {
+development: Development
 kernel: ResampleKernel
 target: PixelSize2
 }
@@ -1763,12 +1901,16 @@ height: number
 width: number
 }
 export interface PreviewParams {
-adjustments: Adjustments
+development: Development
 generation: number
+/**
+ * Montre toute la photo tournée ; le vide est transparent.
+ */
+uncropped: boolean
 viewport: Viewport
 }
 /**
- * Partie visible, en pixels de l'image redressée.
+ * Partie visible, en pixels de l'image montrée.
  */
 export interface Viewport {
 output: PixelSize3
@@ -1862,13 +2004,10 @@ export interface PreviewCancelRequest {
 previewId: PreviewId
 }
 export interface PreviewRequest {
-/**
- * Résultat à montrer à la place ; exclut révision et brouillon.
- */
 artifactId?: (ArtifactId | null)
 assetId: AssetId
 /**
- * Brouillon non enregistré, appliqué par-dessus.
+ * Recette pas encore enregistrée.
  */
 draft?: (Adjustments | null)
 /**
@@ -1876,9 +2015,21 @@ draft?: (Adjustments | null)
  */
 generation: number
 /**
- * `null` : image d'origine.
+ * Volet qui demande : sa nouvelle demande remplace la précédente.
+ */
+pane: number
+/**
+ * Une seule source : révision, résultat ou brouillon. Aucune : image d'origine.
  */
 revisionId?: (RevisionId | null)
+/**
+ * Montre toute la photo tournée, sans la recadrer ; le vide est transparent.
+ */
+uncropped: boolean
+/**
+ * Garde le cadrage, sans aucune retouche : la photo « avant ».
+ */
+untouched: boolean
 viewport: Viewport
 }
 /**
@@ -1895,6 +2046,10 @@ hasAlpha: boolean
 hasGps: boolean
 iccName?: (DisplayText | null)
 mediaType: MediaType
+/**
+ * Lumière notée par l'appareil ; RAW seulement.
+ */
+shotKelvin?: (number | null)
 size: PixelSize4
 takenAt?: (PhotoDate | null)
 }
@@ -1904,6 +2059,44 @@ takenAt?: (PhotoDate | null)
 export interface PixelSize4 {
 height: number
 width: number
+}
+/**
+ * Table de couleurs importée (`.cube`).
+ */
+export interface Profile {
+importedAt: Timestamp
+name: ShortName
+profileId: ColorProfileId
+/**
+ * Écart moyen sur des teintes de peau de référence, en ΔE (OKLab × 100).
+ */
+skinShift: number
+}
+export interface ProfileImportRequest {
+/**
+ * @minItems 1
+ * @maxItems 100
+ */
+grantIds: GrantId[]
+}
+export interface ProfileImportResponse {
+/**
+ * @maxItems 100
+ */
+items: Profile[]
+/**
+ * @maxItems 100
+ */
+refused: JobReportItem[]
+}
+export interface ProfileListResponse {
+/**
+ * @maxItems 500
+ */
+items: Profile[]
+}
+export interface ProfileRemoveRequest {
+profileId: ColorProfileId
 }
 export interface Project {
 archived: boolean
@@ -1976,6 +2169,50 @@ items: JobSummary[]
 nextCursor?: (Cursor | null)
 }
 /**
+ * Réglage ramené à la borne permise.
+ */
+export interface RecipeChange {
+asked: number
+kept: number
+key: MessageKey
+}
+/**
+ * Recette telle qu'elle peut être appliquée. Rien n'est réduit en silence.
+ */
+export interface RecipeCheck {
+adjustments: Adjustments
+/**
+ * @maxItems 64
+ */
+changes: RecipeChange[]
+crop: CropRect1
+frame: PixelSize5
+size: PixelSize6
+}
+/**
+ * Recadrage en fractions de l'image redressée.
+ */
+export interface CropRect1 {
+height: Unit
+width: Unit
+x: Unit
+y: Unit
+}
+/**
+ * Dimensions d'une image, en pixels.
+ */
+export interface PixelSize5 {
+height: number
+width: number
+}
+/**
+ * Dimensions d'une image, en pixels.
+ */
+export interface PixelSize6 {
+height: number
+width: number
+}
+/**
  * Le mode de protection n'est pas un paramètre : il est hérité, et ne change
  * que par `identity.setMode`.
  */
@@ -1987,6 +2224,69 @@ assetId: AssetId
  */
 expectedRevisionId?: (RevisionId | null)
 }
+/**
+ * Réglage modifié par une étape. `null` : neutre, ou valeur qui n'est pas un nombre.
+ */
+export interface RecipeEdit {
+after?: (number | null)
+before?: (number | null)
+key: MessageKey
+}
+export interface RecipeGetRequest {
+assetId: AssetId
+}
+export interface RecipeHistoryRequest {
+assetId: AssetId
+cursor?: (Cursor | null)
+limit: number
+}
+export interface RecipeHistoryResponse {
+/**
+ * @maxItems 100
+ */
+items: RecipeStep[]
+nextCursor?: (Cursor | null)
+}
+export interface RecipeStep {
+createdAt: Timestamp
+current: boolean
+/**
+ * Nombre exact de réglages modifiés.
+ */
+editCount: number
+/**
+ * @maxItems 12
+ */
+edits: RecipeEdit[]
+revisionId: RevisionId
+}
+/**
+ * Domaine permis à un réglage. Deux zéros : réglage indisponible.
+ */
+export interface RecipeLimit {
+key: MessageKey
+max: number
+min: number
+}
+export interface RecipeLimits {
+coverage: CoverageState
+identityMode: IdentityMode
+/**
+ * Réglages bornés (doc 19). Les autres gardent tout leur domaine.
+ * 
+ * @maxItems 64
+ */
+limits: RecipeLimit[]
+/**
+ * Vrai si l'utilisateur a confirmé qu'il n'y a personne sur la photo.
+ */
+nobody: boolean
+}
+export interface RecipeRestoreRequest {
+assetId: AssetId
+expectedRevisionId: RevisionId
+revisionId: RevisionId
+}
 export interface RecipeSnapshot {
 adjustments: Adjustments
 assetId: AssetId
@@ -1997,6 +2297,19 @@ policyVersion: Slug
 recipeHash: Sha256Hex
 revisionId: RevisionId
 workingSpace: "linear-srgb-unbounded"
+}
+export interface RecipeState {
+check: RecipeCheck
+limits: RecipeLimits
+/**
+ * Lumière notée par l'appareil, en kelvins ; fichiers RAW seulement.
+ */
+shotKelvin?: (number | null)
+snapshot: RecipeSnapshot
+}
+export interface RecipeValidateRequest {
+adjustments: Adjustments
+assetId: AssetId
 }
 export interface ResourceSettings {
 /**
@@ -2138,6 +2451,10 @@ message: string
 }
 export interface WorkerErrorData {
 code: ErrorCode
+/**
+ * Texte plus précis que celui du code.
+ */
+reason?: (MessageKey | null)
 retryable: boolean
 }
 export interface WorkerFailure {
@@ -2212,12 +2529,20 @@ export interface Commands {
   "collection.update": { request: CollectionUpdateRequest; response: Collection };
   "collection.remove": { request: CollectionRemoveRequest; response: ChangeReceipt };
   "coverage.get": { request: CoverageGetRequest; response: CoverageGetResponse };
+  "coverage.confirm": { request: CoverageConfirmRequest; response: CoverageConfirmResponse };
   "duplicates.list": { request: DuplicatesListRequest; response: DuplicatesListResponse };
   "duplicates.dismiss": { request: AssetIdsRequest; response: ChangeReceipt };
-  "recipe.commit": { request: RecipeCommitRequest; response: RecipeSnapshot };
+  "recipe.get": { request: RecipeGetRequest; response: RecipeState };
+  "recipe.validate": { request: RecipeValidateRequest; response: RecipeCheck };
+  "recipe.commit": { request: RecipeCommitRequest; response: RecipeState };
+  "recipe.history": { request: RecipeHistoryRequest; response: RecipeHistoryResponse };
+  "recipe.restore": { request: RecipeRestoreRequest; response: RecipeState };
   "preview.request": { request: PreviewRequest; response: PreviewAccepted };
   "preview.cancel": { request: PreviewCancelRequest; response: Empty };
   "compare.resolve": { request: CompareResolveRequest; response: CompareResolveResponse };
+  "profile.list": { request: Empty; response: ProfileListResponse };
+  "profile.import": { request: ProfileImportRequest; response: ProfileImportResponse };
+  "profile.remove": { request: ProfileRemoveRequest; response: ProfileListResponse };
   "batch.plan": { request: BatchPlanRequest; response: BatchPlanResponse };
   "batch.start": { request: BatchStartRequest; response: BatchStartResponse };
   "queue.list": { request: QueueListRequest; response: QueueListResponse };

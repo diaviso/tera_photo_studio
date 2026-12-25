@@ -345,7 +345,10 @@
      "height": 1200
     }
    },
-   "generation": 12
+   "generation": 12,
+   "uncropped": false,
+   "untouched": false,
+   "pane": 0
   }
  },
  {
@@ -372,7 +375,10 @@
      "height": 1200
     }
    },
-   "generation": 12
+   "generation": 12,
+   "uncropped": false,
+   "untouched": false,
+   "pane": 0
   }
  },
  {
@@ -1159,6 +1165,12 @@
     "step": {
      "operation": "classic.resample",
      "params": {
+      "development": {
+       "adjustments": {
+        "contrast": 10
+       },
+       "shotKelvin": null
+      },
       "target": {
        "width": 3840,
        "height": 2880
@@ -1269,7 +1281,8 @@
     "message": "decodage interrompu",
     "data": {
      "code": "CANCELLED",
-     "retryable": false
+     "retryable": false,
+     "reason": null
     }
    },
    "result": {
@@ -2696,7 +2709,10 @@
      "height": 1200
     }
    },
-   "generation": 12
+   "generation": 12,
+   "uncropped": false,
+   "untouched": false,
+   "pane": 0
   }
  },
  {
@@ -2994,6 +3010,144 @@
   "layer": "schema",
   "value": {
    "grantId": "D:\\"
+  }
+ },
+ {
+  "contract": "preview.request",
+  "why": "volet inconnu",
+  "at": "/pane",
+  "layer": "schema",
+  "value": {
+   "assetId": "00000000-0000-4000-8000-000000000001",
+   "revisionId": null,
+   "artifactId": null,
+   "draft": null,
+   "viewport": {
+    "x": 0,
+    "y": 0,
+    "size": {
+     "width": 4000,
+     "height": 3000
+    },
+    "output": {
+     "width": 1600,
+     "height": 1200
+    }
+   },
+   "generation": 12,
+   "uncropped": false,
+   "untouched": false,
+   "pane": 8
+  }
+ },
+ {
+  "contract": "preview.request",
+  "why": "résultat déjà recadré montré sans cadre",
+  "at": "/uncropped",
+  "layer": "rule",
+  "value": {
+   "assetId": "00000000-0000-4000-8000-000000000001",
+   "revisionId": null,
+   "artifactId": "00000000-0000-4000-8000-000000000003",
+   "draft": null,
+   "viewport": {
+    "x": 0,
+    "y": 0,
+    "size": {
+     "width": 4000,
+     "height": 3000
+    },
+    "output": {
+     "width": 1600,
+     "height": 1200
+    }
+   },
+   "generation": 12,
+   "uncropped": true,
+   "untouched": false,
+   "pane": 0
+  }
+ },
+ {
+  "contract": "recipe.validate",
+  "why": "exposition hors domaine",
+  "at": "/adjustments/exposure_ev",
+  "layer": "schema",
+  "value": {
+   "assetId": "00000000-0000-4000-8000-000000000001",
+   "adjustments": {
+    "exposure_ev": -5.5
+   }
+  }
+ },
+ {
+  "contract": "recipe.history",
+  "why": "page trop grande",
+  "at": "/limit",
+  "layer": "schema",
+  "value": {
+   "assetId": "00000000-0000-4000-8000-000000000001",
+   "cursor": null,
+   "limit": 101
+  }
+ },
+ {
+  "contract": "coverage.confirm",
+  "why": "aucune photo",
+  "at": "/assetIds",
+  "layer": "schema",
+  "value": {
+   "assetIds": [],
+   "nobody": true
+  }
+ },
+ {
+  "contract": "coverage.confirm",
+  "why": "photo répétée",
+  "at": "/assetIds/1",
+  "layer": "rule",
+  "value": {
+   "assetIds": [
+    "00000000-0000-4000-8000-000000000001",
+    "00000000-0000-4000-8000-000000000001"
+   ],
+   "nobody": true
+  }
+ },
+ {
+  "contract": "coverage.confirm",
+  "why": "état choisi par la fenêtre",
+  "at": "",
+  "layer": "schema",
+  "value": {
+   "assetIds": [
+    "00000000-0000-4000-8000-000000000001"
+   ],
+   "nobody": true,
+   "state": "RELIABLE"
+  }
+ },
+ {
+  "contract": "profile.import",
+  "why": "chemin glissé par la fenêtre au lieu d'un accès accordé",
+  "at": "/grantIds/0",
+  "layer": "schema",
+  "value": {
+   "grantIds": [
+    "C:\\table.cube"
+   ]
+  }
+ },
+ {
+  "contract": "profile.import",
+  "why": "accès répété",
+  "at": "/grantIds/1",
+  "layer": "rule",
+  "value": {
+   "grantIds": [
+    "00000000-0000-4000-8000-000000000008",
+    "00000000-0000-4000-8000-000000000008"
+   ]
   }
  }
 ]

@@ -36,17 +36,16 @@ Toutes vérifient permissions, existence, limites ; pagination `cursor,limit<=20
 | asset.analyze | ids, vide pour toutes | travail : netteté, lumière, ressemblance |
 | library.overview/undo | projet ; numéro de changement | compteurs, dossiers, albums, étiquettes |
 | collection.create/update/remove | nom, critères, expectedVersion | album manuel ou dynamique |
-| coverage.get/confirm | assetIds, decision (zones ou absence de personne), expectedVersion | états de couverture |
+| coverage.get/confirm | assetIds ; « personne sur ces photos », oui ou non | états de couverture, nombre de retouches ramenées aux bornes |
 | duplicates.list/dismiss | projet, nature, rang ; ids | groupes proposés ; « ce ne sont pas des doublons » |
 | cohort.list/split/merge/setReference | projectId, ids, expectedVersion | cohortes |
-| mask.create/update/list/delete | assetId, geometry normalisée, expectedRevision | mask ref |
-| recipe.new/validate/commit/history/restore | snapshot/draft, expectedRevision | plan/revision |
+| recipe.get/validate/commit/history/restore | photo, réglages, révision attendue | recette, bornes permises, ce qui a été ramené à une borne, cadre et taille obtenus ; les zones retouchées font partie des réglages |
 | identity.setMode | assetId, mode, expectedRevision | nouvelle révision ; boîte native si le mode est moins protecteur, refus depuis Documentaire |
-| preview.request/cancel | asset, revision/draft hash, viewport, generation | preview task/handle |
-| compare.resolve | assetId, revisionIds, viewport | artifacts + transforms |
+| preview.request/cancel | photo, révision ou brouillon ou résultat, partie visible, volet | numéro d'aperçu |
+| compare.resolve | photo, résultats | résultats et passage de la photo cadrée à chacun |
 | workflow.validate/simulate/save/list/delete/import/export | graph/target/version | errors/plan/version |
 | preset.list/import/export/apply/save/delete | filter, handle/id, asset/draft | preset/draft |
-| profile.list/import/remove | filter, handle (ICC ou .cube) | profil validé |
+| profile.list/import/remove | fichiers `.cube` accordés | tables de couleurs, écart sur les teintes de peau |
 | batch.plan | assets + workflow + policy + profiles | immutable plan, estimates |
 | batch.start | planId, planHash, consentRefs | batch/job IDs |
 | queue.list/get/pause/resume/cancel/retry/reprioritize | ids, version | state snapshot |
@@ -68,7 +67,6 @@ Toutes vérifient permissions, existence, limites ; pagination `cursor,limit<=20
 | backup.restore | copie, confirmation | nouveau dossier |
 | diagnostics.export | user grant, redaction options | report |
 | updater.check/install | channel, action | status |
-| history.list | cursor/filters | paginated safe audit |
 
 Noms Tauri : une commande s'appelle avec `_` à la place du point (`asset_import`). Tauri refuse le point dans un nom d'événement : tous les événements passent par le canal unique `tp:event` et portent leur nom dans `body.event`.
 
@@ -78,13 +76,13 @@ Events: job.progress, job.state, batch.state, preview.ready/error, model.state, 
 JSON-RPC 2.0 framed newline UTF-8 ; stdout réservé protocole, stderr logs redacted, max line. Démarrage signée/versionnée par Rust ; env minimal, cwd job staging, handles résolus en chemins de travail autorisés. Rust valide outputs et limite temps/ressources. Messages :
 - hello : le cœur envoie protocolVersion et buildHash ; le worker répond avec runtimeId et operations. Puis selfTest.
 - run : id de requête, étape (operation et params typés), inputs avec leur empreinte, output relatif, taille attendue, budget, policy. Une sonde (`image.probe`) est une opération.
-- opérations de la version 0.1 : `image.probe`, `image.decode`, `image.thumbnail`, `classic.resample`, `preview.render`, `image.encode`. `image.encode` accepte en seconde entrée la copie de l'original, pour reprendre les informations de prise de vue.
+- opérations : `image.probe`, `image.decode`, `image.thumbnail`, `develop.thumbnail`, `classic.resample`, `preview.render`, `image.encode`. Celles qui développent une photo reçoivent sa recette et, si elle s'en sert, la table de couleurs en seconde entrée. `image.encode` accepte en seconde entrée la copie de l'original, pour reprendre les informations de prise de vue.
 - progress(requestId, phase, done, total) et heartbeat, sans réponse attendue.
 - result de type hello, self_test, probe, file ou preview_frame ; core ne fait pas confiance au hash déclaré, recalcule. Après la ligne `preview_frame` viennent exactement `payloadBytes` octets de pixels : seul contenu binaire admis sur stdout, éprouvé en E2.
 - cancel(requestId), confirmé par l'erreur `CANCELLED` de la requête visée ; shutdown ; typed error. Aucun outil shell ni accès secret.
 Example request:
 ```json
-{"jsonrpc":"2.0","id":"7d2f0a52-3c1e-4b7a-9a61-0f5d2c8e4b10","method":"run","params":{"protocolVersion":1,"jobId":"2b9c6c1e-5f0d-4e0a-8a3b-6d1f7c2e9a44","step":{"operation":"classic.resample","params":{"target":{"width":3840,"height":2560},"kernel":"lanczos3_clamped"}},"inputs":[{"path":"inputs/selected.tiles","sha256":"0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef"}],"output":"outputs/candidate.tiles","expected":{"width":3840,"height":2560},"budget":{"maxRamBytes":2147483648,"timeoutMs":120000},"policy":{"mode":"STRICT","denyGenerative":true}}}
+{"jsonrpc":"2.0","id":"7d2f0a52-3c1e-4b7a-9a61-0f5d2c8e4b10","method":"run","params":{"protocolVersion":1,"jobId":"2b9c6c1e-5f0d-4e0a-8a3b-6d1f7c2e9a44","step":{"operation":"classic.resample","params":{"development":{"adjustments":{"exposure_ev":0.5},"shotKelvin":null},"target":{"width":3840,"height":2560},"kernel":"lanczos3_clamped"}},"inputs":[{"path":"inputs/selected.tiles","sha256":"0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef"}],"output":"outputs/candidate.tiles","expected":{"width":3840,"height":2560},"budget":{"maxRamBytes":2147483648,"timeoutMs":120000},"policy":{"mode":"STRICT","denyGenerative":true}}}
 ```
 Cet exemple est vérifié par un test. Path traversal rejeté, no symlink/reparse escapes, aucun accès sources. Budget illustratif par job variable, timeout réaliste mesuré. Worker peut seulement lire allocations et écrire outputs. IPC policy attestation et guard final (`export_guard`) dans le cœur Rust, qui ne lit que le format interne à tuiles brutes.
 

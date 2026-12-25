@@ -2,7 +2,7 @@
 
 import type { AssetSummary, DuplicateGroup, DuplicateKind } from "@teraphoto/contracts";
 import { useEffect, useState } from "react";
-import { call } from "../api.ts";
+import { call, noteThumbnails } from "../api.ts";
 import { analyze } from "../data.ts";
 import { type Key, useText } from "../i18n.ts";
 import { Icon } from "../icons.tsx";
@@ -42,6 +42,7 @@ function useGroups(kind: DuplicateKind) {
         const request = { projectId, kind, offset: items.length, limit };
         const got = await call("duplicates.list", request);
         total = got.total;
+        for (const g of got.items) noteThumbnails(g.assets);
         items.push(...got.items);
         if (got.items.length === 0) break;
       } while (items.length < Math.min(wanted, total));

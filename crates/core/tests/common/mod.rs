@@ -44,6 +44,21 @@ pub fn worker() -> &'static (PathBuf, String) {
     })
 }
 
+/// Lecteur RAW de cet ordinateur (`scripts/libraw.ps1`), posé à côté du moteur.
+pub fn raw_reader() -> Option<(PathBuf, String)> {
+    static READER: OnceLock<Option<(PathBuf, String)>> = OnceLock::new();
+    let find = || {
+        let built = root().join(".local/libraw/tp-raw.dll");
+        let sha = built.is_file().then(|| sha(&built))?;
+        let path = worker().0.with_file_name("tp-raw.dll");
+        if !path.is_file() || self::sha(&path) != sha {
+            fs::copy(built, &path).unwrap();
+        }
+        Some((path, sha))
+    };
+    READER.get_or_init(find).clone()
+}
+
 #[derive(Default)]
 pub struct Screen {
     pub picks: Mutex<Vec<PathBuf>>,
@@ -91,6 +106,7 @@ pub fn config(room: &Path) -> Config {
         data: room.join("data"),
         worker: path,
         worker_sha256: sha,
+        raw: raw_reader(),
         version: "0.1.0".into(),
         store_limit: None,
     }
@@ -246,12 +262,40 @@ impl App {
         size: (u32, u32),
         out: (u32, u32),
     ) -> Vec<u8> {
+        self.preview_of(asset, size, out, json!({"artifactId": artifact}))
+    }
+
+    /// Attend la fin des travaux de fond lancés au démarrage.
+    pub fn settle(&self) {
+        let started = Instant::now();
+        let left = || {
+            let r = json!({"projectId": null});
+            self.ok("library.overview", r)["counts"]["unanalyzed"] != 0
+        };
+        while self.core.unfinished() > 0 || left() {
+            assert!(started.elapsed() < Duration::from_secs(60));
+            std::thread::sleep(Duration::from_millis(10));
+        }
+    }
+
+    /// Aperçu complet ; `what` précise la révision, le brouillon ou la façon de montrer.
+    pub fn preview_of(
+        &self,
+        asset: &Value,
+        size: (u32, u32),
+        out: (u32, u32),
+        what: Value,
+    ) -> Vec<u8> {
         static GENERATION: std::sync::atomic::AtomicU32 = std::sync::atomic::AtomicU32::new(1);
         let generation = GENERATION.fetch_add(1, std::sync::atomic::Ordering::SeqCst);
         let viewport = json!({"x": 0, "y": 0, "size": {"width": size.0, "height": size.1},
             "output": {"width": out.0, "height": out.1}});
-        let request = json!({"assetId": asset, "revisionId": null, "artifactId": artifact,
-            "draft": null, "viewport": viewport, "generation": generation});
+        let mut request = json!({"assetId": asset, "revisionId": null, "artifactId": null,
+            "draft": null, "viewport": viewport, "uncropped": false, "untouched": false,
+            "pane": 0, "generation": generation});
+        for (key, value) in what.as_object().unwrap() {
+            request[key] = value.clone();
+        }
         let id = self.ok("preview.request", request)["previewId"].clone();
         let started = Instant::now();
         loop {
@@ -343,4 +387,39 @@ impl App {
         }
         export["jobId"].clone()
     }
+}
+
+/// Paysage de synthèse : des taches de couleur, très différentes d'une graine à l'autre.
+pub fn scene(path: &Path, width: u32, height: u32, seed: u32, blur: f32) {
+    let mut state = u64::from(seed) * 7919 + 17;
+    let mut next = || {
+        state = state
+            .wrapping_mul(6_364_136_223_846_793_005)
+            .wrapping_add(1);
+        (state >> 40) as f32 / (1u64 << 24) as f32
+    };
+    let spots: Vec<[f32; 6]> = (0..14).map(|_| std::array::from_fn(|_| next())).collect();
+    let mut pixels = Vec::with_capacity((width * height * 3) as usize);
+    for y in 0..height {
+        for x in 0..width {
+            let (u, v) = (x as f32 / width as f32, y as f32 / height as f32);
+            let mut rgb = [0.35f32; 3];
+            for s in &spots {
+                let far = ((u - s[0]).powi(2) + (v - s[1]).powi(2)).sqrt();
+                // Bord net, ou étalé sur `blur` pixels d'une image de 1000 de large.
+                let edge = (0.05 + s[2] * 0.15 - far) * 1000.0 / blur.max(0.5) + 0.5;
+                let cover = edge.clamp(0.0, 1.0);
+                for c in 0..3 {
+                    rgb[c] += (s[3 + c] - rgb[c]) * cover;
+                }
+            }
+            pixels.extend(rgb.map(|c| (c * 255.0) as u8));
+        }
+    }
+    let file = fs::File::create(path).unwrap();
+    let mut encoder = png::Encoder::new(file, width, height);
+    encoder.set_color(png::ColorType::Rgb);
+    encoder.set_compression(png::Compression::Fast);
+    let mut writer = encoder.write_header().unwrap();
+    writer.write_image_data(&pixels).unwrap();
 }

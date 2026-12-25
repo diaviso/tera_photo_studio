@@ -1,0 +1,332 @@
+//! Retouche d'une photo : recette courante, historique, présence de personnes.
+//! Une recette enregistrée ne change plus ; chaque modification en crée une autre.
+
+use std::collections::BTreeMap;
+
+use rusqlite::{Connection, OptionalExtension};
+use tp_protocol::adjustments::Adjustments;
+use tp_protocol::commands::*;
+use tp_protocol::common::*;
+use tp_protocol::recipe::*;
+
+use crate::Inner;
+use crate::commands::{next, position};
+use crate::db::{Word, list, word};
+use crate::fault::{Fault, Result};
+use crate::policy::{Checked, MAX_RECIPE, Rules, key, settings};
+use crate::time::{now_ms, text};
+use crate::upscale::digest;
+
+/// Réglages cités pour une étape de l'historique.
+const SHOWN: usize = 12;
+
+/// Recette vide : son empreinte est celle d'une photo jamais retouchée.
+pub fn neutral_hash() -> String {
+    digest("{}")
+}
+
+/// Remplit les colonnes du schéma 3 : jusque-là, aucune photo n'était retouchée.
+pub fn fill(db: &Connection) -> rusqlite::Result<()> {
+    db.execute("UPDATE assets SET thumb_hash = ?1", [neutral_hash()])?;
+    Ok(())
+}
+
+pub fn rules(db: &Connection, asset: AssetId) -> Result<Rules> {
+    let sql = "SELECT a.width, a.height, a.shot_kelvin, c.state, c.nobody
+               FROM assets a LEFT JOIN coverage c ON c.asset_id = a.id WHERE a.id = ?1";
+    let row = db.query_row(sql, [word(&asset)], |r| {
+        Ok(Rules {
+            size: PixelSize {
+                width: r.get(0)?,
+                height: r.get(1)?,
+            },
+            shot_kelvin: r.get(2)?,
+            coverage: r
+                .get::<_, Option<Word<_>>>(3)?
+                .map_or(CoverageState::Uncertain, |w| w.0),
+            nobody: r.get::<_, Option<bool>>(4)?.unwrap_or(false),
+        })
+    });
+    row.optional()?
+        .ok_or(Fault::missing("errors.photo_unknown"))
+}
+
+/// Recette d'une révision de cette photo.
+pub fn recipe_of(db: &Connection, asset: AssetId, id: RevisionId) -> Result<Adjustments> {
+    let sql = "SELECT recipe_json FROM revisions WHERE id = ?1 AND asset_id = ?2";
+    let row: Option<String> = db
+        .query_row(sql, (word(&id), word(&asset)), |r| r.get(0))
+        .optional()?;
+    let recipe = row.ok_or(Fault::missing("errors.revision_unknown"))?;
+    Ok(serde_json::from_str(&recipe)?)
+}
+
+pub fn current_revision(db: &Connection, asset: AssetId) -> Result<RevisionId> {
+    let sql = "SELECT current_revision_id FROM assets WHERE id = ?1";
+    let row: Option<Word<RevisionId>> =
+        db.query_row(sql, [word(&asset)], |r| r.get(0)).optional()?;
+    row.map(|w| w.0)
+        .ok_or(Fault::missing("errors.photo_unknown"))
+}
+
+/// Enregistre une recette, sans en faire la recette courante.
+pub fn insert_revision(
+    db: &Connection,
+    id: RevisionId,
+    asset: AssetId,
+    parent: Option<RevisionId>,
+    adjustments: &Adjustments,
+) -> Result<String> {
+    let recipe = serde_json::to_string(adjustments)?;
+    if recipe.len() > MAX_RECIPE {
+        return Err(Fault::invalid("errors.recipe_too_large"));
+    }
+    let hash = digest(&recipe);
+    db.execute(
+        "INSERT INTO revisions(id, asset_id, parent_id, recipe_json, recipe_hash, policy_mode,
+           created_at) VALUES (?1, ?2, ?3, ?4, ?5, ?6, ?7)",
+        (
+            word(&id),
+            word(&asset),
+            parent.map(|p| word(&p)),
+            &recipe,
+            &hash,
+            word(&IdentityMode::Strict),
+            now_ms(),
+        ),
+    )?;
+    Ok(hash)
+}
+
+/// Donne cette recette à la photo. Une recette identique ne crée rien.
+fn change(
+    db: &Connection,
+    asset: AssetId,
+    current: RevisionId,
+    adjustments: &Adjustments,
+) -> Result<bool> {
+    let recipe = serde_json::to_string(adjustments)?;
+    let sql = "SELECT recipe_hash FROM revisions WHERE id = ?1";
+    let known: String = db.query_row(sql, [word(&current)], |r| r.get(0))?;
+    if known == digest(&recipe) {
+        return Ok(false);
+    }
+    let id = RevisionId::random();
+    let hash = insert_revision(db, id, asset, Some(current), adjustments)?;
+    db.execute(
+        "UPDATE assets SET current_revision_id = ?2, edited = ?3 WHERE id = ?1",
+        (word(&asset), word(&id), hash != neutral_hash()),
+    )?;
+    Ok(true)
+}
+
+fn snapshot(db: &Connection, asset: AssetId) -> Result<RecipeSnapshot> {
+    let sql = "SELECT r.id, r.parent_id, r.recipe_json, r.recipe_hash, r.policy_mode, r.created_at
+               FROM assets a JOIN revisions r ON r.id = a.current_revision_id WHERE a.id = ?1";
+    let row = db.query_row(sql, [word(&asset)], |r| {
+        Ok((
+            r.get::<_, String>(2)?,
+            RecipeSnapshot {
+                revision_id: r.get::<_, Word<_>>(0)?.0,
+                parent_revision_id: r.get::<_, Option<Word<_>>>(1)?.map(|w| w.0),
+                asset_id: asset,
+                recipe_hash: Sha256Hex(r.get(3)?),
+                identity_mode: r.get::<_, Word<_>>(4)?.0,
+                policy_version: Slug(tp_export_guard::POLICY.into()),
+                working_space: LinearSrgbUnbounded,
+                adjustments: Adjustments::default(),
+                created_at: text(r.get(5)?),
+            },
+        ))
+    });
+    let (recipe, mut s) = row
+        .optional()?
+        .ok_or(Fault::missing("errors.photo_unknown"))?;
+    s.adjustments = serde_json::from_str(&recipe)?;
+    Ok(s)
+}
+
+fn shown(c: Checked) -> RecipeCheck {
+    let [x, y, width, height] = c.geometry.crop().map(Unit);
+    RecipeCheck {
+        size: c.geometry.size(),
+        frame: c.geometry.frame(),
+        crop: tp_protocol::adjustments::CropRect {
+            x,
+            y,
+            width,
+            height,
+        },
+        adjustments: c.adjustments,
+        changes: c.changes,
+    }
+}
+
+fn state(db: &Connection, asset: AssetId) -> Result<RecipeState> {
+    let (snapshot, rules) = (snapshot(db, asset)?, rules(db, asset)?);
+    Ok(RecipeState {
+        check: shown(rules.check(&snapshot.adjustments)?),
+        limits: rules.limits(),
+        shot_kelvin: rules.shot_kelvin,
+        snapshot,
+    })
+}
+
+/// Différences entre deux recettes, dans l'ordre alphabétique.
+fn edits(before: &Adjustments, after: &Adjustments) -> Result<Vec<RecipeEdit>> {
+    let (old, new) = (settings(before)?, settings(after)?);
+    let mut paths: BTreeMap<&String, ()> = BTreeMap::new();
+    paths.extend(old.keys().chain(new.keys()).map(|k| (k, ())));
+    let changed = paths.into_keys().filter(|p| old.get(*p) != new.get(*p));
+    let value = |of: &BTreeMap<String, (Option<f64>, String)>, p| of.get(p).and_then(|v| v.0);
+    Ok(changed
+        .map(|p| RecipeEdit {
+            key: key(p),
+            before: value(&old, p),
+            after: value(&new, p),
+        })
+        .collect())
+}
+
+impl Inner {
+    pub fn recipe(&self, r: &RecipeGetRequest) -> Result<RecipeState> {
+        self.db(|db| state(db, r.asset_id))
+    }
+
+    pub fn validate_recipe(&self, r: &RecipeValidateRequest) -> Result<RecipeCheck> {
+        self.db(|db| Ok(shown(rules(db, r.asset_id)?.check(&r.adjustments)?)))
+    }
+
+    pub fn commit_recipe(&self, r: &RecipeCommitRequest) -> Result<RecipeState> {
+        let (state, changed) = self.transaction(|db| {
+            let current = current_revision(db, r.asset_id)?;
+            if r.expected_revision_id != Some(current) {
+                return Err(Fault::invalid("errors.changed_meanwhile"));
+            }
+            crate::profiles::known(db, &r.adjustments)?;
+            let kept = rules(db, r.asset_id)?.check(&r.adjustments)?.adjustments;
+            let changed = change(db, r.asset_id, current, &kept)?;
+            Ok((state(db, r.asset_id)?, changed))
+        })?;
+        if changed {
+            self.redraw_thumbs();
+        }
+        Ok(state)
+    }
+
+    /// Reprend une recette passée, ramenée aux bornes d'aujourd'hui.
+    pub fn restore_recipe(&self, r: &RecipeRestoreRequest) -> Result<RecipeState> {
+        let adjustments = self.db(|db| recipe_of(db, r.asset_id, r.revision_id))?;
+        self.commit_recipe(&RecipeCommitRequest {
+            asset_id: r.asset_id,
+            expected_revision_id: Some(r.expected_revision_id),
+            adjustments,
+        })
+    }
+
+    pub fn recipe_history(&self, r: &RecipeHistoryRequest) -> Result<RecipeHistoryResponse> {
+        let before = position(r.cursor.as_ref())?;
+        let sql = "SELECT r.rowid, r.id, r.created_at, r.recipe_json, p.recipe_json
+                   FROM revisions r LEFT JOIN revisions p ON p.id = r.parent_id
+                   WHERE r.asset_id = ?1 AND r.rowid < ?2 ORDER BY r.rowid DESC LIMIT ?3";
+        type Read = (i64, RevisionId, i64, String, Option<String>);
+        let (current, rows) = self.db(|db| {
+            let current = current_revision(db, r.asset_id)?;
+            let mut q = db.prepare(sql)?;
+            let rows = q.query_map((word(&r.asset_id), before, r.limit), |r| {
+                let id = r.get::<_, Word<_>>(1)?.0;
+                Ok((r.get(0)?, id, r.get(2)?, r.get(3)?, r.get(4)?))
+            })?;
+            Ok((current, rows.collect::<rusqlite::Result<Vec<Read>>>()?))
+        })?;
+        let mut items = Vec::new();
+        for (rank, revision_id, created_at, recipe, parent) in rows {
+            let parent = parent.as_deref().unwrap_or("{}");
+            let mut edits = edits(
+                &serde_json::from_str(parent)?,
+                &serde_json::from_str(&recipe)?,
+            )?;
+            let edit_count = edits.len() as u32;
+            edits.truncate(SHOWN);
+            let step = RecipeStep {
+                revision_id,
+                created_at: text(created_at),
+                current: revision_id == current,
+                edits,
+                edit_count,
+            };
+            items.push((rank, step));
+        }
+        Ok(RecipeHistoryResponse {
+            next_cursor: next(&items, r.limit),
+            items: items.into_iter().map(|i| i.1).collect(),
+        })
+    }
+
+    pub fn coverage(&self, ids: &[AssetId]) -> Result<Vec<CoverageItem>> {
+        let sql = "SELECT a.id, c.state, c.confirmed_at FROM assets a
+                   LEFT JOIN coverage c ON c.asset_id = a.id
+                   WHERE a.id IN (SELECT value FROM json_each(?1))";
+        self.db(|db| {
+            crate::library::known(db, ids)?;
+            let mut q = db.prepare(sql)?;
+            let rows = q.query_map([list(ids)], |r| {
+                Ok(CoverageItem {
+                    asset_id: r.get::<_, Word<_>>(0)?.0,
+                    state: r
+                        .get::<_, Option<Word<_>>>(1)?
+                        .map_or(CoverageState::Uncertain, |w| w.0),
+                    confirmed_at: r.get::<_, Option<i64>>(2)?.map(text),
+                })
+            })?;
+            Ok(rows.collect::<rusqlite::Result<_>>()?)
+        })
+    }
+
+    /// L'utilisateur dit s'il y a des personnes. Se dédire ramène la retouche aux bornes.
+    pub fn confirm_coverage(&self, r: &CoverageConfirmRequest) -> Result<CoverageConfirmResponse> {
+        let ids = list(&r.asset_ids);
+        let limited = self.transaction(|db| {
+            crate::library::known(db, &r.asset_ids)?;
+            if r.nobody {
+                db.execute(
+                    "INSERT INTO coverage(asset_id, state, nobody, confirmed_at)
+                     SELECT value, ?2, 1, ?3 FROM json_each(?1) WHERE true
+                     ON CONFLICT(asset_id) DO UPDATE SET state = ?2, nobody = 1,
+                       confirmed_at = ?3 WHERE nobody = 0",
+                    (&ids, word(&CoverageState::Confirmed), now_ms()),
+                )?;
+                return Ok(0);
+            }
+            let drop = "DELETE FROM coverage WHERE asset_id IN (SELECT value FROM json_each(?1))";
+            db.execute(drop, [&ids])?;
+            let sql = "SELECT id FROM assets WHERE edited = 1
+                       AND id IN (SELECT value FROM json_each(?1))";
+            let edited: Vec<AssetId> = {
+                let mut q = db.prepare(sql)?;
+                let rows = q.query_map([&ids], |r| Ok(r.get::<_, Word<_>>(0)?.0))?;
+                rows.collect::<rusqlite::Result<_>>()?
+            };
+            let mut limited = 0;
+            for asset in edited {
+                let current = current_revision(db, asset)?;
+                let checked = rules(db, asset)?.check(&recipe_of(db, asset, current)?)?;
+                if !checked.changes.is_empty() && change(db, asset, current, &checked.adjustments)?
+                {
+                    limited += 1;
+                }
+            }
+            Ok(limited)
+        })?;
+        if limited > 0 {
+            self.redraw_thumbs();
+        }
+        self.touch();
+        let first = &r.asset_ids[..r.asset_ids.len().min(200)];
+        Ok(CoverageConfirmResponse {
+            items: self.coverage(first)?,
+            count: r.asset_ids.len() as u32,
+            limited,
+        })
+    }
+}

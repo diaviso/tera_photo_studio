@@ -1,12 +1,17 @@
 //! Aperçu d'une partie d'image, en sRGB 8 bits avec opacité.
 //!
 //! Une image réduite de moitié, puis encore de moitié, est gardée en mémoire :
-//! voir une photo entière ne demande pas de relire tous ses pixels.
+//! voir une photo entière ne demande pas de relire tous ses pixels. La recette
+//! s'applique à la réduction juste au-dessus de la taille affichée.
+
+use std::sync::OnceLock;
 
 use rayon::prelude::*;
 
-use crate::color::{Gamut, Output, decode};
-use crate::raster::Rows;
+use crate::color::{Gamut, Output, decode, encode};
+use crate::develop::Developer;
+use crate::geometry::Rect;
+use crate::raster::{Info, Rows, Space};
 use crate::{Error, Progress, Result};
 
 const SCREEN: Output = Output {
@@ -17,10 +22,28 @@ const SCREEN: Output = Output {
 /// On cesse de réduire quand les deux côtés passent sous cette taille.
 const SMALLEST: u32 = 256;
 
+/// Réduction gardée en 16 bits sur la courbe perçue, avec de la marge autour de
+/// 0–1 : éclaircir une ombre ou rattraper un ciel ne montre pas de marches.
 struct Level {
     width: u32,
     height: u32,
-    rgba: Vec<u8>,
+    rgba: Vec<u16>,
+}
+
+const LOW: f32 = -0.25;
+const SPAN: f32 = 1.75;
+
+fn pack(linear: f32) -> u16 {
+    ((encode(linear) - LOW) / SPAN * 65535.0).round() as u16
+}
+
+fn unpack() -> &'static [f32] {
+    static TABLE: OnceLock<Vec<f32>> = OnceLock::new();
+    TABLE.get_or_init(|| {
+        (0..=65535u32)
+            .map(|i| decode(i as f32 / 65535.0 * SPAN + LOW))
+            .collect()
+    })
 }
 
 pub struct Pyramid {
@@ -51,21 +74,26 @@ impl Mix {
         self.1 += w;
     }
 
-    fn rgba(self) -> [u8; 4] {
+    fn pixel(self) -> [f32; 4] {
         let a = self.0[3];
         let c = |i: usize| if a > 1e-6 { self.0[i] / a } else { 0.0 };
-        let q = SCREEN.quantize(&[c(0), c(1), c(2), a / self.1.max(1e-9)]);
-        q.map(|v| v as u8)
+        [c(0), c(1), c(2), a / self.1.max(1e-9)]
+    }
+
+    fn rgba(self) -> [u8; 4] {
+        SCREEN.quantize(&self.pixel()).map(|v| v as u8)
+    }
+
+    fn packed(self) -> [u16; 4] {
+        let [r, g, b, a] = self.pixel();
+        let a = (a.clamp(0.0, 1.0) * 65535.0).round() as u16;
+        [pack(r), pack(g), pack(b), a]
     }
 }
 
 fn pixel(row: &[f32], channels: usize, x: usize) -> [f32; 4] {
     let p = &row[x * channels..(x + 1) * channels];
     [p[0], p[1], p[2], p.get(3).copied().unwrap_or(1.0)]
-}
-
-fn table() -> [f32; 256] {
-    std::array::from_fn(|i| decode(i as f32 / 255.0))
 }
 
 impl Pyramid {
@@ -106,7 +134,7 @@ impl Pyramid {
                                 mix.add(pixel(line, channels, at), 1.0);
                             }
                         }
-                        *o = mix.rgba();
+                        *o = mix.packed();
                     }
                 });
         }
@@ -115,25 +143,11 @@ impl Pyramid {
             height: h,
             rgba,
         });
-        let table = table();
         while let Some(l) = levels.last()
             && l.width.max(l.height) > SMALLEST
         {
-            let (w, h) = (l.width.div_ceil(2), l.height.div_ceil(2));
-            let whole = Region {
-                x: 0,
-                y: 0,
-                width: l.width,
-                height: l.height,
-                out_width: w,
-                out_height: h,
-            };
-            let rgba = l.reduce(&whole, 1.0, &table);
-            levels.push(Level {
-                width: w,
-                height: h,
-                rgba,
-            });
+            let half = l.half();
+            levels.push(half);
         }
         progress(info.height, info.height);
         Ok(Self { levels })
@@ -141,93 +155,198 @@ impl Pyramid {
 
     /// Mémoire occupée, en octets.
     pub fn bytes(&self) -> usize {
-        self.levels.iter().map(|l| l.rgba.len()).sum()
+        self.levels.iter().map(|l| l.rgba.len() * 2).sum()
     }
 
-    /// `source` est l'image entière dont vient cette pyramide.
-    pub fn render(&self, source: &mut dyn Rows, r: &Region) -> Result<Vec<u8>> {
+    /// Nombre de moitiés que supporte cette partie sans perdre de détail à l'écran.
+    pub fn depth(&self, r: &Region) -> u32 {
+        let ratio = f64::from(r.width) / f64::from(r.out_width.max(1));
+        let ratio = ratio.min(f64::from(r.height) / f64::from(r.out_height.max(1)));
+        (ratio.max(1.0).log2().floor() as usize).min(self.levels.len()) as u32
+    }
+
+    /// `source` est l'image entière dont vient cette pyramide. `r` se compte en pixels
+    /// de l'image développée par `recipe`, préparée pour [`Self::depth`].
+    pub fn render(
+        &self,
+        source: &mut dyn Rows,
+        recipe: Option<&Developer>,
+        r: &Region,
+    ) -> Result<Vec<u8>> {
         let info = source.info();
-        let inside = u64::from(r.x) + u64::from(r.width) <= u64::from(info.width)
-            && u64::from(r.y) + u64::from(r.height) <= u64::from(info.height);
+        let native = recipe.map_or((info.width, info.height), |d| {
+            let s = d.geometry().size();
+            (s.width, s.height)
+        });
+        let inside = u64::from(r.x) + u64::from(r.width) <= u64::from(native.0)
+            && u64::from(r.y) + u64::from(r.height) <= u64::from(native.1);
         let shrinks =
             (1..=r.width).contains(&r.out_width) && (1..=r.height).contains(&r.out_height);
         if !inside || !shrinks {
             return Err(Error::Invalid("partie d'image refusée"));
         }
-        let ratio = f64::from(r.width) / f64::from(r.out_width);
-        let ratio = ratio.min(f64::from(r.height) / f64::from(r.out_height));
-        let depth = (ratio.log2().floor() as usize).min(self.levels.len());
-        if depth > 0 {
-            let scale = 1.0 / f64::from(1u32 << depth);
-            return Ok(self.levels[depth - 1].reduce(r, scale, &table()));
-        }
-        // Moins de deux fois plus petit : on part des vrais pixels.
-        let (row, channels) = (info.row_len(), info.channels as usize);
+        let depth = self.depth(r) as usize;
+        let scale = 1.0 / f64::from(1u32 << depth);
+        let mut level;
+        let source: &mut dyn Rows = if depth > 0 {
+            level = Reduced(&self.levels[depth - 1]);
+            &mut level
+        } else {
+            source
+        };
+        let info = source.info();
+        let (size, shift) = recipe.map_or(((info.width, info.height), [0.0; 2]), |d| {
+            (d.size(), d.shift())
+        });
+        let axis = |start: u32, len: u32, n: u32, shift: f64, limit: u32| Axis {
+            start: f64::from(start) * scale + shift,
+            step: f64::from(len) / f64::from(n) * scale,
+            limit,
+        };
+        let across = axis(r.x, r.width, r.out_width, shift[0], size.0);
+        let down = axis(r.y, r.height, r.out_height, shift[1], size.1);
+        let (left, right) = (across.at(0).2, across.at(r.out_width - 1).3);
+        let channels = info.channels as usize;
         let mut out = vec![0u8; r.out_width as usize * r.out_height as usize * 4];
-        let band = 64u32;
-        let mut buffer = Vec::new();
-        for (i, out) in out
-            .chunks_mut((band * r.out_width * 4) as usize)
-            .enumerate()
-        {
-            let first = i as u32 * band;
-            let rows = out.len() / (r.out_width as usize * 4);
-            let step = f64::from(r.height) / f64::from(r.out_height);
-            let top = r.y + (f64::from(first) * step).floor() as u32;
-            let bottom = r.y + (f64::from(first + rows as u32) * step).ceil() as u32;
-            let bottom = bottom.min(r.y + r.height);
-            buffer.resize((bottom - top) as usize * row, 0.0);
-            source.read(top, &mut buffer)?;
+        // Par bandes : une grande fenêtre à 100 % ne tient pas toute en mémoire.
+        const BAND: usize = 256;
+        for (i, out) in out.chunks_mut(BAND * r.out_width as usize * 4).enumerate() {
+            let first = (i * BAND) as u32;
+            let rows = (out.len() / (r.out_width as usize * 4)) as u32;
+            let (top, bottom) = (down.at(first).2, down.at(first + rows - 1).3);
+            let part = Rect {
+                x: left as u32,
+                y: top as u32,
+                width: (right - left) as u32,
+                height: (bottom - top) as u32,
+            };
+            let pixels = match recipe {
+                Some(d) => d.render(source, part)?,
+                None => {
+                    let mut p = vec![0.0; part.area() as usize * channels];
+                    source.read_rect(part, &mut p)?;
+                    p
+                }
+            };
+            let channels = recipe.map_or(channels, |d| d.channels(info.channels) as usize);
+            let row = part.width as usize * channels;
             let get =
-                |x: usize, y: usize| pixel(&buffer[(y - top as usize) * row..][..row], channels, x);
-            reduce_rows(r, 1.0, first, out, (info.width, bottom), &get);
+                |x: usize, y: usize| pixel(&pixels[(y - top) * row..][..row], channels, x - left);
+            average(&across, &down, first, r.out_width, out, &get);
         }
         Ok(out)
     }
 }
 
-impl Level {
-    fn reduce(&self, r: &Region, scale: f64, table: &[f32; 256]) -> Vec<u8> {
-        let mut out = vec![0u8; r.out_width as usize * r.out_height as usize * 4];
-        let get = |x: usize, y: usize| {
-            let at = (y * self.width as usize + x) * 4;
-            let p = &self.rgba[at..at + 4];
-            let c = |i: usize| table[usize::from(p[i])];
-            [c(0), c(1), c(2), f32::from(p[3]) / 255.0]
+/// Réduction lue comme une image ordinaire.
+struct Reduced<'a>(&'a Level);
+
+impl Rows for Reduced<'_> {
+    fn info(&self) -> Info {
+        Info {
+            width: self.0.width,
+            height: self.0.height,
+            channels: 4,
+            space: Space::LinearSrgb,
+        }
+    }
+
+    fn read(&mut self, y: u32, out: &mut [f32]) -> Result<()> {
+        let rows = out.len() / self.info().row_len();
+        let r = Rect {
+            x: 0,
+            y,
+            width: self.0.width,
+            height: rows as u32,
         };
-        reduce_rows(r, scale, 0, &mut out, (self.width, self.height), &get);
-        out
+        self.read_rect(r, out)
+    }
+
+    fn read_rect(&mut self, r: Rect, out: &mut [f32]) -> Result<()> {
+        let wide = r.width as usize * 4;
+        let inside = r.right() <= self.0.width && r.bottom() <= self.0.height;
+        if !inside || wide == 0 || out.len() != wide * r.height as usize {
+            return Err(Error::Invalid("partie d'image refusée"));
+        }
+        let table = unpack();
+        let width = self.0.width as usize;
+        out.par_chunks_exact_mut(wide)
+            .enumerate()
+            .for_each(|(i, out)| {
+                let y = r.y as usize + i;
+                let from = &self.0.rgba[(y * width + r.x as usize) * 4..][..wide];
+                for (o, p) in out.chunks_exact_mut(4).zip(from.chunks_exact(4)) {
+                    for c in 0..3 {
+                        o[c] = table[usize::from(p[c])];
+                    }
+                    o[3] = f32::from(p[3]) / 65535.0;
+                }
+            });
+        Ok(())
     }
 }
 
-/// Moyenne exacte de la partie `r`, dont les coordonnées sont multipliées par `scale`.
-fn reduce_rows(
-    r: &Region,
-    scale: f64,
+impl Level {
+    fn half(&self) -> Self {
+        let (w, h) = (self.width.div_ceil(2), self.height.div_ceil(2));
+        let table = unpack();
+        let width = self.width as usize;
+        let mut rgba = vec![0u16; w as usize * h as usize * 4];
+        rgba.par_chunks_exact_mut(w as usize * 4)
+            .enumerate()
+            .for_each(|(y, out)| {
+                for (x, o) in out.as_chunks_mut::<4>().0.iter_mut().enumerate() {
+                    let mut mix = Mix::default();
+                    for y in y * 2..(y * 2 + 2).min(self.height as usize) {
+                        for x in x * 2..(x * 2 + 2).min(width) {
+                            let p = &self.rgba[(y * width + x) * 4..][..4];
+                            let c = |i: usize| table[usize::from(p[i])];
+                            mix.add([c(0), c(1), c(2), f32::from(p[3]) / 65535.0], 1.0);
+                        }
+                    }
+                    *o = mix.packed();
+                }
+            });
+        Self {
+            width: w,
+            height: h,
+            rgba,
+        }
+    }
+}
+
+/// Correspondance d'un axe de l'écran vers l'image lue.
+struct Axis {
+    start: f64,
+    step: f64,
+    limit: u32,
+}
+
+impl Axis {
+    /// Début, fin, premier pixel lu, premier pixel non lu.
+    fn at(&self, i: u32) -> (f64, f64, usize, usize) {
+        let limit = f64::from(self.limit);
+        let a = (self.start + f64::from(i) * self.step).clamp(0.0, limit - 1e-6);
+        let b = (a + self.step).min(limit);
+        let first = a.floor() as usize;
+        (a, b, first, (b.ceil() as usize).max(first + 1))
+    }
+}
+
+/// Moyenne exacte de chaque pixel d'écran.
+fn average(
+    across: &Axis,
+    down: &Axis,
     first: u32,
+    width: u32,
     out: &mut [u8],
-    limit: (u32, u32),
     get: &(dyn Fn(usize, usize) -> [f32; 4] + Sync),
 ) {
-    let span = |start: u32, len: u32, n: u32, i: u32, limit: u32| {
-        let step = f64::from(len) * scale / f64::from(n);
-        let from = f64::from(start) * scale + step * f64::from(i);
-        let (a, b) = (from, (from + step).min(f64::from(limit)));
-        (
-            a,
-            b,
-            a.floor() as usize,
-            (b.ceil() as usize).min(limit as usize),
-        )
-    };
-    let columns: Vec<_> = (0..r.out_width)
-        .map(|i| span(r.x, r.width, r.out_width, i, limit.0))
-        .collect();
-    out.par_chunks_exact_mut(r.out_width as usize * 4)
+    let columns: Vec<_> = (0..width).map(|i| across.at(i)).collect();
+    out.par_chunks_exact_mut(width as usize * 4)
         .enumerate()
         .for_each(|(j, row)| {
-            let (y0, y1, top, bottom) =
-                span(r.y, r.height, r.out_height, first + j as u32, limit.1);
+            let (y0, y1, top, bottom) = down.at(first + j as u32);
             for (o, &(x0, x1, left, right)) in row.as_chunks_mut::<4>().0.iter_mut().zip(&columns) {
                 let mut mix = Mix::default();
                 for y in top..bottom {
@@ -280,7 +399,7 @@ mod tests {
         let mut p = photo(700, 500);
         let pyramid = Pyramid::build(&mut p, &mut |_, _| true).unwrap();
         let out = pyramid
-            .render(&mut p, &region(300, 100, 80, 90, 80, 90))
+            .render(&mut p, None, &region(300, 100, 80, 90, 80, 90))
             .unwrap();
         for y in 0..90u32 {
             for x in 0..80u32 {
@@ -296,12 +415,12 @@ mod tests {
         let mut p = photo(701, 503);
         let pyramid = Pyramid::build(&mut p, &mut |_, _| true).unwrap();
         let light = |v: &[u8]| {
-            let t = table();
+            let t: Vec<f32> = (0..256).map(|i| decode(i as f32 / 255.0)).collect();
             let n = v.len() as f32 / 4.0;
             v.chunks(4).map(|p| t[usize::from(p[1])]).sum::<f32>() / n
         };
         let whole = pyramid
-            .render(&mut p, &region(0, 0, 701, 503, 701, 503))
+            .render(&mut p, None, &region(0, 0, 701, 503, 701, 503))
             .unwrap();
         for (w, h) in [
             (600, 431),
@@ -312,7 +431,7 @@ mod tests {
             (1, 1),
         ] {
             let small = pyramid
-                .render(&mut p, &region(0, 0, 701, 503, w, h))
+                .render(&mut p, None, &region(0, 0, 701, 503, w, h))
                 .unwrap();
             assert_eq!(small.len(), (w * h * 4) as usize);
             assert!((light(&small) - light(&whole)).abs() < 0.01, "{w}×{h}");
@@ -329,7 +448,59 @@ mod tests {
             region(0, 0, 40, 30, 0, 30),
             region(u32::MAX, 0, 2, 2, 1, 1),
         ] {
-            assert!(pyramid.render(&mut p, &r).is_err());
+            assert!(pyramid.render(&mut p, None, &r).is_err());
+        }
+    }
+
+    /// Aperçu réduit contre réduction du résultat exact (T35).
+    #[test]
+    fn a_reduced_preview_looks_like_the_final_image() {
+        use crate::develop::{Facts, Recipe};
+        use std::sync::Arc;
+        let mut p = photo(1300, 900);
+        for (i, v) in p.samples.iter_mut().enumerate() {
+            let (x, y) = ((i / 3) % 1300, (i / 3) / 1300);
+            let t = ((x as f32 / 90.0).sin() * (y as f32 / 70.0).cos() + 1.2) * 0.35;
+            *v = t * [1.0, 0.7, 0.4][i % 3] + 0.02;
+        }
+        let pyramid = Pyramid::build(&mut p, &mut |_, _| true).unwrap();
+        let cases = [
+            serde_json::json!({"exposure_ev": 0.6, "contrast": 40, "shadows": 50, "vibrance": 50}),
+            serde_json::json!({"rotation_deg": 7, "vignette": 0.6, "temperature_shift": 30}),
+            serde_json::json!({"rotation_deg": 270, "flip_horizontal": true, "tint": 20,
+                "crop": {"x": 0.123, "y": 0.077, "width": 0.61, "height": 0.7}}),
+            serde_json::json!({"local_contrast": 60, "dehaze": 0.5, "denoise_luma": 0.2}),
+        ];
+        for a in cases {
+            let a = serde_json::from_value(a).unwrap();
+            let mut facts = Facts::default();
+            facts.complete(&mut p, &a).unwrap();
+            let facts = Arc::new(facts);
+            let make =
+                |depth| Developer::new(&Recipe::new(&a), (1300, 900), &facts, depth).unwrap();
+            let exact = make(0);
+            let (w, h) = exact.size();
+            let whole = region(0, 0, w, h, w, h);
+            let exact = pyramid.render(&mut p, Some(&exact), &whole).unwrap();
+            let r = region(0, 0, w, h, w / 5, h / 5);
+            let depth = pyramid.depth(&r);
+            assert_eq!(depth, 2);
+            let quick = pyramid.render(&mut p, Some(&make(depth)), &r).unwrap();
+            let mut worst = 0.0f32;
+            for y in 1..h / 5 - 1 {
+                for x in 1..w / 5 - 1 {
+                    for c in 0..3 {
+                        let mut sum = 0.0;
+                        for (dx, dy) in (0..25).map(|i| (i % 5, i / 5)) {
+                            let at = ((y * 5 + dy) * w + x * 5 + dx) * 4 + c;
+                            sum += decode(f32::from(exact[at as usize]) / 255.0);
+                        }
+                        let near = f32::from(quick[((y * (w / 5) + x) * 4 + c) as usize]);
+                        worst = worst.max((encode(sum / 25.0) * 255.0 - near).abs());
+                    }
+                }
+            }
+            assert!(worst < 5.0, "écart de {worst} sur 255 avec {a:?}");
         }
     }
 }

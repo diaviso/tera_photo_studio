@@ -8,7 +8,6 @@ use std::sync::{Arc, Mutex, PoisonError};
 use std::thread;
 use std::time::{Duration, Instant};
 
-use tp_protocol::adjustments::Adjustments;
 use tp_protocol::common::*;
 use tp_protocol::events::JobPhase;
 use tp_protocol::worker::*;
@@ -98,11 +97,12 @@ fn hello() -> Result<WorkerResult> {
     Ok(WorkerResult::Hello {
         protocol_version: ProtocolV1,
         build_hash: Sha256Hex(ops::hash(&std::env::current_exe()?)?),
-        runtime_id: Slug("image-core-2".into()),
+        runtime_id: Slug("image-core-3".into()),
         operations: vec![
             OperationName::ImageProbe,
             OperationName::ImageDecode,
             OperationName::ImageThumbnail,
+            OperationName::DevelopThumbnail,
             OperationName::ClassicResample,
             OperationName::PreviewRender,
             OperationName::ImageEncode,
@@ -141,6 +141,7 @@ impl<W: Write> Service<W> {
                     data: WorkerErrorData {
                         code: e.code,
                         retryable: matches!(e.code, ErrorCode::OutOfSpace | ErrorCode::Internal),
+                        reason: e.reason.map(|r| MessageKey(r.into())),
                     },
                 },
             }),
@@ -161,7 +162,9 @@ impl<W: Write> Service<W> {
             Operation::ImageProbe(_) | Operation::ImageDecode(_) | Operation::ImageThumbnail(_) => {
                 JobPhase::Decode
             }
-            Operation::ClassicResample(_) | Operation::PreviewRender(_) => JobPhase::Process,
+            Operation::ClassicResample(_)
+            | Operation::DevelopThumbnail(_)
+            | Operation::PreviewRender(_) => JobPhase::Process,
             Operation::ImageEncode(_) => JobPhase::Encode,
         };
         let cancelled = Arc::clone(&self.cancelled);
@@ -215,11 +218,10 @@ impl<W: Write> Service<W> {
                 });
             }
             (Operation::PreviewRender(v), _) => {
-                if v.adjustments != Adjustments::default() {
-                    return Err(damaged("réglages non livrés"));
-                }
-                let key = &p.inputs[0].sha256.0;
-                *pixels = self.viewer.render(key, input, &v.viewport, &mut tick)?;
+                let named = |i: usize, path| Some((p.inputs.get(i)?.sha256.0.as_str(), path));
+                let image = named(0, input).ok_or(damaged("aucune entrée"))?;
+                let lut = second.and_then(|path| named(1, path));
+                *pixels = self.viewer.render(image, lut, v, &mut tick)?;
                 return Ok(WorkerResult::PreviewFrame {
                     generation: v.generation,
                     size: v.viewport.output,
@@ -239,7 +241,10 @@ impl<W: Write> Service<W> {
                 r
             }
             (Operation::ClassicResample(r), Some(o)) => {
-                ops::cleaned(o, ops::resample(input, o, r, &mut tick))?
+                ops::cleaned(o, ops::resample(input, second, o, r, &mut tick))?
+            }
+            (Operation::DevelopThumbnail(t), Some(o)) => {
+                ops::cleaned(o, ops::develop_thumbnail(input, second, o, t, &mut tick))?
             }
             (Operation::ImageEncode(e), Some(o)) => {
                 ops::cleaned(o, ops::encode(input, second, o, &e.rendition, &mut tick))?

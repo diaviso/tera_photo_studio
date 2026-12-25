@@ -1,23 +1,27 @@
-//! Lecture et écriture des fichiers JPEG et PNG.
+//! Lecture et écriture des fichiers photo. TIFF et RAW ont chacun leur module.
 
 use std::borrow::Cow;
 use std::io::{BufWriter, Cursor, Write};
 
 use image::codecs::jpeg::JpegEncoder;
 use image::{ExtendedColorType, ImageEncoder};
+use image_webp::{WebPDecoder, WebPEncoder};
 use tp_image_core::color::Output;
 use zune_core::bytestream::ZCursor;
 use zune_core::colorspace::ColorSpace;
 use zune_core::options::DecoderOptions;
 use zune_jpeg::errors::DecodeErrors;
 
-use crate::exif::Exif;
-use crate::{Failure, Result, damaged, internal, unsupported};
+use crate::exif::{Exif, Shot};
+use crate::{Failure, Result, damaged, internal, raw, tiff, unsupported};
 
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub enum Kind {
     Jpeg,
     Png,
+    Webp,
+    Tiff,
+    Raw,
 }
 
 impl Kind {
@@ -25,6 +29,9 @@ impl Kind {
         match self {
             Self::Jpeg => "image/jpeg",
             Self::Png => "image/png",
+            Self::Webp => "image/webp",
+            Self::Tiff => "image/tiff",
+            Self::Raw => "image/x-raw",
         }
     }
 }
@@ -43,7 +50,13 @@ pub struct Header {
     pub channels: usize,
     pub sixteen_bits: bool,
     pub icc: Option<Vec<u8>>,
+    /// Sens de lecture, de 1 à 8 (norme EXIF).
+    pub orientation: u32,
     pub exif: Exif,
+    /// Lumière notée par l'appareil ; RAW seulement.
+    pub kelvin: Option<f64>,
+    /// Valeurs déjà en lumière linéaire sRGB : ce que vaut la plus grande.
+    pub white: Option<f32>,
 }
 
 fn jpeg(e: DecodeErrors) -> Failure {
@@ -66,6 +79,15 @@ fn kind(bytes: &[u8]) -> Result<Kind> {
         Ok(Kind::Jpeg)
     } else if bytes.starts_with(b"\x89PNG\r\n\x1a\n") {
         Ok(Kind::Png)
+    } else if bytes.starts_with(b"RIFF") && bytes.get(8..12) == Some(b"WEBP") {
+        Ok(Kind::Webp)
+    } else if raw::is_raw(bytes) {
+        Ok(Kind::Raw)
+    } else if [b"II*\0", b"MM\0*", b"II+\0", b"MM\0+"]
+        .iter()
+        .any(|m| bytes.starts_with(*m))
+    {
+        Ok(Kind::Tiff)
     } else {
         Err(unsupported("format non pris en charge"))
     }
@@ -102,9 +124,27 @@ fn png_reader(bytes: &[u8]) -> Result<png::Reader<Cursor<&[u8]>>> {
     d.read_info().map_err(png)
 }
 
+fn webp(e: image_webp::DecodingError) -> Failure {
+    match e {
+        image_webp::DecodingError::UnsupportedFeature(_) => {
+            unsupported("variante de WebP non prise en charge")
+        }
+        _ => damaged("WebP abîmé"),
+    }
+}
+
+fn webp_decoder(bytes: &[u8]) -> Result<WebPDecoder<Cursor<&[u8]>>> {
+    let mut d = WebPDecoder::new(Cursor::new(bytes)).map_err(webp)?;
+    d.set_memory_limit(1 << 30);
+    if d.is_animated() {
+        return Err(unsupported("image animée"));
+    }
+    Ok(d)
+}
+
 pub fn header(bytes: &[u8]) -> Result<Header> {
     let kind = kind(bytes)?;
-    let header = match kind {
+    let mut header = match kind {
         Kind::Jpeg => {
             let (d, channels) = jpeg_decoder(bytes)?;
             let (w, h) = d.dimensions().ok_or(damaged("JPEG sans dimensions"))?;
@@ -115,7 +155,10 @@ pub fn header(bytes: &[u8]) -> Result<Header> {
                 channels,
                 sixteen_bits: false,
                 icc: d.icc_profile(),
+                orientation: 0,
                 exif: Exif::parse(d.exif().map_or(&[], Vec::as_slice)),
+                kelvin: None,
+                white: None,
             }
         }
         Kind::Png => {
@@ -129,10 +172,35 @@ pub fn header(bytes: &[u8]) -> Result<Header> {
                 channels: color.samples(),
                 sixteen_bits: depth == png::BitDepth::Sixteen,
                 icc: info.icc_profile.as_deref().map(<[u8]>::to_vec),
+                orientation: 0,
                 exif: Exif::parse(info.exif_metadata.as_deref().unwrap_or(&[])),
+                kelvin: None,
+                white: None,
             }
         }
+        Kind::Webp => {
+            let mut d = webp_decoder(bytes)?;
+            let (width, height) = d.dimensions();
+            let exif = d.exif_metadata().map_err(webp)?;
+            Header {
+                kind,
+                width,
+                height,
+                channels: if d.has_alpha() { 4 } else { 3 },
+                sixteen_bits: false,
+                icc: d.icc_profile().map_err(webp)?,
+                orientation: 0,
+                exif: Exif::parse(exif.as_deref().unwrap_or(&[])),
+                kelvin: None,
+                white: None,
+            }
+        }
+        Kind::Tiff => tiff::header(bytes)?,
+        Kind::Raw => raw::header(bytes)?,
     };
+    if header.orientation == 0 {
+        header.orientation = header.exif.orientation();
+    }
     if header.width == 0 || header.height == 0 {
         return Err(damaged("image sans surface"));
     }
@@ -143,18 +211,30 @@ fn reserve(len: usize) -> Result<Vec<u8>> {
     let mut v = Vec::new();
     v.try_reserve_exact(len).map_err(|_| Failure {
         code: tp_protocol::common::ErrorCode::OutOfSpace,
-        message: "mémoire insuffisante",
+        ..damaged("mémoire insuffisante")
     })?;
     v.resize(len, 0);
     Ok(v)
 }
 
-/// Lit tous les pixels, après avoir vérifié la taille annoncée.
-pub fn decode(bytes: &[u8], max_pixels: u32) -> Result<(Header, Samples)> {
-    let header = header(bytes)?;
+/// Lit tous les pixels, après avoir vérifié la taille annoncée. `fast` : une vignette
+/// suffit, un RAW peut être développé plus simplement.
+pub fn decode(bytes: &[u8], max_pixels: u32, fast: bool) -> Result<(Header, Samples)> {
+    let mut header = header(bytes)?;
     let pixels = u64::from(header.width) * u64::from(header.height);
     if pixels > u64::from(max_pixels) {
         return Err(damaged("image trop grande"));
+    }
+    match header.kind {
+        Kind::Tiff => {
+            let samples = tiff::decode(bytes, &header)?;
+            return Ok((header, samples));
+        }
+        Kind::Raw => {
+            let samples = raw::decode(bytes, &mut header, fast)?;
+            return Ok((header, samples));
+        }
+        Kind::Jpeg | Kind::Png | Kind::Webp => {}
     }
     let len = pixels as usize * header.channels * if header.sixteen_bits { 2 } else { 1 };
     let mut out = reserve(len)?;
@@ -175,6 +255,14 @@ pub fn decode(bytes: &[u8], max_pixels: u32) -> Result<(Header, Samples)> {
             // Contrôle la fin du fichier : un PNG coupé est refusé.
             r.finish().map_err(png)?;
         }
+        Kind::Webp => {
+            let mut d = webp_decoder(bytes)?;
+            if d.output_buffer_size() != Some(len) {
+                return Err(damaged("WebP incohérent"));
+            }
+            d.read_image(&mut out).map_err(webp)?;
+        }
+        Kind::Tiff | Kind::Raw => return Err(internal("format déjà lu")),
     }
     let samples = if header.sixteen_bits {
         let (pairs, _) = out.as_chunks::<2>();
@@ -187,7 +275,7 @@ pub fn decode(bytes: &[u8], max_pixels: u32) -> Result<(Header, Samples)> {
 
 pub struct Tags {
     pub icc: Vec<u8>,
-    pub exif: Option<Vec<u8>>,
+    pub shot: Option<Shot>,
 }
 
 /// Lignes de valeurs entières, dans l'ordre.
@@ -212,8 +300,8 @@ pub fn write_jpeg(
     let refused = |_| internal("JPEG : informations refusées");
     let mut encoder = JpegEncoder::new_with_quality(BufWriter::new(file), quality as u8);
     encoder.set_icc_profile(tags.icc).map_err(refused)?;
-    if let Some(exif) = tags.exif {
-        encoder.set_exif_metadata(exif).map_err(refused)?;
+    if let Some(shot) = tags.shot {
+        encoder.set_exif_metadata(shot.block()).map_err(refused)?;
     }
     encoder
         .write_image(&pixels, width, height, ExtendedColorType::Rgb8)
@@ -246,7 +334,7 @@ pub fn write_png(
         png::BitDepth::Eight
     };
     info.icc_profile = Some(Cow::Owned(tags.icc));
-    info.exif_metadata = tags.exif.map(Cow::Owned);
+    info.exif_metadata = tags.shot.map(|s| Cow::Owned(s.block()));
     let mut encoder = png::Encoder::with_info(BufWriter::new(file), info).map_err(failed)?;
     encoder.set_compression(png::Compression::Fast);
     let mut writer = encoder.write_header().map_err(failed)?;
@@ -265,4 +353,41 @@ pub fn write_png(
     }
     stream.finish().map_err(failed)?;
     writer.finish().map_err(failed)
+}
+
+/// WebP sans perte, en 8 bits.
+pub fn write_webp(
+    file: impl Write,
+    (width, height): (u32, u32),
+    output: Output,
+    tags: Tags,
+    next: NextRow<'_>,
+) -> Result<()> {
+    let row = width as usize * output.channels();
+    let mut pixels = reserve(row * height as usize)?;
+    let mut line = vec![0u16; row];
+    for out in pixels.chunks_exact_mut(row) {
+        next(&mut line)?;
+        for (o, v) in out.iter_mut().zip(&line) {
+            *o = *v as u8;
+        }
+    }
+    let mut file = BufWriter::new(file);
+    let mut encoder = WebPEncoder::new(&mut file);
+    encoder.set_icc_profile(tags.icc);
+    if let Some(shot) = tags.shot {
+        encoder.set_exif_metadata(shot.block());
+    }
+    let color = if output.alpha {
+        image_webp::ColorType::Rgba8
+    } else {
+        image_webp::ColorType::Rgb8
+    };
+    encoder
+        .encode(&pixels, width, height, color)
+        .map_err(|e| match e {
+            image_webp::EncodingError::IoError(e) => e.into(),
+            _ => internal("écriture WebP impossible"),
+        })?;
+    Ok(file.flush()?)
 }

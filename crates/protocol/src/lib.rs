@@ -19,6 +19,7 @@ pub mod events;
 pub mod library;
 pub mod model;
 pub mod preset;
+pub mod recipe;
 pub mod schemas;
 pub mod settings;
 pub mod worker;

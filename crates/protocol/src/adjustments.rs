@@ -1,8 +1,7 @@
 //! Réglages d'une recette ou d'un preset, avec les domaines du doc 04.
 //!
 //! Les noms s'écrivent en snake_case. Les bornes propres à chaque mode (doc 19)
-//! s'appliquent ensuite, dans la politique du cœur. Les masques locaux et la
-//! perspective arrivent avec leur traitement, en P3.
+//! s'appliquent ensuite, dans la politique du cœur.
 
 use schemars::{JsonSchema, Schema, SchemaGenerator, json_schema};
 use serde::{Deserialize, Serialize};
@@ -138,6 +137,105 @@ pub struct LutUse {
     pub amount: Unit,
 }
 
+/// Redressement des lignes fuyantes.
+#[derive(Clone, Copy, Debug, Default, PartialEq, Serialize, Deserialize, JsonSchema)]
+#[serde(default, deny_unknown_fields)]
+pub struct Perspective {
+    #[schemars(range(min = -100.0, max = 100.0))]
+    pub vertical: f64,
+    #[schemars(range(min = -100.0, max = 100.0))]
+    pub horizontal: f64,
+}
+
+/// Position dans l'image redressée, de 0 à 1 sur chaque côté.
+#[derive(Clone, Copy, Debug, PartialEq, Serialize, Deserialize)]
+#[serde(transparent)]
+pub struct Position(pub [f64; 2]);
+
+impl JsonSchema for Position {
+    fn schema_name() -> std::borrow::Cow<'static, str> {
+        "Position".into()
+    }
+    fn json_schema(_: &mut SchemaGenerator) -> Schema {
+        // Un trait peut commencer un peu en dehors de la photo.
+        json_schema!({
+            "type": "array",
+            "items": { "type": "number", "minimum": -1, "maximum": 2 },
+            "minItems": 2,
+            "maxItems": 2,
+            "description": "Position dans l'image redressée, de 0 à 1 sur chaque côté."
+        })
+    }
+}
+
+/// Trait de pinceau. Le rayon est une fraction du grand côté.
+#[derive(Clone, Debug, PartialEq, Serialize, Deserialize, JsonSchema)]
+#[serde(deny_unknown_fields)]
+pub struct Stroke {
+    #[schemars(length(min = 1, max = 2000))]
+    pub points: Vec<Position>,
+    #[schemars(range(min = 0.0005, max = 0.5))]
+    pub radius: f64,
+    /// Part du rayon où l'effet s'efface.
+    pub feather: Unit,
+    pub erase: bool,
+}
+
+#[derive(Clone, Debug, PartialEq, Serialize, Deserialize, JsonSchema)]
+#[serde(tag = "kind", rename_all = "snake_case", deny_unknown_fields)]
+pub enum MaskShape {
+    Brush {
+        #[schemars(length(min = 1, max = 200))]
+        strokes: Vec<Stroke>,
+    },
+    /// Plein avant `from`, nul après `to`.
+    Linear { from: Position, to: Position },
+    /// Ellipse : rayons en fraction du grand côté.
+    Radial {
+        center: Position,
+        #[schemars(range(min = 0.001, max = 2.0))]
+        radius_x: f64,
+        #[schemars(range(min = 0.001, max = 2.0))]
+        radius_y: f64,
+        angle: Degrees,
+        feather: Unit,
+    },
+}
+
+/// Lumière et couleur d'une zone : classe A seulement.
+#[derive(Clone, Copy, Debug, Default, PartialEq, Serialize, Deserialize, JsonSchema)]
+#[serde(default, deny_unknown_fields)]
+pub struct LocalAdjustments {
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub exposure_ev: Option<ExposureEv>,
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub contrast: Option<Percent>,
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub highlights: Option<Percent>,
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub shadows: Option<Percent>,
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub temperature_shift: Option<Percent>,
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub tint: Option<Percent>,
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub saturation: Option<Percent>,
+}
+
+#[derive(Clone, Debug, PartialEq, Serialize, Deserialize, JsonSchema)]
+#[serde(deny_unknown_fields)]
+pub struct Mask {
+    pub shape: MaskShape,
+    pub invert: bool,
+    /// Masque gardé mais sans effet.
+    pub disabled: bool,
+    pub adjustments: LocalAdjustments,
+}
+
+#[derive(Clone, Debug, PartialEq, Serialize, Deserialize, JsonSchema)]
+#[serde(transparent)]
+pub struct Masks(#[schemars(length(min = 1, max = 16))] pub Vec<Mask>);
+
 macro_rules! adjustments {
     ($($(#[$doc:meta])* $field:ident: $ty:ty),* $(,)?) => {
         /// Réglages non destructifs. Un champ absent est neutre.
@@ -189,6 +287,9 @@ adjustments! {
     chromatic_aberration: bool,
     crop: CropRect,
     rotation_deg: Degrees,
+    flip_horizontal: bool,
+    perspective: Perspective,
+    masks: Masks,
 }
 
 impl Adjustments {

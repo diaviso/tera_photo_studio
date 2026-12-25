@@ -1,4 +1,4 @@
-//! Fixe l'empreinte du moteur photo dans l'application, et n'autorise à la fenêtre que
+//! Fixe l'empreinte du moteur photo et du lecteur RAW dans l'application, et n'autorise à la fenêtre que
 //! les commandes du contrat.
 
 use std::{env, error::Error, fs, path::Path};
@@ -6,19 +6,22 @@ use std::{env, error::Error, fs, path::Path};
 use sha2::{Digest, Sha256};
 
 const ENGINE: &str = "binaries/tp-photo-engine-x86_64-pc-windows-msvc.exe";
+const RAW: &str = "binaries/tp-raw.dll";
 
 fn main() -> Result<(), Box<dyn Error>> {
-    println!("cargo:rerun-if-changed={ENGINE}");
-    let hash = match fs::read(ENGINE) {
-        Ok(bytes) => Sha256::digest(bytes)
-            .iter()
-            .map(|b| format!("{b:02x}"))
-            .collect(),
-        // Sans moteur, l'application compile pour les contrôles mais ne traite rien.
-        Err(_) if env::var("PROFILE")? == "debug" => String::new(),
-        Err(_) => return Err("moteur photo absent : lancer scripts/build.ps1".into()),
-    };
-    println!("cargo:rustc-env=TP_ENGINE_SHA256={hash}");
+    // Sans eux, l'application compile pour les contrôles mais ne traite rien.
+    for (file, name) in [(ENGINE, "TP_ENGINE_SHA256"), (RAW, "TP_RAW_SHA256")] {
+        println!("cargo:rerun-if-changed={file}");
+        let hash = match fs::read(file) {
+            Ok(bytes) => Sha256::digest(bytes)
+                .iter()
+                .map(|b| format!("{b:02x}"))
+                .collect(),
+            Err(_) if env::var("PROFILE")? == "debug" => String::new(),
+            Err(_) => return Err(format!("{file} absent : lancer scripts/build.ps1").into()),
+        };
+        println!("cargo:rustc-env={name}={hash}");
+    }
 
     let list = Path::new("../../../contracts/samples/commands.json");
     println!("cargo:rerun-if-changed={}", list.display());

@@ -13,7 +13,7 @@ use tp_image_core::raster::hex;
 use tp_protocol::settings::BackupKind;
 
 use crate::time::now_ms;
-use crate::{StartError, backup, places};
+use crate::{StartError, backup, places, recipe};
 
 struct Migration {
     sql: &'static str,
@@ -30,6 +30,10 @@ const MIGRATIONS: &[Migration] = &[
     Migration {
         sql: include_str!("schema_2.sql"),
         fill: places::fill,
+    },
+    Migration {
+        sql: include_str!("schema_3.sql"),
+        fill: recipe::fill,
     },
 ];
 

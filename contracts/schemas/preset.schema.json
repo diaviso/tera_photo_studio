@@ -150,6 +150,12 @@
             }
           ]
         },
+        "flip_horizontal": {
+          "type": [
+            "boolean",
+            "null"
+          ]
+        },
         "grain": {
           "anyOf": [
             {
@@ -206,10 +212,30 @@
             }
           ]
         },
+        "masks": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/Masks"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
         "monochrome": {
           "anyOf": [
             {
               "$ref": "#/$defs/Monochrome"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "perspective": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/Perspective"
             },
             {
               "type": "null"
@@ -544,6 +570,83 @@
       "minimum": 2000.0,
       "type": "number"
     },
+    "LocalAdjustments": {
+      "additionalProperties": false,
+      "description": "Lumière et couleur d'une zone : classe A seulement.",
+      "properties": {
+        "contrast": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/Percent"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "exposure_ev": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/ExposureEv"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "highlights": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/Percent"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "saturation": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/Percent"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "shadows": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/Percent"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "temperature_shift": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/Percent"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "tint": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/Percent"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        }
+      },
+      "type": "object"
+    },
     "LutUse": {
       "additionalProperties": false,
       "properties": {
@@ -559,6 +662,127 @@
         "amount"
       ],
       "type": "object"
+    },
+    "Mask": {
+      "additionalProperties": false,
+      "properties": {
+        "adjustments": {
+          "$ref": "#/$defs/LocalAdjustments"
+        },
+        "disabled": {
+          "description": "Masque gardé mais sans effet.",
+          "type": "boolean"
+        },
+        "invert": {
+          "type": "boolean"
+        },
+        "shape": {
+          "$ref": "#/$defs/MaskShape"
+        }
+      },
+      "required": [
+        "shape",
+        "invert",
+        "disabled",
+        "adjustments"
+      ],
+      "type": "object"
+    },
+    "MaskShape": {
+      "oneOf": [
+        {
+          "additionalProperties": false,
+          "properties": {
+            "kind": {
+              "const": "brush",
+              "type": "string"
+            },
+            "strokes": {
+              "items": {
+                "$ref": "#/$defs/Stroke"
+              },
+              "maxItems": 200,
+              "minItems": 1,
+              "type": "array"
+            }
+          },
+          "required": [
+            "kind",
+            "strokes"
+          ],
+          "type": "object"
+        },
+        {
+          "additionalProperties": false,
+          "description": "Plein avant `from`, nul après `to`.",
+          "properties": {
+            "from": {
+              "$ref": "#/$defs/Position"
+            },
+            "kind": {
+              "const": "linear",
+              "type": "string"
+            },
+            "to": {
+              "$ref": "#/$defs/Position"
+            }
+          },
+          "required": [
+            "kind",
+            "from",
+            "to"
+          ],
+          "type": "object"
+        },
+        {
+          "additionalProperties": false,
+          "description": "Ellipse : rayons en fraction du grand côté.",
+          "properties": {
+            "angle": {
+              "$ref": "#/$defs/Degrees"
+            },
+            "center": {
+              "$ref": "#/$defs/Position"
+            },
+            "feather": {
+              "$ref": "#/$defs/Unit"
+            },
+            "kind": {
+              "const": "radial",
+              "type": "string"
+            },
+            "radius_x": {
+              "format": "double",
+              "maximum": 2.0,
+              "minimum": 0.001,
+              "type": "number"
+            },
+            "radius_y": {
+              "format": "double",
+              "maximum": 2.0,
+              "minimum": 0.001,
+              "type": "number"
+            }
+          },
+          "required": [
+            "kind",
+            "center",
+            "radius_x",
+            "radius_y",
+            "angle",
+            "feather"
+          ],
+          "type": "object"
+        }
+      ]
+    },
+    "Masks": {
+      "items": {
+        "$ref": "#/$defs/Mask"
+      },
+      "maxItems": 16,
+      "minItems": 1,
+      "type": "array"
     },
     "Monochrome": {
       "additionalProperties": false,
@@ -586,6 +810,38 @@
       "maximum": 100.0,
       "minimum": -100.0,
       "type": "number"
+    },
+    "Perspective": {
+      "additionalProperties": false,
+      "description": "Redressement des lignes fuyantes.",
+      "properties": {
+        "horizontal": {
+          "default": 0.0,
+          "format": "double",
+          "maximum": 100.0,
+          "minimum": -100.0,
+          "type": "number"
+        },
+        "vertical": {
+          "default": 0.0,
+          "format": "double",
+          "maximum": 100.0,
+          "minimum": -100.0,
+          "type": "number"
+        }
+      },
+      "type": "object"
+    },
+    "Position": {
+      "description": "Position dans l'image redressée, de 0 à 1 sur chaque côté.",
+      "items": {
+        "maximum": 2,
+        "minimum": -1,
+        "type": "number"
+      },
+      "maxItems": 2,
+      "minItems": 2,
+      "type": "array"
     },
     "RadiusPx": {
       "description": "Rayon de netteté en pixels.",
@@ -618,6 +874,40 @@
         "shadows",
         "highlights",
         "balance"
+      ],
+      "type": "object"
+    },
+    "Stroke": {
+      "additionalProperties": false,
+      "description": "Trait de pinceau. Le rayon est une fraction du grand côté.",
+      "properties": {
+        "erase": {
+          "type": "boolean"
+        },
+        "feather": {
+          "$ref": "#/$defs/Unit",
+          "description": "Part du rayon où l'effet s'efface."
+        },
+        "points": {
+          "items": {
+            "$ref": "#/$defs/Position"
+          },
+          "maxItems": 2000,
+          "minItems": 1,
+          "type": "array"
+        },
+        "radius": {
+          "format": "double",
+          "maximum": 0.5,
+          "minimum": 0.0005,
+          "type": "number"
+        }
+      },
+      "required": [
+        "points",
+        "radius",
+        "feather",
+        "erase"
       ],
       "type": "object"
     },

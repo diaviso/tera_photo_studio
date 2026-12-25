@@ -13,42 +13,7 @@ use common::*;
 use rusqlite::Connection;
 use serde_json::{Value, json};
 use sha2::{Digest, Sha256};
-use tp_core::StartError;
-
-/// Paysage de synthèse : des taches de couleur, très différentes d'une graine à l'autre.
-fn scene(path: &Path, width: u32, height: u32, seed: u32, blur: f32) {
-    let mut state = u64::from(seed) * 7919 + 17;
-    let mut next = || {
-        state = state
-            .wrapping_mul(6_364_136_223_846_793_005)
-            .wrapping_add(1);
-        (state >> 40) as f32 / (1u64 << 24) as f32
-    };
-    let spots: Vec<[f32; 6]> = (0..14).map(|_| std::array::from_fn(|_| next())).collect();
-    let mut pixels = Vec::with_capacity((width * height * 3) as usize);
-    for y in 0..height {
-        for x in 0..width {
-            let (u, v) = (x as f32 / width as f32, y as f32 / height as f32);
-            let mut rgb = [0.35f32; 3];
-            for s in &spots {
-                let far = ((u - s[0]).powi(2) + (v - s[1]).powi(2)).sqrt();
-                // Bord net, ou étalé sur `blur` pixels d'une image de 1000 de large.
-                let edge = (0.05 + s[2] * 0.15 - far) * 1000.0 / blur.max(0.5) + 0.5;
-                let cover = edge.clamp(0.0, 1.0);
-                for c in 0..3 {
-                    rgb[c] += (s[3 + c] - rgb[c]) * cover;
-                }
-            }
-            pixels.extend(rgb.map(|c| (c * 255.0) as u8));
-        }
-    }
-    let file = fs::File::create(path).unwrap();
-    let mut encoder = png::Encoder::new(file, width, height);
-    encoder.set_color(png::ColorType::Rgb);
-    encoder.set_compression(png::Compression::Fast);
-    let mut writer = encoder.write_header().unwrap();
-    writer.write_image_data(&pixels).unwrap();
-}
+use tp_core::{SCHEMA, StartError};
 
 impl App {
     fn named(&self, name: &str) -> Value {
@@ -81,16 +46,6 @@ impl App {
         let list = self.ok("duplicates.list", request);
         assert_eq!(list["total"], list["items"].as_array().unwrap().len());
         list["items"].as_array().unwrap().clone()
-    }
-
-    /// Attend la fin des travaux de fond lancés au démarrage.
-    fn settle(&self) {
-        let started = Instant::now();
-        while self.core.unfinished() > 0 || self.overview(Value::Null)["counts"]["unanalyzed"] != 0
-        {
-            assert!(started.elapsed() < Duration::from_secs(60));
-            std::thread::sleep(Duration::from_millis(10));
-        }
     }
 }
 
@@ -576,7 +531,7 @@ fn backups_are_checked_and_compared() {
     let first = make(&app, Value::Null);
     assert_eq!(
         (&first["photoCount"], &first["schemaVersion"]),
-        (&json!(5), &json!(2))
+        (&json!(5), &json!(SCHEMA))
     );
     make(&app, app.grant(vec![to.clone()]).remove(0));
     let list = app.ok("backup.list", json!({}))["items"].clone();
@@ -654,6 +609,7 @@ fn old_catalog(room: &Path, real: &[PathBuf], ghosts: usize) {
     let sum = tp_image_core::raster::hex(&Sha256::digest(schema));
     tx.execute("INSERT INTO migrations VALUES (1, 0, ?1)", [sum])
         .unwrap();
+    let neutral = tp_image_core::raster::hex(&Sha256::digest("{}"));
     let uuid = |kind: u32, i: usize| format!("{kind:08x}-0000-4000-8000-{i:012x}");
     let ghost = |i: usize| {
         let folder = ["Mariage d'Awa", "Été 2026", "Tabaski", "Bureau"][i % 4];
@@ -687,9 +643,9 @@ fn old_catalog(room: &Path, real: &[PathBuf], ghosts: usize) {
             1_700_000_000_000i64 + i as i64,
         ))
         .unwrap();
-        tx.prepare_cached("INSERT INTO revisions VALUES (?1, ?2, NULL, '{}', '', 'STRICT', 0)")
+        tx.prepare_cached("INSERT INTO revisions VALUES (?1, ?2, NULL, '{}', ?3, 'STRICT', 0)")
             .unwrap()
-            .execute((&revision, &asset))
+            .execute((&revision, &asset, &neutral))
             .unwrap();
         let path = path.to_str().unwrap();
         let name = path.rsplit('\\').next().unwrap();
@@ -863,7 +819,7 @@ fn killed_while_saving() {
         seen.insert(version.clone());
         assert_eq!(read("PRAGMA integrity_check"), "Text(\"ok\")");
         assert_eq!(read("SELECT count(*) FROM assets"), "Integer(6000)");
-        if version == "Integer(2)" {
+        if version == format!("Integer({SCHEMA})") {
             after += 1;
         }
         wait += 70;

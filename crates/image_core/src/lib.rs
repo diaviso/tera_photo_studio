@@ -2,8 +2,14 @@
 //! d'export les refait dans un autre processus : une seule écriture des règles.
 
 pub mod color;
+pub mod develop;
+pub mod geometry;
+pub mod lut;
+pub mod mask;
 pub mod raster;
 pub mod resample;
+pub mod spatial;
+pub mod tone;
 pub mod view;
 
 use std::{fmt, io};

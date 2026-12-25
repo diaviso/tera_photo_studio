@@ -523,7 +523,7 @@ pub struct RenditionSpec {
     pub upscale_only: bool,
     pub format: OutputFormat,
     pub bit_depth: BitDepth,
-    /// JPEG et WebP seulement.
+    /// JPEG et WebP seulement. WebP sans qualité : sans perte.
     #[schemars(range(min = 1, max = 100))]
     pub quality: Option<u32>,
     pub color: OutputColor,
@@ -535,12 +535,17 @@ impl RenditionSpec {
     pub fn problems(&self, at: &str) -> Vec<Problem> {
         let mut out = Vec::new();
         let lossy = matches!(self.format, OutputFormat::Jpeg | OutputFormat::Webp);
+        let optional = self.format == OutputFormat::Webp;
         if lossy && self.bit_depth == BitDepth::Sixteen {
             let m = "JPEG et WebP n'existent qu'en 8 bits";
             out.push(Problem::new(format!("{at}/bitDepth"), m));
         }
-        if lossy != self.quality.is_some() {
-            let m = "la qualité est obligatoire en JPEG et WebP, interdite ailleurs";
+        if self.color == OutputColor::Prophoto && self.bit_depth == BitDepth::Eight {
+            let m = "ProPhoto demande 16 bits";
+            out.push(Problem::new(format!("{at}/bitDepth"), m));
+        }
+        if lossy != self.quality.is_some() && !optional {
+            let m = "la qualité est obligatoire en JPEG, interdite en PNG et TIFF";
             out.push(Problem::new(format!("{at}/quality"), m));
         }
         out

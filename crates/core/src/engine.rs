@@ -29,6 +29,8 @@ pub struct Launcher {
     pub program: PathBuf,
     /// Empreinte fixée à la construction de l'application.
     pub sha256: String,
+    /// Lecteur RAW et son empreinte. Absent : l'application ne lit pas les RAW.
+    pub raw: Option<(PathBuf, String)>,
     pub sandbox: Sandbox,
     pub folder: PathBuf,
     pub max_memory: u64,
@@ -39,6 +41,7 @@ struct Live {
     send: File,
     receive: Receiver<(WorkerMessage, Vec<u8>)>,
     _program: File,
+    _raw: Option<File>,
 }
 
 /// Un moteur, lancé au premier besoin et relancé après une panne.
@@ -106,6 +109,25 @@ fn listen(pipe: File, send: std::sync::mpsc::Sender<(WorkerMessage, Vec<u8>)>) {
 }
 
 impl Launcher {
+    /// Lecteur RAW, à côté du moteur, seulement s'il est exactement celui attendu.
+    fn open_raw(&self) -> Option<File> {
+        let (path, sha256) = self.raw.as_ref()?;
+        let mut file = File::options()
+            .read(true)
+            .share_mode(SHARE_READ)
+            .open(path)
+            .ok()?;
+        if hash_file(&mut file).ok()? != *sha256 {
+            return None;
+        }
+        let _ = self.sandbox.grant(path, Access::RunFile);
+        Some(file)
+    }
+
+    pub fn reads_raw(&self) -> bool {
+        self.open_raw().is_some()
+    }
+
     fn start(&self) -> Result<Live> {
         let damaged = Fault::new(ErrorCode::Internal, "errors.engine_replaced");
         let mut program = File::options()
@@ -116,14 +138,19 @@ impl Launcher {
         if hash_file(&mut program)? != self.sha256 {
             return Err(damaged);
         }
-        // Sans effet possible dans Program Files, où ce droit existe déjà.
-        let _ = self.sandbox.grant(&self.program, Access::RunFile);
-        // Windows refuse un court instant quand une autre copie de l'application prépare
-        // l'isolation au même moment : insister un peu avant de renoncer.
+        let raw = self.open_raw();
+        let arguments: &[&str] = if raw.is_some() { &["--raw"] } else { &[] };
+        // Une autre copie de l'application peut préparer l'isolation au même moment et
+        // défaire ce droit : le redonner à chaque essai, et insister un peu avant de renoncer.
+        // Dans Program Files, il existe déjà.
         let mut tries = 0;
         let (worker, pipes) = loop {
+            let _ = self.sandbox.grant(&self.program, Access::RunFile);
             let limit = self.max_memory;
-            match self.sandbox.spawn(&self.program, &[], &self.folder, limit) {
+            match self
+                .sandbox
+                .spawn(&self.program, arguments, &self.folder, limit)
+            {
                 Ok(started) => break started,
                 Err(_) if tries < 10 => tries += 1,
                 Err(_) => return Err(Fault::new(ErrorCode::Internal, "errors.engine_blocked")),
@@ -141,6 +168,7 @@ impl Launcher {
             send: to_worker,
             receive,
             _program: program,
+            _raw: raw,
         };
         let id = RequestId::random();
         live.write(&WorkerCommand::Hello {
@@ -258,7 +286,7 @@ impl Engine {
                 Ok((WorkerMessage::Failure(f), _)) if f.id == id => {
                     self.live = Some(live);
                     let stopped = cancelled.is_some();
-                    let fault = Fault::from_worker(f.error.data.code);
+                    let fault = Fault::from_worker(&f.error.data);
                     // Un dépassement de durée s'annonce comme une annulation.
                     let late = fault == Fault::CANCELLED && !stopped;
                     return Err(if late { TIMEOUT } else { fault });

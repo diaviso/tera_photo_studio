@@ -1,197 +1,18 @@
 //! Le vrai programme, lancé dans un dossier vide, sur les images de test.
 #![allow(clippy::unwrap_used, clippy::expect_used, clippy::panic)]
 
-use std::fs;
-use std::io::{BufRead, BufReader, Read, Write};
-use std::path::{Path, PathBuf};
-use std::process::{Child, ChildStdin, ChildStdout, Command, Stdio};
+mod common;
 
-use tp_image_core::color::{Gamut, Output, decode as linear, encode};
+use std::fs;
+use std::io::Read;
+use std::path::PathBuf;
+
+use common::{Worker, fixture, rendition, worst};
+use tp_image_core::color::{Gamut, Output, decode as linear};
 use tp_image_core::raster::{Info, Reader, Rows, Space, Writer};
 use tp_protocol::commands::Viewport;
 use tp_protocol::common::*;
 use tp_protocol::worker::*;
-
-struct Worker {
-    child: Child,
-    send: ChildStdin,
-    receive: BufReader<ChildStdout>,
-    dir: PathBuf,
-}
-
-fn fixture(name: &str) -> PathBuf {
-    let root = std::env::var("CARGO_MANIFEST_DIR").unwrap();
-    Path::new(&root).join("../../fixtures/images").join(name)
-}
-
-fn relative(name: &str) -> RelativePath {
-    name.to_owned().try_into().unwrap()
-}
-
-fn rendition(format: OutputFormat, quality: Option<u32>) -> RenditionSpec {
-    RenditionSpec {
-        dimension: None,
-        upscale_only: true,
-        format,
-        bit_depth: BitDepth::Eight,
-        quality,
-        color: OutputColor::Srgb,
-        metadata: MetadataPolicy::WithoutGps,
-        watermark_id: None,
-    }
-}
-
-impl Worker {
-    fn new(name: &str) -> Self {
-        let dir = std::env::temp_dir().join(format!("tp-worker-{}-{name}", std::process::id()));
-        let _ = fs::remove_dir_all(&dir);
-        fs::create_dir_all(&dir).unwrap();
-        let mut child = Command::new(env!("CARGO_BIN_EXE_tp-image-worker"))
-            .current_dir(&dir)
-            .stdin(Stdio::piped())
-            .stdout(Stdio::piped())
-            .spawn()
-            .unwrap();
-        Self {
-            send: child.stdin.take().unwrap(),
-            receive: BufReader::new(child.stdout.take().unwrap()),
-            child,
-            dir,
-        }
-    }
-
-    fn write(&mut self, command: &WorkerCommand) {
-        let line = serde_json::to_string(command).unwrap();
-        writeln!(self.send, "{line}").unwrap();
-    }
-
-    fn message(&mut self) -> WorkerMessage {
-        let mut line = String::new();
-        self.receive.read_line(&mut line).unwrap();
-        assert!(!line.is_empty(), "le moteur s'est arrêté");
-        tp_protocol::decode(line.trim_end()).unwrap()
-    }
-
-    fn answer(&mut self) -> Result<WorkerResult, ErrorCode> {
-        loop {
-            match self.message() {
-                WorkerMessage::Success(s) => return Ok(s.result),
-                WorkerMessage::Failure(f) => return Err(f.error.data.code),
-                WorkerMessage::Notification(_) => {}
-            }
-        }
-    }
-
-    fn command(
-        step: Operation,
-        inputs: &[&str],
-        output: Option<&str>,
-    ) -> (RequestId, WorkerCommand) {
-        let id = RequestId::random();
-        let input = |p: &&str| WorkerInput {
-            path: relative(p),
-            sha256: Sha256Hex("0".repeat(64)),
-        };
-        let params = RunParams {
-            protocol_version: ProtocolV1,
-            job_id: JobId::random(),
-            step,
-            inputs: inputs.iter().map(input).collect(),
-            output: output.map(relative),
-            expected: None,
-            budget: Budget {
-                max_ram_bytes: 1 << 30,
-                timeout_ms: 60_000,
-            },
-            policy: WorkerPolicy {
-                mode: IdentityMode::Strict,
-                deny_generative: true,
-            },
-        };
-        let jsonrpc = JsonRpc2;
-        let params = Box::new(params);
-        (
-            id,
-            WorkerCommand::Run {
-                jsonrpc,
-                id,
-                params,
-            },
-        )
-    }
-
-    fn run(
-        &mut self,
-        step: Operation,
-        inputs: &[&str],
-        output: Option<&str>,
-    ) -> Result<WorkerResult, ErrorCode> {
-        self.write(&Self::command(step, inputs, output).1);
-        self.answer()
-    }
-
-    fn put(&self, fixture_name: &str, name: &str) {
-        fs::copy(fixture(fixture_name), self.dir.join(name)).unwrap();
-    }
-
-    fn decode(
-        &mut self,
-        input: &str,
-        output: &str,
-        keep_encoded: bool,
-    ) -> Result<Vec<String>, ErrorCode> {
-        let step = Operation::ImageDecode(DecodeParams {
-            max_pixels: 250_000_000,
-            keep_encoded,
-        });
-        match self.run(step, &[input], Some(output))? {
-            WorkerResult::File {
-                sha256,
-                warning_keys,
-                ..
-            } => {
-                let mut r = Reader::open(&self.dir.join(output)).unwrap();
-                assert_eq!(r.sha256().unwrap(), sha256.0);
-                Ok(warning_keys.into_iter().map(|k| k.0).collect())
-            }
-            r => panic!("{r:?}"),
-        }
-    }
-
-    /// Ouvre une image de test et rend ses valeurs, courbe sRGB appliquée.
-    fn open(&mut self, name: &str) -> (Info, Vec<f32>) {
-        self.put(name, "in.bin");
-        self.decode("in.bin", "out.tpr", false).unwrap();
-        let r = self.pixels("out.tpr");
-        fs::remove_file(self.dir.join("out.tpr")).unwrap();
-        r
-    }
-
-    fn pixels(&self, name: &str) -> (Info, Vec<f32>) {
-        let mut r = Reader::open(&self.dir.join(name)).unwrap();
-        let info = r.info();
-        let mut v = vec![0.0; info.row_len() * info.height as usize];
-        r.read(0, &mut v).unwrap();
-        if info.space == Space::LinearSrgb {
-            v.iter_mut().for_each(|x| *x = encode(*x));
-        }
-        (info, v)
-    }
-}
-
-impl Drop for Worker {
-    fn drop(&mut self) {
-        let _ = self.child.kill();
-        let _ = self.child.wait();
-        let _ = fs::remove_dir_all(&self.dir);
-    }
-}
-
-fn worst(a: &[f32], b: &[f32]) -> f32 {
-    assert_eq!(a.len(), b.len());
-    let gaps = a.iter().zip(b).map(|(a, b)| (a - b).abs());
-    gaps.fold(0.0, f32::max) * 255.0
-}
 
 #[test]
 fn says_hello_and_checks_itself() {
@@ -206,7 +27,7 @@ fn says_hello_and_checks_itself() {
         },
     });
     assert!(
-        matches!(w.answer(), Ok(WorkerResult::Hello { operations, .. }) if operations.len() == 6)
+        matches!(w.answer(), Ok(WorkerResult::Hello { operations, .. }) if operations.len() == 7)
     );
     w.write(&WorkerCommand::SelfTest {
         jsonrpc,
@@ -362,7 +183,13 @@ fn enlarging_is_close_to_the_truth_and_exports_come_back_identical() {
             width: truth_info.width,
             height: truth_info.height,
         };
-        let step = |kernel| Operation::ClassicResample(ResampleParams { target, kernel });
+        let step = |kernel| {
+            Operation::ClassicResample(Box::new(ResampleParams {
+                development: Development::default(),
+                target,
+                kernel,
+            }))
+        };
         let wrong = w.run(step(ResampleKernel::Area), &["small.tpr"], Some("big.tpr"));
         assert_eq!(wrong, Err(ErrorCode::InvalidInput));
         w.run(
@@ -470,7 +297,8 @@ fn a_preview_sends_pixels_and_an_existing_file_is_never_replaced() {
             height: 96,
         };
         Operation::PreviewRender(Box::new(PreviewParams {
-            adjustments: Default::default(),
+            development: Development::default(),
+            uncropped: false,
             viewport: Viewport {
                 x: 0,
                 y: 0,
@@ -519,13 +347,14 @@ fn a_long_job_stops_when_asked() {
     let mut f = Writer::create(&w.dir.join("a.tpr"), info).unwrap();
     f.write(&vec![0.5; 3000 * 2000 * 3]).unwrap();
     f.finish().unwrap();
-    let step = Operation::ClassicResample(ResampleParams {
+    let step = Operation::ClassicResample(Box::new(ResampleParams {
+        development: Development::default(),
         target: PixelSize {
             width: 12000,
             height: 8000,
         },
         kernel: ResampleKernel::Lanczos3Clamped,
-    });
+    }));
     let (request_id, command) = Worker::command(step, &["a.tpr"], Some("b.tpr"));
     w.write(&command);
     assert!(

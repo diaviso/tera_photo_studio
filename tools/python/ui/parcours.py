@@ -20,6 +20,7 @@ from PIL import Image
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 from gestes import enlarge_all, fresh, idle, import_folder, overflow, prints, ready
+from personnes import PEOPLE
 from phototheque import KNOWN
 from pilot import App, wait, windows
 from retouche import RETOUCH
@@ -379,7 +380,7 @@ def scenes(start, work, report):
     assert not problems, problems
 
 
-TABS = ("retouch", "crop", "zones", "enlarge", "export", "info")
+TABS = ("retouch", "crop", "zones", "people", "enlarge", "export", "info")
 
 
 def captures(language):
@@ -437,7 +438,7 @@ def main():
     work = Path(work).resolve()
     (work / "captures").mkdir(parents=True, exist_ok=True)
     known = {"une": one, "coupure": cut, "annuler": cancel, "fermer": closing, "arret": shutdown, "deux": twice}
-    known |= {"affichage": display, "scenes": scenes} | KNOWN | RETOUCH
+    known |= {"affichage": display, "scenes": scenes} | KNOWN | RETOUCH | PEOPLE
     made = {"lot": lambda n: batch(int(n)), "captures": lambda n: captures(n or "fr")}
     results = work / "bilan.json"
     failed = False

@@ -19,6 +19,7 @@ const TOPICS: { id: string; icon: IconName; hue?: string; to?: Section | "librar
     { id: "moved", icon: "relink", hue: "sort", to: "library" },
     { id: "retouch", icon: "develop", hue: "sort", to: "studio" },
     { id: "crop", icon: "crop", hue: "sort", to: "studio" },
+    { id: "people", icon: "people", hue: "sort", to: "studio" },
     { id: "enlarge", icon: "upscale", hue: "upscale", to: "studio" },
     { id: "export", icon: "export", hue: "export", to: "studio" },
     { id: "faces", icon: "shield", to: "privacy" },

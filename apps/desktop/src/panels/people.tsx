@@ -18,7 +18,7 @@ import {
   search,
   veil,
 } from "../people/session.ts";
-import { type Cells, drawn, type Spot, sensible, tinted, USUAL } from "../people/zones.ts";
+import { type Cells, drawn, finer, type Spot, sensible, tinted, USUAL } from "../people/zones.ts";
 import { Pin } from "../retouch/pin.tsx";
 import { type Session, useSession } from "../retouch/session.ts";
 import { useStore, value } from "../store.ts";
@@ -247,11 +247,15 @@ interface Box {
   height: number;
 }
 
+/** Points dessinés pour chaque case de la carte des zones. */
+const FINER = 4;
+
 function Veil({ cells, box }: { cells: Cells; box: Box }) {
   const canvas = useRef<HTMLCanvasElement>(null);
   useEffect(() => {
-    const pixels = tinted(cells, TINT) as Uint8ClampedArray<ArrayBuffer>;
-    const image = new ImageData(pixels, cells.width, cells.height);
+    const fine = finer(cells, FINER);
+    const pixels = tinted(fine, TINT) as Uint8ClampedArray<ArrayBuffer>;
+    const image = new ImageData(pixels, fine.width, fine.height);
     canvas.current?.getContext("2d")?.putImageData(image, 0, 0);
   }, [cells]);
   return (
@@ -260,8 +264,8 @@ function Veil({ cells, box }: { cells: Cells; box: Box }) {
       ref={canvas}
       className="veil"
       data-id="zones"
-      width={cells.width}
-      height={cells.height}
+      width={cells.width * FINER}
+      height={cells.height * FINER}
       style={box}
       aria-hidden="true"
     />

@@ -148,7 +148,8 @@ export function GuardCard({ artifactId }: { artifactId: string }) {
 
 function describe(t: Translate, o: ProvenanceOperation): string {
   const number = (n: number) => n.toLocaleString(t.language, { maximumFractionDigits: 2 });
-  const name = t.setting(o.key);
+  // Le rang de la zone suit : « Exposition : 0,5 (zone 1) ».
+  const name = t.setting(o.zone == null ? o.key : o.key.replace(".masks.", "."));
   const more = [
     o.zone != null && t("provenance.zone", { n: o.zone }),
     o.onPeople != null && t("provenance.on_people", { n: number(o.onPeople) }),

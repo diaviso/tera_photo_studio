@@ -102,7 +102,11 @@ export function Segments<T extends string | number>(props: {
       <legend>{props.label}</legend>
       <div>
         {props.options.map((o) => (
-          <label key={o.value} data-hue={o.hue} title={props.compact ? o.label : undefined}>
+          <label
+            key={o.value}
+            data-hue={o.hue}
+            title={props.compact || props.look === "tabs" ? o.label : undefined}
+          >
             <input
               type="radio"
               name={name}

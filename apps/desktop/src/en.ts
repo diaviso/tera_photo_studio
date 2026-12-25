@@ -520,7 +520,7 @@ export const en: Record<Key, string> = {
   "settings.subfolders_text": "When you import a folder.",
   "settings.care": "Analysis and originals",
   "settings.care_text":
-    "The analysis measures sharpness and light, and spots photos that look alike. It is computed on this PC: no person is searched for or recognised.",
+    "The analysis measures sharpness and light, and spots photos that look alike. It also spots heads, to protect them. It is computed on this PC: nobody is recognised.",
   "settings.missing": "{n} originals were not found.",
   "settings.missing_one": "{n} original was not found.",
   "settings.export_usual": "Usual export settings",
@@ -626,7 +626,7 @@ export const en: Record<Key, string> = {
     "Exporting writes a new file in the folder you choose. An existing file is never replaced.\nThe GPS position is removed, unless you ask to keep it.",
   "help.faces": "Faces and privacy",
   "help.faces_text":
-    "No face is recreated, searched for or recognised. No photo is sent over the Internet.\nWhile a person may be in the photo, edits stay gentle. If nobody is in it, say so under Edit: all settings open up.",
+    "The application spots where heads are, to protect them. It does not know who they are, recreates no face and keeps none.\nNo photo is sent over the Internet.",
   "help.backup": "Backing up your work",
   "help.backup_text":
     "The catalogue is copied once a day on this PC. To be safe from a failure, also make a backup on an external drive.\nYour photos are not in the backup: copy their folders yourself.",
@@ -1022,13 +1022,13 @@ export const en: Record<Key, string> = {
   "people.reliable": "People found",
   "people.reliable_text":
     "The coloured zones are protected. If someone is missing, add their head.",
-  "people.none": "Nobody in sight",
+  "people.none": "No one spotted",
   "people.none_text":
     "The application can be wrong: the whole photo stays protected until you confirm.",
   "people.doubt": "Not sure",
   "people.doubt_text": "The whole photo stays protected.",
   "people.zones": "Zones confirmed",
-  "people.zones_text": "You said that these zones cover everyone.",
+  "people.zones_text": "The heads you added or confirmed are protected along with the others.",
   "people.nobody": "Nobody in this photo",
   "people.nobody_text": "You said so. No setting is limited to protect a face.",
   "people.added": "Added heads",
@@ -1088,7 +1088,7 @@ export const en: Record<Key, string> = {
   "help.people": "People and protection",
   "help.people_text":
     "The application looks for people and protects their heads: settings stay within limits there. In the People tab, protected zones are coloured.\nSomeone is missing? Circle their head to add it. Nobody there? Say so, and the whole photo becomes free.\nPro mode allows a little more, with a measured check. Documentary mode forbids any local edit.",
-  "view.nobody_seen": "Nobody in sight",
+  "view.nobody_seen": "Without people",
   "empty.nobody_seen": "No photo without people is waiting for your confirmation.",
   "nobody.text":
     "The application saw nobody in these photos. Look through them: if there really is nobody, confirm to lift the limits.",

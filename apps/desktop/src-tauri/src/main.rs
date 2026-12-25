@@ -3,6 +3,7 @@
 #![windows_subsystem = "windows"]
 
 mod host;
+mod question;
 mod shared;
 
 use std::path::PathBuf;

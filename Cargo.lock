@@ -3653,6 +3653,7 @@ dependencies = [
  "tp-platform",
  "tp-protocol",
  "webview2-com",
+ "windows",
  "windows-core",
 ]
 

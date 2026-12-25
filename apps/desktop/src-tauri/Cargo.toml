@@ -20,9 +20,15 @@ tp-core.workspace = true
 tp-platform.workspace = true
 tp-protocol.workspace = true
 webview2-com = "0.39.1"
+windows = { version = "0.62.2", features = [
+    "Win32_Foundation",
+    "Win32_UI_Controls",
+    "Win32_UI_WindowsAndMessaging",
+] }
 windows-core = "0.62.2"
 
-# `shared.rs` parle à WebView2 : seul fichier de l'application où `unsafe` est admis.
+# `shared.rs` parle à WebView2 et `question.rs` à Windows : seuls fichiers de l'application où
+# `unsafe` est admis.
 [lints.rust]
 unsafe_code = "deny"
 unsafe_op_in_unsafe_fn = "deny"

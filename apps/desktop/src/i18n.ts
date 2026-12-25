@@ -80,6 +80,10 @@ export function translator(lang: Language): Translate {
       const names = [say(`recipe.${second}`), say(`recipe.hsl.${third}`)];
       return [t("recipe.split_tone"), ...names.filter(Boolean)].join(" · ");
     }
+    if (first === "masks") {
+      const names = [t("recipe.masks"), say(`recipe.${second}`)];
+      return names.filter(Boolean).join(" · ");
+    }
     return say(`recipe.${first}`) ?? t("recipe.other");
   };
   t.count = (key, n, values) => {

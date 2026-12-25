@@ -117,7 +117,7 @@ def export(app, out, form, first=False):
     app.click('[data-id="export-start"]')
     wait("export commencé", lambda: set(out.iterdir()) - known, 90)
     wait("reçu", lambda: app.exists('[data-id="export-done"]') and not list(out.glob(".*")), 60)
-    (made,) = set(out.iterdir()) - known
+    (made,) = (f for f in set(out.iterdir()) - known if f.suffix != ".json")  # sans le rapport de provenance
     return made
 
 

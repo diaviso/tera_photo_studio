@@ -170,6 +170,16 @@ fn imported_photos_are_searched_and_only_the_background_opens() {
     let asked = app.ok("coverage.search", json!({"assetIds": [family]}));
     assert_eq!(app.wait(&asked["jobId"])["state"], "completed");
     assert_eq!(app.coverage(&family)["state"], "RELIABLE");
+
+    // « Il n'y a personne », refusé puis confirmé : plus de zone à l'écran non plus.
+    let zones = || app.ok("coverage.zones", json!({"assetId": family}))["map"].take();
+    assert_eq!(app.nobody(&family, true)["count"], 0);
+    assert_ne!(zones(), Value::Null);
+    app.screen.answers.lock().unwrap().push(true);
+    assert_eq!(app.nobody(&family, true)["count"], 1);
+    assert_eq!(zones(), Value::Null);
+    app.nobody(&family, false);
+    assert_ne!(zones(), Value::Null);
 }
 
 #[test]

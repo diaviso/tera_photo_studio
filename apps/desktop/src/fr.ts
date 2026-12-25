@@ -525,7 +525,7 @@ export const fr = {
   "settings.subfolders_text": "Quand vous importez un dossier.",
   "settings.care": "Analyse et originaux",
   "settings.care_text":
-    "L'analyse mesure la netteté et la lumière, et repère les photos qui se ressemblent. C'est un calcul fait sur ce PC\u00a0: aucune personne n'est cherchée ni reconnue.",
+    "L'analyse mesure la netteté et la lumière, et repère les photos qui se ressemblent. Elle repère aussi les têtes, pour les protéger. C'est un calcul fait sur ce PC\u00a0: personne n'est reconnu.",
   "settings.missing": "{n} originaux sont introuvables.",
   "settings.missing_one": "{n} original est introuvable.",
   "settings.export_usual": "Réglages habituels de l'export",
@@ -632,7 +632,7 @@ export const fr = {
     "L'export écrit un nouveau fichier dans le dossier choisi. Un fichier existant n'est jamais remplacé.\nLa position GPS est retirée, sauf si vous demandez de la garder.",
   "help.faces": "Visages et vie privée",
   "help.faces_text":
-    "Aucun visage n'est recréé, cherché ni reconnu. Aucune photo n'est envoyée sur Internet.\nTant qu'une personne peut être sur la photo, les retouches restent douces. Si la photo ne montre personne, dites-le dans Retoucher\u00a0: tous les réglages s'ouvrent.",
+    "L'application repère où sont les têtes, pour les protéger. Elle ne sait pas de qui il s'agit, ne recrée aucun visage et n'en garde aucun.\nAucune photo n'est envoyée sur Internet.",
   "help.backup": "Sauvegarder son travail",
   "help.backup_text":
     "Le catalogue est copié une fois par jour sur ce PC. Pour être à l'abri d'une panne, faites aussi une sauvegarde sur un disque externe.\nVos photos ne sont pas dans la sauvegarde\u00a0: copiez leurs dossiers vous-même.",
@@ -1039,13 +1039,14 @@ export const fr = {
   "people.reliable": "Personnes repérées",
   "people.reliable_text":
     "Les zones colorées sont protégées. S'il manque quelqu'un, ajoutez sa tête.",
-  "people.none": "Personne en vue",
+  "people.none": "Aucune personne repérée",
   "people.none_text":
     "L'application peut se tromper\u00a0: toute la photo reste protégée tant que vous n'avez pas confirmé.",
   "people.doubt": "Un doute",
   "people.doubt_text": "Toute la photo reste protégée.",
   "people.zones": "Zones confirmées",
-  "people.zones_text": "Vous avez indiqué que ces zones couvrent tout le monde.",
+  "people.zones_text":
+    "Les têtes que vous avez ajoutées ou confirmées sont protégées avec les autres.",
   "people.nobody": "Personne sur cette photo",
   "people.nobody_text": "Vous l'avez indiqué. Aucun réglage n'est limité pour protéger un visage.",
   "people.added": "Têtes ajoutées",
@@ -1107,7 +1108,7 @@ export const fr = {
   "help.people": "Personnes et protection",
   "help.people_text":
     "L'application cherche les personnes et protège leur tête\u00a0: les réglages y restent dans des limites. Dans l'onglet Personnes, les zones protégées sont colorées.\nIl manque quelqu'un\u00a0? Ajoutez sa tête en l'entourant. Il n'y a personne\u00a0? Dites-le, et toute la photo devient libre.\nLe mode Pro permet un peu plus, avec un contrôle mesuré. Le mode Documentaire interdit toute retouche locale.",
-  "view.nobody_seen": "Personne en vue",
+  "view.nobody_seen": "Sans personne",
   "empty.nobody_seen": "Aucune photo sans personne n'attend votre confirmation.",
   "nobody.text":
     "L'application n'a vu personne sur ces photos. Parcourez-les\u00a0: s'il n'y a vraiment personne, confirmez pour lever les limites.",

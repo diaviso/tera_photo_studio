@@ -6,7 +6,7 @@ export interface Cells {
   width: number;
   height: number;
   /** De 0 à 255, ligne par ligne. */
-  data: Uint8Array;
+  data: Uint8Array | Float32Array;
 }
 
 export function decoded({ width, height, cells }: ZoneMap): Cells {
@@ -17,21 +17,48 @@ type Colour = [number, number, number];
 /** À partir de là, une cellule compte comme protégée à l'écran. */
 const HALF = 128;
 
+/** La même carte sur `times` fois plus de points, pour que son contour soit lisse à l'écran. */
+export function finer({ width, height, data }: Cells, times: number): Cells {
+  const [w, h] = [width * times, height * times];
+  const out = new Float32Array(w * h);
+  // Pour chaque point : la case d'avant, celle d'après, et la part de la seconde.
+  const steps = (count: number, last: number) =>
+    Array.from({ length: count }, (_, i) => {
+      const at = Math.min(Math.max((i + 0.5) / times - 0.5, 0), last);
+      const low = Math.floor(at);
+      return [low, Math.min(low + 1, last), at - low] as const;
+    });
+  const columns = steps(w, width - 1);
+  let to = 0;
+  for (const [top, bottom, v] of steps(h, height - 1)) {
+    const [a, b] = [top * width, bottom * width];
+    for (const [left, right, u] of columns) {
+      const above = (data[a + left] ?? 0) * (1 - u) + (data[a + right] ?? 0) * u;
+      const below = (data[b + left] ?? 0) * (1 - u) + (data[b + right] ?? 0) * u;
+      out[to++] = above * (1 - v) + below * v;
+    }
+  }
+  return { width: w, height: h, data: out };
+}
+
 /** Pixels du voile : une teinte légère dedans, un trait net au bord. */
 export function tinted({ width, height, data }: Cells, [r, g, b]: Colour): Uint8ClampedArray {
   const out = new Uint8ClampedArray(width * height * 4);
   // Une zone qui touche le bord de la photo n'a pas de trait à cet endroit.
-  const inside = (x: number, y: number) =>
-    x < 0 || y < 0 || x >= width || y >= height || (data[y * width + x] ?? 0) >= HALF;
+  const near = (x: number, y: number, or: number) =>
+    x < 0 || y < 0 || x >= width || y >= height ? or : (data[y * width + x] ?? 0);
   for (let y = 0; y < height; y++)
     for (let x = 0; x < width; x++) {
       const at = y * width + x;
       const value = data[at] ?? 0;
       if (value === 0) continue;
-      const edge =
-        value >= HALF &&
-        !(inside(x - 1, y) && inside(x + 1, y) && inside(x, y - 1) && inside(x, y + 1));
-      out.set([r, g, b, edge ? 235 : (value / 255) * 92], at * 4);
+      const across = near(x + 1, y, value) - near(x - 1, y, value);
+      const down = near(x, y + 1, value) - near(x, y - 1, value);
+      // Distance au bord, en points : le trait s'efface en douceur de part et d'autre.
+      const away = (Math.abs(value - HALF) * 2) / Math.hypot(across, down);
+      const line = Math.min(Math.max(1.6 - away, 0), 1);
+      const tint = (value / 255) * 92;
+      out.set([r, g, b, tint + (235 - tint) * line], at * 4);
     }
   return out;
 }

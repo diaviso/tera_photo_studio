@@ -286,6 +286,11 @@ textarea {
   height: 24px;
 }
 
+.badge-icon[data-waiting="true"] {
+  background: color-mix(in srgb, var(--warning) 16%, transparent);
+  color: var(--warning);
+}
+
 .badge-icon[data-bad="true"] {
   background: color-mix(in srgb, var(--danger) 16%, transparent);
   color: var(--danger);
@@ -656,7 +661,7 @@ textarea {
 
 .with-panel {
   display: grid;
-  grid-template-columns: minmax(0, 1fr) 340px;
+  grid-template-columns: minmax(0, 1fr) 380px;
   height: 100%;
 }
 
@@ -1134,12 +1139,12 @@ input[type="range"]:hover::-webkit-slider-thumb {
 /* Une note en toutes lettres passe sous la taille, alignée avec elle. */
 .choices label:has(.under) {
   display: grid;
-  grid-template-columns: auto minmax(0, 1fr);
+  grid-template-columns: auto minmax(0, 1fr) auto;
   gap: 0 8px;
 }
 
 .choices .under {
-  grid-column: 2;
+  grid-column: 2 / -1;
   font-size: 12px;
   line-height: 16px;
 }
@@ -4840,7 +4845,7 @@ textarea.input {
     grid-template-columns: 196px minmax(0, 1fr);
   }
 
-  .side-head .segments .icon,
+  .side-head .segments:not(.tabs) .icon,
   .side-body .flags .icon {
     display: none;
   }
@@ -4850,8 +4855,19 @@ textarea.input {
     padding: 2px;
   }
 
+  /* Seul l'onglet ouvert garde son mot ; les autres le disent au survol et au lecteur d'écran. */
   .side-head .segments.tabs input + span {
+    justify-content: center;
+    min-height: 44px;
     padding: 6px 3px;
+  }
+
+  .side-head .segments.tabs input:not(:checked) + span .label {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip-path: inset(50%);
   }
 
   .sizes {

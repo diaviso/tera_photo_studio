@@ -8,7 +8,7 @@ import { fileURLToPath } from "node:url";
 import { spoken } from "../src/api.ts";
 import { en } from "../src/en.ts";
 import { fr } from "../src/fr.ts";
-import { decoded, drawn, sensible, tinted, USUAL } from "../src/people/zones.ts";
+import { decoded, drawn, finer, sensible, tinted, USUAL } from "../src/people/zones.ts";
 import { pull, shaped, shift } from "../src/retouch/crop.ts";
 import { added, moved, STRAIGHT, straight, value } from "../src/retouch/curve.ts";
 import { mirrored, pasted, read, rotated, turns, without, write } from "../src/retouch/recipe.ts";
@@ -63,6 +63,10 @@ test("aucun texte ne reste sans usage", () => {
   const unused = Object.keys(fr).filter((k) => !dynamic.test(k) && !all.includes(`"${k}"`));
   // L'export prévient des limites d'un format par un message du cœur.
   assert.deepEqual(unused, ["export.too_large_for_jpeg", "export.too_large_for_webp"]);
+  // Toute rubrique d'aide écrite est montrée.
+  const written = Object.keys(fr).filter((k) => /^help\.\w+_text$/.test(k));
+  const hidden = written.filter((k) => !all.includes(`{ id: "${k.slice(5, -5)}", icon:`));
+  assert.deepEqual(hidden, []);
 });
 
 test("cadrage : l'image reste à l'écran et le point visé ne bouge pas", () => {
@@ -319,4 +323,10 @@ test("voile : rien hors des zones, un trait au bord, pas de trait au bord de la 
   assert.equal(alpha(2, 0), alpha(2, 1));
   assert.ok(alpha(1, 1) > alpha(2, 1) && alpha(2, 1) > 0);
   assert.ok(alpha(2, 3) > alpha(2, 1));
+  const smooth = finer(cells, 4);
+  assert.deepEqual([smooth.width, smooth.height, smooth.data.length], [20, 20, 400]);
+  assert.equal(smooth.data[9 * 20 + 10], 255);
+  assert.equal(smooth.data[0], 0);
+  const between = smooth.data[9 * 20 + 4] ?? 0;
+  assert.ok(between > 0 && between < 255);
 });

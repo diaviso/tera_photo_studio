@@ -155,12 +155,22 @@ impl Inner {
         })
     }
 
-    /// Zones à montrer sur la photo : celles que l'utilisateur a confirmées, sinon celles que
-    /// l'application a trouvées.
+    /// Zones à montrer sur la photo : ce que l'utilisateur a dit, « personne » compris, sinon
+    /// ce que l'application a trouvé.
     pub fn coverage_zones(&self, asset: AssetId) -> Result<CoverageZonesResponse> {
         let photo = self.asset_size(asset)?.0;
-        let (answer, found) = self.db(|db| Ok((confirmed(db, asset)?, seen(db, asset)?)))?;
-        let mask = answer.as_ref().and_then(|a| a.mask.clone()).or(found);
+        let (nobody, answer, found) = self.db(|db| {
+            let sql = "SELECT EXISTS (SELECT 1 FROM coverage WHERE asset_id = ?1 AND nobody = 1)";
+            let nobody: bool = db.query_row(sql, [word(&asset)], |r| r.get(0))?;
+            Ok((nobody, confirmed(db, asset)?, seen(db, asset)?))
+        })?;
+        if nobody {
+            return Ok(CoverageZonesResponse {
+                map: None,
+                added: Vec::new(),
+            });
+        }
+        let mask = answer.as_ref().map_or(found, |a| a.mask.clone());
         let shield = mask.and_then(|sha256| self.stored_mask(&sha256, photo));
         Ok(CoverageZonesResponse {
             map: shield.as_ref().map(shown),

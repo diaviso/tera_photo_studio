@@ -17,12 +17,15 @@ import urllib.request
 from ctypes import wintypes
 from pathlib import Path
 
-from PIL import ImageGrab
+from PIL import Image
 
 USER32 = ctypes.WinDLL("user32", use_last_error=True)
 # Sans cela, Windows donne des tailles fausses dès que l'écran est agrandi (125 %, 150 %…).
 USER32.SetProcessDpiAwarenessContext(ctypes.c_void_p(-4))
 KERNEL32 = ctypes.WinDLL("kernel32", use_last_error=True)
+GDI32 = ctypes.WinDLL("gdi32", use_last_error=True)
+for made in (USER32.GetDC, GDI32.CreateCompatibleDC, GDI32.CreateCompatibleBitmap, GDI32.SelectObject):
+    made.restype = ctypes.c_void_p
 CALLBACK = ctypes.WINFUNCTYPE(wintypes.BOOL, wintypes.HWND, wintypes.LPARAM)
 USER32.SendMessageW.argtypes = [wintypes.HWND, wintypes.UINT, wintypes.WPARAM, wintypes.LPVOID]
 USER32.PostMessageW.argtypes = [wintypes.HWND, wintypes.UINT, wintypes.WPARAM, wintypes.LPARAM]
@@ -32,6 +35,8 @@ USER32.EnumWindows.argtypes = [CALLBACK, wintypes.LPARAM]
 USER32.EnumChildWindows.argtypes = [wintypes.HWND, CALLBACK, wintypes.LPARAM]
 SYNCHRONIZE = 0x100000
 WM_SETTEXT, WM_CLOSE, BM_CLICK = 0x000C, 0x0010, 0x00F5
+PW_RENDERFULLCONTENT = 2
+WM_KEYDOWN, WM_KEYUP, VK_RETURN = 0x0100, 0x0101, 0x0D
 FILE_NAME, FOLDER_NAME, OK, CANCEL = 0x047C, 0x0480, 1, 2
 KEYS = {
     "enter": "\ue007",
@@ -47,6 +52,22 @@ KEYS = {
     "pagedown": "\ue00f",
 }
 MODIFIERS = {"ctrl": "\ue009", "shift": "\ue008"}
+
+
+class GuiThread(ctypes.Structure):
+    """Ce que Windows dit d'une fenêtre : où va le clavier (GUITHREADINFO)."""
+
+    _fields_ = (
+        ("cbSize", wintypes.DWORD),
+        ("flags", wintypes.DWORD),
+        ("active", wintypes.HWND),
+        ("focus", wintypes.HWND),
+        ("capture", wintypes.HWND),
+        ("menu", wintypes.HWND),
+        ("moving", wintypes.HWND),
+        ("caret", wintypes.HWND),
+        ("caret_place", wintypes.RECT),
+    )
 
 
 def wait(what, condition, seconds=30.0, every=0.1):
@@ -261,6 +282,21 @@ class App:
         buttons = {window_text(b).replace("&", ""): b for b in children(box, "Button")}
         USER32.PostMessageW(buttons[label], BM_CLICK, 0, 0)
 
+    def accept_default(self):
+        """Appuie sur Entrée dans une question de Windows : le bouton proposé d'office répond."""
+        box = self.dialog()
+        thread = USER32.GetWindowThreadProcessId(wintypes.HWND(box), None)
+        info = GuiThread(cbSize=ctypes.sizeof(GuiThread))
+
+        def focused():
+            USER32.GetGUIThreadInfo(thread, ctypes.byref(info))
+            return info.focus
+
+        button = wait("bouton prêt", focused, 5)
+        USER32.PostMessageW(wintypes.HWND(button), WM_KEYDOWN, VK_RETURN, 0)
+        USER32.PostMessageW(wintypes.HWND(button), WM_KEYUP, VK_RETURN, 0)
+        wait("fermeture de la question", lambda: not USER32.IsWindow(wintypes.HWND(box)), 10)
+
     def display_programs(self):
         """Programmes d'affichage (« renderer ») nés de cette ouverture, et d'elle seule."""
         script = "Get-CimInstance Win32_Process |"
@@ -287,12 +323,26 @@ class App:
             KERNEL32.CloseHandle(handle)
 
     def picture(self, file):
-        """Capture de la fenêtre à l'écran, sans passer par la page."""
+        """Dessin de cette fenêtre et d'elle seule, sans passer par la page.
+
+        Jamais une photo de l'écran : une autre fenêtre de l'utilisateur peut être devant.
+        """
         rect = wintypes.RECT()
-        USER32.SetForegroundWindow(self.window)
-        time.sleep(0.5)
         USER32.GetWindowRect(self.window, ctypes.byref(rect))
-        ImageGrab.grab((rect.left, rect.top, rect.right, rect.bottom), all_screens=True).save(file)
+        width, height = rect.right - rect.left, rect.bottom - rect.top
+        screen = ctypes.c_void_p(USER32.GetDC(None))
+        paper = ctypes.c_void_p(GDI32.CreateCompatibleDC(screen))
+        drawing = ctypes.c_void_p(GDI32.CreateCompatibleBitmap(screen, width, height))
+        GDI32.SelectObject(paper, drawing)
+        USER32.PrintWindow(wintypes.HWND(self.window), paper, PW_RENDERFULLCONTENT)
+        header = (ctypes.c_uint32 * 10)(40, width, 2**32 - height, 1 | 32 << 16)
+        pixels = ctypes.create_string_buffer(width * height * 4)
+        lines = GDI32.GetDIBits(paper, drawing, 0, height, pixels, header, 0)
+        GDI32.DeleteDC(paper)
+        GDI32.DeleteObject(drawing)
+        USER32.ReleaseDC(None, screen)
+        assert lines == height, "fenêtre impossible à dessiner"
+        Image.frombuffer("RGB", (width, height), pixels, "raw", "BGRX", 0, 1).save(file)
 
     def ask_to_close(self):
         USER32.PostMessageW(self.window, WM_CLOSE, 0, 0)

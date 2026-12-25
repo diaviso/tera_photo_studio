@@ -113,7 +113,11 @@ function Card(props: { group: Group; onExport: (ids: string[]) => void }) {
         ) : good ? (
           <Done hue={kind} />
         ) : (
-          <span className="badge-icon large" data-bad={now.failed > 0}>
+          <span
+            className="badge-icon large"
+            data-bad={now.failed > 0}
+            data-waiting={now.review > 0}
+          >
             <Icon name={now.failed > 0 ? "warning" : now.review > 0 ? "people" : kind} />
           </span>
         )}

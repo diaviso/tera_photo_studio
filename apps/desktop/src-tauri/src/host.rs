@@ -6,7 +6,7 @@ use std::process::Command;
 use std::sync::Arc;
 
 use tauri::{AppHandle, Emitter, Manager};
-use tauri_plugin_dialog::{DialogExt, FilePath, MessageDialogButtons, MessageDialogKind};
+use tauri_plugin_dialog::{DialogExt, FilePath};
 use tp_core::{Host, Question};
 use tp_platform::system;
 use tp_protocol::commands::PickerPurpose;
@@ -14,6 +14,7 @@ use tp_protocol::common::IdentityMode;
 use tp_protocol::events::EventMessage;
 use tp_protocol::settings::Language;
 
+use crate::question;
 use crate::shared::Shared;
 
 pub struct Window {
@@ -186,24 +187,15 @@ impl Host for Window {
             .spawn();
     }
 
-    fn confirm(&self, question: &Question<'_>, language: Language) -> bool {
+    fn confirm(&self, asked: &Question<'_>, language: Language) -> bool {
         let french = match language {
             Language::Auto => system::speaks_french(),
             Language::Fr => true,
             Language::En => false,
         };
-        let (text, yes, no) = words(question, french);
-        let mut dialog = self
-            .app
-            .dialog()
-            .message(text)
-            .title(crate::TITLE)
-            .kind(MessageDialogKind::Warning)
-            .buttons(MessageDialogButtons::OkCancelCustom(yes.into(), no.into()));
-        if let Some(window) = self.app.get_webview_window("main") {
-            dialog = dialog.parent(&window);
-        }
-        dialog.blocking_show()
+        let (text, yes, no) = words(asked, french);
+        let window = self.app.get_webview_window("main");
+        question::ask(window.as_ref(), crate::TITLE, &text, [yes, no])
     }
 }
 

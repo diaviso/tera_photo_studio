@@ -7,6 +7,7 @@ use rayon::prelude::*;
 use tp_protocol::adjustments::{Mask, MaskShape, Position, Stroke};
 
 use crate::shield::Shield;
+use crate::tone::Rgb;
 
 /// Grand côté de la carte où se dessine un pinceau.
 const EDGE: f32 = 2048.0;
@@ -42,6 +43,19 @@ pub struct Shade {
 fn smooth(t: f32) -> f32 {
     let t = t.clamp(0.0, 1.0);
     t * t * (3.0 - 2.0 * t)
+}
+
+/// Couleur à la limite d'une zone protégée, tenue à `held`. Aux deux bouts, un seul des deux
+/// calculs est fait : ce qui vaut autour des personnes ne peut rien changer sur elles.
+pub fn mixed(held: f32, around: impl FnOnce() -> Rgb, people: impl FnOnce() -> Rgb) -> Rgb {
+    if held <= 0.0 {
+        return around();
+    }
+    if held >= 1.0 {
+        return people();
+    }
+    let (a, b) = (around(), people());
+    std::array::from_fn(|i| a[i] + (b[i] - a[i]) * held)
 }
 
 impl Shade {

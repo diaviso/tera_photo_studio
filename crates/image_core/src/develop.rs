@@ -13,7 +13,7 @@ use tp_protocol::common::PixelSize;
 use crate::color::{decode, encode};
 use crate::geometry::{Geometry, Rect};
 use crate::lut::Lut;
-use crate::mask::Shade;
+use crate::mask::{Shade, mixed};
 use crate::raster::{Info, Rows, Space};
 use crate::resample::Plan;
 use crate::spatial::{Detail, Maps, Tile, cubic, luma, near};
@@ -227,6 +227,19 @@ fn find_grid(source: &mut dyn Rows) -> Result<Option<[u32; 2]>> {
     Ok(phase(&steps[0]).zip(phase(&steps[1])).map(|(x, y)| [x, y]))
 }
 
+/// Recette sans ce qui change d'un endroit à l'autre de la photo : netteté, défloutage et
+/// zones. C'est la référence du contrôle (doc 05).
+pub fn uniform(a: &Adjustments) -> Adjustments {
+    Adjustments {
+        sharpen_amount: None,
+        sharpen_radius_px: None,
+        sharpen_threshold: None,
+        deblur: None,
+        masks: None,
+        ..a.clone()
+    }
+}
+
 /// Recette et ce qu'elle suppose connu.
 #[derive(Clone)]
 pub struct Recipe<'a> {
@@ -234,8 +247,10 @@ pub struct Recipe<'a> {
     /// Température notée par l'appareil : RAW seulement.
     pub kelvin: Option<f64>,
     pub lut: Option<Lut>,
-    /// Zones où les traitements réservés au décor ne s'appliquent pas (doc 19).
+    /// Zones protégées, où les traitements réservés au décor ne s'appliquent pas (doc 19).
     pub protect: Option<Arc<Shade>>,
+    /// Ce que ces zones reçoivent à la place. Rien : ni netteté, ni défloutage, ni zone.
+    pub people: Option<&'a Adjustments>,
     /// Toute la photo tournée, pour choisir son cadre.
     pub uncropped: bool,
 }
@@ -247,6 +262,7 @@ impl<'a> Recipe<'a> {
             kelvin: None,
             lut: None,
             protect: None,
+            people: None,
             uncropped: false,
         }
     }
@@ -258,12 +274,37 @@ struct Grain {
     cell: f32,
 }
 
+type Zones = Vec<(Shade, Grade)>;
+
+fn zones(a: &Adjustments, (width, height): (u32, u32)) -> Zones {
+    let masks = a.masks.iter().flat_map(|m| &m.0).filter(|m| !m.disabled);
+    masks
+        .map(|m| (m, Grade::local(&m.adjustments)))
+        .filter(|(_, g)| !g.is_neutral())
+        .map(|(m, g)| (Shade::new(m, width, height), g))
+        .collect()
+}
+
+/// Passe `c` par chaque zone, dans l'ordre.
+fn through(zones: &Zones, mut c: Rgb, [x, y]: [f32; 2]) -> Rgb {
+    for (shade, grade) in zones {
+        let part = shade.at(x, y);
+        if part > 0.0 {
+            let to = grade.apply(c);
+            c = std::array::from_fn(|i| c[i] + (to[i] - c[i]) * part);
+        }
+    }
+    c
+}
+
 /// Recette prête à calculer, pour la photo entière ou une réduction de moitié répétée.
 pub struct Developer {
     geometry: Geometry,
     detail: Detail,
     grade: Grade,
-    zones: Vec<(Shade, Grade)>,
+    zones: Zones,
+    /// Zones locales telles que les personnes protégées les reçoivent.
+    held: Zones,
     look: Look,
     vignette: f32,
     grain: Option<Grain>,
@@ -280,6 +321,11 @@ pub struct Developer {
 impl Developer {
     pub fn new(r: &Recipe<'_>, native: (u32, u32), facts: &Arc<Facts>, depth: u32) -> Result<Self> {
         let a = r.adjustments;
+        if let Some(p) = r.people
+            && (r.protect.is_none() || uniform(p) != uniform(a))
+        {
+            return Err(Error::Invalid("recette des personnes refusée"));
+        }
         let geometry = if r.uncropped {
             Geometry::uncropped(a, native.0, native.1)
         } else {
@@ -303,17 +349,12 @@ impl Developer {
             kelvin: r.kelvin,
             mean: facts.mean,
         };
-        let masks = a.masks.iter().flat_map(|m| &m.0).filter(|m| !m.disabled);
-        let zones = masks
-            .map(|m| (m, Grade::local(&m.adjustments)))
-            .filter(|(_, g)| !g.is_neutral())
-            .map(|(m, g)| (Shade::new(m, native.0, native.1), g))
-            .collect();
         let long = s.width.max(s.height) as f32;
         Ok(Self {
-            detail: Detail::new(a, facts, depth),
+            detail: Detail::new(a, r.people, facts, depth),
             grade: grade(a, shot),
-            zones,
+            zones: zones(a, native),
+            held: r.people.map_or(Zones::new(), |p| zones(p, native)),
             look: look(a, r.lut.clone()),
             vignette: a.vignette.map_or(0.0, |v| v.0 as f32),
             grain: a.grain.filter(|g| g.amount.0 > 0.0).map(|g| Grain {
@@ -354,6 +395,7 @@ impl Developer {
         self.detail.is_neutral()
             && self.grade.is_neutral()
             && self.zones.is_empty()
+            && self.held.is_empty()
             && self.look.is_neutral()
             && self.vignette == 0.0
             && self.grain.is_none()
@@ -563,10 +605,7 @@ impl Developer {
                     }
                     c = c.map(decode);
                     a *= self.geometry.shown(p);
-                    at = [
-                        (p[0] / f64::from(self.native.0)) as f32,
-                        (p[1] / f64::from(self.native.1)) as f32,
-                    ];
+                    at = self.fraction(p);
                 } else {
                     let (x, y) = self.copied(i, j);
                     let k = (y - tile.y) as usize * tile.width + (x - tile.x) as usize;
@@ -581,6 +620,32 @@ impl Developer {
             }
         }
         out
+    }
+
+    /// Vrai si ce pixel rendu ne vient que de points entièrement protégés. Sans zones
+    /// protégées, toute la photo l'est.
+    pub fn holds(&self, i: u32, j: u32) -> bool {
+        let Some(protect) = &self.protect else {
+            return true;
+        };
+        let full = |[x, y]: [f32; 2]| protect.at(x, y) >= 1.0;
+        if !self.geometry.warps() {
+            let (x, y) = self.copied(i, j);
+            return full(self.place(x, y));
+        }
+        let n = |v: u32| (f64::from(v) + 0.5) / self.scale;
+        let p = self.geometry.source(n(i), n(j));
+        let (columns, _) = near(p[0] * self.scale, 0, self.level.0 as usize);
+        let (rows, _) = near(p[1] * self.scale, 0, self.level.1 as usize);
+        let read = |x: &usize| rows.iter().all(|y| full(self.place(*x as u32, *y as u32)));
+        full(self.fraction(p)) && columns.iter().all(read)
+    }
+
+    fn fraction(&self, p: [f64; 2]) -> [f32; 2] {
+        [
+            (p[0] / f64::from(self.native.0)) as f32,
+            (p[1] / f64::from(self.native.1)) as f32,
+        ]
     }
 
     /// Place d'un pixel lu, en fractions de la photo.
@@ -601,17 +666,12 @@ impl Developer {
         }
     }
 
-    fn color(&self, c: Rgb, [x, y]: [f32; 2]) -> Rgb {
+    fn color(&self, c: Rgb, at: [f32; 2]) -> Rgb {
         let mut c = self.grade.apply(c);
-        if !self.zones.is_empty() {
-            let free = self.protect.as_ref().map_or(1.0, |p| 1.0 - p.at(x, y));
-            for (shade, grade) in &self.zones {
-                let part = shade.at(x, y) * free;
-                if part > 0.0 {
-                    let to = grade.apply(c);
-                    c = std::array::from_fn(|i| c[i] + (to[i] - c[i]) * part);
-                }
-            }
+        if !self.zones.is_empty() || !self.held.is_empty() {
+            let held = self.protect.as_ref().map_or(0.0, |p| p.at(at[0], at[1]));
+            let through = |zones| through(zones, c, at);
+            c = mixed(held, || through(&self.zones), || through(&self.held));
         }
         self.look.apply(c)
     }
@@ -972,5 +1032,122 @@ mod tests {
         }
         let i = at(10, 10);
         assert!(luminance(px(&out, i)) > luminance(g.apply(px(&s.samples, i))) * 1.5);
+    }
+
+    fn adjustments(v: serde_json::Value) -> Adjustments {
+        serde_json::from_value(v).unwrap()
+    }
+
+    /// Un éclaircissement local qui couvre toute la photo.
+    fn lit(ev: f64) -> serde_json::Value {
+        json!([{"shape": {"kind": "linear", "from": [0, 1.9], "to": [0, 2]},
+            "invert": false, "disabled": false, "adjustments": {"exposure_ev": ev}}])
+    }
+
+    fn people() -> Arc<Shade> {
+        let zone = serde_json::from_value(json!({
+            "shape": {"kind": "radial", "center": [0.45, 0.5], "radius_x": 0.2, "radius_y": 0.25,
+                "angle": 0, "feather": 0.3},
+            "invert": false, "disabled": false, "adjustments": {}
+        }));
+        Arc::new(Shade::new(&zone.unwrap(), 300, 200))
+    }
+
+    /// Sur les personnes, leur recette au bit près ; loin d'elles, celle demandée au bit près.
+    #[test]
+    fn people_receive_their_own_recipe_and_nothing_else() {
+        let mut s = scene(300, 200, 3);
+        let shade = people();
+        for frame in [
+            json!({}),
+            json!({"rotation_deg": 90, "flip_horizontal": true}),
+            json!({"rotation_deg": 7.5}),
+            json!({"denoise_luma": 0.3, "vignette": 0.4}),
+        ] {
+            let with = |more: serde_json::Value| {
+                let mut all = frame.clone();
+                let more = more.as_object().unwrap().clone();
+                all.as_object_mut().unwrap().extend(more);
+                adjustments(all)
+            };
+            let asked = with(
+                json!({"sharpen_amount": 0.2, "deblur": 0.3, "exposure_ev": 0.4,
+                "masks": lit(0.5)}),
+            );
+            let softer = with(json!({"sharpen_amount": 0.1, "exposure_ev": 0.4,
+                "masks": lit(0.2)}));
+            for held in [None, Some(&softer)] {
+                let mut render = |recipe: &Recipe<'_>| {
+                    let facts = Arc::new(Facts::default());
+                    let d = Developer::new(recipe, (300, 200), &facts, 0).unwrap();
+                    let (width, height) = d.size();
+                    let whole = Rect {
+                        x: 0,
+                        y: 0,
+                        width,
+                        height,
+                    };
+                    (d.render(&mut s, whole).unwrap(), d)
+                };
+                let plain = uniform(&asked);
+                let alone = render(&Recipe::new(held.unwrap_or(&plain))).0;
+                let around = render(&Recipe::new(&asked)).0;
+                let mut recipe = Recipe::new(&asked);
+                recipe.protect = Some(Arc::clone(&shade));
+                recipe.people = held;
+                let (both, d) = render(&recipe);
+                let channels = d.channels(3) as usize;
+                let (mut inside, mut outside) = (0, 0);
+                for (n, c) in both.chunks(channels).enumerate() {
+                    let (i, j) = (n as u32 % d.size().0, n as u32 / d.size().0);
+                    let at = n * channels..(n + 1) * channels;
+                    let p = d.geometry().source(f64::from(i) + 0.5, f64::from(j) + 0.5);
+                    let far = [-4.0, 0.0, 4.0].iter().all(|x| {
+                        let x = ((p[0] + x) / 300.0) as f32;
+                        let y = |y: f64| ((p[1] + y) / 200.0) as f32;
+                        [-4.0, 0.0, 4.0].iter().all(|k| shade.at(x, y(*k)) == 0.0)
+                    });
+                    if d.holds(i, j) {
+                        inside += 1;
+                        assert_eq!(c, &alone[at], "{frame} : ({i}, {j}) sur une personne");
+                    } else if far {
+                        outside += 1;
+                        assert_eq!(c, &around[at], "{frame} : ({i}, {j}) loin d'elle");
+                    }
+                }
+                assert!(inside > 3000 && outside > 20_000, "{inside} et {outside}");
+                assert_ne!(alone, around);
+            }
+        }
+    }
+
+    #[test]
+    fn a_recipe_for_people_only_softens_local_work() {
+        let (asked, facts) = (adjustments(json!({"exposure_ev": 1})), Arc::default());
+        let try_with = |people: serde_json::Value, protect| {
+            let people = adjustments(people);
+            let mut recipe = Recipe::new(&asked);
+            (recipe.people, recipe.protect) = (Some(&people), protect);
+            Developer::new(&recipe, (300, 200), &facts, 0).is_ok()
+        };
+        let same = json!({"exposure_ev": 1, "deblur": 0.1, "masks": lit(0.2)});
+        assert!(try_with(same.clone(), Some(people())));
+        assert!(
+            !try_with(same, None),
+            "sans zones, la recette ne voudrait rien dire"
+        );
+        for other in [
+            json!({}),
+            json!({"exposure_ev": 0.5}),
+            json!({"exposure_ev": 1, "denoise_luma": 0.1}),
+            json!({"exposure_ev": 1, "rotation_deg": 90}),
+        ] {
+            assert!(!try_with(other, Some(people())));
+        }
+        let d = Developer::new(&Recipe::new(&asked), (300, 200), &facts, 0).unwrap();
+        assert!(
+            d.holds(0, 0) && d.holds(299, 199),
+            "sans zones, tout est protégé"
+        );
     }
 }

@@ -7,6 +7,7 @@
 use std::collections::BTreeMap;
 
 use serde_json::{Map, Value};
+use tp_image_core::develop::uniform;
 use tp_image_core::geometry::Geometry;
 use tp_image_core::mask::Shade;
 use tp_image_core::tone::curve;
@@ -599,19 +600,6 @@ impl Rules {
     /// Vrai si la recette respecte déjà toutes les bornes.
     pub fn allows(&self, a: &Adjustments) -> Result<bool> {
         Ok(self.check(a)?.changes.is_empty())
-    }
-}
-
-/// Recette sans ce qui ne s'applique pas également à toute la photo : la référence du
-/// contrôle (doc 05).
-pub fn uniform(a: &Adjustments) -> Adjustments {
-    Adjustments {
-        sharpen_amount: None,
-        sharpen_radius_px: None,
-        sharpen_threshold: None,
-        deblur: None,
-        masks: None,
-        ..a.clone()
     }
 }
 

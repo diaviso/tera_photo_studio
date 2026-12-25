@@ -10,7 +10,7 @@ use tp_protocol::adjustments::Adjustments;
 
 use crate::color::{decode, encode};
 use crate::develop::Facts;
-use crate::mask::{Shade, sample};
+use crate::mask::{Shade, mixed, sample};
 use crate::tone::{Rgb, luminance};
 
 /// Morceau de photo en mémoire. `x`, `y` : sa place dans l'image entière.
@@ -38,11 +38,56 @@ fn smooth(t: f32) -> f32 {
     t * t * (3.0 - 2.0 * t)
 }
 
-#[derive(Clone, Copy)]
+#[derive(Clone, Copy, PartialEq)]
 struct Sharpen {
     amount: f32,
     sigma: f32,
     threshold: f32,
+}
+
+/// Netteté et défloutage : les seuls détails qui changent d'un endroit à l'autre (doc 19).
+#[derive(Clone, Copy, Default, PartialEq)]
+struct Crisp {
+    /// Force, et flou supposé.
+    deblur: Option<(f32, f32)>,
+    sharpen: Option<Sharpen>,
+}
+
+impl Crisp {
+    fn new(a: &Adjustments, level: f32) -> Self {
+        let unit = |u: Option<tp_protocol::common::Unit>| u.map_or(0.0, |v| v.0 as f32);
+        let deblur = unit(a.deblur);
+        let blur = (0.6 + 0.9 * deblur) * level;
+        let sharpen = Sharpen {
+            amount: unit(a.sharpen_amount),
+            sigma: a.sharpen_radius_px.map_or(1.0, |r| r.0 as f32) * 0.7 * level,
+            threshold: a.sharpen_threshold.map_or(0.1, |t| t.0 as f32),
+        };
+        Self {
+            deblur: (deblur > 0.0 && blur >= 0.35).then_some((deblur, blur)),
+            sharpen: (sharpen.amount > 0.0 && sharpen.sigma >= 0.25).then_some(sharpen),
+        }
+    }
+
+    fn is_neutral(&self) -> bool {
+        self.deblur.is_none() && self.sharpen.is_none()
+    }
+
+    fn margin(&self) -> u32 {
+        let deblur = self.deblur.map_or(0, |(_, sigma)| {
+            2 * DEBLUR_STEPS as u32 * reach(sigma) as u32 + 1
+        });
+        deblur + self.sharpen.map_or(0, |s| reach(s.sigma) as u32 + 1)
+    }
+
+    fn apply(&self, t: &mut Tile) {
+        if let Some((amount, sigma)) = self.deblur {
+            deblur(t, amount, sigma);
+        }
+        if let Some(s) = self.sharpen {
+            sharpen(t, s);
+        }
+    }
 }
 
 /// Réglages de détail, à l'échelle de l'image traitée.
@@ -54,8 +99,9 @@ pub struct Detail {
     deblock: Option<(f32, [u32; 2])>,
     denoise: [f32; 2],
     local: f32,
-    deblur: Option<(f32, f32)>,
-    sharpen: Option<Sharpen>,
+    around: Crisp,
+    /// Ce que reçoivent les personnes protégées.
+    held: Crisp,
     facts: Option<Arc<Facts>>,
     /// Nombre de réductions de moitié déjà faites.
     depth: u32,
@@ -69,16 +115,15 @@ const NOISE: [f32; SCALES as usize] = [0.889, 0.30, 0.16, 0.09, 0.05];
 const DEBLUR_STEPS: usize = 6;
 
 impl Detail {
-    pub fn new(a: &Adjustments, facts: &Arc<Facts>, depth: u32) -> Self {
+    /// `people` : recette des personnes protégées, dont seuls netteté et défloutage servent ici.
+    pub fn new(
+        a: &Adjustments,
+        people: Option<&Adjustments>,
+        facts: &Arc<Facts>,
+        depth: u32,
+    ) -> Self {
         let unit = |u: Option<tp_protocol::common::Unit>| u.map_or(0.0, |v| v.0 as f32);
         let level = 0.5f32.powi(depth as i32);
-        let deblur = unit(a.deblur);
-        let blur = (0.6 + 0.9 * deblur) * level;
-        let sharpen = Sharpen {
-            amount: unit(a.sharpen_amount),
-            sigma: a.sharpen_radius_px.map_or(1.0, |r| r.0 as f32) * 0.7 * level,
-            threshold: a.sharpen_threshold.map_or(0.1, |t| t.0 as f32),
-        };
         let wide = facts.aberration.filter(|k| k.iter().any(|k| *k != 1.0));
         Self {
             // Un pixel isolé disparaît dans une image réduite.
@@ -91,8 +136,8 @@ impl Detail {
                 .map(|g| (unit(a.deblock), g)),
             denoise: [unit(a.denoise_luma), unit(a.denoise_chroma)],
             local: a.local_contrast.map_or(0.0, |p| p.0 as f32 / 100.0),
-            deblur: (deblur > 0.0 && blur >= 0.35).then_some((deblur, blur)),
-            sharpen: (sharpen.amount > 0.0 && sharpen.sigma >= 0.25).then_some(sharpen),
+            around: Crisp::new(a, level),
+            held: people.map_or(Crisp::default(), |p| Crisp::new(p, level)),
             facts: Some(Arc::clone(facts)),
             depth,
         }
@@ -105,8 +150,8 @@ impl Detail {
             && self.deblock.is_none()
             && self.denoise == [0.0; 2]
             && self.local == 0.0
-            && self.deblur.is_none()
-            && self.sharpen.is_none()
+            && self.around.is_neutral()
+            && self.held.is_neutral()
     }
 
     /// Voisinage nécessaire autour d'un pixel. `long` : grand côté de l'image traitée.
@@ -126,16 +171,10 @@ impl Detail {
             let n = SCALES.saturating_sub(self.depth);
             m += 2 * ((1 << n) - 1);
         }
-        if let Some((_, sigma)) = self.deblur {
-            m += 2 * DEBLUR_STEPS as u32 * reach(sigma) as u32 + 1;
-        }
-        if let Some(s) = self.sharpen {
-            m += reach(s.sigma) as u32 + 1;
-        }
-        m
+        m + self.around.margin().max(self.held.margin())
     }
 
-    /// `protect` : dans ces zones, ni netteté ni défloutage (doc 19).
+    /// `protect` : dans ces zones, la netteté et le défloutage des personnes (doc 19).
     /// `size` : taille de l'image entière dont vient le morceau.
     pub fn apply(&self, t: &mut Tile, size: (u32, u32), protect: Option<&Shade>) {
         if self.is_neutral() {
@@ -163,16 +202,11 @@ impl Detail {
                 t.rgb[i] = std::array::from_fn(|k| (c[k] - m.air[k]) / clear + m.air[k]);
             }
         }
-        let shaped = self.deblock.is_some()
-            || self.denoise != [0.0; 2]
-            || self.local != 0.0
-            || self.deblur.is_some()
-            || self.sharpen.is_some();
-        if !shaped {
-            return;
-        }
-        for c in &mut t.rgb {
-            *c = c.map(encode);
+        let shaped = self.deblock.is_some() || self.denoise != [0.0; 2] || self.local != 0.0;
+        if shaped {
+            for c in &mut t.rgb {
+                *c = c.map(encode);
+            }
         }
         if let Some((amount, grid)) = self.deblock {
             deblock(t, amount, grid);
@@ -196,25 +230,43 @@ impl Detail {
                 t.rgb[i] = c.map(|v| v + more);
             }
         }
-        if self.deblur.is_some() || self.sharpen.is_some() {
-            let safe = protect.map(|_| t.rgb.clone());
-            if let Some((amount, sigma)) = self.deblur {
-                deblur(t, amount, sigma);
-            }
-            if let Some(s) = self.sharpen {
-                sharpen(t, s);
-            }
-            if let (Some(p), Some(safe)) = (protect, safe) {
-                for (i, safe) in safe.iter().enumerate() {
-                    let (x, y) = place(i, t);
-                    let free = 1.0 - p.at(x, y);
-                    let c = t.rgb[i];
-                    t.rgb[i] = std::array::from_fn(|k| safe[k] + (c[k] - safe[k]) * free);
+        // Rend plus net puis revient à la lumière. Sans rien à faire, pas un bit ne change.
+        let finish = |t: &mut Tile, crisp: &Crisp| {
+            if !shaped {
+                if crisp.is_neutral() {
+                    return;
+                }
+                for c in &mut t.rgb {
+                    *c = c.map(encode);
                 }
             }
+            crisp.apply(t);
+            for c in &mut t.rgb {
+                *c = c.map(decode);
+            }
+        };
+        let held = protect.filter(|_| self.around != self.held);
+        let held: Vec<f32> = held.map_or(Vec::new(), |p| {
+            let at = |i| {
+                let (x, y) = place(i, t);
+                p.at(x, y)
+            };
+            (0..t.rgb.len()).map(at).collect()
+        });
+        if held.iter().all(|p| *p <= 0.0) {
+            finish(t, &self.around);
+            return;
         }
-        for c in &mut t.rgb {
-            *c = c.map(decode);
+        let mut people = Tile {
+            rgb: t.rgb.clone(),
+            ..*t
+        };
+        finish(&mut people, &self.held);
+        if held.iter().any(|p| *p < 1.0) {
+            finish(t, &self.around);
+        }
+        for ((c, people), held) in t.rgb.iter_mut().zip(&people.rgb).zip(&held) {
+            *c = mixed(*held, || *c, || *people);
         }
     }
 

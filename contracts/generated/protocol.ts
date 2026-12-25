@@ -1923,6 +1923,15 @@ cutsPeople: boolean
 decision: PolicyDecision
 frame: PixelSize2
 size: PixelSize3
+/**
+ * D'un point de `frame` vers le même point de la photo, tous deux en fractions :
+ * trois lignes de trois nombres, la dernière donnant le diviseur. Les zones sont
+ * attachées à la photo, l'écran les dessine sur `frame`.
+ * 
+ * @minItems 9
+ * @maxItems 9
+ */
+toPhoto: number[]
 }
 /**
  * Recadrage en fractions de l'image redressée.

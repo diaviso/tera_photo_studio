@@ -137,6 +137,27 @@ Version 0.3.0 en essai depuis le 25-12-2026. Installateur : 18 points sur 18 (in
 
 Le gate de P3 n'est donc pas passé en entier. Rien de tout cela n'est retiré du périmètre 1.0.
 
+## Bilan de P4
+Version 0.4.0 en essai depuis le 25-12-2026. Preuves dans l'[ADR-12](../ADR/ADR-12-couverture.md) et l'[ADR-17](../ADR/ADR-17-modes-0.4.md), limites dans [KNOWN_LIMITATIONS.md](../KNOWN_LIMITATIONS.md).
+
+| Test, sur ce qui existe | Résultat |
+|---|---|
+| T08 | en partie : en Strict, la tête garde chaque bit jusqu'au fichier ; un faux moteur qui modifie une tête est refusé ; **aucun vrai visage essayé** |
+| T23 | bon : rapport à l'écran et à côté du fichier, sans nom, dossier ni position ; second moteur qui relit chaque fichier |
+| T25 | bon sans IA : Documentaire refuse tout changement de contenu, sa sortie est confirmée dans Windows ; à rejouer en P5 avec l'IA |
+| T27 | bon : originaux identiques, aucune connexion sur la version installée |
+| T31 | bon : tous les écrans, 4 tailles, 2 thèmes, 2 langues, 200 % ; aucun débordement |
+| T33 | en partie : trouver, protéger, confirmer d'un coup ; les lots de 500 sont en P7 |
+| T34 | en partie : un résultat « à vérifier » ne sort jamais sans avis |
+
+| Reliquat | Statut | Ce qu'il faut |
+|---|---|---|
+| Recherche des personnes sur de vrais visages : tous âges, teints, coiffures, voiles, profils, personnes de dos | BLOCKED | des portraits autorisés par écrit (H4) ; **sans eux, la promesse « visages protégés » n'est pas démontrée** |
+| Seuils du mode Pro | BLOCKED | les mêmes portraits |
+| Compte Windows standard, ordinateur déconnecté, disque plein, dossier réseau | BLOCKED | inchangé depuis P1 |
+
+Le gate de P4 n'est donc passé que pour ce qui se mesure sans vrai visage.
+
 ## Sous-tâches de chaque phase
 1. Fixer schémas et migrations avant l'interface.
 2. Implémenter l'action entière : chargement, vide, succès, échec, bloqué, hors ligne, annulation.

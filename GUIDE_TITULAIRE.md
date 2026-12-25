@@ -41,14 +41,14 @@ Les explications détaillées sont dans le dossier [ADR](ADR/README.md).
 | Me dire si le logiciel sera vendu, offert ou réservé à votre équipe | Dès que possible | Certains modèles d'IA sont interdits en usage commercial. En attendant, je suppose qu'il sera vendu. |
 | Une vingtaine de photos avec des personnes : portraits, groupes, nuit | Phase d'essais | Vérifier que le visage et le décor vont bien ensemble |
 | Le pays et le nom de l'éditeur | Avant la version 0.5 | Obtenir le certificat qui évite l'avertissement de Windows à l'installation |
-| Des portraits variés : teints clairs et foncés, tresses, barbes, lunettes, tous âges | Avant la version 0.4 | Sans eux, la protection des visages ne peut pas être validée honnêtement |
+| Des portraits variés : teints clairs et foncés, tresses, barbes, lunettes, tous âges | Dès que possible | Sans eux, la protection des visages ne peut pas être validée honnêtement |
 | Quelques fichiers RAW de vos appareils | Dès que possible | Vérifier qu'ils sont bien lus : j'en ai essayé dix modèles avec succès, mais trois appareils très récents sont refusés |
-| Me dire si vous utilisez des photos d'iPhone (HEIC) | Dès que possible | La 0.3 ne les lit pas. Windows a besoin de deux extensions Microsoft, dont une à environ 1 €, et ce travail reste à faire |
+| Me dire si vous utilisez des photos d'iPhone (HEIC) | Dès que possible | La 0.4 ne les lit pas. Windows a besoin de deux extensions Microsoft, dont une à environ 1 €, et ce travail reste à faire |
 
 Pour toute photo de personne, il faut un accord écrit, donné par un parent pour un enfant. Les photos restent sur votre ordinateur et n'entrent jamais dans le dépôt de code.
 
 ## Ce que les essais ont montré (24 et 25 décembre 2026)
-- **La photo suit les curseurs** : dans la 0.3, elle se redessine en 0,04 à 0,08 seconde en général, sur votre ordinateur. Un ordinateur moins rapide sera plus lent.
+- **La photo suit les curseurs** : elle se redessine en 0,04 à 0,08 seconde en général, sur votre ordinateur. Un ordinateur moins rapide sera plus lent.
 - **L'IA est isolée** : elle ne peut ni lire vos originaux, ni aller sur Internet.
 - **Votre carte graphique est utilisée** : 10 à 20 fois plus vite que le processeur.
 - **Le visage et le décor vont bien ensemble** dans 32 cas sur 34. Votre avis reste à recueillir.
@@ -59,28 +59,26 @@ Pour toute photo de personne, il faut un accord écrit, donné par un parent pou
 - **69 images de test**, toutes fabriquées par calcul, servent à vérifier chaque version.
 - **Un contrôle automatique** passe avant chaque enregistrement du travail. Il refuse aussi les mots de passe, les photos et les données personnelles.
 
-## La version 0.3 à essayer
-Elle remplace la 0.2 et reprend vos photos, vos albums et vos étoiles. Une copie de votre ancien catalogue est faite avant.
+## La version 0.4 à essayer
+Elle remplace la 0.3 et reprend vos photos, vos albums, vos étoiles et vos retouches. Une copie de votre ancien catalogue est faite avant.
 
 1. Lancez l'installateur. Windows affiche « Éditeur inconnu » : c'est normal tant que l'application n'est pas signée.
-2. Ouvrez une photo dans le Studio, onglet « Retoucher ». Bougez « Exposition », « Ombres », puis « Saturation ».
-3. Tapez `P` pour voir la photo avant, puis après. `Ctrl+Z` annule la dernière étape. « Historique », en bas de l'onglet, permet de revenir plus loin.
-4. Onglet « Cadrer » : tirez un coin du cadre, choisissez « 1:1 » pour un carré, puis essayez « Redresser ».
-5. Prenez un paysage sans personne. Onglet « Zones » : cliquez sur « Il n'y a personne sur cette photo », puis posez un « Dégradé » sur le ciel ou peignez au « Pinceau ».
-6. Importez un fichier RAW de votre appareil et réglez-le comme une autre photo. S'il est refusé, donnez-moi la marque et le modèle.
-7. Onglet « Exporter » : essayez JPEG, PNG, TIFF et WebP. Il n'est plus nécessaire d'agrandir la photo d'abord.
+2. Ouvrez un portrait dans le Studio, onglet « Personnes ». La tête et les cheveux doivent être colorés. Si une tête manque, entourez-la.
+3. Posez un « Dégradé » dans l'onglet « Zones », en travers de la personne : le décor change, pas sa tête.
+4. Dans « Personnes », passez en mode Pro. Windows demande votre accord, car la protection baisse. Éclaircissez un peu la photo, puis agrandissez-la : si le visage s'écarte trop de l'original, l'application vous demande votre avis avant de laisser sortir le fichier.
+5. Passez en mode Documentaire : tout ce qui change le contenu de la photo est refusé.
+6. Dans la bibliothèque, ouvrez la vue « Sans personne » : confirmez vos paysages d'un seul coup.
+7. À l'export, demandez le rapport : il dit ce qui a été fait à la photo.
 
 Chaque réglage s'enregistre tout seul, dans le catalogue. Le fichier d'origine ne change jamais.
 
 ### Ce qu'il faut regarder
-- **Les visages.** L'application ne les reconnaît pas encore : elle protège toute photo en limitant les réglages. Dites-moi si une peau vous paraît tout de même peu naturelle.
-- **Les curseurs.** La photo suit-elle votre main ? Elle est un peu moins fine pendant le geste, puis redevient complète.
-- **Les bords du cadre.** Aucun coin vide ne doit apparaître. L'application ne prévient pas si vous coupez quelqu'un.
-- **Les couleurs d'un RAW.** Elles peuvent être plus neutres que dans le JPEG de l'appareil. Elles ne doivent pas être fausses.
-- **La netteté et le bruit.** Tapez `1` pour les juger en taille réelle, `0` pour revoir la photo entière.
-- **Le fichier exporté.** Ouvert dans un autre logiciel, il doit avoir les mêmes couleurs.
+- **Les têtes oubliées.** C'est le plus important. L'application n'a jamais été essayée sur de vrais visages, seulement sur des personnes dessinées. Regardez surtout les enfants, les coiffures, les voiles, les profils et les personnes de dos.
+- **Les photos de groupe.** L'application préfère douter : elle protège alors toute la photo et vous montre pourquoi.
+- **Les paysages où elle croit voir quelqu'un.** Dites-moi lesquels.
+- **Les avis demandés en mode Pro.** Trop souvent, ou pas assez ? Les limites sont réglées sans vrai visage.
 
-Le tri, les albums et l'agrandissement n'ont pas changé ; l'aide de l'application les explique. L'IA arrive en 0.5. Ce qui manque est écrit dans les [limites connues](KNOWN_LIMITATIONS.md).
+Aucune IA ne modifie encore vos photos : elle sert seulement à trouver les personnes. L'IA qui améliore l'image arrive en 0.5. Ce qui manque est écrit dans les [limites connues](KNOWN_LIMITATIONS.md).
 
 ### Vos sauvegardes
 L'application copie son catalogue chaque jour où vous l'ouvrez : étoiles, albums, étiquettes, notes et retouches. **Elle ne copie pas vos photos.** Un disque peut tomber en panne sans prévenir : gardez vos photos sur deux disques, et demandez de temps en temps une sauvegarde sur le second (Réglages, Sauvegardes, « Sauvegarder dans un dossier »).

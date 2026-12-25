@@ -1065,6 +1065,8 @@ export const en: Record<Key, string> = {
   "coverage.extreme_shape": "The photo is too narrow for a safe search.",
   "coverage.person_without_clear_face": "There is a body, but its face is not clearly visible.",
   "coverage.no_clear_face": "No clear face was found.",
+  "coverage.several_people":
+    "There are several people: one may hide another. Check that every head is coloured.",
   "coverage.crowd": "It is a crowd: someone may have been missed.",
   "coverage.many_doubtful_faces": "Several faces are uncertain.",
   "coverage.search_failed": "The photo could not be checked.",

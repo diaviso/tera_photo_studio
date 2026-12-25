@@ -6,6 +6,7 @@ import { type Key, useText } from "../i18n.ts";
 import type { IconName } from "../icons.tsx";
 import { Dial, forbidden } from "../retouch/dial.tsx";
 import { Pin } from "../retouch/pin.tsx";
+import { limited, mapping, type Spot } from "../retouch/place.ts";
 import { limitOf, without } from "../retouch/recipe.ts";
 import { adjust, type Session, useSession } from "../retouch/session.ts";
 import { useStore, value } from "../store.ts";
@@ -209,8 +210,6 @@ function Zone(props: { zone: Mask; at: number; s: Session; children: ReactNode }
   );
 }
 
-type Spot = [number, number];
-
 /** Formes dessinées sur la photo, avec leurs poignées. */
 export function ZonesFrame({ place }: { place: Place }) {
   const t = useText();
@@ -221,14 +220,7 @@ export function ZonesFrame({ place }: { place: Place }) {
   const tool = useStore(brush);
   const [cursor, setCursor] = useState<Spot | null>(null);
   if (!s || forbidden(limitOf(s.saved.limits, "masks"))) return null;
-  const { frame, crop } = s.check;
-  const [w, h] = [frame.width * place.scale, frame.height * place.scale];
-  const long = Math.max(w, h);
-  const out = ([x, y]: Spot): Spot => [place.left + (x - crop.x) * w, place.top + (y - crop.y) * h];
-  const into = (x: number, y: number): Spot => [
-    limited((x - place.left) / w + crop.x),
-    limited((y - place.top) / h + crop.y),
-  ];
+  const { w, h, long, ax, ay, seen, out, into } = mapping(s.check, place);
   const zone = waiting ? undefined : zones(s.draft)[at];
   const shape = zone?.shape;
   const reshape = (next: MaskShape) => edit(at, (z) => ({ ...z, shape: next }));
@@ -313,96 +305,142 @@ export function ZonesFrame({ place }: { place: Place }) {
   }
   if (!shape) return null;
 
+  /** Poignée : `spot` dit où elle est sur la photo, `change` ce que la déplacer produit. */
   const handle = (
     name: Key,
-    spot: Spot,
-    change: (from: MaskShape, dx: number, dy: number) => MaskShape,
+    spot: (from: MaskShape) => Spot,
+    change: (from: MaskShape, to: Spot) => MaskShape,
   ) => (
     <Pin
       key={name}
       id={name}
       label={t(name)}
-      at={spot}
+      at={out(spot(shape))}
       value={shape}
-      onMove={(from, dx, dy) => reshape(change(from, dx, dy))}
+      onMove={(from, dx, dy) => {
+        const start = seen(spot(from));
+        if (start) reshape(change(from, into(start[0] + dx, start[1] + dy)));
+      }}
     />
   );
+  const lineOf = (points: Spot[]) =>
+    points
+      .map(seen)
+      .filter((p) => p !== null)
+      .map((p, i) => `${i ? "L" : "M"}${p.join(" ")}`)
+      .join("");
 
   if (shape.kind === "linear") {
-    const [a, b] = [out(shape.from as Spot), out(shape.to as Spot)];
-    const [dx, dy] = [b[0] - a[0], b[1] - a[1]];
-    const far = Math.hypot(dx, dy) || 1;
-    const reach = place.width + place.height;
-    const across = ([x, y]: Spot) => {
-      const [ux, uy] = [(-dy / far) * reach, (dx / far) * reach];
-      return `M${x - ux} ${y - uy}L${x + ux} ${y + uy}`;
-    };
-    const slide = (p: Spot, x: number, y: number): Spot => [
-      limited(p[0] + x / w),
-      limited(p[1] + y / h),
-    ];
     const linear = (from: MaskShape) => from as Extract<MaskShape, { kind: "linear" }>;
+    const ends = (f: MaskShape) => [linear(f).from as Spot, linear(f).to as Spot] as const;
+    const [a, b] = ends(shape);
+    const [dx, dy] = [(b[0] - a[0]) * ax, (b[1] - a[1]) * ay];
+    const far = Math.hypot(dx, dy) || 1;
+    /** Ligne de même force, d'un bord à l'autre de la photo. */
+    const across = ([x, y]: Spot) =>
+      lineOf(
+        Array.from({ length: 41 }, (_, i): Spot => {
+          const k = (i - 20) / 10;
+          return [x - ((dy / far) * k) / ax, y + ((dx / far) * k) / ay];
+        }),
+      );
+    const middle = (f: MaskShape): Spot => {
+      const [p, q] = ends(f);
+      return [(p[0] + q[0]) / 2, (p[1] + q[1]) / 2];
+    };
     return (
       <>
         <svg className="zone-lines" aria-hidden="true">
           <path d={across(a)} />
           <path d={across(b)} data-soft="true" />
-          <path d={`M${a.join(" ")}L${b.join(" ")}`} data-soft="true" />
+          <path d={lineOf([a, b])} data-soft="true" />
         </svg>
-        {handle("zones.pin_from", a, (f, x, y) => ({
-          ...linear(f),
-          from: slide(linear(f).from as Spot, x, y),
-        }))}
-        {handle("zones.pin_to", b, (f, x, y) => ({
-          ...linear(f),
-          to: slide(linear(f).to as Spot, x, y),
-        }))}
-        {handle("zones.pin_move", [(a[0] + b[0]) / 2, (a[1] + b[1]) / 2], (f, x, y) => ({
-          ...linear(f),
-          from: slide(linear(f).from as Spot, x, y),
-          to: slide(linear(f).to as Spot, x, y),
-        }))}
+        {handle(
+          "zones.pin_from",
+          (f) => ends(f)[0],
+          (f, to) => ({ ...linear(f), from: to }),
+        )}
+        {handle(
+          "zones.pin_to",
+          (f) => ends(f)[1],
+          (f, to) => ({ ...linear(f), to }),
+        )}
+        {handle("zones.pin_move", middle, (f, to) => {
+          const [p, q] = ends(f);
+          const m = middle(f);
+          const by = (e: Spot): Spot => [
+            limited(e[0] + to[0] - m[0]),
+            limited(e[1] + to[1] - m[1]),
+          ];
+          return { ...linear(f), from: by(p), to: by(q) };
+        })}
       </>
     );
   }
 
-  const c = out(shape.center as Spot);
-  const [rx, ry] = [shape.radius_x * long, shape.radius_y * long];
-  const turn = (shape.angle * Math.PI) / 180;
-  const [cos, sin] = [Math.cos(turn), Math.sin(turn)];
   const radial = (from: MaskShape) => from as Extract<MaskShape, { kind: "radial" }>;
+  /** Point de l'ovale : `x` et `y` le long de ses axes, en parts du grand côté. */
+  const around = (f: MaskShape, x: number, y: number): Spot => {
+    const { center, angle } = radial(f);
+    const [cos, sin] = [Math.cos((angle * Math.PI) / 180), Math.sin((angle * Math.PI) / 180)];
+    const [cx, cy] = center as Spot;
+    return [cx + (x * cos - y * sin) / ax, cy + (x * sin + y * cos) / ay];
+  };
+  /** Le même passage, à l'envers. */
+  const along = (f: MaskShape, p: Spot): Spot => {
+    const { center, angle } = radial(f);
+    const [cos, sin] = [Math.cos((angle * Math.PI) / 180), Math.sin((angle * Math.PI) / 180)];
+    const [dx, dy] = [(p[0] - (center[0] ?? 0)) * ax, (p[1] - (center[1] ?? 0)) * ay];
+    return [dx * cos + dy * sin, dy * cos - dx * sin];
+  };
   const size = (r: number) => Math.min(Math.max(r, 0.005), 2);
   const inner = 1 - shape.feather;
-  const lever = ry + 28;
+  const lever = (f: MaskShape) => radial(f).radius_y + 28 / long;
+  const oval = (part: number) =>
+    `${lineOf(
+      Array.from({ length: 72 }, (_, i) => {
+        const a = (i / 72) * Math.PI * 2;
+        return around(
+          shape,
+          shape.radius_x * part * Math.cos(a),
+          shape.radius_y * part * Math.sin(a),
+        );
+      }),
+    )}Z`;
   return (
     <>
       <svg className="zone-lines" aria-hidden="true">
-        <g transform={`translate(${c.join(" ")}) rotate(${shape.angle})`}>
-          <ellipse rx={rx} ry={ry} />
-          {inner > 0.02 && <ellipse rx={rx * inner} ry={ry * inner} data-soft="true" />}
-          <path d={`M0 ${-ry}V${-lever}`} data-soft="true" />
-        </g>
+        <path d={oval(1)} />
+        {inner > 0.02 && <path d={oval(inner)} data-soft="true" />}
+        <path
+          d={lineOf([around(shape, 0, -shape.radius_y), around(shape, 0, -lever(shape))])}
+          data-soft="true"
+        />
       </svg>
-      {handle("zones.pin_move", c, (f, x, y) => {
-        const [cx, cy] = radial(f).center as Spot;
-        return { ...radial(f), center: [limited(cx + x / w), limited(cy + y / h)] };
-      })}
-      {handle("zones.pin_wide", [c[0] + rx * cos, c[1] + rx * sin], (f, x, y) => ({
-        ...radial(f),
-        radius_x: size(radial(f).radius_x + (x * cos + y * sin) / long),
-      }))}
-      {handle("zones.pin_tall", [c[0] - ry * sin, c[1] + ry * cos], (f, x, y) => ({
-        ...radial(f),
-        radius_y: size(radial(f).radius_y + (y * cos - x * sin) / long),
-      }))}
-      {handle("zones.pin_turn", [c[0] + lever * sin, c[1] - lever * cos], (f, x, y) => {
-        const from = (radial(f).angle * Math.PI) / 180;
-        const [px, py] = [lever * Math.sin(from) + x, -lever * Math.cos(from) + y];
-        const degrees = (Math.atan2(px, -py) * 180) / Math.PI;
-        return { ...radial(f), angle: Math.round(degrees * 10) / 10 };
-      })}
+      {handle(
+        "zones.pin_move",
+        (f) => radial(f).center as Spot,
+        (f, to) => ({ ...radial(f), center: to }),
+      )}
+      {handle(
+        "zones.pin_wide",
+        (f) => around(f, radial(f).radius_x, 0),
+        (f, to) => ({ ...radial(f), radius_x: size(along(f, to)[0]) }),
+      )}
+      {handle(
+        "zones.pin_tall",
+        (f) => around(f, 0, radial(f).radius_y),
+        (f, to) => ({ ...radial(f), radius_y: size(along(f, to)[1]) }),
+      )}
+      {handle(
+        "zones.pin_turn",
+        (f) => around(f, 0, -lever(f)),
+        (f, to) => {
+          const [cx, cy] = radial(f).center as Spot;
+          const degrees = (Math.atan2((to[0] - cx) * ax, (cy - to[1]) * ay) * 180) / Math.PI;
+          return { ...radial(f), angle: Math.round(degrees * 10) / 10 };
+        },
+      )}
     </>
   );
 }
-
-const limited = (n: number) => Math.min(Math.max(n, -1), 2);

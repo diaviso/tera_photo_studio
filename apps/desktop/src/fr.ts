@@ -1085,6 +1085,8 @@ export const fr = {
   "coverage.person_without_clear_face":
     "Une silhouette est là, mais son visage ne se voit pas bien.",
   "coverage.no_clear_face": "Aucun visage net n'a été trouvé.",
+  "coverage.several_people":
+    "Il y a plusieurs personnes\u00a0: l'une a pu en cacher une autre. Vérifiez que chaque tête est colorée.",
   "coverage.crowd": "Il y a foule\u00a0: quelqu'un a pu échapper à la recherche.",
   "coverage.many_doubtful_faces": "Plusieurs visages sont incertains.",
   "coverage.search_failed": "La photo n'a pas pu être regardée.",

@@ -10,7 +10,7 @@ Chaque photo reçoit un état de couverture.
 | État | Condition | Traitement en Strict |
 |---|---|---|
 | `CONFIRMED` | zones, ou absence de personne, validées par l'utilisateur | IA hors des zones |
-| `RELIABLE` | chaque personne trouvée a un visage net (confiance ≥ 0,8) ; 12 visages au plus ; 3 détections douteuses au plus, **protégées elles aussi** | IA hors des zones, sans question |
+| `RELIABLE` | une personne, ou deux bien séparées, chacune avec un visage net (confiance ≥ 0,8) ; 3 détections douteuses au plus, **protégées elles aussi** | IA hors des zones, sans question |
 | `NONE_FOUND` | rien trouvé par deux détecteurs indépendants (visage et personne) à seuil bas | classique complet tant que non confirmé ; confirmation groupée proposée |
 | `UNCERTAIN` | tout autre cas, y compris détecteur en panne | classique complet |
 
@@ -28,6 +28,11 @@ Deux détecteurs, YuNet (visages) et YOLOX (personnes), sur 26 photos. Les 8 pho
 À seuil bas, le détecteur de visages prenait des feuilles, des étiquettes et des reflets pour des visages : sur dix vraies photos sans personne, aucune n'était `NONE_FOUND`. Chaque visage douteux est donc regardé une seconde fois, de près, sous huit angles et trois cadrages. Il compte s'il est revu sous trois vues au moins, ou une seule fois à 0,7 ou plus ; au-dessous de 12 pixels, une vue suffit s'il était déjà vu à 0,5. Sinon il ne compte plus parmi les détections douteuses, **mais sa zone reste protégée**. Une panne pendant ce regard ne retire rien.
 
 Mesuré sur 120 têtes dessinées, posées dans de vraies photos, et 126 petites têtes en conditions dures : aucune de plus n'est perdue. Aucun vrai visage n'a encore été essayé.
+
+## Durcissement du 25-12-2026 : dès deux personnes, l'utilisateur regarde
+La première règle acceptait jusqu'à douze visages nets. Essayée sur 92 groupes dessinés avec une personne de dos, elle en disait 10 ou 11 fiables à tort, selon le détecteur de visages. Deux causes : le détecteur de personnes prend deux corps pour un, ou en manque un tout à fait. Rien dans la photo ne le signale. Une règle fondée sur la distance entre les gens en laissait encore 3 ; une limite à deux personnes bien séparées, encore 1 : deux couples serrés, chacun vu comme un seul corps.
+
+Désormais, deux personnes ou plus donnent `UNCERTAIN`. Les zones sont déjà dessinées : il reste à vérifier qu'aucune tête n'a été oubliée, puis à confirmer. C'est un geste de plus dès que l'on est deux, et sans ce geste la photo reste entièrement protégée. La règle pourra s'assouplir quand elle aura été mesurée sur de vrais portraits.
 
 ## Preuve attendue en P4
 Sur le corpus de portraits : zéro photo contenant une personne classée `RELIABLE` avec un visage oublié. Taux de `UNCERTAIN` publié séparément.

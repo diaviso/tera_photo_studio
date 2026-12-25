@@ -99,7 +99,7 @@ const FAMILY: (u32, u32) = (2048, 1365);
 fn drawn_people_are_found_and_whole_heads_are_protected() {
     for (name, roles) in [("yunet", &YUNET[..]), ("blaze", &BLAZEFACE), ("both", &ALL)] {
         let mut w = engine(&format!("family-{name}"), roles);
-        let out = look(&mut w, FAMILY, &family());
+        let mut out = look(&mut w, FAMILY, &family());
         println!(
             "{name} : {:?} {:?}, {} ms",
             out.state, out.reasons, w.wall_ms
@@ -114,8 +114,14 @@ fn drawn_people_are_found_and_whole_heads_are_protected() {
         );
         // Quatre visages nets. Une main peut passer pour un visage douteux.
         let clear = out.faces.iter().filter(|f| f.score >= 0.8).count();
-        assert_eq!((out.state, clear), (CoverageState::Reliable, 4), "{name}");
-        assert_eq!(out.persons.len(), 4);
+        assert_eq!((out.persons.len(), clear), (4, 4), "{name}");
+        // À plusieurs, l'utilisateur regarde ; les zones l'attendent.
+        assert_eq!(
+            out.reasons,
+            ["coverage.several_people".to_owned()],
+            "{name}"
+        );
+        out.shield = confirmed(&out.shield, FAMILY, &[], MIN_MARGIN).unwrap();
         for person in family() {
             assert_eq!(
                 covered(&out, &person, FAMILY),
@@ -586,7 +592,7 @@ fn how_often_somebody_from_behind_is_forgotten() {
 }
 
 /// Des groupes serrés, où les corps se cachent l'un l'autre. YOLOX en confond parfois deux :
-/// quelqu'un de dos passe alors pour son voisin. Limite connue, mesurée ici, pas corrigée.
+/// quelqu'un de dos passe alors pour son voisin. C'est pourquoi un groupe reste incertain.
 #[test]
 #[ignore = "demande les vrais modèles"]
 fn how_often_two_bodies_are_taken_for_one() {
@@ -605,7 +611,7 @@ fn how_often_two_bodies_are_taken_for_one() {
         people
     };
     for (name, roles) in [("yunet", &YUNET[..]), ("blaze", &BLAZEFACE)] {
-        mistakes(name, roles, &packed);
+        assert_eq!(mistakes(name, roles, &packed)[0], 0);
     }
 }
 

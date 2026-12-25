@@ -95,17 +95,22 @@ fn belongs(face: &Found, person: &Found, size: (u32, u32)) -> bool {
         && long(face, size) >= FACE_SHARE * long(person, size)
 }
 
+/// Têtes distinctes, parmi les visages nets.
+fn heads(clear: &[Found]) -> Vec<Found> {
+    let mut out: Vec<Found> = Vec::new();
+    for f in clear {
+        let same = |h: &Found| f.inside(h) >= SAME_HEAD || h.inside(f) >= SAME_HEAD;
+        if !out.iter().any(same) {
+            out.push(*f);
+        }
+    }
+    out
+}
+
 /// Personnes qui n'ont pas chacune leur propre visage net. Un visage ne sert qu'une fois :
 /// devant une personne de dos, celui de son voisin ne rassure pas. Si deux personnes peuvent
 /// prétendre au même, les deux sont rendues.
-fn faceless(persons: &[Found], clear: &[Found], size: (u32, u32)) -> Vec<Found> {
-    let mut heads: Vec<&Found> = Vec::new();
-    for f in clear {
-        let same = |h: &&Found| f.inside(h) >= SAME_HEAD || h.inside(f) >= SAME_HEAD;
-        if !heads.iter().any(same) {
-            heads.push(f);
-        }
-    }
+fn faceless(persons: &[Found], heads: &[Found], size: (u32, u32)) -> Vec<Found> {
     // Attribution qui sert le plus de personnes : chacune peut déplacer les précédentes.
     fn seat(
         person: usize,
@@ -127,7 +132,7 @@ fn faceless(persons: &[Found], clear: &[Found], size: (u32, u32)) -> Vec<Found> 
     let wants: Vec<Vec<usize>> = persons
         .iter()
         .map(|p| {
-            let own = |(i, h): (usize, &&Found)| belongs(h, p, size).then_some(i);
+            let own = |(i, h): (usize, &Found)| belongs(h, p, size).then_some(i);
             heads.iter().enumerate().filter_map(own).collect()
         })
         .collect();
@@ -184,12 +189,18 @@ pub fn judge(e: &Evidence<'_>) -> Verdict {
         .filter(|f| is_clear(f, e.size))
         .copied()
         .collect();
-    let faceless = faceless(e.persons, &clear, e.size);
+    let heads = heads(&clear);
+    let faceless = faceless(e.persons, &heads, e.size);
     if !faceless.is_empty() {
         reasons.push("coverage.person_without_clear_face");
     }
     if !e.faces.is_empty() && clear.is_empty() {
         reasons.push("coverage.no_clear_face");
+    }
+    // Le détecteur prend parfois deux corps pour un, ou en manque un : à côté de quelqu'un, une
+    // personne de dos passe alors inaperçue. Mesuré sur des groupes dessinés (ADR-12).
+    if e.persons.len().max(heads.len()) > 1 {
+        reasons.push("coverage.several_people");
     }
     if e.faces.len() > MAX_FACES {
         reasons.push("coverage.crowd");
@@ -243,6 +254,12 @@ mod tests {
         verdict_of(&ALL.map(|role| ModelStatus { role, state }), faces, persons)
     }
 
+    /// Des gens bien séparés, et le visage de chacun.
+    fn spaced(n: usize) -> (Vec<Found>, Vec<Found>) {
+        let at = |i: usize| i as f64 * 0.2;
+        (0..n).map(|i| (face(at(i), 0.9), person(at(i)))).unzip()
+    }
+
     fn row(n: usize, score: f64) -> Vec<Found> {
         (0..n).map(|i| face(i as f64 * 0.06, score)).collect()
     }
@@ -256,8 +273,6 @@ mod tests {
     #[test]
     fn each_person_with_a_clear_face_is_reliable() {
         assert_eq!(verdict(&[face(0.3, 0.8)], &[person(0.3)]).state, Reliable);
-        let v = verdict(&row(3, 0.9), &[person(0.0), person(0.06), person(0.12)]);
-        assert_eq!((v.state, v.faceless.len()), (Reliable, 0));
         // Portrait serré : le détecteur de personnes ne voit pas toujours un buste.
         assert_eq!(verdict(&[face(0.3, 0.95)], &[]).state, Reliable);
     }
@@ -301,6 +316,22 @@ mod tests {
         assert_eq!((v.state, v.faceless.len()), (Uncertain, 2));
     }
 
+    /// À plusieurs, un corps peut en cacher un autre sans que rien ne le montre.
+    #[test]
+    fn several_people_are_uncertain() {
+        const WHY: [&str; 1] = ["coverage.several_people"];
+        let (faces, persons) = spaced(3);
+        assert_eq!(verdict(&faces[..1], &persons[..1]).state, Reliable);
+        for n in [2, 3] {
+            let v = verdict(&faces[..n], &persons[..n]);
+            assert_eq!((v.reasons, v.faceless.len()), (WHY.to_vec(), 0));
+        }
+        // Deux têtes comptent même si un corps a été manqué, ou si les deux n'en font qu'un.
+        assert_eq!(verdict(&faces[..2], &persons[..1]).reasons, WHY);
+        let wide = Found::new(0.0, 0.27, 0.4, 0.7, 0.9).unwrap();
+        assert_eq!(verdict(&faces[..2], &[wide]).reasons, WHY);
+    }
+
     /// Le premier servi peut céder sa place : l'ordre des détections ne crée aucun doute.
     #[test]
     fn faces_go_to_the_people_who_need_them() {
@@ -310,8 +341,9 @@ mod tests {
         for turn in 0..3 {
             let mut people = people;
             people.rotate_left(turn);
-            assert_eq!(verdict(&[a, b, c], &people).state, Reliable);
-            assert_eq!(verdict(&[c, b, a], &people).state, Reliable);
+            // Un groupe est incertain, mais personne n'est cru sans visage.
+            assert!(verdict(&[a, b, c], &people).faceless.is_empty());
+            assert!(verdict(&[c, b, a], &people).faceless.is_empty());
             // Deux visages pour trois : chacun des trois est peut-être celui de dos.
             let v = verdict(&[a, c], &people);
             assert_eq!((v.state, &v.faceless[..]), (Uncertain, &people[..]));
@@ -326,13 +358,13 @@ mod tests {
 
     #[test]
     fn twelve_faces_at_most() {
-        assert_eq!(verdict(&row(12, 0.9), &[]).state, Reliable);
-        let v = verdict(&row(13, 0.9), &[]);
-        assert_eq!((v.state, v.reasons), (Uncertain, vec!["coverage.crowd"]));
+        let crowd = |faces: &[Found]| verdict(faces, &[]).reasons.contains(&"coverage.crowd");
+        assert!(!crowd(&row(12, 0.9)));
+        assert!(crowd(&row(13, 0.9)));
         // Les visages douteux comptent dans la foule.
         let mixed = [row(11, 0.9), vec![face(0.8, 0.4), face(0.9, 0.4)]].concat();
-        assert_eq!(verdict(&mixed, &[]).reasons, ["coverage.crowd"]);
-        assert_eq!(verdict(&mixed[..12], &[]).state, Reliable);
+        assert!(crowd(&mixed));
+        assert!(!crowd(&mixed[..12]));
     }
 
     #[test]

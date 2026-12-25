@@ -8,7 +8,7 @@
 use tp_image_core::mask::Shade;
 use tp_image_core::shield::Shield;
 use tp_people::cover::{Ellipse, Zones, draw};
-use tp_people::coverage::{Evidence, is_clear};
+use tp_people::coverage::{Evidence, Verdict, is_clear};
 use tp_people::faces::{Abnormal, Tensor, detector};
 use tp_people::found::Found;
 use tp_people::picture::Picture;
@@ -455,19 +455,29 @@ fn no_face_is_lost_where_windows_meet() {
 }
 
 #[test]
-fn a_family_is_reliable_and_the_background_is_free() {
-    let scene = Scene::new(1800, 1200)
-        .person(100, 200, 120)
-        .person(700, 300, 90)
-        .person(1300, 100, 150);
+fn a_single_person_is_reliable_and_the_background_is_free() {
+    let scene = Scene::new(1800, 1200).person(1300, 100, 150);
     for roles in [&PAIR[..], &FULL[..]] {
         let out = run(&scene, roles);
         assert_eq!(out.verdict.state, Reliable, "{:?}", out.verdict);
-        assert_eq!((out.faces.len(), out.persons.len()), (3, 3));
+        assert_eq!((out.faces.len(), out.persons.len()), (1, 1));
         for block in scene.faces() {
             assert!(is_protected(&scene, &out.shield, block));
         }
         assert_eq!(Shade::guard(&out.shield).at(0.6, 0.95), 0.0);
+    }
+    // À deux, tout est protégé ; une fois confirmé, le décor se libère et les têtes jamais.
+    let scene = scene.person(100, 200, 120);
+    for roles in [&PAIR[..], &FULL[..]] {
+        let out = run(&scene, roles);
+        assert_eq!(out.verdict.reasons, ["coverage.several_people"]);
+        assert_eq!((out.faces.len(), out.persons.len()), (2, 2));
+        assert!(is_protected(&scene, &out.shield, [0, 0, 1800, 1200]));
+        let sure = confirmed(&out.shield, scene.size, &[], MARGIN).unwrap();
+        for block in scene.faces() {
+            assert!(is_protected(&scene, &sure, block));
+        }
+        assert_eq!(Shade::guard(&sure).at(0.6, 0.95), 0.0);
     }
 }
 
@@ -493,10 +503,14 @@ fn a_person_seen_from_behind_is_never_forgotten() {
     let beside = Scene::new(1600, 1000)
         .person(200, 200, 100)
         .with(BODY, back);
-    for scene in [alone, beside] {
+    let several = "coverage.several_people";
+    for (scene, more) in [(alone, None), (beside, Some(several))] {
         let out = run(&scene, &FULL);
         assert_eq!(out.verdict.state, Uncertain);
-        let reasons = ["coverage.person_without_clear_face"];
+        let reasons: Vec<_> = Some("coverage.person_without_clear_face")
+            .into_iter()
+            .chain(more)
+            .collect();
         assert_eq!(out.verdict.reasons, reasons);
         // Toute la photo d'abord ; puis, une fois confirmée, tout le haut du corps.
         assert!(is_protected(&scene, &out.shield, [0, 0, 1600, 1000]));
@@ -504,6 +518,23 @@ fn a_person_seen_from_behind_is_never_forgotten() {
         assert!(is_protected(&scene, &sure, [1100, 200, 200, 180]));
         assert_eq!(Shade::guard(&sure).at(0.45, 0.97), 0.0);
     }
+}
+
+/// Trois personnes : l'utilisateur regarde, mais tout est déjà dessiné pour lui.
+#[test]
+fn a_family_waits_for_a_look() {
+    let scene = Scene::new(1800, 1200)
+        .person(100, 200, 120)
+        .person(700, 300, 90)
+        .person(1300, 100, 150);
+    let out = run(&scene, &FULL);
+    assert_eq!(out.verdict.reasons, ["coverage.several_people"]);
+    assert!(is_protected(&scene, &out.shield, [0, 0, 1800, 1200]));
+    let sure = confirmed(&out.shield, scene.size, &[], MARGIN).unwrap();
+    for block in scene.faces() {
+        assert!(is_protected(&scene, &sure, block));
+    }
+    assert_eq!(Shade::guard(&sure).at(0.6, 0.95), 0.0);
 }
 
 #[test]
@@ -515,7 +546,10 @@ fn a_crowd_is_uncertain_but_every_face_has_its_zone() {
     }
     let out = run(&scene, &PAIR);
     assert_eq!((out.verdict.state, out.faces.len()), (Uncertain, 60));
-    assert_eq!(out.verdict.reasons, ["coverage.crowd"]);
+    assert_eq!(
+        out.verdict.reasons,
+        ["coverage.several_people", "coverage.crowd"]
+    );
     let sure = confirmed(&out.shield, scene.size, &[], MARGIN).unwrap();
     for block in scene.faces() {
         assert!(is_protected(&scene, &sure, block));
@@ -561,7 +595,9 @@ fn any_broken_model_keeps_the_whole_photo_protected() {
         .person(300, 100, 100)
         .person(900, 150, 80);
     let whole = [0, 0, 1500, 900];
-    assert_eq!(run(&scene, &FULL).verdict.state, Reliable);
+    // Sans panne, un seul doute : elles sont deux.
+    let sound = |v: &Verdict| v.reasons == ["coverage.several_people"];
+    assert!(sound(&run(&scene, &FULL).verdict));
     let faults = [
         Fault::Refuses,
         Fault::NotANumber,
@@ -582,8 +618,8 @@ fn any_broken_model_keeps_the_whole_photo_protected() {
                 assert!(!ran || fake.calls <= (after + 1).next_multiple_of(together));
                 // Sans contour, l'enveloppe large ; jamais moins que les têtes.
                 let kept = role == HeadParts || !ran;
-                assert_eq!(out.verdict.state, if kept { Reliable } else { Uncertain });
-                assert!(kept || is_protected(&scene, &out.shield, whole));
+                assert_eq!(sound(&out.verdict), kept);
+                assert!(is_protected(&scene, &out.shield, whole));
                 for block in scene.faces() {
                     assert!(is_protected(&scene, &out.shield, block));
                 }
@@ -597,12 +633,8 @@ fn any_broken_model_keeps_the_whole_photo_protected() {
                 m.state = state;
             }
             let out = run_with(&scene, &mut fake);
-            let expected = if missing == HeadParts {
-                Reliable
-            } else {
-                Uncertain
-            };
-            assert_eq!(out.verdict.state, expected, "{missing:?} {state:?}");
+            let kept = missing == HeadParts;
+            assert_eq!(sound(&out.verdict), kept, "{missing:?} {state:?}");
         }
     }
     // Aucun modèle du tout.
@@ -757,9 +789,7 @@ fn strange_sizes_are_analysed_too() {
 /// Le cœur refuse toute carte et tout état qui ne suivent pas des zones annoncées.
 #[test]
 fn the_core_catches_a_lying_engine() {
-    let scene = Scene::new(1500, 1000)
-        .person(300, 100, 100)
-        .person(900, 150, 80);
+    let scene = Scene::new(1500, 1000).person(300, 100, 100);
     let out = analyse(scene.photo(), &mut fake(&FULL), MARGIN, &mut |_, _, _| true).unwrap();
     let e = scene.evidence(&out);
     let accepts = |state, shield: Shield| check(&e, MARGIN, state, shield).is_ok();

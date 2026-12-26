@@ -3872,13 +3872,11 @@ textarea.input {
   line-height: 14px;
 }
 
+/* Huit onglets sur deux rangées : tous les mots se lisent en entier. */
 .side-head .segments.tabs > div {
-  gap: 1px;
-}
-
-/* Chaque onglet prend la place de son mot. */
-.side-head .segments.tabs label {
-  flex: 1 1 auto;
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 2px;
 }
 
 .panel h3,
@@ -4879,8 +4877,13 @@ textarea.input {
   }
 
   .side-head .segments.tabs > div {
+    display: flex;
     gap: 0;
     padding: 2px;
+  }
+
+  .side-head .segments.tabs label {
+    flex: 1 1 auto;
   }
 
   /* Seul l'onglet ouvert garde son mot ; les autres le disent au survol et au lecteur d'écran. */

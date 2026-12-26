@@ -370,6 +370,7 @@ fn bad_requests_are_refused_and_explained() {
                     "remote.",
                     "extension.",
                     "mcp.",
+                    "updates.",
                 ];
                 let explained = known.iter().any(|k| key.starts_with(k));
                 assert!(explained, "{name} : {key}");

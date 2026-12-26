@@ -81,10 +81,22 @@ La mémoire est celle de l'ordinateur prise par le moteur ; celle de la carte n'
 Au-delà de 0,01 en moyenne ou de 0,04 pour un carré ◆, l'image du modèle est écartée et la méthode classique reste. Les mires et le dégradé le sont donc : le modèle y change nettement les tons.
 
 ## Ce qui n'est pas prouvé
-- **Aucune conclusion sur la qualité.** Tout est mesuré sur des scènes dessinées, sans visage réel ni vraie photo. L'avis de trois personnes de l'ADR-06 reste attendu.
+- **Aucune conclusion sur la qualité.** Les mesures ci-dessus viennent de scènes dessinées. De vraies photos ont montré que la chaîne tient (ci-dessous), pas que le résultat est beau. L'avis de trois personnes de l'ADR-06 reste attendu.
 - L'auteur dit que le modèle ne nettoie pas les défauts d'un JPEG. Il peut les accentuer ; ce n'est pas mesuré.
-- Les deux limites d'écart sont réglées sur des dessins. De vraies photos peuvent demander d'autres valeurs.
+- Les deux limites d'écart sont réglées sur des dessins. Sur de vraies photos, elles n'ont écarté qu'une image sur 122.
 - Un seul ordinateur. Aucune puce AMD. La puce Intel a répondu à la tuile d'essai, mais n'a pas agrandi de photo entière.
+
+## Essai sur de vraies photos
+Le 26 décembre 2026, avec l'accord du titulaire, 162 copies de ses photos ont suivi toute la chaîne : import, recherche des personnes, agrandissement par deux avec l'IA. Personne ne les a regardées, seuls des nombres ont été gardés, et les copies ont été effacées.
+
+| Résultat | Photos |
+|---|---|
+| Agrandies avec le détail de l'IA | 121 |
+| Agrandies par la méthode classique, parce que les personnes ne sont pas localisées avec certitude | 20 |
+| Agrandie par la méthode classique, l'image du modèle s'écartant trop (0,045 pour un carré, limite 0,04) | 1 |
+| Trop grandes pour cet essai, non agrandies | 20 |
+
+Aucune panne. La part de l'IA dans le détail va de 56 à 80 %, 56 % le plus souvent. Recherche des personnes : 125 photos sûres, 21 incertaines, 16 sans personne trouvée.
 
 ## Retour arrière
 Enlever les fichiers du modèle suffit : tout revient à la méthode classique, avec sa raison.

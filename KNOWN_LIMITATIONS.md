@@ -24,7 +24,7 @@ Version 0.9, 26 décembre 2026. Ce que l'application ne fait pas, ou fait à moi
 ## Agrandissement par IA
 | Limite | Conséquence | Prévu |
 |---|---|---|
-| Qualité jamais jugée sur de vraies photos, seulement sur des scènes dessinées | comparer à 100 % avec la méthode classique avant d'exporter | photos autorisées et avis de trois personnes (ADR-06) |
+| Qualité jamais jugée à l'œil : 121 vraies photos agrandies sans panne, mais personne ne les a regardées | comparer à 100 % avec la méthode classique avant d'exporter | photos autorisées et avis de trois personnes (ADR-06) |
 | Le modèle ne nettoie pas les défauts d'un JPEG très compressé | il peut les accentuer | - |
 | Une photo de deux personnes ou plus reste protégée en entier jusqu'à votre réponse | elle est agrandie sans IA | quand la recherche aura été mesurée sur de vrais portraits |
 | Un seul ordinateur essayé, avec une carte NVIDIA | vitesse et résultat inconnus sur une carte AMD | P9 |

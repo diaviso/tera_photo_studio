@@ -1189,7 +1189,7 @@ export const fr = {
   "zones.fill_color": "Couleur",
   "zones.color": "Couleur de remplacement",
   "zones.fill_note":
-    "Le contenu change : le rapport de la photo le dira. Une personne protégée reste entière. Un fond transparent se garde en PNG, TIFF ou WebP.",
+    "Le contenu change : le rapport de la photo le dira. Une personne protégée reste entière. Un fond transparent se garde en PNG, TIFF ou WebP ; en JPEG, il devient blanc.",
   "zones.pin_colour": "Couleur choisie",
   "recipe.masks.fill": "Zones remplacées",
   "zones.help": "Un dégradé pour un ciel, un ovale pour un sujet, un pinceau pour le reste.",

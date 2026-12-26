@@ -1170,7 +1170,7 @@ export const en: Record<Key, string> = {
   "zones.fill_color": "Colour",
   "zones.color": "Replacement colour",
   "zones.fill_note":
-    "The content changes: the photo's report will say so. A protected person stays whole. A transparent background is kept in PNG, TIFF or WebP.",
+    "The content changes: the photo's report will say so. A protected person stays whole. A transparent background is kept in PNG, TIFF or WebP; in JPEG it turns white.",
   "zones.pin_colour": "Chosen colour",
   "recipe.masks.fill": "Replaced areas",
   "zones.help": "A gradient for a sky, an oval for a subject, a brush for anything else.",

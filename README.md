@@ -5,7 +5,7 @@ Vous n'êtes pas développeur ? Commencez par le [guide du titulaire](GUIDE_TITU
 
 > Améliorer la photographie, jamais réinventer la personne.
 
-Ce dossier est destiné à être placé à la racine du futur dépôt. Il contient les instructions de construction du logiciel et le code déjà livré : la version 0.6 importe, range, retouche, répare, protège les personnes, agrandit avec ou sans IA locale, propose des réglages, enchaîne les étapes et exporte, photos RAW comprises ([registre](IMPLEMENTATION_STATUS.md), [limites](KNOWN_LIMITATIONS.md)). Toutes les fonctions du périmètre ci-dessous appartiennent à la livraison 1.0 : les phases donnent des versions internes installables (0.1 à 0.9), pas des versions amputées. Les fonctions tierces nécessitant autorisation, matériel ou abonnement sont conditionnées explicitement ; aucun bouton factice n'est admissible.
+Ce dossier est destiné à être placé à la racine du futur dépôt. Il contient les instructions de construction du logiciel et le code déjà livré : la version 0.9 importe, range, retouche, répare, protège les personnes, agrandit avec ou sans IA locale, propose des réglages, enchaîne les étapes, traite des lots de 500 photos et exporte, photos RAW comprises ; un service externe reste facultatif et fermé d'office ([registre](IMPLEMENTATION_STATUS.md), [limites](KNOWN_LIMITATIONS.md)). Toutes les fonctions du périmètre ci-dessous appartiennent à la livraison 1.0 : les phases donnent des versions internes installables (0.1 à 0.9), pas des versions amputées. Les fonctions tierces nécessitant autorisation, matériel ou abonnement sont conditionnées explicitement ; aucun bouton factice n'est admissible.
 
 ## Démarrage de l'IA codeuse
 1. Copier ce dossier (y compris `AGENTS.md`) à la racine du projet.

@@ -34,7 +34,7 @@ C'est un texte : versions, matériel, réglages, nombres, codes d'erreur. L'util
 Taille du texte, raccourcis d'une seule touche, carte graphique ou processeur, mémoire du moteur. Les fils de calcul, la simultanéité et l'économie de batterie, prévus par le [doc 03](../docs/03_ECRANS_ET_UX.md), ne sont pas ajoutés : l'application les règle seule et un curseur sans effet mesuré tromperait.
 
 ### 8. Désinstaller garde les données
-La case « Supprimer les données de l'application » n'est pas cochée. Cochée, elle efface le catalogue, **ses sauvegardes gardées sur ce PC** et les images de travail. Jamais les photos, ni les exports, ni les sauvegardes faites ailleurs.
+La case « Supprimer les données de l'application » n'est pas cochée. Cochée, elle efface le catalogue, **ses sauvegardes gardées sur ce PC**, les images de travail et les clés des services externes gardées par Windows. Jamais les photos, ni les exports, ni les sauvegardes faites ailleurs.
 
 ## Limites
 - La réception d'une mise à jour n'affiche pas son avancement.

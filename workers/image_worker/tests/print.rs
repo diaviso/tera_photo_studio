@@ -29,8 +29,8 @@ fn stored(inverted: bool) -> [[u8; 4]; 4] {
 }
 
 /// Couleur attendue au milieu de chaque carré de l'image de 16 sur 16.
-fn seen(pixels: &[f32], limit: f32) {
-    for (i, ink) in INKS.iter().enumerate() {
+fn seen(pixels: &[f32], inks: [[f64; 4]; 4], limit: f32) {
+    for (i, ink) in inks.iter().enumerate() {
         let at = ((i / 2 * 8 + 4) * 16 + i % 2 * 8 + 4) * 3;
         let want = paper(*ink).map(|v| encode(v as f32));
         let far = worst(&pixels[at..at + 3], &want);
@@ -67,8 +67,11 @@ fn printing_colours_open_with_their_profile() {
     };
     // Un JPEG d'imprimerie est enregistré à l'envers : 255 veut dire « pas d'encre ».
     let plain = open(&jpeg(stored(true), Some(&press), Some(0)));
-    seen(&plain, 3.0);
-    // Le même, dont les couleurs sont passées en luminance et chrominance.
+    seen(&plain, INKS, 3.0);
+    // Le même, dont les couleurs sont passées en luminance et chrominance. Cet arrondi déplace
+    // une encre pure d'un cran sur 255, très visible dans le noir : on attend l'encre ainsi
+    // enregistrée, pas l'encre idéale.
+    let mut inks = INKS;
     let turned = stored(true).map(|[c, m, y, k]| {
         let [r, g, b] = [c, m, y].map(|v| 255.0 - f64::from(v));
         let light = 0.299 * r + 0.587 * g + 0.114 * b;
@@ -77,7 +80,16 @@ fn printing_colours_open_with_their_profile() {
         let [light, blue, red] = [light, blue, red].map(|v| v.round().clamp(0.0, 255.0) as u8);
         [light, blue, red, k]
     });
-    seen(&open(&jpeg(turned, Some(&press), Some(2))), 6.0);
+    for (ink, [light, blue, red, _]) in inks.iter_mut().zip(turned.map(|v| v.map(f64::from))) {
+        let (blue, red) = (blue - 128.0, red - 128.0);
+        let green = light - 0.344_136 * blue - 0.714_136 * red;
+        let back = [light + 1.402 * red, green, light + 1.772 * blue];
+        for (ink, v) in ink.iter_mut().zip(back) {
+            // Ces trois couleurs sont l'envers des valeurs enregistrées : donc l'encre.
+            *ink = v.round().clamp(0.0, 255.0) / 255.0;
+        }
+    }
+    seen(&open(&jpeg(turned, Some(&press), Some(2))), inks, 3.0);
     // Un TIFF, lui, compte l'encre à l'endroit.
     let inks = stored(false);
     let pixel = |i: usize| inks[i / 16 / 8 * 2 + i % 16 / 8];

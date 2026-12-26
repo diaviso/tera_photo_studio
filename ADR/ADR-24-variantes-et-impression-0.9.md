@@ -18,6 +18,8 @@ Lumière, couleur, courbes, détails, effets, cadre, zones, réparations : par g
 ### 4. Une légende se relit, elle ne se recopie pas
 L'export écrit un XMP neuf, limité au titre, à la description, aux auteurs, aux droits et aux mots-clés, selon le choix de confidentialité. Le bloc d'origine n'est jamais recopié : il peut contenir une position ou un historique.
 
+Les étoiles données dans la bibliothèque partent avec elle, dans le champ `xmp:Rating` que lisent les autres logiciels de photo. « Tout retirer » les enlève aussi. Le fichier d'origine n'est jamais complété.
+
 ### 5. L'épreuve est une estimation, et l'écran le dit
 Un profil ICC importé sert à voir les couleurs qui seront perdues. Il ne sert pas à écrire le fichier : l'imprimeur fait la conversion. Un profil est ouvert dans le moteur isolé, jamais dans l'application.
 

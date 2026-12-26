@@ -134,7 +134,7 @@ Version 0.3.0 en essai depuis le 25-12-2026. Installateur : 18 points sur 18 (in
 | Photos d'imprimerie (CMJN), profil ICC importé et épreuve à l'écran | écrit en 0.9 | l'essayer sur la version installée |
 | Variantes, choix des réglages à coller | écrit en 0.9 | l'essayer sur la version installée |
 | Légendes et droits (IPTC, XMP) | écrit en 0.9 | l'essayer sur la version installée |
-| Étoiles lisibles par un autre logiciel | écrit en 0.9 | les ouvrir dans un autre logiciel |
+| Étoiles lisibles par un autre logiciel | fait en 0.9 | lues par l'Explorateur de Windows, avec le titre et les droits |
 | Compte Windows standard, ordinateur déconnecté, disque plein, dossier réseau | BLOCKED | inchangé depuis P1 |
 
 Le gate de P3 n'est donc pas passé en entier. Rien de tout cela n'est retiré du périmètre 1.0.

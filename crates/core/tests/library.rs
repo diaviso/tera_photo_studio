@@ -849,3 +849,30 @@ fn killed_while_saving() {
     }
     println!("{} copies, toutes saines", copies.as_array().unwrap().len());
 }
+
+#[test]
+fn a_linked_folder_is_never_followed() {
+    let room = room("jonction");
+    let (chosen, elsewhere) = (room.join("choisi"), room.join("ailleurs"));
+    fs::create_dir_all(&chosen).unwrap();
+    fs::create_dir_all(&elsewhere).unwrap();
+    fs::copy(fixture("protection/scene.png"), chosen.join("dedans.png")).unwrap();
+    fs::copy(
+        fixture("protection/scene.png"),
+        elsewhere.join("dehors.png"),
+    )
+    .unwrap();
+    // L'une mène hors du dossier choisi, l'autre revient sur lui et tournerait en rond.
+    for (name, target) in [("lien", &elsewhere), ("boucle", &chosen)] {
+        let made = std::process::Command::new("cmd")
+            .args(["/d", "/c", "mklink", "/J"])
+            .args([&chosen.join(name), target])
+            .output()
+            .unwrap();
+        assert!(made.status.success(), "jonction non créée");
+    }
+    let app = open(&room);
+    app.import(vec![chosen]);
+    app.settle();
+    assert_eq!(app.found(json!({})), ["dedans.png"]);
+}

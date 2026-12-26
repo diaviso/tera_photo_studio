@@ -23,18 +23,16 @@ pnpm --dir apps/desktop run test
 pwsh -NoProfile -File scripts/check.ps1
 pwsh -NoProfile -File scripts/build.ps1
 pwsh -NoProfile -File scripts/install-test.ps1
-pwsh -NoProfile -File scripts/package.ps1 -Target windows-x64
 ~~~
 Scripts Set-StrictMode, ErrorActionPreference Stop, chemins validés, exit codes, logs, pas réseau implicite.
 - setup.ps1 (**livré**) : inventaire des versions verrouillées ; -Installer prépare Python, pnpm, cargo-deny et le contrôle avant enregistrement ; pas de bypass executionpolicy.
 - generate.ps1 (**livré**) : schémas, types TypeScript, et images de test avec -Images.
 - libraw.ps1 (**livré en 0.3**) : lecteur RAW à part, `tp-raw.dll`, à partir des sources officielles de LibRaw, libjpeg-turbo et zlib, aux versions fixées et contrôlées. Il les télécharge si elles manquent ; build.ps1 le lance si la DLL n'est pas là.
-- build.ps1 (**livré**) : interface, moteur photo et lecteur RAW avec leur empreinte, licences jointes, application et installateur ; le moteur IA s'y ajoutera en P5.
+- build.ps1 (**livré**) : interface, moteur photo et lecteur RAW avec leur empreinte, licences jointes, moteur d'analyse et modèles, application et installateur. En 0.9, il écrit aussi la liste des composants (`…-composants.cdx.json`, format CycloneDX 1.6) et le manifeste (`…-manifeste.json` : version, commit, empreintes, présence d'une signature).
 - install-test.ps1 (**livré**) : installe, ouvre, relève les connexions réseau, réinstalle, désinstalle et vérifie que le catalogue reste. `-Effacement` essaie aussi la suppression des données : les vraies sont mises de côté, puis remises.
 - check.ps1 (**livré**) : documents, images de test, secrets et données personnelles, format, analyse, tests, contrats, licences ; code de sortie 1 si un seul contrôle échoue. -Rapide avant chaque enregistrement Git ; -EnLigne ajoute les alertes de sécurité publiées. Provider réel opt-in.
-- package.ps1 : bundle, SBOM, manifest hashes, signature externe, verify.
-- benchmark.ps1 : fixtures et résultats réels.
-Les scripts non marqués « livré » restent à coder, dans la phase qui en a besoin.
+- Pas de script d'emballage à part : build.ps1 fait tout. La signature de l'installateur s'y ajoutera avec le certificat ([ADR-08](../ADR/ADR-08-distribution.md)).
+- Les mesures de vitesse sont dans l'application (écran de mesure) et dans les essais en fenêtre : pas de script à part.
 
 ## CI
 **État au 24-12-2026 :** le contrôle est local, automatique avant chaque enregistrement Git. L'exécution sur un serveur demande un hébergement du code et un compte : décision du titulaire, rien n'est créé d'avance. Ce qui suit décrit la cible.

@@ -4,7 +4,8 @@
   Construit l'installateur Windows de TeraPhoto Studio.
 .DESCRIPTION
   1. l'interface ; 2. les deux moteurs isolés, dont l'empreinte est fixée dans
-  l'application ; 3. l'application et son installateur. L'installateur n'est pas signé.
+  l'application ; 3. l'application et son installateur, la liste des composants (CycloneDX)
+  et le manifeste. L'installateur n'est pas signé.
   Résultat : .local/livrables/
 .EXAMPLE
   pwsh -NoProfile -File scripts/build.ps1
@@ -62,6 +63,7 @@ try {
   $final = Copy-Item $produit (Join-Path $livrables "TeraPhoto-Studio-$version-installateur.exe") -PassThru
   $empreinte = (Get-FileHash $final -Algorithm SHA256).Hash.ToLowerInvariant()
   "$empreinte  $($final.Name)" | Set-Content "$final.sha256" -Encoding ascii
+  & $python -I tools/python/checks/sbom.py $final.FullName $dossier
   '{0}  {1:n1} Mo  sha256 {2}' -f $final.Name, ($final.Length / 1MB), $empreinte
 }
 finally {

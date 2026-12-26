@@ -1,6 +1,6 @@
 # Registre de réalisation
 
-Mis à jour à chaque phase. Les versions 0.1 à 0.4 entament vingt-trois fonctions, toutes `PARTIAL` : aucune ne passe encore tous ses tests. Sept devaient être complètes en 0.3 (F02, F05, F06, F14, F15, F24, F34) ; ce qui leur manque est dans le [bilan de P3](docs/16_PLAN_IMPLEMENTATION.md#bilan-de-p3). Le code des essais P0, dans `tools/essais_p0/`, est jetable.
+Mis à jour à chaque phase. Les versions 0.1 à 0.6 entament trente fonctions, toutes `PARTIAL` : aucune ne passe encore tous ses tests. Sept devaient être complètes en 0.3 (F02, F05, F06, F14, F15, F24, F34) ; ce qui leur manque est dans le [bilan de P3](docs/16_PLAN_IMPLEMENTATION.md#bilan-de-p3). Le code des essais P0, dans `tools/essais_p0/`, est jetable.
 
 - `PARTIAL` : une étape est livrée et testée. `VERIFIED` : tous les tests liés sont passés en entier. `BLOCKED` : le motif est écrit.
 - **Livrée en** : phase où la fonction est complète. **Vérifiable en** : phase où son dernier test lié peut passer en entier. T27 et T31, qui portent sur toutes les fonctions, s'ajoutent en P10.

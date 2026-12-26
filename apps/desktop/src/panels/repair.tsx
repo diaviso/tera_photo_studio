@@ -19,6 +19,8 @@ const MOST = 300;
 const tool = value({ kind: "heal" as Repair["kind"], radius: 0.01, feather: 0.3 });
 /** Réparation montrée ; `null` : on peint. */
 const chosen = value<number | null>(null);
+/** Ouverte depuis sa pastille : le clavier reste sur la photo. */
+const byPin = value(false);
 /** Trait en cours. */
 const painting = value<Spot[] | null>(null);
 /** Endroit copié, choisi sur la photo ; il suit ensuite chaque trait à la même distance. */
@@ -145,7 +147,10 @@ export function RepairPanel() {
                   type="button"
                   className="zone-open"
                   aria-pressed={i === at}
-                  onClick={() => chosen.set(i === at ? null : i)}
+                  onClick={() => {
+                    byPin.set(false);
+                    chosen.set(i === at ? null : i);
+                  }}
                 >
                   {t("repair.name", { kind: t(`repair.${r.kind}`), n: i + 1 })}
                 </button>
@@ -226,6 +231,7 @@ export function RepairFrame({ place }: { place: Place }) {
         </svg>
         <Pin
           id="repair-move"
+          focus={byPin.get()}
           label={t("repair.pin_move")}
           at={out(centre)}
           value={one}
@@ -345,7 +351,11 @@ export function RepairFrame({ place }: { place: Place }) {
           label={t("repair.name", { kind: t(`repair.${r.kind}`), n: i + 1 })}
           at={out(middle(r))}
           value={r}
-          onMove={() => chosen.set(i)}
+          onMove={() => {}}
+          onOpen={() => {
+            byPin.set(true);
+            chosen.set(i);
+          }}
         />
       ))}
     </>

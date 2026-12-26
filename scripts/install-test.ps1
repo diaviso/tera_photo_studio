@@ -60,6 +60,25 @@ function Get-Identites {
   @(Get-ChildItem $identites | ForEach-Object { $_.GetValue('Moniker') } | Where-Object { $_ -eq 'TeraPhoto.Studio.ImageWorker' })
 }
 
+# L'application a aussi une fenêtre technique, qui ignore exprès une fermeture et que .NET prend
+# parfois pour la principale. La vraie se trouve par son titre.
+Add-Type -Namespace Essai -Name Fenetre -MemberDefinition @'
+[DllImport("user32.dll", CharSet = CharSet.Unicode)] public static extern IntPtr FindWindowW(IntPtr classe, string titre);
+[DllImport("user32.dll")] public static extern uint GetWindowThreadProcessId(IntPtr fenetre, out uint programme);
+[DllImport("user32.dll")] public static extern bool PostMessageW(IntPtr fenetre, uint message, IntPtr w, IntPtr l);
+'@
+
+function Get-Fenetre([int]$Programme) {
+  $trouvee = [Essai.Fenetre]::FindWindowW([IntPtr]::Zero, 'TeraPhoto Studio')
+  $proprietaire = 0
+  $null = [Essai.Fenetre]::GetWindowThreadProcessId($trouvee, [ref]$proprietaire)
+  if ($proprietaire -eq $Programme) { $trouvee } else { [IntPtr]::Zero }
+}
+
+function Close-Application([int]$Programme) {
+  $null = [Essai.Fenetre]::PostMessageW((Get-Fenetre $Programme), 0x10, [IntPtr]::Zero, [IntPtr]::Zero)
+}
+
 # Données de l'utilisateur pendant l'essai d'effacement. Le nom ne change pas : après une coupure
 # de courant, le lancement suivant les retrouve.
 $abri = "$donnees.mis-de-cote"
@@ -86,8 +105,8 @@ function Test-Effacement {
     # Un catalogue neuf, dont le dossier de travail est ailleurs et contient un fichier étranger.
     $app = Start-Process $programme -PassThru
     $base = Join-Path $donnees 'catalog/catalog.sqlite'
-    $null = Wait-Until { $app.Refresh(); $app.MainWindowTitle -eq 'TeraPhoto Studio' -and (Test-Path $base) }
-    $null = $app.CloseMainWindow()
+    $null = Wait-Until { (Get-Fenetre $app.Id) -ne [IntPtr]::Zero -and (Test-Path $base) }
+    Close-Application $app.Id
     $null = $app.WaitForExit(10000)
     New-Item -ItemType Directory -Force (Join-Path $ailleurs 'store'), (Join-Path $ailleurs 'jobs') | Out-Null
     Set-Content (Join-Path $ailleurs 'store/essai.tpr') 'image'
@@ -151,8 +170,7 @@ Test-Point 'fiche de Windows' ($fiche.DisplayVersion -eq $version) "$($fiche.Dis
 # Ouverture réelle, sans pilote d'essai ni dossier à part ; les connexions réseau sont relevées.
 $app = Start-Process $programme -PassThru
 $chrono = [Diagnostics.Stopwatch]::StartNew()
-# Par son titre : l'application a aussi une fenêtre technique, qui ignore exprès une fermeture.
-$ouverte = Wait-Until { $app.Refresh(); $app.MainWindowTitle -eq 'TeraPhoto Studio' }
+$ouverte = Wait-Until { (Get-Fenetre $app.Id) -ne [IntPtr]::Zero }
 Test-Point 'ouverture' $ouverte ('{0:n1} s' -f $chrono.Elapsed.TotalSeconds)
 $connexions = [Collections.Generic.HashSet[string]]::new()
 $comptes = $false
@@ -170,7 +188,7 @@ while ((Get-Date) -lt $fin) {
 Test-Point 'aucune connexion réseau en 25 s' ($connexions.Count -eq 0) (@($connexions) -join ', ')
 Test-Point 'comptes Microsoft non chargés' (-not $comptes)
 Test-Point 'catalogue créé' (Test-Path (Join-Path $donnees 'catalog'))
-$null = $app.CloseMainWindow()
+Close-Application $app.Id
 $ferme = $app.WaitForExit(10000)
 $restes = { @($famille | Where-Object { Get-Process -Id $_.ProcessId -ErrorAction Ignore | Where-Object ProcessName -eq ([IO.Path]::GetFileNameWithoutExtension($_.Name)) }) }
 $propre = $ferme -and (Wait-Until { @(& $restes).Count -eq 0 })

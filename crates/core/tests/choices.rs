@@ -164,7 +164,7 @@ fn a_zone_shows_itself_without_touching_the_recipe() {
 
 #[test]
 fn the_check_says_where_a_person_changed_the_most() {
-    let (_room, app, id, _) = portrait("endroit", "portrait.png");
+    let (_room, app, id, person) = portrait("endroit", "portrait.png");
     app.pro(&id);
     let everywhere = json!([{"shape": {"kind": "linear", "from": [0, 1.9], "to": [0, 2]},
         "invert": false, "disabled": false, "adjustments": {"exposure_ev": 0.5}}]);
@@ -184,15 +184,18 @@ fn the_check_says_where_a_person_changed_the_most() {
     let of = |k: &str| at[k].as_f64().unwrap();
     let (x, y, w, h) = (of("x"), of("y"), of("width"), of("height"));
     assert!(w > 0.0 && h > 0.0 && x + w <= 1.0 + 1e-9 && y + h <= 1.0 + 1e-9);
-    // Le carré désigné touche bien la personne, bord doux compris : il est protégé lui aussi.
-    let ((wide, high), person) = grey(&fixture("protection/mask.png"));
+    // Le carré désigné touche la personne, ou les six pixels protégés autour d'elle, plus une
+    // cellule du masque : c'est la marge de `mask::widened`.
+    const MARGIN: usize = 7;
+    let ((wide, high), _) = grey(&fixture("protection/mask.png"));
     let cells = |from: f64, part: f64, of: u32| {
-        let of = f64::from(of);
-        (from * of) as usize..((from + part) * of).ceil() as usize
+        let real = f64::from(of);
+        let [first, last] = [from * real, ((from + part) * real).ceil()].map(|v| v as usize);
+        first.saturating_sub(MARGIN)..(last + MARGIN).min(of as usize)
     };
     let touched = cells(y, h, high)
         .flat_map(|j| cells(x, w, wide).map(move |i| j * wide as usize + i))
-        .any(|n| person.get(n).is_some_and(|c| *c > 0));
+        .any(|n| person.get(n) == Some(&true));
     assert!(touched, "{at}");
     for m in measures.iter().filter(|m| m["key"] != "guard.colour_max") {
         assert_eq!(m.get("at"), None, "{m}");

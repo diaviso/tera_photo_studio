@@ -154,7 +154,7 @@ export const en: Record<Key, string> = {
   "settings.gpu": "Graphics card",
   "settings.gpu_none": "None found",
   "settings.gpu_note":
-    "Computing uses the processor for now. The graphics card will be used by future AI models.",
+    "The graphics card speeds up AI enlargement. Everything else is computed on the processor.",
   "settings.disk": "Free space",
   "settings.formats": "Formats",
   "settings.format_yes": "Opens and exports",
@@ -579,10 +579,10 @@ export const en: Record<Key, string> = {
   "privacy.originals": "Your originals are untouchable",
   "privacy.strict": "Faces are not recreated",
   "privacy.strict_text":
-    "IdentityLock Strict is on for every photo and every batch. Enlarging uses no AI, and every result is checked before export.",
+    "IdentityLock Strict is on by default for every photo and every batch. AI never redraws a protected person, and every result is checked before export.",
   "privacy.measures": "Nobody is recognised",
   "privacy.measures_text":
-    "Sorting measures sharpness, light and colours. It looks for no face and no name.",
+    "The application looks for where heads are, to protect them. It does not know who they are and keeps no print of them.",
 
   "keys.everywhere": "Everywhere",
   "keys.shift": "Shift",

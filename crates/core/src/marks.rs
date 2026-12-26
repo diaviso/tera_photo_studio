@@ -379,7 +379,15 @@ impl Inner {
                 return Ok(Ok((ink, at)));
             }
         }
-        Ok(Err(if fits {
+        // Déplacer le filigrane n'y changerait rien : il faut d'abord dire où sont les personnes.
+        let unknown = match allowed.rules.zone() {
+            ProtectedZone::Nobody => false,
+            ProtectedZone::Whole => true,
+            ProtectedZone::People => allowed.mask.is_none(),
+        };
+        Ok(Err(if fits && unknown {
+            "export.mark_people_unknown"
+        } else if fits {
             "export.mark_on_person"
         } else {
             "export.mark_too_large"

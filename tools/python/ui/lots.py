@@ -64,6 +64,15 @@ def lots(start, work, report):
         assert not any(cell[:1] in "=+@" for row in rows for cell in row if cell), "formule possible"
         table.unlink()
 
+        # Un filigrane demande de savoir s'il y a quelqu'un : une seule réponse pour toutes.
+        app.click('[data-id="nav-library"]')
+        app.click('[data-id="view-nobody_seen"]')
+        wait("sans personne", lambda: app.exists(".tile"), 10)
+        app.click('[data-id="nobody-all"]')
+        wait("réponse donnée", lambda: not app.exists(".tile"), 20)
+        app.click('[data-id="view-all"]')
+        app.click('[data-id="nav-jobs"]')
+
         # Export en format exact, avec un filigrane écrit ici.
         app.click('[data-id="export-results"]')
         app.click('.side input[value="print"]')

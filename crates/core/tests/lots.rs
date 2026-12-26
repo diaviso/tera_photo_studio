@@ -239,6 +239,23 @@ fn a_watermark_is_written_and_never_over_somebody() {
     };
     assert_eq!(refused, "export.mark_on_person");
 
+    // Personne n'a dit s'il y a quelqu'un : la raison le dit, au lieu de proposer une autre place.
+    let unsure_room = common::room("lot-filigrane-doute");
+    let unsure = open(&unsure_room);
+    let landscapes = photos(&unsure, &unsure_room, 1);
+    let made_unsure = unsure.enlarge(&landscapes[0], 2);
+    let anywhere = mark(&unsure, "Essai", "bottom_right", true, 0.04);
+    let plan = unsure.plan_export(
+        std::slice::from_ref(&made_unsure),
+        marked(&anywhere),
+        &unsure_room.join("sorties"),
+    );
+    let refused = match plan {
+        Err(key) => key,
+        Ok(plan) => plan["items"][0]["refusedKey"].as_str().unwrap().to_owned(),
+    };
+    assert_eq!(refused, "export.mark_people_unknown");
+
     // Retiré de la liste, il ne peut plus servir.
     app.ok("watermark.remove", json!({"watermarkId": corner}));
     let left = app.ok("watermark.list", json!({}));

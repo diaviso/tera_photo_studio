@@ -14,6 +14,12 @@ from sources import taken
 SHIPPED = 16
 
 
+def tick(app, css):
+    """Coche un choix dès qu'il est à l'écran ; la vraie case est cachée sous son dessin."""
+    wait(f"{css} présent", lambda: app.exists(css), 10)
+    app.js("document.querySelector(arguments[0]).click()", css)
+
+
 def styles(start, work, report):
     source = pictures(work / "sources/retouche-3", 3, 1500, 1000)
     before, out = prints(source), fresh(work, "sorties-styles")
@@ -85,7 +91,7 @@ def styles(start, work, report):
         wait("grille", lambda: app.exists(".tile"))
         wait("une retouchée", lambda: edited(app) == 1, 10)
         app.press("a", "ctrl")
-        app.js("document.querySelector(arguments[0]).click()", '.side input[value="style"]')
+        tick(app, '.side input[value="style"]')
         wait("styles du report", lambda: drawn() == SHIPPED + 1, 60)
         app.click('[data-style="warm-01"] .style')
         time.sleep(0.4)
@@ -96,7 +102,7 @@ def styles(start, work, report):
         wait("trois retouchées", lambda: edited(app) == 3, 10)
         app.press("z", "ctrl")
         wait("série rendue", lambda: edited(app) == 1, 10)
-        app.js("document.querySelector(arguments[0]).click()", '.side input[value="photo"]')
+        tick(app, '.side input[value="photo"]')
         wait("modèles", lambda: app.js("return document.querySelectorAll('.models input').length") == 3, 10)
         time.sleep(0.4)
         app.screenshot(shots / "modele.png")

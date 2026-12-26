@@ -12,6 +12,8 @@ export function Pin<T>(props: {
   onMove: (from: T, dx: number, dy: number) => void;
   onSelect?: () => void;
   onRemove?: () => void;
+  /** Un clic, Entrée ou Espace : ouvre ce que la pastille désigne. */
+  onOpen?: () => void;
   /** Donne la main au clavier dès qu'elle apparaît. */
   focus?: boolean;
 }) {
@@ -31,6 +33,7 @@ export function Pin<T>(props: {
       autoFocus={props.focus ?? false}
       style={{ left: props.at[0], top: props.at[1] }}
       onFocus={onSelect}
+      onClick={props.onOpen}
       onPointerDown={(e: PointerEvent) => {
         if (e.button !== 0) return;
         e.stopPropagation();

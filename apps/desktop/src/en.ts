@@ -132,7 +132,7 @@ export const en: Record<Key, string> = {
   "export.mark_on_person":
     "The watermark would land on a protected person. Choose another place, make it smaller, or allow it to move.",
   "export.mark_people_unknown":
-    "We don't know whether somebody is in this photo, so no watermark. Answer in the People tab, or in the library's “Without people” view. A paper margin also accepts it.",
+    "We don't know whether somebody is there, so no watermark. Answer in the People tab, or in the library's “Without people” view. A paper margin also accepts it.",
   "export.mark_too_large": "The watermark is too large for this photo.",
   "export.frame": "If the proportions differ",
   "export.frame_whole": "Whole",

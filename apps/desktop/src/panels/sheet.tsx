@@ -85,6 +85,7 @@ export function SheetPanel({ assetIds }: { assetIds: string[] }) {
       <label className="field">
         <span className="label">{t("sheet.heading")}</span>
         <input
+          className="input"
           data-id="sheet-title"
           value={title}
           maxLength={120}

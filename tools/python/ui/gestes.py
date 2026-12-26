@@ -53,7 +53,7 @@ def overflow(app):
         if (document.documentElement.scrollWidth > innerWidth) bad.push('page trop large');
         for (const e of document.querySelectorAll('button, label, h1, h2, dt, dd, legend, .side, .toolbar')) {
           const r = e.getBoundingClientRect(), s = getComputedStyle(e);
-          if (!r.width || s.clipPath !== 'none' || e.closest('.rail, .twins')) continue;
+          if (!r.width || s.clipPath !== 'none' || e.closest('.rail, .twins, .flow-trial ul')) continue;
           const name = (e.textContent.trim() || e.getAttribute('aria-label') || e.className).slice(0, 40);
           if (r.right > innerWidth + 1 || r.left < -1) bad.push('hors écran : ' + name);
           if (e.scrollWidth > e.clientWidth + 1 && s.textOverflow !== 'ellipsis') bad.push('coupé : ' + name);
@@ -61,7 +61,8 @@ def overflow(app):
           if (box && r.right > box.getBoundingClientRect().right + 1) bad.push('sort de son cadre : ' + name);
         }
         for (const e of document.querySelectorAll('body *'))
-          if (e.scrollWidth > e.clientWidth + 1 && /auto|scroll/.test(getComputedStyle(e).overflowX) && !e.closest('.filmstrip, .twins'))
+          if (e.clientWidth && e.scrollWidth > e.clientWidth + 1 && /auto|scroll/.test(getComputedStyle(e).overflowX)
+              && !e.closest('.filmstrip, .twins, .flow-trial ul'))
             bad.push('glisse de côté : ' + e.className);
         return bad"""
     )

@@ -91,6 +91,7 @@ function Editor(props: { mark: Watermark | null; onDone: (mark: Watermark | null
           <label className="field">
             <span className="label">{t("mark.text")}</span>
             <input
+              className="input"
               data-id="mark-text"
               value={content.text}
               maxLength={120}

@@ -897,7 +897,8 @@ input[type="range"]:hover::-webkit-slider-thumb {
 }
 
 /* Quatre mots longs : deux par ligne, rien ne sort du cadre dans aucune langue. */
-.segments[data-group="text-size"] > div {
+.segments[data-group="text-size"] > div,
+.segments[data-group="export-frame"] > div {
   display: grid;
   grid-template-columns: 1fr 1fr;
 }
@@ -1267,6 +1268,10 @@ input[type="range"]:hover::-webkit-slider-thumb {
   border-radius: 12px;
   background: var(--hue-wash);
   animation: rise var(--slow) var(--ease);
+}
+
+.receipt + .receipt {
+  margin-top: 10px;
 }
 
 .receipt .row {
@@ -2013,6 +2018,7 @@ input[type="range"]:hover::-webkit-slider-thumb {
   max-height: 220px;
   padding: 4px 0 4px 16px;
   overflow-y: auto;
+  overflow-wrap: anywhere;
   user-select: text;
 }
 

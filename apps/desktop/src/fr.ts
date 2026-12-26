@@ -132,7 +132,7 @@ export const fr = {
   "export.mark_on_person":
     "Le filigrane tomberait sur une personne protégée. Choisissez une autre place, plus petite, ou autorisez-le à se déplacer.",
   "export.mark_people_unknown":
-    "On ne sait pas s'il y a quelqu'un sur cette photo : pas de filigrane. Répondez dans l'onglet Personnes, ou dans la vue « Sans personne » de la bibliothèque. Une marge de papier l'accepte aussi.",
+    "On ne sait pas s'il y a quelqu'un : pas de filigrane. Répondez dans l'onglet Personnes, ou dans la vue « Sans personne » de la bibliothèque. Une marge de papier l'accepte aussi.",
   "export.mark_too_large": "Le filigrane est trop grand pour cette photo.",
   "export.frame": "Si les proportions diffèrent",
   "export.frame_whole": "Entière",

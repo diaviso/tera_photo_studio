@@ -101,6 +101,8 @@ export const fr = {
   "guard.review": "À vérifier",
   "guard.full_protection":
     "Chaque pixel a été recalculé et comparé. Aucune IA\u00a0: aucun visage ni texte n'est recréé.",
+  "guard.blend_checked":
+    "Chaque pixel a été recalculé et comparé\u00a0: le mélange est bien celui annoncé.",
   "guard.wrong_space": "Le résultat n'est pas dans le bon espace de couleur.",
   "guard.wrong_shape": "Le résultat n'a pas la taille prévue.",
   "guard.not_classic": "Le résultat diffère du calcul attendu.",
@@ -389,7 +391,7 @@ export const fr = {
 
   "library.empty": "Toutes vos photos, en ordre et en grand",
   "library.empty_text":
-    "Triez, rangez, agrandissez, sur votre ordinateur. Aucun visage, aucun détail n'est inventé.",
+    "Triez, retouchez, agrandissez, sur votre ordinateur. L'IA ne redessine jamais une personne protégée.",
   "library.none": "Choisissez une photo",
   "library.none_text":
     "Un clic la sélectionne, un double-clic l'ouvre. Cochez-en plusieurs pour les trier ou les agrandir ensemble.",
@@ -815,7 +817,7 @@ export const fr = {
     "Vous avez déplacé ou renommé un fichier\u00a0? Ouvrez «\u00a0Introuvables\u00a0», puis «\u00a0Rechercher les originaux\u00a0», et désignez le dossier.\nLe contenu est comparé, pas le nom\u00a0: aucune autre photo ne peut prendre sa place.",
   "help.enlarge": "Agrandir",
   "help.enlarge_text":
-    "Jusqu'à 8 fois, ou en 4K, 8K, 16K. L'image devient plus grande et reste nette, mais aucun détail absent n'est inventé.\nCochez plusieurs photos pour les agrandir ensemble.",
+    "Jusqu'à 8 fois, ou en 4K, 8K, 16K. L'image devient plus grande et reste nette. Aucun détail n'est inventé, sauf si vous demandez celui de l'IA : il est alors estimé, jamais sur les personnes protégées.\nCochez plusieurs photos pour les agrandir ensemble.",
   "help.export": "Enregistrer le résultat",
   "help.export_text":
     "L'export écrit un nouveau fichier dans le dossier choisi. Un fichier existant n'est jamais remplacé.\nLa position GPS est retirée, sauf si vous demandez de la garder. Le titre, l'auteur, les droits et les mots-clés suivent la photo, sauf si vous choisissez «\u00a0Tout retirer\u00a0».",

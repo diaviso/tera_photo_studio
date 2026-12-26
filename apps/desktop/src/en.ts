@@ -101,6 +101,8 @@ export const en: Record<Key, string> = {
   "guard.review": "Needs review",
   "guard.full_protection":
     "Every pixel was computed again and compared. No AI: no face or text is recreated.",
+  "guard.blend_checked":
+    "Every pixel was computed again and compared: the blend is the one announced.",
   "guard.wrong_space": "The result is not in the right colour space.",
   "guard.wrong_shape": "The result does not have the planned size.",
   "guard.not_classic": "The result differs from the expected computation.",
@@ -384,7 +386,7 @@ export const en: Record<Key, string> = {
 
   "library.empty": "All your photos, sorted and larger",
   "library.empty_text":
-    "Sort, organise and enlarge on your own computer. No face and no detail is made up.",
+    "Sort, edit and enlarge on your own computer. AI never redraws a protected person.",
   "library.none": "Choose a photo",
   "library.none_text":
     "Click to select, double-click to open. Tick several to sort or enlarge them together.",
@@ -804,7 +806,7 @@ export const en: Record<Key, string> = {
     "Moved or renamed a file? Open “Not found”, then “Look for the originals”, and point to the folder.\nThe content is compared, not the name: no other photo can take its place.",
   "help.enlarge": "Enlarging",
   "help.enlarge_text":
-    "Up to 8 times, or to 4K, 8K, 16K. The image becomes bigger and stays sharp, but no missing detail is made up.\nTick several photos to enlarge them together.",
+    "Up to 8 times, or to 4K, 8K, 16K. The image becomes bigger and stays sharp. No detail is made up, unless you ask for the AI's: it is then estimated, never on protected people.\nTick several photos to enlarge them together.",
   "help.export": "Saving the result",
   "help.export_text":
     "Exporting writes a new file in the folder you choose. An existing file is never replaced.\nThe GPS position is removed, unless you ask to keep it. The title, creator, rights and keywords follow the photo, unless you choose “Remove everything”.",

@@ -160,6 +160,28 @@ Version 0.4.0 en essai depuis le 25-12-2026. Installateur : 19 points sur 19 (in
 
 Le gate de P4 n'est donc passé que pour ce qui se mesure sans vrai visage.
 
+## Bilan de P5 et P6
+Les deux phases sortent ensemble, en version 0.6.0 : l'assistant et les enchaînements se servent de l'IA de la P5, et une version sans l'autre aurait demandé deux séries d'essais. Preuves et mesures : [ADR-18](../ADR/ADR-18-modeles-0.5.md), [ADR-19](../ADR/ADR-19-agrandissement-0.5.md), [ADR-20](../ADR/ADR-20-automatisation-0.6.md). Limites : [KNOWN_LIMITATIONS.md](../KNOWN_LIMITATIONS.md).
+
+| Test, sur ce qui existe | Résultat |
+|---|---|
+| T07 | en partie : l'effet sur le bruit est mesuré ; pas de moiré |
+| T08 | en partie : l'IA ne reçoit jamais les pixels d'une personne protégée, la tête garde chaque bit ; aucune tête comptée à l'œil sur de vraies photos |
+| T09 | en partie : nettoyage au pinceau, couleurs proches et ciel ; interdits sur une personne et en mode Documentaire ; ni recolorisation, ni remplissage par IA |
+| T10, T12 | bons, sur des images calculées |
+| T13 | bon : mesures dites, rien d'appliqué sans clic, aucune connexion ; seuils réglés sur des images calculées |
+| T15 | bon : boucles et étapes inconnues refusées, essai photo par photo sans rien écrire |
+| T16 | bon avec un faux serveur : empreinte fausse, coupure, disque court, retour au modèle précédent ; le vrai catalogue attend la clé de l'éditeur |
+| T25 | bon, IA comprise |
+| T28 | en partie : carte graphique NVIDIA et processeur ; le processeur prend le relais ; AMD non essayé |
+
+| Reliquat | Statut | Ce qu'il faut |
+|---|---|---|
+| Qualité du détail ajouté sur de vraies photos | BLOCKED | l'avis de personnes qui regardent ; les nombres ne disent pas si c'est beau |
+| Catalogue de modèles en ligne | BLOCKED | la clé de signature de l'éditeur, à créer et à garder hors ligne |
+| Recolorisation, remplissage d'un grand vide | NOT_STARTED | un modèle gratuit dont les droits sont clairs |
+| Carte graphique AMD | BLOCKED | un ordinateur qui en a une |
+
 ## Sous-tâches de chaque phase
 1. Fixer schémas et migrations avant l'interface.
 2. Implémenter l'action entière : chargement, vide, succès, échec, bloqué, hors ligne, annulation.

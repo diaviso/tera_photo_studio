@@ -95,6 +95,12 @@ impl Judged {
     /// Un modèle appris a servi : ce qui a été mesuré autour des personnes.
     pub fn with_learnt(mut self, m: &Measured) -> Self {
         if self.verdict != GuardVerdict::Reject {
+            // « Aucune IA » serait faux ici : c'est le mélange annoncé qui a été recalculé.
+            for reason in &mut self.reasons {
+                if *reason == "guard.full_protection" {
+                    *reason = "guard.blend_checked";
+                }
+            }
             self.reasons.push(match self.rules.zone() {
                 ProtectedZone::Nobody => "guard.learnt_everywhere",
                 _ => "guard.learnt_around",

@@ -24,7 +24,7 @@ Décisions : [ADR-24](ADR/ADR-24-variantes-et-impression-0.9.md).
 - Réduire le moiré de couleur, à zéro par défaut, jamais sur une photo où une personne est protégée.
 - Corrigé : après l'ajout d'une table de couleurs, les autres disparaissaient de la liste jusqu'à la réouverture de l'application.
 
-## Version 0.8 — en cours
+## Version 0.8 — en essai (26 décembre 2026)
 Brancher des services externes, si souhaité. Décisions : [ADR-21](ADR/ADR-21-services-externes-0.8.md).
 
 - L'application est « local uniquement » : rien ne sort tant que cet interrupteur n'est pas coupé.

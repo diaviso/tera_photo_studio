@@ -202,7 +202,15 @@ class App:
         """Vrai clic de souris : échoue si l'élément est absent, grisé ou caché par un autre."""
         script = f"const e = document.querySelector(arguments[0]); return !!e && !e.matches('{BUSY}')"
         wait(f"{css} utilisable", lambda: self.js(script, css))
-        self.ask("POST", f"{self.session}/element/{self.find(css)}/click", {})
+        until = time.monotonic() + 5
+        while True:
+            try:
+                return self.ask("POST", f"{self.session}/element/{self.find(css)}/click", {})
+            except AssertionError as error:
+                # Pendant une transition d'écran, c'est la page entière qui reçoit le clic.
+                if "would receive the click: <html" not in str(error) or time.monotonic() > until:
+                    raise
+                time.sleep(0.1)
 
     def click_text(self, css, text):
         script = "return [...document.querySelectorAll(arguments[0])]"

@@ -73,7 +73,7 @@ def learnt(start, work, report):
         wait("raison dite", lambda: "où sont les personnes" in warned(app), 10)
         report["sans_reponse"], _ = grown(app)
         assert "détails estimés" not in report["sans_reponse"], "IA employée sans savoir où sont les personnes"
-        tab(app, "people")
+        tab(app, "zones")
         app.nobody()
         saved(app)
         tab(app, "enlarge")
@@ -81,6 +81,7 @@ def learnt(start, work, report):
         report["par_ia"], report["par_ia_s"] = grown(app)
         app.screenshot(shots / "resultat.png")
         assert "détails estimés sur toute la photo" in report["par_ia"], report["par_ia"]
+        assert "Aucune IA" not in report["par_ia"], "le rapport se contredit"
         tick(app, '[data-id="learnt-processor"]')
         report["sans_carte"], report["sans_carte_s"] = grown(app)
         assert "détails estimés sur toute la photo" in report["sans_carte"], report["sans_carte"]
@@ -113,13 +114,14 @@ def shelf(start, work, report):
 
     with start(fresh(work, "modeles")) as app:
         opened(app, source, 1)
-        tab(app, "people")
+        tab(app, "zones")
         app.nobody()
         shown()
         report["catalogue_en_ligne"] = app.text('[data-id="catalog-closed"]')
         assert report["catalogue_en_ligne"], "le catalogue fermé ne dit pas pourquoi"
         app.click('[data-id="model-import"]')
         app.choose(bad)
+        app.answer("Importer")
         report["refus"] = wait("refus expliqué", said, 20)
         assert cards() == [], "un fichier quelconque est devenu un modèle"
         app.click('[data-id="model-import"]')

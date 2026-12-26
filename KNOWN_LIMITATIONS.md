@@ -63,6 +63,7 @@ Version 0.7, 25 décembre 2026. Ce que l'application ne fait pas, ou fait à moi
 | Seules les têtes sont surveillées par l'alerte du cadre | un bras, un chien ou un bâtiment coupé n'est pas signalé | - |
 | Moiré : la couleur seulement, vagues de 24 pixels environ au plus | un moiré gris reste ; à pleine force, un trait de couleur de quelques pixels pâlit ; indisponible si une personne est protégée ; jugé sur des images calculées | - |
 | Déformation d'objectif non corrigée | seules les franges colorées le sont | - |
+| Pas de recolorisation d'une photo en noir et blanc, ni de remplissage d'un grand vide par l'IA | le pinceau à réparer recopie un endroit de la photo : il suffit pour une poussière, une rayure ou un petit objet | quand un modèle gratuit aux droits clairs aura été trouvé |
 | Le ciel et les couleurs proches se trouvent par calcul, pas le sujet | le ciel est cherché en haut de la photo : vérifier avec « Voir la zone » ; un sujet qui n'est pas une personne se peint à la main | - |
 | Une photo n'a qu'une variante ouverte à la fois | l'export, les lots, la vignette et la bibliothèque prennent celle-là ; deux variantes ne se comparent pas côte à côte | - |
 | Un groupe de réglages se colle en entier | on choisit la lumière, la couleur, les courbes… mais pas un seul curseur ; une copie s'oublie à la fermeture | - |

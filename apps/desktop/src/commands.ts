@@ -12,6 +12,7 @@ import {
   groups,
   overview,
   projects,
+  selectAll,
   selection,
   show,
   undo,
@@ -283,6 +284,13 @@ export function onKey(e: KeyboardEvent): void {
       const forward = key === "y" || e.shiftKey;
       // Dans le Studio, on annule d'abord la retouche ; ailleurs, le rangement.
       if (!(here && turn(forward ? 1 : -1)) && !forward) void undo();
+    } else if (key === "a" && !typing && !e.defaultPrevented && screen.get() === "library") {
+      // Le clavier peut être resté sur le menu : il rejoint les photos avec la sélection.
+      const grid = document.querySelector<HTMLElement>(".grid");
+      if (!grid || document.querySelector("dialog[open]")) return;
+      e.preventDefault();
+      grid.focus({ preventScroll: true });
+      void selectAll();
     } else if (command[key]) {
       e.preventDefault();
       command[key]();

@@ -9,6 +9,7 @@ et ceux de la retouche : `retouche`, `cadre`, `zones`, `reparer`, `pipette`, `br
 `accorder`, `assistant`, `enchainements`, `ia`, `modeles` ; et celui des lots : `lots`.
 Accessibilité : `acces` (noms, clavier) et `acces-grand` (grand texte, 200 %, animations).
 Services externes, extension et vitesse : `externes`.
+Variantes, collage choisi, légendes et épreuve à l'écran : `variantes`, `epreuve`.
 Images de synthèse seulement. Le bilan de chaque essai est ajouté à `bilan.json`.
 """
 
@@ -35,6 +36,7 @@ from pilot import App, children, wait, window_text, windows
 from retouche import RETOUCH
 from scenery import SRGB, scene
 from styles import STYLES
+from variantes import VARIANTS
 
 GPS = 0x8825
 
@@ -461,7 +463,8 @@ def main():
     work = Path(work).resolve()
     (work / "captures").mkdir(parents=True, exist_ok=True)
     known = {"une": one, "coupure": cut, "annuler": cancel, "fermer": closing, "arret": shutdown, "deux": twice}
-    known |= {"affichage": display, "scenes": scenes} | KNOWN | RETOUCH | PEOPLE | STYLES | FLOWS | LOTS | MODELS | OUTSIDE | ACCESS
+    known |= {"affichage": display, "scenes": scenes} | KNOWN | RETOUCH | PEOPLE
+    known |= STYLES | FLOWS | LOTS | MODELS | OUTSIDE | ACCESS | VARIANTS
     made = {"lot": lambda n: batch(int(n)), "captures": lambda n: captures(n or "fr")}
     results = work / "bilan.json"
     failed = False

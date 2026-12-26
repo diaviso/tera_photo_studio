@@ -344,7 +344,7 @@ export const fr = {
   "settings.gpu": "Carte graphique",
   "settings.gpu_none": "Aucune détectée",
   "settings.gpu_note":
-    "Les calculs se font pour l'instant sur le processeur. La carte graphique servira aux futurs modèles d'IA.",
+    "La carte graphique accélère l'agrandissement par IA. Les autres calculs se font sur le processeur.",
   "settings.disk": "Espace libre",
   "settings.formats": "Formats",
   "settings.format_yes": "Ouvre et exporte",
@@ -774,10 +774,10 @@ export const fr = {
   "privacy.originals": "Vos originaux sont intouchables",
   "privacy.strict": "Les visages ne sont pas recréés",
   "privacy.strict_text":
-    "IdentityLock Strict est actif pour chaque photo et chaque lot. L'agrandissement n'utilise pas d'IA, et chaque résultat est contrôlé avant l'export.",
+    "IdentityLock Strict est actif d'office pour chaque photo et chaque lot. L'IA ne redessine jamais une personne protégée, et chaque résultat est contrôlé avant l'export.",
   "privacy.measures": "Personne n'est reconnu",
   "privacy.measures_text":
-    "Le tri mesure la netteté, la lumière et les couleurs. Il ne cherche ni visage, ni nom.",
+    "L'application cherche où sont les têtes, pour les protéger. Elle ne sait pas de qui il s'agit et n'en garde aucune empreinte.",
 
   "keys.everywhere": "Partout",
   "keys.shift": "Maj",

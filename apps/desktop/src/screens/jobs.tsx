@@ -287,12 +287,18 @@ function Card(props: { group: Group; crowded: boolean; onExport: (ids: string[])
             </Button>
           )}
           {cancellable.length > 0 && (
-            <Button icon="close" onClick={() => changeAll("queue.cancel", cancellable)}>
+            <Button
+              id="job-cancel"
+              icon="close"
+              onClick={() => changeAll("queue.cancel", cancellable)}
+            >
               {t("jobs.cancel")}
             </Button>
           )}
           {!active && redo.length > 0 && (
-            <Button onClick={() => changeAll("queue.retry", redo)}>{t("jobs.retry")}</Button>
+            <Button id="job-retry" onClick={() => changeAll("queue.retry", redo)}>
+              {t("jobs.retry")}
+            </Button>
           )}
           {first.state === "needs_reconciliation" && (
             <Button id="job-look" icon="remote" onClick={() => goSettings("services")}>

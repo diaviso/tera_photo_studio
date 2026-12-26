@@ -22,12 +22,12 @@ use crate::fault::{Fault, Result};
 use crate::time::{now_ms, text};
 use crate::{Inner, lock};
 
-const CATALOG: &str = "catalog.sqlite";
+pub const CATALOG: &str = "catalog.sqlite";
 const MANIFEST: &str = "manifest.json";
 const PREFIX: &str = "TeraPhoto Studio ";
 /// Copie inachevée : jamais lue, effacée au démarrage suivant.
 const PARTIAL: &str = ".partial";
-const DAMAGED: Fault = Fault::new(ErrorCode::Internal, "backup.damaged");
+pub const DAMAGED: Fault = Fault::new(ErrorCode::Internal, "backup.damaged");
 
 #[derive(Serialize, Deserialize)]
 #[serde(rename_all = "camelCase", deny_unknown_fields)]
@@ -132,13 +132,51 @@ fn manifest(folder: &Path) -> Option<Backup> {
 }
 
 /// Copies terminées, la plus récente d'abord.
-fn list(parent: &Path) -> Vec<(Backup, PathBuf)> {
+pub fn list(parent: &Path) -> Vec<(Backup, PathBuf)> {
     let entries = fs::read_dir(parent).into_iter().flatten().flatten();
     let folders = entries.map(|e| e.path());
     let finished = folders.filter(|p| !p.to_string_lossy().ends_with(PARTIAL));
     let mut all: Vec<_> = finished.filter_map(|p| Some((manifest(&p)?, p))).collect();
     all.sort_by(|a, b| b.0.created_at.0.cmp(&a.0.created_at.0));
     all
+}
+
+/// Empreintes des photos d'un catalogue.
+pub fn photos(db: &Connection) -> Result<HashSet<String>> {
+    let mut q = db.prepare("SELECT content_sha256 FROM assets")?;
+    let rows = q.query_map([], |r| r.get(0))?;
+    Ok(rows.collect::<rusqlite::Result<_>>()?)
+}
+
+/// Relit toute une copie sans rien changer. Rend sa description et les empreintes de ses photos.
+pub fn examine(folder: &Path) -> Result<(Backup, HashSet<String>)> {
+    let backup = manifest(folder).ok_or(Fault::invalid("backup.no_manifest"))?;
+    if backup.schema_version > SCHEMA {
+        return Err(Fault::invalid("backup.too_recent"));
+    }
+    let file = folder.join(CATALOG);
+    if sha256(&file)? != backup.sha256.0 {
+        return Err(DAMAGED);
+    }
+    // Un fichier choisi par l'utilisateur peut venir d'ailleurs : lecture seule, et aucune
+    // fonction appelée par son schéma.
+    let flags = OpenFlags::SQLITE_OPEN_READ_ONLY | OpenFlags::SQLITE_OPEN_NO_MUTEX;
+    let db = Connection::open_with_flags(&file, flags)?;
+    db.execute_batch("PRAGMA trusted_schema = OFF;")?;
+    if !healthy(&db)? {
+        return Err(DAMAGED);
+    }
+    let found = photos(&db)?;
+    Ok((backup, found))
+}
+
+/// Dit pourquoi une copie ne convient pas, avec un texte que l'écran connaît.
+pub fn refusal(e: Fault) -> Fault {
+    if e.key.starts_with("backup.") || e == Fault::SPACE {
+        e
+    } else {
+        DAMAGED
+    }
 }
 
 impl Inner {
@@ -166,9 +204,15 @@ impl Inner {
             write(&db, folder, BackupKind::Daily, &self.config.version)?;
         }
         let all = list(folder).into_iter();
-        let automatic = all.filter(|b| b.0.kind != BackupKind::Manual);
-        for (_, old) in automatic.skip(settings.keep as usize) {
-            fs::remove_dir_all(old)?;
+        let ours = [BackupKind::Daily, BackupKind::Migration];
+        let automatic = all.filter(|b| ours.contains(&b.0.kind));
+        // La dernière copie d'une version plus ancienne permet d'y revenir : elle reste aussi.
+        let mut before = false;
+        for (i, (b, old)) in automatic.enumerate() {
+            let last_before = b.schema_version < SCHEMA && !std::mem::replace(&mut before, true);
+            if i >= settings.keep as usize && !last_before {
+                fs::remove_dir_all(old)?;
+            }
         }
         Ok(())
     }
@@ -204,46 +248,22 @@ impl Inner {
         Ok(Empty {})
     }
 
+    /// Dossier d'une copie de la liste, ou choisi par l'utilisateur.
+    pub fn chosen_backup(&self, id: Option<BackupId>, grant: Option<GrantId>) -> Result<PathBuf> {
+        match (id, grant) {
+            (Some(id), _) => self.backup_folder(id),
+            (_, Some(id)) => self.granted(id, Some(GrantKind::Folder)),
+            _ => Err(Fault::invalid("errors.invalid_request")),
+        }
+    }
+
     /// Simulation de restauration : tout est lu, rien n'est changé.
     pub fn verify_backup(&self, r: &BackupVerifyRequest) -> Result<BackupVerifyResponse> {
-        let folder = match (r.backup_id, r.grant_id) {
-            (Some(id), _) => self.backup_folder(id)?,
-            (_, Some(id)) => self.granted(id, Some(GrantKind::Folder))?,
-            _ => return Err(Fault::invalid("errors.invalid_request")),
-        };
+        let folder = self.chosen_backup(r.backup_id, r.grant_id)?;
         let backup = manifest(&folder);
-        let sql = "SELECT content_sha256 FROM assets";
-        let hashes = |db: &Connection| -> Result<HashSet<String>> {
-            let mut q = db.prepare(sql)?;
-            let rows = q.query_map([], |r| r.get(0))?;
-            Ok(rows.collect::<rusqlite::Result<_>>()?)
-        };
-        let check = |b: &Backup| -> Result<HashSet<String>> {
-            if b.schema_version > SCHEMA {
-                return Err(Fault::invalid("backup.too_recent"));
-            }
-            let file = folder.join(CATALOG);
-            if sha256(&file)? != b.sha256.0 {
-                return Err(DAMAGED);
-            }
-            // Un fichier choisi par l'utilisateur peut venir d'ailleurs : lecture seule,
-            // et aucune fonction appelée par son schéma.
-            let flags = OpenFlags::SQLITE_OPEN_READ_ONLY | OpenFlags::SQLITE_OPEN_NO_MUTEX;
-            let db = Connection::open_with_flags(&file, flags)?;
-            db.execute_batch("PRAGMA trusted_schema = OFF;")?;
-            if healthy(&db)? {
-                hashes(&db)
-            } else {
-                Err(DAMAGED)
-            }
-        };
-        let read = match &backup {
-            Some(b) => check(b),
-            None => Err(Fault::invalid("backup.no_manifest")),
-        };
-        Ok(match read {
-            Ok(saved) => {
-                let now = self.db(|db| hashes(db))?;
+        Ok(match examine(&folder) {
+            Ok((_, saved)) => {
+                let now = self.db(photos)?;
                 BackupVerifyResponse {
                     backup,
                     intact: true,
@@ -255,14 +275,7 @@ impl Inner {
             Err(e) => BackupVerifyResponse {
                 backup,
                 intact: false,
-                reason_key: Some(MessageKey(
-                    if e.key.starts_with("backup.") {
-                        e.key
-                    } else {
-                        DAMAGED.key
-                    }
-                    .into(),
-                )),
+                reason_key: Some(MessageKey(refusal(e).key.into())),
                 only_in_backup: 0,
                 only_now: 0,
             },

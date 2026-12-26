@@ -81,6 +81,7 @@ export const SECTIONS: [Section, IconName][] = [
   ["extensions", "album"],
   ["privacy", "shield"],
   ["keyboard", "keyboard"],
+  ["updates", "reset"],
   ["about", "info"],
 ];
 
@@ -247,6 +248,18 @@ export function search(all: Command[], text: string): Command[] {
     return [{ c, rank }];
   });
   return ranked.sort((a, b) => a.rank - b.rank).map((r) => r.c);
+}
+
+/** L'utilisateur a coupé les raccourcis d'une seule touche : elles n'agissent plus que dans un champ. */
+export function quietLetters(): () => void {
+  const stop = (e: KeyboardEvent) => {
+    if (e.ctrlKey || e.altKey || e.metaKey || !/^[\p{L}\d]$/u.test(e.key)) return;
+    const field = "input:not([type=radio], [type=checkbox], [type=range]), select, textarea";
+    if (e.target instanceof HTMLElement && e.target.closest(field)) return;
+    e.stopImmediatePropagation();
+  };
+  window.addEventListener("keydown", stop, true);
+  return () => window.removeEventListener("keydown", stop, true);
 }
 
 /** Raccourcis valables sur tous les écrans. */

@@ -141,12 +141,14 @@ pub const COMMANDS: &[(&str, u8)] = &[
     ("backup.verify", 2),
     ("backup.restore", 9),
     ("diagnostics.export", 9),
+    ("diagnostics.clear", 9),
+    ("updater.status", 9),
     ("updater.check", 9),
     ("updater.install", 9),
 ];
 
 /// Phases dont les contrats sont écrits, sauf [`TO_COME`].
-pub const DEFINED: [u8; 8] = [1, 2, 3, 4, 5, 6, 7, 8];
+pub const DEFINED: [u8; 9] = [1, 2, 3, 4, 5, 6, 7, 8, 9];
 
 /// Commandes de ces phases dont le contrat reste à écrire : elles sont encore refusées.
 pub const TO_COME: &[&str] = &[];

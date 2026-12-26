@@ -64,23 +64,27 @@ pub fn signed_message(catalog: &[u8]) -> Vec<u8> {
     [PURPOSE, catalog].concat()
 }
 
+/// Vrai si l'une de ces clés publiques, en hexadécimal, a signé ce message.
+pub fn genuine(message: &[u8], signature: &str, keys: &[String]) -> bool {
+    let Some(signature) = bytes(signature) else {
+        return false;
+    };
+    keys.iter().any(|key| {
+        let key = bytes(key).filter(|k| k.len() == 32);
+        key.is_some_and(|k| {
+            let key = UnparsedPublicKey::new(&ED25519, k);
+            key.verify(message, &signature).is_ok()
+        })
+    })
+}
+
 /// Ouvre un catalogue signé par l'une de ces clés publiques, écrites en hexadécimal.
 pub fn open(signed: &SignedCatalog, keys: &[String]) -> Result<ModelCatalog, Refusal> {
     if signed.signature.trim().is_empty() || keys.is_empty() {
         return Err(whole("models.catalog_unsigned"));
     }
-    let altered = whole("models.catalog_altered");
-    let signature = bytes(&signed.signature).ok_or(altered.clone())?;
-    let message = signed_message(&signed.bytes);
-    let genuine = |key: &String| {
-        let key = bytes(key).filter(|k| k.len() == 32);
-        key.is_some_and(|k| {
-            let key = UnparsedPublicKey::new(&ED25519, k);
-            key.verify(&message, &signature).is_ok()
-        })
-    };
-    if !keys.iter().any(genuine) {
-        return Err(altered);
+    if !genuine(&signed_message(&signed.bytes), &signed.signature, keys) {
+        return Err(whole("models.catalog_altered"));
     }
     read(&signed.bytes)
 }

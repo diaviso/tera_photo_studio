@@ -35,8 +35,10 @@ export function Button(props: {
       type={props.type ?? "button"}
       className={`button ${props.kind ?? ""}`}
       data-hue={props.hue}
-      onClick={props.onClick}
-      disabled={busy || (props.disabled ?? false)}
+      onClick={busy ? undefined : props.onClick}
+      disabled={props.disabled ?? false}
+      // Grisé, il perdrait le clavier au milieu du travail qu'il vient de lancer.
+      aria-disabled={busy || undefined}
       aria-busy={busy}
       aria-pressed={props.pressed}
       data-id={props.id}
@@ -147,23 +149,34 @@ export function NumberField(props: {
   max: number;
   onChange: (value: number | null) => void;
 }) {
+  const t = useText();
   const [typed, setTyped] = useState(String(props.value ?? ""));
+  const { min, max } = props;
+  const fits = (text: string) => text !== "" && Number(text) >= min && Number(text) <= max;
+  const wrong = typed !== "" && !fits(typed);
   return (
     <Field label={props.label}>
       {(id) => (
-        <input
-          id={id}
-          className="input"
-          inputMode="numeric"
-          value={typed}
-          aria-invalid={props.value === null}
-          onChange={(e) => {
-            const text = e.target.value.replace(/\D/g, "").slice(0, 6);
-            setTyped(text);
-            const n = Number(text);
-            props.onChange(text !== "" && n >= props.min && n <= props.max ? n : null);
-          }}
-        />
+        <>
+          <input
+            id={id}
+            className="input"
+            inputMode="numeric"
+            value={typed}
+            aria-invalid={props.value === null || wrong}
+            aria-describedby={wrong ? `${id}-why` : undefined}
+            onChange={(e) => {
+              const text = e.target.value.replace(/\D/g, "").slice(0, 6);
+              setTyped(text);
+              props.onChange(fits(text) ? Number(text) : null);
+            }}
+          />
+          {wrong && (
+            <p className="note warning" id={`${id}-why`}>
+              {t("field.between", { min, max })}
+            </p>
+          )}
+        </>
       )}
     </Field>
   );
@@ -550,6 +563,10 @@ export function Menu(props: {
   }, [at]);
   const move = (by: number) => {
     const all = [...(box.current?.querySelectorAll<HTMLElement>("button:enabled") ?? [])];
+    if (!Number.isFinite(by)) {
+      all.at(by < 0 ? 0 : -1)?.focus();
+      return;
+    }
     const now = all.indexOf(document.activeElement as HTMLElement);
     all[(now + by + all.length) % all.length]?.focus();
   };
@@ -562,10 +579,15 @@ export function Menu(props: {
       aria-label={props.label}
       onToggle={(e) => e.newState === "closed" && onClose()}
       onKeyDown={(e) => {
-        const by = { ArrowDown: 1, ArrowUp: -1 }[e.key];
+        const ends = { Home: Number.NEGATIVE_INFINITY, End: Number.POSITIVE_INFINITY };
+        const by = { ArrowDown: 1, ArrowUp: -1, ...ends }[e.key];
         if (by) {
           e.preventDefault();
           move(by);
+        } else if (e.key === "Tab") {
+          // On ne sort pas d'un menu en le laissant ouvert derrière soi.
+          e.preventDefault();
+          box.current?.hidePopover();
         }
         // Les touches de la bibliothèque n'agissent pas derrière un menu ouvert.
         e.stopPropagation();
@@ -657,9 +679,19 @@ export function Dialog(props: {
 }) {
   const box = useRef<HTMLDialogElement>(null);
   const title = useId();
+  const from = useRef<Element | null>(null);
   useLayoutEffect(() => {
+    from.current = document.activeElement;
     box.current?.showModal();
   }, []);
+  // Retirée d'un coup, la boîte ne rend pas d'elle-même le clavier à qui l'a ouverte.
+  useEffect(
+    () => () => {
+      const back = from.current;
+      if (document.activeElement === document.body && back instanceof HTMLElement) back.focus();
+    },
+    [],
+  );
   return (
     <dialog
       ref={box}

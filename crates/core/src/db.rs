@@ -94,7 +94,7 @@ pub fn healthy(db: &Connection) -> rusqlite::Result<bool> {
     Ok(health == "ok" && !links.exists([])?)
 }
 
-fn migrate(db: &mut Connection) -> rusqlite::Result<()> {
+pub fn migrate(db: &mut Connection) -> rusqlite::Result<()> {
     let done = version(db)?;
     for (i, step) in MIGRATIONS.iter().enumerate().skip(done as usize) {
         let tx = db.transaction_with_behavior(TransactionBehavior::Exclusive)?;

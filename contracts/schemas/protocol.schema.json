@@ -448,6 +448,13 @@
       ],
       "type": "object"
     },
+    "AppVersion": {
+      "description": "Version de l'application : trois nombres.",
+      "maxLength": 20,
+      "minLength": 5,
+      "pattern": "^(?:0|[1-9]\\d{0,4})\\.(?:0|[1-9]\\d{0,4})\\.(?:0|[1-9]\\d{0,4})$",
+      "type": "string"
+    },
     "ArtifactId": {
       "description": "Image produite : référence, candidat, maître ou rendu.",
       "pattern": "^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$",
@@ -1261,11 +1268,12 @@
       "type": "string"
     },
     "BackupKind": {
-      "description": "Pourquoi la copie a été faite.",
+      "description": "Pourquoi la copie a été faite. `before_restore` : le catalogue qu'une sauvegarde a remplacé.",
       "enum": [
         "daily",
         "migration",
-        "manual"
+        "manual",
+        "before_restore"
       ],
       "type": "string"
     },
@@ -1282,6 +1290,46 @@
       },
       "required": [
         "items"
+      ],
+      "type": "object"
+    },
+    "BackupRestoreRequest": {
+      "additionalProperties": false,
+      "description": "Une copie de la liste, ou le dossier d'une copie choisi par l'utilisateur. Une boîte de\nWindows demande l'accord.",
+      "properties": {
+        "backupId": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/BackupId"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "grantId": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/GrantId"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        }
+      },
+      "type": "object"
+    },
+    "BackupRestoreResponse": {
+      "additionalProperties": false,
+      "description": "`true` : la copie est prête et prendra la place du catalogue à la prochaine ouverture du\ncœur.",
+      "properties": {
+        "accepted": {
+          "type": "boolean"
+        }
+      },
+      "required": [
+        "accepted"
       ],
       "type": "object"
     },
@@ -3434,6 +3482,46 @@
       ],
       "type": "object"
     },
+    "DiagnosticsExportRequest": {
+      "additionalProperties": false,
+      "description": "`null` : texte à relire. Un dossier : enregistre exactement le dernier texte relu.",
+      "properties": {
+        "grantId": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/GrantId"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        }
+      },
+      "type": "object"
+    },
+    "DiagnosticsExportResponse": {
+      "additionalProperties": false,
+      "properties": {
+        "fileName": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/DisplayText"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "text": {
+          "maxLength": 100000,
+          "type": "string"
+        }
+      },
+      "required": [
+        "text"
+      ],
+      "type": "object"
+    },
     "DimensionSpec": {
       "description": "Taille demandée.",
       "oneOf": [
@@ -3530,8 +3618,17 @@
         "language": {
           "$ref": "#/$defs/Language"
         },
+        "letters": {
+          "default": true,
+          "description": "Raccourcis d'une seule touche. Faux : les lettres et les chiffres ne font rien hors d'un champ.",
+          "type": "boolean"
+        },
         "motion": {
           "$ref": "#/$defs/Motion"
+        },
+        "textSize": {
+          "$ref": "#/$defs/TextSize",
+          "default": "usual"
         },
         "theme": {
           "$ref": "#/$defs/Theme"
@@ -8587,6 +8684,7 @@
         "styles",
         "workflows",
         "model_file",
+        "update_file",
         "watermark",
         "extension"
       ],
@@ -11699,6 +11797,22 @@
     "ResourceSettings": {
       "additionalProperties": false,
       "properties": {
+        "engineMemoryBytes": {
+          "default": null,
+          "description": "Mémoire accordée au moteur photo ; `null` : les trois quarts de celle de l'ordinateur.",
+          "format": "uint64",
+          "maximum": 9007199254740991,
+          "minimum": 2147483648,
+          "type": [
+            "integer",
+            "null"
+          ]
+        },
+        "processorOnly": {
+          "default": false,
+          "description": "L'IA n'utilise jamais la puce graphique.",
+          "type": "boolean"
+        },
         "storeLimitBytes": {
           "description": "Place des images de travail ; `null` : selon le disque.",
           "format": "uint64",
@@ -12595,6 +12709,16 @@
       ],
       "type": "string"
     },
+    "TextSize": {
+      "description": "Taille du texte et des boutons, en plus de l'échelle de Windows.",
+      "enum": [
+        "usual",
+        "large",
+        "larger",
+        "largest"
+      ],
+      "type": "string"
+    },
     "Theme": {
       "enum": [
         "auto",
@@ -12670,6 +12794,126 @@
       "maximum": 1.0,
       "minimum": 0.0,
       "type": "number"
+    },
+    "UpdateOffer": {
+      "additionalProperties": false,
+      "description": "Une version que l'on peut installer.",
+      "properties": {
+        "notes": {
+          "$ref": "#/$defs/LocalText"
+        },
+        "publishedAt": {
+          "$ref": "#/$defs/Timestamp"
+        },
+        "sizeBytes": {
+          "format": "uint64",
+          "maximum": 1073741824,
+          "minimum": 1,
+          "type": "integer"
+        },
+        "version": {
+          "$ref": "#/$defs/AppVersion"
+        }
+      },
+      "required": [
+        "version",
+        "publishedAt",
+        "sizeBytes",
+        "notes"
+      ],
+      "type": "object"
+    },
+    "UpdaterCheckRequest": {
+      "additionalProperties": false,
+      "description": "Une annonce signée choisie par l'utilisateur ; `null` : l'adresse de l'éditeur. C'est la\nseule demande de cette application qui se connecte pour une mise à jour.",
+      "properties": {
+        "grantId": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/GrantId"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        }
+      },
+      "type": "object"
+    },
+    "UpdaterInstallRequest": {
+      "additionalProperties": false,
+      "description": "La version trouvée, ou la précédente. Une boîte de Windows demande l'accord.",
+      "properties": {
+        "version": {
+          "$ref": "#/$defs/AppVersion"
+        }
+      },
+      "required": [
+        "version"
+      ],
+      "type": "object"
+    },
+    "UpdaterInstallResponse": {
+      "additionalProperties": false,
+      "description": "`true` : l'installateur est lancé et l'application va se fermer.",
+      "properties": {
+        "started": {
+          "type": "boolean"
+        }
+      },
+      "required": [
+        "started"
+      ],
+      "type": "object"
+    },
+    "UpdaterStatus": {
+      "additionalProperties": false,
+      "properties": {
+        "found": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/UpdateOffer"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "description": "Trouvée par la dernière vérification."
+        },
+        "kept": {
+          "description": "L'installateur de la version en service est gardé : on pourra y revenir.",
+          "type": "boolean"
+        },
+        "online": {
+          "description": "Une adresse a été fixée à la construction. Faux : seul un fichier signé peut servir.",
+          "type": "boolean"
+        },
+        "previous": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/UpdateOffer"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "description": "Version d'avant, dont l'installateur a été gardé."
+        },
+        "ready": {
+          "description": "L'application a de quoi vérifier une mise à jour. Faux : aucune n'est acceptée.",
+          "type": "boolean"
+        },
+        "version": {
+          "$ref": "#/$defs/AppVersion"
+        }
+      },
+      "required": [
+        "version",
+        "ready",
+        "online",
+        "kept"
+      ],
+      "type": "object"
     },
     "Viewport": {
       "additionalProperties": false,

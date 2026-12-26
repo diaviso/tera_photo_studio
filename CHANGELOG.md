@@ -1,5 +1,16 @@
 # Journal des changements
 
+## Version 0.9 — en cours
+Ce qui protège quand quelque chose tourne mal. Décisions : [ADR-22](ADR/ADR-22-version-candidate-0.9.md).
+
+- Remettre une sauvegarde depuis l'application. Le catalogue remplacé est gardé ; aucune photo n'est touchée. Si le catalogue ne s'ouvre plus, la dernière sauvegarde lisible est proposée au démarrage.
+- Mises à jour signées, avec retour à la version précédente. Fermées tant que la clé de l'éditeur n'existe pas.
+- Un texte de diagnostic à relire, puis à donner à la personne qui aide : ni photo, ni nom, ni chemin, ni clé.
+- Réglages : taille du texte, raccourcis d'une seule touche, carte graphique, mémoire du moteur.
+- Clavier et lecteur d'écran : le clavier ne se perd plus après un travail, une boîte ou un changement d'écran ; les photos de la bibliothèque se lisent d'une phrase.
+- Aide : une rubrique par écran.
+- Désinstallation : garder les données, par défaut, ou les effacer.
+
 ## Version 0.8 — en cours
 Brancher des services externes, si souhaité. Décisions : [ADR-21](ADR/ADR-21-services-externes-0.8.md).
 

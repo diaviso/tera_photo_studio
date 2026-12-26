@@ -39,7 +39,10 @@ pub fn write<T: Serialize>(db: &Connection, key: &str, value: &T) -> Result<()> 
 /// Une ligne illisible redonne la valeur d'origine de sa section, sans toucher aux autres.
 pub fn load(db: &Connection) -> Settings {
     let mut s = Settings::default();
-    let limits = |r: &ResourceSettings| r.store_limit_bytes.is_none_or(|b| b >= MIN_STORE);
+    let limits = |r: &ResourceSettings| {
+        r.store_limit_bytes.is_none_or(|b| b >= MIN_STORE)
+            && r.engine_memory_bytes.is_none_or(|b| b >= MIN_MEMORY)
+    };
     let quality = |e: &ExportSettings| (60..=100).contains(&e.quality);
     s.welcomed = read(db, "welcomed").unwrap_or(s.welcomed);
     s.display = read(db, "display").unwrap_or(s.display);
@@ -77,13 +80,25 @@ pub fn clear_old_folders(db: &Connection, current: &Path) -> Result<()> {
                 let _ = fs::remove_file(entry.path());
             }
         }
-        let _ = fs::remove_dir_all(folder.join("jobs"));
+        // Écrits par l'application seule ; les masques décrivent des personnes.
+        for ours in ["jobs", "masks", "luts"] {
+            let _ = fs::remove_dir_all(folder.join(ours));
+        }
         // Refusé par Windows si un autre fichier s'y trouve : il reste donc intact.
         let _ = fs::remove_dir(store);
         let _ = fs::remove_dir(folder);
     }
     left.truncate(20);
     write(db, OLD_FOLDERS, &left)
+}
+
+/// À la désinstallation, si l'utilisateur efface ses données : vide aussi le dossier de travail
+/// qu'il avait choisi ailleurs. N'y efface que nos fichiers.
+pub fn leave(db: &Connection) -> Result<()> {
+    let mut old: Vec<String> = read(db, OLD_FOLDERS).unwrap_or_default();
+    old.extend(read::<String>(db, WORK_FOLDER));
+    write(db, OLD_FOLDERS, &old)?;
+    clear_old_folders(db, Path::new(""))
 }
 
 /// Taille des fichiers d'un dossier.

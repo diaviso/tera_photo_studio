@@ -41,13 +41,16 @@ mod preview;
 mod profiles;
 mod provenance;
 mod recipe;
+mod restore;
 mod services;
 mod settings;
 mod sheet;
 mod size;
 mod store;
 mod suggest;
+mod support;
 mod time;
+mod updates;
 mod upscale;
 mod white;
 mod words;
@@ -84,6 +87,8 @@ pub trait Host: Send + Sync + 'static {
     /// Boîte de Windows, jamais la page (ADR-04). Vrai seulement si l'utilisateur accepte ;
     /// fermer la boîte est un refus.
     fn confirm(&self, question: &Question<'_>, language: Language) -> bool;
+    /// Lance cet installateur, déjà vérifié et accepté, puis ferme l'application.
+    fn install(&self, installer: &Path) -> std::io::Result<()>;
     /// Boîte d'identification de Windows, où l'utilisateur colle la clé de ce service. La page
     /// n'en voit rien. `None` : il a fermé la boîte.
     fn secret(&self, service: &str, language: Language) -> std::io::Result<Option<Secret>>;
@@ -96,6 +101,12 @@ pub use import::photo_extensions;
 pub use link::Shipped;
 pub use mode::Question;
 pub use people::People;
+pub use restore::Rescue;
+pub use updates::Updates;
+/// De quoi signer et lire une annonce de mise à jour hors de l'application.
+pub mod update_notice {
+    pub use crate::updates::{SignedNotice, open, signed_message};
+}
 pub use services::{Ask, Got, Lost, Outside, Secret, Vault, Wire};
 
 pub struct Config {
@@ -109,6 +120,8 @@ pub struct Config {
     pub detector: Option<Detector>,
     /// Catalogue des modèles à installer. Absent : seul l'import d'un fichier reste possible.
     pub hub: Option<Hub>,
+    /// Mises à jour signées. Absent : aucune n'est proposée.
+    pub updates: Option<Updates>,
     /// Dossier des modèles d'agrandissement. Absent, ou sans le bon fichier : méthode classique.
     pub upscalers: Option<PathBuf>,
     /// Réseau et coffre des services externes. Absents : ils n'existent pas, réglage ou non.
@@ -205,6 +218,10 @@ pub(crate) struct Inner {
     sequence: Mutex<u64>,
     stopping: AtomicBool,
     hub: hub::State,
+    /// Mise à jour trouvée par la dernière vérification.
+    update: Mutex<Option<updates::Found>>,
+    /// Diagnostic que l'utilisateur vient de relire.
+    diagnostic: Mutex<String>,
     log: Mutex<()>,
     _lock: File,
 }
@@ -216,6 +233,16 @@ pub struct Core {
 
 fn lock<T>(m: &Mutex<T>) -> MutexGuard<'_, T> {
     m.lock().unwrap_or_else(PoisonError::into_inner)
+}
+
+/// Une seule application à la fois dans ce dossier de données.
+fn hold(data: &Path) -> std::result::Result<File, StartError> {
+    let mut options = File::options();
+    let options = options.write(true).create(true).truncate(false);
+    let held = options
+        .share_mode(0)
+        .open(data.join("catalog").join("lock"));
+    held.map_err(|_| StartError::AlreadyOpen)
 }
 
 impl Core {
@@ -234,13 +261,8 @@ impl Core {
         for f in [&folders.thumbs, &folders.masks, &folders.log, &folders.work] {
             fs::create_dir_all(f).map_err(folder)?;
         }
-        let held = File::options()
-            .write(true)
-            .create(true)
-            .truncate(false)
-            .share_mode(0)
-            .open(data.join("catalog").join("lock"))
-            .map_err(|_| StartError::AlreadyOpen)?;
+        let held = hold(&data)?;
+        restore::apply(&folders.catalog()).map_err(folder)?;
         let files = db::Files {
             catalog: folders.catalog(),
             backups: folders.backups.clone(),
@@ -260,20 +282,22 @@ impl Core {
             folders.work = chosen;
         }
         let _ = settings::clear_old_folders(&connection, &folders.work);
-        let memory = tp_platform::system::memory() / 4 * 3;
+        let memory = (tp_platform::system::memory() / 4 * 3).max(2 << 30);
+        let settings = settings::load(&connection);
+        let wanted = settings.resources.engine_memory_bytes;
         let launcher = Launcher {
             program: config.worker.clone(),
             raw: config.raw.clone(),
             sandbox,
             folder: folders.work.clone(),
-            max_memory: memory.max(2 << 30),
+            max_memory: wanted.map_or(memory, |w| w.min(memory)),
         };
         let inner = Arc::new(Inner {
             config,
             folders,
             launcher,
             host,
-            settings: Mutex::new(settings::load(&connection)),
+            settings: Mutex::new(settings),
             undo: Mutex::default(),
             groups: Mutex::default(),
             saving: Mutex::default(),
@@ -300,11 +324,20 @@ impl Core {
             sequence: Mutex::default(),
             stopping: AtomicBool::new(false),
             hub: hub::State::default(),
+            update: Mutex::default(),
+            diagnostic: Mutex::default(),
             log: Mutex::default(),
             _lock: held,
         });
         inner.recover().map_err(|_| StartError::CatalogDamaged)?;
         inner.write_log("start", "");
+        let (catalog, backups) = (inner.folders.catalog(), &inner.folders.backups);
+        if let Err(e) = restore::settle(&catalog, backups, &inner.config.version) {
+            inner.write_log("backup.restore", e.key);
+        }
+        if let Err(e) = inner.sweep_updates() {
+            inner.write_log("updates.sweep", e.key);
+        }
         let models = inner.prepare_models().and_then(|()| inner.recover_models());
         if let Err(e) = models {
             inner.write_log("models.recover", e.key);
@@ -350,6 +383,17 @@ impl Core {
     /// Retire de Windows l'identité isolée, à la désinstallation.
     pub fn uninstall() {
         let _ = Sandbox::remove(SANDBOX);
+    }
+
+    /// L'utilisateur efface aussi ses données : vide le dossier de travail choisi ailleurs. Le
+    /// désinstallateur efface le reste. Ni les photos ni les exports ne sont touchés.
+    pub fn forget(data: &Path) {
+        let catalog = data.join("catalog").join("catalog.sqlite");
+        if catalog.exists()
+            && let Ok(db) = db::connect(&catalog)
+        {
+            let _ = settings::leave(&db);
+        }
     }
 }
 

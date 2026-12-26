@@ -197,6 +197,105 @@ export const fr = {
   "report_file.saved": "Bilan enregistré : {name}",
   "report_file.note":
     "Le fichier donne une ligne par photo : son nom, son état, ses dimensions et le temps passé.",
+  "section.updates": "Mises à jour",
+  "field.between": "Entre {min} et {max}.",
+  "settings.text_size": "Taille du texte",
+  "settings.text_usual": "Habituelle",
+  "settings.text_large": "Grande",
+  "settings.text_larger": "Plus grande",
+  "settings.text_largest": "Très grande",
+  "settings.text_note":
+    "Agrandit aussi les boutons, autant que la fenêtre le permet. Une fenêtre plus grande laisse plus de place.",
+  "settings.letters": "Raccourcis d'une seule touche",
+  "settings.letters_text":
+    "P retient une photo, 1 à 5 donnent des étoiles… Coupez-les si des lettres partent toutes seules, avec une dictée vocale par exemple. Ctrl et F1 restent.",
+  "power.title": "Puissance",
+  "power.processor": "Ne pas utiliser la carte graphique",
+  "power.processor_text":
+    "L'IA calcule avec le processeur\u00a0: plus lent, mais utile si l'écran clignote ou si un calcul échoue.",
+  "power.memory": "Mémoire du moteur photo",
+  "power.memory_auto": "Automatique, {n} au plus",
+  "power.memory_text":
+    "Moins de mémoire laisse de la place à vos autres logiciels\u00a0; une très grande image peut alors être refusée. S'applique à la prochaine ouverture.",
+  "backup.kind_before_restore": "Catalogue remplacé",
+  "backup.restore": "Remettre cette copie…",
+  "backup.restored": "La sauvegarde est en place. Le catalogue d'avant est dans la liste.",
+  "backup.how":
+    "Pour revenir à une sauvegarde, vérifiez-la, puis choisissez «\u00a0Remettre cette copie\u00a0». Le catalogue actuel devient à son tour une sauvegarde. Vos fichiers photo ne sont pas touchés.",
+  "updates.closed":
+    "Les mises à jour depuis l'application ne sont pas encore ouvertes\u00a0: cette version n'a pas la clé qui permettrait de les vérifier. L'application ne cherche donc rien et ne se connecte pas. Pour changer de version, lancez vous-même le nouvel installateur\u00a0: vos données sont gardées.",
+  "updates.text":
+    "Rien n'est cherché sans vous. «\u00a0Vérifier\u00a0» se connecte une fois au site de l'éditeur, qui voit alors l'adresse Internet de cet ordinateur.",
+  "updates.file_only":
+    "Cette version n'a pas d'adresse de mise à jour et ne se connecte pas. Vous pouvez choisir un fichier de mise à jour signé (.teramaj), rangé à côté de son installateur.",
+  "updates.check": "Vérifier maintenant",
+  "updates.file": "Choisir un fichier de mise à jour",
+  "updates.install": "Installer cette version",
+  "updates.none": "Vous avez la dernière version.",
+  "updates.kept_now": "L'installateur de cette version est gardé\u00a0: vous pourrez y revenir.",
+  "updates.closing": "L'application se ferme, puis se rouvrira.",
+  "updates.back": "Revenir en arrière",
+  "updates.back_text":
+    "Son installateur est gardé sur cet ordinateur. Il est vérifié avant d'être lancé.",
+  "updates.back_to": "Revenir à la version {v}",
+  "updates.no_previous": "Aucune version précédente n'est gardée.",
+  "updates.not_kept":
+    "L'installateur de la version en service n'est pas gardé. Choisissez son fichier de mise à jour pour pouvoir y revenir un jour.",
+  "updates.altered":
+    "Cette mise à jour n'est pas celle que l'éditeur a signée. Rien n'a été installé.",
+  "updates.installer_missing":
+    "L'installateur doit être à côté du fichier de mise à jour, sous son nom d'origine.",
+  "updates.network":
+    "Le site de l'éditeur ne répond pas, ou la réception a été coupée. Rien n'a été installé.",
+  "updates.no_address": "Cette version n'a pas d'adresse de mise à jour.",
+  "updates.no_copy":
+    "Impossible de revenir à cette version\u00a0: elle ne sait pas lire le catalogue actuel, et aucune sauvegarde de son époque n'est gardée.",
+  "updates.no_key":
+    "Cette version ne sait vérifier aucune mise à jour\u00a0: elle les refuse toutes.",
+  "updates.not_newer": "Cette version est plus ancienne que la vôtre.",
+  "updates.outdated":
+    "Cette annonce est plus ancienne que la dernière reçue. Rien n'a été installé.",
+  "updates.unknown": "Cette version n'est plus proposée. Vérifiez de nouveau.",
+  "diagnostic.title": "Demander de l'aide",
+  "diagnostic.text":
+    "L'application peut décrire son état dans un texte à donner à la personne qui vous aide. Il ne contient ni photo, ni nom de fichier ou de dossier, ni nom de personne, ni clé. Vous le relisez d'abord\u00a0; rien n'est envoyé.",
+  "diagnostic.read": "Préparer et relire",
+  "diagnostic.save": "Enregistrer ce texte",
+  "diagnostic.saved": "Enregistré\u00a0: {name}",
+  "diagnostic.clear": "Effacer le journal d'incidents",
+  "diagnostic.clear_text":
+    "Le journal garde les erreurs rencontrées, sans nom de photo. Une fois effacé, il ne pourra plus aider à comprendre un incident passé.",
+  "diagnostic.clear_action": "Effacer le journal",
+  "diagnostic.cleared": "Journal effacé",
+
+  "help.zones": "Retoucher une partie de la photo",
+  "help.zones_text":
+    "Dans l'onglet «\u00a0Zones\u00a0», un dégradé suit un ciel, un ovale entoure un sujet, le pinceau suit la souris. Les réglages n'agissent que dans la zone.\n«\u00a0Agir partout ailleurs\u00a0» retourne la zone, «\u00a0Voir la zone\u00a0» la montre en couleur. Au clavier, les poignées se poussent aux flèches.",
+  "help.repair": "Effacer une poussière, un fil",
+  "help.repair_text":
+    "Dans l'onglet «\u00a0Réparer\u00a0», peignez sur le défaut\u00a0: un morceau voisin vient le couvrir. «\u00a0Raccorder\u00a0» fond les couleurs, «\u00a0Copier\u00a0» les garde telles quelles.\nLes personnes protégées ne se réparent pas.",
+  "help.compare": "Comparer avant et après",
+  "help.compare_text":
+    "Après une retouche ou un agrandissement, «\u00a0Comparer\u00a0» place une séparation à tirer sur la photo. P montre l'original, 0 l'image entière, 1 la taille réelle.\nLes couleurs se jugent sur un fond neutre\u00a0: noir, gris ou blanc.",
+  "help.marks": "Filigrane et planche-contact",
+  "help.marks_text":
+    "Dans l'export, un filigrane écrit votre nom ou pose votre logo sur les copies, jamais sur l'original ni sur une personne protégée.\nUne planche-contact range plusieurs photos en petit sur des pages A4, à montrer ou à imprimer.",
+  "help.jobs": "Suivre les travaux",
+  "help.jobs_text":
+    "L'écran «\u00a0Travaux\u00a0» montre ce qui est en cours. Vous pouvez suspendre, reprendre, faire passer devant ou annuler, une photo ou tout un lot.\nFermer l'application n'annule rien\u00a0: les travaux reprennent à la prochaine ouverture. «\u00a0Voir le bilan\u00a0» résume un lot terminé.",
+  "help.settings": "Adapter l'application",
+  "help.settings_text":
+    "Dans «\u00a0Affichage\u00a0»\u00a0: thème, langue, taille du texte, animations. Dans «\u00a0Stockage\u00a0»\u00a0: place, mémoire et carte graphique.\n«\u00a0Remettre les valeurs d'origine\u00a0» n'agit que sur la page affichée, et ne touche jamais vos photos.",
+  "help.keyboard": "Tout faire au clavier",
+  "help.keyboard_text":
+    "Tab passe d'un élément à l'autre, les flèches choisissent dans une liste ou poussent un curseur, Échap ferme. Dans la bibliothèque, Maj+F10 ouvre les actions de la photo.\nCtrl+K trouve n'importe quelle action. Les raccourcis d'une seule touche se coupent dans les réglages.",
+  "help.updates": "Changer de version",
+  "help.updates_text":
+    "L'application ne cherche jamais de mise à jour toute seule. Une mise à jour n'est acceptée que signée par l'éditeur, et le catalogue est sauvegardé avant.\nQuand l'installateur de la version d'avant a été gardé, vous pouvez y revenir.",
+  "help.trouble": "Quelque chose ne va pas",
+  "help.trouble_text":
+    "Un calcul échoue ou l'écran clignote\u00a0: coupez la carte graphique dans «\u00a0Stockage\u00a0». Le catalogue semble abîmé\u00a0: remettez une sauvegarde.\nPour demander de l'aide, «\u00a0Confidentialité\u00a0» prépare un texte sans aucun nom, que vous relisez avant de le donner.",
+
   "jobs.empty": "Aucun travail pour l'instant",
   "jobs.empty_text": "Les imports, agrandissements et exports apparaîtront ici.",
   "jobs.import": "Import",
@@ -665,7 +764,6 @@ export const fr = {
   "backup.only_in_one": "{n} photo n'existe que dans cette sauvegarde.",
   "backup.only_now": "{n} photos ont été ajoutées depuis.",
   "backup.only_now_one": "{n} photo a été ajoutée depuis.",
-  "backup.later": "Le retour à une sauvegarde se fait encore à la main\u00a0: le guide l'explique.",
   "backup.damaged": "Le fichier est abîmé ou incomplet.",
   "backup.too_recent": "Elle vient d'une version plus récente de TeraPhoto Studio.",
   "backup.no_manifest": "Ce dossier ne contient pas de sauvegarde de TeraPhoto Studio.",

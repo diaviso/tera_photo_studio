@@ -11,6 +11,7 @@ type Section = Exclude<keyof Settings, "welcomed">;
 export type Theme = Settings["display"]["theme"];
 /** Fond derrière la photo : toujours neutre, pour ne pas fausser les couleurs. */
 export type Backdrop = Settings["display"]["backdrop"];
+export type TextSize = NonNullable<Settings["display"]["textSize"]>;
 export type TileSize = Settings["library"]["tileSize"];
 
 const NOTHING: SettingsUpdateRequest = {
@@ -22,6 +23,9 @@ const NOTHING: SettingsUpdateRequest = {
   backup: null,
 };
 
+/** Agrandissement de toute la page. La fenêtre le limite à ce qu'elle peut montrer. */
+const ZOOM: Record<TextSize, number> = { usual: 1, large: 1.15, larger: 1.3, largest: 1.5 };
+
 /** Remplacés par ceux du cœur avant le premier affichage. */
 export const settings = value<Settings>({
   welcomed: true,
@@ -31,6 +35,8 @@ export const settings = value<Settings>({
     motion: "full",
     backdrop: "black",
     detail: "simple",
+    textSize: "usual",
+    letters: true,
   },
   library: {
     layout: "grid",
@@ -39,7 +45,7 @@ export const settings = value<Settings>({
     descending: true,
     subfolders: true,
   },
-  resources: { storeLimitBytes: null },
+  resources: { storeLimitBytes: null, engineMemoryBytes: null, processorOnly: false },
   export: {
     format: "jpeg",
     quality: 92,
@@ -142,14 +148,25 @@ export async function loadSettings(): Promise<void> {
     root.dataset.theme = theme === "auto" ? (light.matches ? "light" : "dark") : theme;
   };
   let shown = "";
+  const dress = () => {
+    const { theme, textSize } = settings.get().display;
+    appearance(theme === "auto" ? null : theme === "dark", ZOOM[textSize ?? "usual"])
+      .then(paint)
+      .catch(() => {});
+  };
+  let later = 0;
+  window.addEventListener("resize", () => {
+    if ((settings.get().display.textSize ?? "usual") === "usual") return;
+    clearTimeout(later);
+    later = window.setTimeout(dress, 150);
+  });
   const apply = () => {
     const { display } = settings.get();
     paint();
-    if (display.theme !== shown) {
-      shown = display.theme;
-      appearance(shown === "auto" ? null : shown === "dark")
-        .then(paint)
-        .catch(() => {});
+    const look = `${display.theme} ${display.textSize}`;
+    if (look !== shown) {
+      shown = look;
+      dress();
     }
     motion.set(display.motion);
     root.dataset.motion = display.motion;

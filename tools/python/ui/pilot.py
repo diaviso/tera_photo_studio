@@ -52,6 +52,7 @@ KEYS = {
     "pageup": "\ue00e",
     "pagedown": "\ue00f",
 }
+BUSY = ":disabled, [aria-disabled=true]"
 MODIFIERS = {"ctrl": "\ue009", "shift": "\ue008"}
 
 
@@ -199,11 +200,13 @@ class App:
 
     def click(self, css):
         """Vrai clic de souris : échoue si l'élément est absent, grisé ou caché par un autre."""
-        wait(f"{css} utilisable", lambda: self.js("const e = document.querySelector(arguments[0]); return !!e && !e.disabled", css))
+        script = f"const e = document.querySelector(arguments[0]); return !!e && !e.matches('{BUSY}')"
+        wait(f"{css} utilisable", lambda: self.js(script, css))
         self.ask("POST", f"{self.session}/element/{self.find(css)}/click", {})
 
     def click_text(self, css, text):
-        script = "return [...document.querySelectorAll(arguments[0])].findIndex(e => e.textContent.trim() === arguments[1] && !e.disabled)"
+        script = "return [...document.querySelectorAll(arguments[0])]"
+        script += f".findIndex(e => e.textContent.trim() === arguments[1] && !e.matches('{BUSY}'))"
         index = wait(f"{css} « {text} »", lambda: self.js(script, css, text) + 1) - 1
         found = self.ask("POST", self.session + "/elements", {"using": "css selector", "value": css})
         self.ask("POST", f"{self.session}/element/{next(iter(found[index].values()))}/click", {})

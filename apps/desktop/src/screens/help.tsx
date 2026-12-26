@@ -12,7 +12,7 @@ const TOPICS: {
   id: string;
   icon: IconName;
   hue?: string;
-  to?: Section | "library" | "studio" | "flows";
+  to?: Section | "library" | "studio" | "flows" | "jobs";
 }[] = [
   { id: "start", icon: "library", to: "library" },
   { id: "import", icon: "import", hue: "import", to: "library" },
@@ -27,14 +27,23 @@ const TOPICS: {
   { id: "assistant", icon: "analyze", hue: "sort", to: "studio" },
   { id: "styles", icon: "smart", hue: "sort", to: "studio" },
   { id: "crop", icon: "crop", hue: "sort", to: "studio" },
+  { id: "zones", icon: "brush", hue: "sort", to: "studio" },
+  { id: "repair", icon: "heal", hue: "sort", to: "studio" },
+  { id: "compare", icon: "split", hue: "sort", to: "studio" },
   { id: "people", icon: "people", hue: "sort", to: "studio" },
   { id: "enlarge", icon: "upscale", hue: "upscale", to: "studio" },
   { id: "ai", icon: "smart", hue: "upscale", to: "models" },
   { id: "outside", icon: "remote", to: "services" },
   { id: "export", icon: "export", hue: "export", to: "studio" },
+  { id: "marks", icon: "tag", hue: "export", to: "studio" },
+  { id: "jobs", icon: "jobs", to: "jobs" },
   { id: "faces", icon: "shield", to: "privacy" },
   { id: "backup", icon: "backup", to: "backup" },
   { id: "space", icon: "storage", to: "storage" },
+  { id: "settings", icon: "settings", to: "display" },
+  { id: "keyboard", icon: "keyboard", to: "keyboard" },
+  { id: "updates", icon: "reset", to: "updates" },
+  { id: "trouble", icon: "warning", to: "privacy" },
 ];
 
 export function Shortcuts() {
@@ -170,7 +179,7 @@ export function Help() {
                   <Button
                     icon="open"
                     onClick={() =>
-                      to === "library" || to === "studio" || to === "flows"
+                      to === "library" || to === "studio" || to === "flows" || to === "jobs"
                         ? go(to)
                         : goSettings(to)
                     }

@@ -692,13 +692,6 @@
   }
  },
  {
-  "contract": "provider.list",
-  "why": "commande prévue en P8, pas encore livrée",
-  "at": "",
-  "layer": "rule",
-  "value": {}
- },
- {
   "contract": "shell.run",
   "why": "commande qui n'existe pas",
   "at": "",
@@ -2966,7 +2959,9 @@
    "display": null,
    "library": null,
    "resources": {
-    "storeLimitBytes": 1000
+    "storeLimitBytes": 1000,
+    "engineMemoryBytes": null,
+    "processorOnly": false
    },
    "export": null,
    "backup": null
@@ -4096,6 +4091,25 @@
      "errorKey": null
     }
    }
+  }
+ },
+ {
+  "contract": "backup.restore",
+  "why": "ni copie ni dossier",
+  "at": "/backupId",
+  "layer": "rule",
+  "value": {
+   "backupId": null,
+   "grantId": null
+  }
+ },
+ {
+  "contract": "updater.install",
+  "why": "version qui sortirait du dossier",
+  "at": "/version",
+  "layer": "schema",
+  "value": {
+   "version": "../0.9.0"
   }
  }
 ]

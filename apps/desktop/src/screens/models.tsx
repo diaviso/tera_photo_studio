@@ -136,7 +136,7 @@ function Card(props: { m: ModelView; onInstall: () => void }) {
         </p>
         {(working || state === "paused") && total > 0 && (
           <div className="gauge">
-            <progress className="bar" max={total} value={done} />
+            <progress className="bar" aria-label={said(t, m.name)} max={total} value={done} />
             <p className="ends">
               <span>{t.bytes(done)}</span>
               <span>{t.bytes(total)}</span>

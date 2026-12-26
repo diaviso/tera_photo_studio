@@ -7,7 +7,9 @@ Version 0.7, 25 décembre 2026. Ce que l'application ne fait pas, ou fait à moi
 |---|---|---|
 | Installateur non signé | Windows affiche « Éditeur inconnu » | signature avant la 1.0 (ADR-08) |
 | WebView2 n'est pas inclus | s'il manque, l'installateur le télécharge chez Microsoft ; il est déjà présent sur Windows 11 | version hors connexion en P9 |
-| Pas de mise à jour automatique | réinstaller par-dessus ; les photos importées restent | P9 |
+| Mises à jour écrites, mais fermées : ni clé de l'éditeur, ni adresse | réinstaller par-dessus ; le catalogue reste | dès que la clé existe (ADR-22) |
+| La réception d'une mise à jour ne montre pas son avancement | attendre la fin ; elle ne s'arrête qu'en fermant l'application | - |
+| On ne revient qu'à une version dont l'installateur a été gardé | garder chaque installateur et son fichier `.teramaj` | - |
 | Essayée sur un seul ordinateur, Windows 11 | comportement inconnu ailleurs | P9 |
 | L'absence de connexion dépend de réglages de WebView2, que Microsoft met à jour seul | une mise à jour pourrait rouvrir un contact avec Microsoft | contrôle à chaque version (ADR-14) |
 | Non essayés (BLOCKED) : compte Windows standard séparé, installation sans Internet, disque plein, photos sur un dossier réseau | comportement non garanti dans ces cas | avant toute diffusion |
@@ -78,7 +80,7 @@ Version 0.7, 25 décembre 2026. Ce que l'application ne fait pas, ou fait à moi
 |---|---|---|
 | Flou, lumière et ressemblance sont estimés par calcul | une photo volontairement floue ou sombre est signalée à tort ; rien n'est écarté tout seul | - |
 | Une série se reconnaît à l'heure, à l'appareil et aux couleurs | des photos sans date, ou venues de deux appareils, restent séparées : les réunir à la main | - |
-| La restauration d'une sauvegarde se fait à la main | suivre le [guide](GUIDE_TITULAIRE.md) | P9 |
+| Une sauvegarde remise peut citer un style d'une extension retirée depuis | réinstaller l'extension | - |
 | Une sauvegarde ne contient pas les photos | copier aussi ses dossiers de photos sur un autre disque | - |
 | « Annuler » un rangement ne vaut que jusqu'à la fermeture | après une réouverture, corriger à la main ; les retouches, elles, gardent leur historique | - |
 | Le dossier des images de travail doit être sur un disque NTFS | une clé USB en FAT32 ou exFAT est refusée, avec un message | - |

@@ -1,6 +1,6 @@
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { onDrag } from "./api.ts";
-import { onKey } from "./commands.ts";
+import { onKey, quietLetters } from "./commands.ts";
 import { jobs, progress } from "./data.ts";
 import { useText } from "./i18n.ts";
 import { Icon, type IconName, Logo } from "./icons.tsx";
@@ -158,7 +158,10 @@ export function App() {
   const t = useText();
   const current = useStore(screen);
   const searching = useStore(palette);
-  const { welcomed } = useSettings();
+  const { welcomed, display } = useSettings();
+  const letters = display.letters ?? true;
+  const page = useRef<HTMLElement>(null);
+  const before = useRef(current);
   const [over, setOver] = useState(false);
   useEffect(() => {
     onDrag(setOver);
@@ -177,6 +180,14 @@ export function App() {
     window.addEventListener("keydown", onKey);
     return () => window.removeEventListener("keydown", onKey);
   }, [welcomed]);
+  useEffect(() => (letters ? undefined : quietLetters()), [letters]);
+  useEffect(() => {
+    if (before.current === current) return;
+    before.current = current;
+    // Le bouton qui a changé d'écran a pu disparaître avec l'ancien : le clavier reprend au début
+    // du nouveau, et un lecteur d'écran en dit le nom.
+    if (document.activeElement === document.body) page.current?.focus({ preventScroll: true });
+  }, [current]);
   if (!welcomed)
     return (
       <>
@@ -187,7 +198,14 @@ export function App() {
   return (
     <>
       <Rail />
-      <main key={current} className="screen" data-screen={current}>
+      <main
+        key={current}
+        ref={page}
+        className="screen"
+        data-screen={current}
+        aria-label={t(`nav.${current}`)}
+        tabIndex={-1}
+      >
         {current === "library" && <Library />}
         {current === "studio" && <Studio />}
         {current === "flows" && <Flows />}

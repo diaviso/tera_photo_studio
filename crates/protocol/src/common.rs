@@ -118,6 +118,10 @@ texts! {
     Cursor(1..=256, "^[A-Za-z0-9_-]+$"),
     /// Mois du calendrier, en temps universel.
     CalendarMonth(7..=7, r"^\d{4}-(?:0[1-9]|1[0-2])$"),
+    /// Version de l'application : trois nombres.
+    AppVersion(5..=20, r"^(?:0|[1-9]\d{0,4})\.(?:0|[1-9]\d{0,4})\.(?:0|[1-9]\d{0,4})$"),
+    /// Nom de fichier simple, sans dossier.
+    PlainFile(1..=100, r"^[0-9A-Za-z][0-9A-Za-z_-]*(?:\.[0-9A-Za-z_-]+)*$"),
     /// Type de média.
     MediaType(3..=64, "^[a-z]+/[a-z0-9.+-]+$"),
 }

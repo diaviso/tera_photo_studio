@@ -28,7 +28,7 @@ use tp_protocol::model::{
 };
 
 pub use address::Address;
-pub use catalog::SignedCatalog;
+pub use catalog::{SignedCatalog, genuine};
 /// De quoi préparer et contrôler un catalogue hors de l'application.
 pub mod catalogue {
     pub use super::catalog::{Refusal, SignedCatalog, open, read, signed_message};

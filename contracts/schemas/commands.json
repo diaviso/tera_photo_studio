@@ -807,26 +807,38 @@
     {
       "name": "backup.restore",
       "phase": "P9",
-      "request": null,
-      "response": null
+      "request": "BackupRestoreRequest",
+      "response": "BackupRestoreResponse"
     },
     {
       "name": "diagnostics.export",
       "phase": "P9",
-      "request": null,
-      "response": null
+      "request": "DiagnosticsExportRequest",
+      "response": "DiagnosticsExportResponse"
+    },
+    {
+      "name": "diagnostics.clear",
+      "phase": "P9",
+      "request": "Empty",
+      "response": "Empty"
+    },
+    {
+      "name": "updater.status",
+      "phase": "P9",
+      "request": "Empty",
+      "response": "UpdaterStatus"
     },
     {
       "name": "updater.check",
       "phase": "P9",
-      "request": null,
-      "response": null
+      "request": "UpdaterCheckRequest",
+      "response": "UpdaterStatus"
     },
     {
       "name": "updater.install",
       "phase": "P9",
-      "request": null,
-      "response": null
+      "request": "UpdaterInstallRequest",
+      "response": "UpdaterInstallResponse"
     }
   ],
   "eventChannel": "tp:event",

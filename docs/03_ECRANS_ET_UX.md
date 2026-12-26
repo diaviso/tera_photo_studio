@@ -74,14 +74,14 @@ Profils et multi-sorties, destination choisie, résolution, ratio, format, ICC, 
 | Bibliothèque | chemins catalogue/cache, import récursif, doublons, thumbnails, favoris, relocalisation |
 | Qualité | preview, format intermédiaire, profils ICC, réglages auto, limites de dimension |
 | IdentityLock | mode défaut Strict, mode documentaire verrou, visualiser zones, revues ; pas de seuil arbitraire affaiblissant Strict |
-| Ressources | CPU threads, GPU auto/manuelle, runtime, mémoire, simultanéité, idle/économie batterie, espace |
+| Ressources | carte graphique ou processeur seul, mémoire du moteur, espace ; fils de calcul, simultanéité et batterie réglés par l'application ([ADR-22](../ADR/ADR-22-version-candidate-0.9.md)) |
 | Export | presets défaut, destination, naming, metadata GPS, ICC, collisions |
 | Modèles | sources approuvées, quotas cache, pack, mises à jour manuelles |
 | Cloud | réseau local-only, consentement, clé, budget, coûts, révoquer |
 | Extensions | autorisations, activation, désinstallation, journaux |
 | Confidentialité | aucune télémétrie par défaut, logs, purge, export données, fichier de diagnostic expurgé |
-| Sauvegardes | fréquence locale, destination, vérification, restore dry-run |
-| Accessibilité | clavier, zoom texte, contrastes, screen reader, reduce motion |
+| Sauvegardes | fréquence locale, destination, vérification avec simulation, remise en place |
+| Accessibilité | clavier, raccourcis d'une touche, taille du texte, contrastes, lecteur d'écran, animations réduites ; répartie entre Affichage et Clavier |
 | Mises à jour | version, canal stable, vérification consentie, notes, rollback |
 | À propos | versions, licences, matériel, aide, contact configuré sans lien inventé |
 

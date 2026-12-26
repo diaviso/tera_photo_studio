@@ -150,6 +150,15 @@ function Item(props: ItemProps) {
   const problem = photo.status === "available" ? null : t(`library.${photo.status}`);
   const choose = (mode: "one" | "toggle" | "range") => void pick(index, mode).catch(fail);
   const size = `${photo.size.width} × ${photo.size.height}`;
+  // Sans cela, un lecteur d'écran lirait les cinq étoiles de chaque photo.
+  const said = [
+    photo.fileName,
+    problem ?? size,
+    photo.rating > 0 && t.count("stars.n", photo.rating),
+    photo.flag !== "unmarked" && t(photo.flag === "picked" ? "library.picked" : "library.rejected"),
+    ...photo.signals.map((s) => t(SIGNALS[s])),
+    photo.edited && t("library.edited"),
+  ].filter(Boolean);
   const stars = <Stars inside value={photo.rating} onChange={(n) => rate([photo.assetId], n)} />;
   const picture = (
     <div className="tile-photo" style={isOpened ? { viewTransitionName: "photo" } : undefined}>
@@ -179,6 +188,7 @@ function Item(props: ItemProps) {
       id={`photo-${photo.assetId}`}
       className={list ? "line" : "tile"}
       style={props.style}
+      aria-label={said.join(", ")}
       aria-selected={selected}
       aria-setsize={props.total}
       aria-posinset={index + 1}
@@ -272,7 +282,14 @@ function Head() {
             }
           >
             <span>{t(key)}</span>
-            {sort === by && <Icon name={descending ? "down" : "up"} />}
+            {sort === by && (
+              <>
+                <Icon name={descending ? "down" : "up"} />
+                <span className="hidden">
+                  {t(descending ? "sort.descending" : "sort.ascending")}
+                </span>
+              </>
+            )}
           </button>
         ) : (
           <span key={key} className={`cell ${kind}`}>
@@ -364,7 +381,10 @@ export function Photos({ removed }: { removed: boolean }) {
   useEffect(() => {
     if (!box) return;
     const adopt = (e: globalThis.KeyboardEvent) => {
-      if (e.target !== document.body) return;
+      const nobody =
+        e.target === document.body ||
+        (e.target instanceof HTMLElement && e.target.matches("main.screen"));
+      if (!nobody || e.key === "Tab") return;
       e.stopImmediatePropagation();
       box.focus({ preventScroll: true });
       if (!box.dispatchEvent(new globalThis.KeyboardEvent("keydown", e))) e.preventDefault();

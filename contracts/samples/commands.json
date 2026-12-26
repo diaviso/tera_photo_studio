@@ -4323,7 +4323,9 @@
      "language": "auto",
      "motion": "full",
      "backdrop": "black",
-     "detail": "simple"
+     "detail": "simple",
+     "textSize": "usual",
+     "letters": true
     },
     "library": {
      "layout": "grid",
@@ -4333,7 +4335,9 @@
      "subfolders": true
     },
     "resources": {
-     "storeLimitBytes": 10737418240
+     "storeLimitBytes": 10737418240,
+     "engineMemoryBytes": null,
+     "processorOnly": false
     },
     "export": {
      "format": "jpeg",
@@ -4362,7 +4366,9 @@
      "language": "auto",
      "motion": "full",
      "backdrop": "black",
-     "detail": "simple"
+     "detail": "simple",
+     "textSize": "usual",
+     "letters": true
     },
     "library": null,
     "resources": null,
@@ -4374,7 +4380,9 @@
     "display": null,
     "library": null,
     "resources": {
-     "storeLimitBytes": null
+     "storeLimitBytes": null,
+     "engineMemoryBytes": null,
+     "processorOnly": false
     },
     "export": null,
     "backup": null
@@ -4415,7 +4423,9 @@
      "language": "auto",
      "motion": "full",
      "backdrop": "black",
-     "detail": "simple"
+     "detail": "simple",
+     "textSize": "usual",
+     "letters": true
     },
     "library": {
      "layout": "grid",
@@ -4425,7 +4435,9 @@
      "subfolders": true
     },
     "resources": {
-     "storeLimitBytes": 10737418240
+     "storeLimitBytes": 10737418240,
+     "engineMemoryBytes": null,
+     "processorOnly": false
     },
     "export": {
      "format": "jpeg",
@@ -4462,7 +4474,9 @@
      "language": "auto",
      "motion": "full",
      "backdrop": "black",
-     "detail": "simple"
+     "detail": "simple",
+     "textSize": "usual",
+     "letters": true
     },
     "library": {
      "layout": "grid",
@@ -4472,7 +4486,9 @@
      "subfolders": true
     },
     "resources": {
-     "storeLimitBytes": 10737418240
+     "storeLimitBytes": 10737418240,
+     "engineMemoryBytes": null,
+     "processorOnly": false
     },
     "export": {
      "format": "jpeg",
@@ -4628,6 +4644,114 @@
   ],
   "response": [
    {}
+  ]
+ },
+ "backup.restore": {
+  "request": [
+   {
+    "backupId": "00000000-0000-4000-8000-000000000030",
+    "grantId": null
+   },
+   {
+    "backupId": null,
+    "grantId": "00000000-0000-4000-8000-000000000008"
+   }
+  ],
+  "response": [
+   {
+    "accepted": true
+   }
+  ]
+ },
+ "diagnostics.export": {
+  "request": [
+   {
+    "grantId": null
+   },
+   {
+    "grantId": "00000000-0000-4000-8000-000000000008"
+   }
+  ],
+  "response": [
+   {
+    "text": "Diagnostic de TeraPhoto Studio\nversion 0.9.0\n",
+    "fileName": null
+   },
+   {
+    "text": "version 0.9.0\n",
+    "fileName": "Diagnostic TeraPhoto Studio.txt"
+   }
+  ]
+ },
+ "diagnostics.clear": {
+  "request": [
+   {}
+  ],
+  "response": [
+   {}
+  ]
+ },
+ "updater.status": {
+  "request": [
+   {}
+  ],
+  "response": [
+   {
+    "version": "0.9.0",
+    "ready": false,
+    "online": false,
+    "found": null,
+    "previous": null,
+    "kept": false
+   }
+  ]
+ },
+ "updater.check": {
+  "request": [
+   {
+    "grantId": null
+   },
+   {
+    "grantId": "00000000-0000-4000-8000-000000000008"
+   }
+  ],
+  "response": [
+   {
+    "version": "0.9.0",
+    "ready": true,
+    "online": true,
+    "found": {
+     "version": "0.10.0",
+     "publishedAt": "2026-12-25T08:00:00Z",
+     "sizeBytes": 104857600,
+     "notes": {
+      "fr": "Corrections.",
+      "en": "Fixes."
+     }
+    },
+    "previous": {
+     "version": "0.8.0",
+     "publishedAt": "2026-12-25T08:00:00Z",
+     "sizeBytes": 104857600,
+     "notes": {
+      "fr": "Corrections.",
+      "en": "Fixes."
+     }
+    },
+    "kept": true
+   }
+  ]
+ },
+ "updater.install": {
+  "request": [
+   {
+    "version": "0.10.0"
+   }
+  ],
+  "response": [
+   {
+    "started": true
+   }
   ]
  },
  "identity.setMode": {

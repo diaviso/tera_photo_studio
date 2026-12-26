@@ -38,6 +38,37 @@ pub enum Question<'a> {
     },
     /// Se servir d'un modèle dont l'application ne connaît ni l'origine ni les droits.
     ImportModel { file: &'a str, bytes: u64 },
+    /// Remplacer le catalogue par une sauvegarde.
+    RestoreBackup {
+        created_at: &'a str,
+        photos: u32,
+        /// Photos du catalogue actuel, et celles que la sauvegarde n'a pas.
+        now: u32,
+        lost: u32,
+        jobs: u32,
+    },
+    /// Au démarrage : le catalogue ne s'ouvre pas, cette copie peut le remplacer.
+    Rescue {
+        too_recent: bool,
+        created_at: &'a str,
+        photos: u32,
+    },
+    /// Installer une version plus récente. `host` : site d'où elle vient, si elle se télécharge.
+    InstallUpdate {
+        version: &'a str,
+        from: &'a str,
+        bytes: u64,
+        host: Option<&'a str>,
+        jobs: u32,
+    },
+    /// Revenir à la version d'avant. `copy` : date du catalogue qu'elle saura lire, s'il faut en
+    /// changer.
+    GoBack {
+        version: &'a str,
+        from: &'a str,
+        copy: Option<&'a str>,
+        jobs: u32,
+    },
     /// Quitter le « local uniquement ».
     AllowServices,
     /// Porter le budget du mois à cette somme, en millionièmes de dollar.

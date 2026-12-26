@@ -120,6 +120,12 @@ impl Inner {
             "backup.list" => read::<Empty>(q).and_then(|_| out(self.list_backups())),
             "backup.verify" => out(self.verify_backup(&read(q)?)?),
             "backup.reveal" => out(self.reveal_backup(&read(q)?)?),
+            "backup.restore" => out(self.restore_backup(&read(q)?)?),
+            "diagnostics.export" => out(self.export_diagnostic(&read(q)?)?),
+            "diagnostics.clear" => read::<Empty>(q).and_then(|_| out(self.clear_diagnostic()?)),
+            "updater.status" => read::<Empty>(q).and_then(|_| out(self.update_status())),
+            "updater.check" => out(self.check_update(&read(q)?)?),
+            "updater.install" => out(self.install_update(&read(q)?)?),
             "coverage.get" => {
                 let r: CoverageGetRequest = read(q)?;
                 let items = self.coverage(&r.asset_ids)?;

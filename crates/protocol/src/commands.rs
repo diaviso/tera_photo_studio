@@ -9,6 +9,7 @@ use schemars::{JsonSchema, SchemaGenerator};
 use serde::{Deserialize, Serialize};
 
 use crate::adjustments::Adjustments;
+use crate::care::*;
 use crate::cohort::*;
 use crate::common::*;
 use crate::decode::{Contract, ContractError, Problem, decode};
@@ -31,7 +32,7 @@ words! {
     PickerPurpose {
         ImportFiles, ImportFolder, ExportFolder, SearchFolder, WorkFolder, BackupFolder, ColourTables,
         Styles, Workflows,
-        ModelFile, Watermark, Extension,
+        ModelFile, UpdateFile, Watermark, Extension,
     }
     GrantKind { File, Folder }
     AssetStatus { Available, Missing, Changed }
@@ -693,6 +694,12 @@ commands! {
     "backup.list": Empty => BackupListResponse;
     "backup.verify": BackupVerifyRequest => BackupVerifyResponse;
     "backup.reveal": BackupRevealRequest => Empty;
+    "backup.restore": BackupRestoreRequest => BackupRestoreResponse;
+    "diagnostics.export": DiagnosticsExportRequest => DiagnosticsExportResponse;
+    "diagnostics.clear": Empty => Empty;
+    "updater.status": Empty => UpdaterStatus;
+    "updater.check": UpdaterCheckRequest => UpdaterStatus;
+    "updater.install": UpdaterInstallRequest => UpdaterInstallResponse;
 
     "model.catalog": Empty => ModelCatalogResponse;
     "model.installed": Empty => ModelInstalledResponse;

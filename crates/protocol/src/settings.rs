@@ -20,12 +20,24 @@ words! {
     LibraryLayout { Grid, List }
     TileSize { Small, Medium, Large }
     SettingsSection { Display, Library, Resources, Export, Backup }
-    /// Pourquoi la copie a été faite.
-    BackupKind { Daily, Migration, Manual }
+    /// Pourquoi la copie a été faite. `before_restore` : le catalogue qu'une sauvegarde a remplacé.
+    BackupKind { Daily, Migration, Manual, BeforeRestore }
+    /// Taille du texte et des boutons, en plus de l'échelle de Windows.
+    TextSize { Usual, Large, Larger, Largest }
 }
 
 /// Plus petite place acceptée pour les images de travail : une grande photo et son résultat.
 pub const MIN_STORE: u64 = 2 << 30;
+/// Plus petite mémoire où le moteur photo sait encore travailler.
+pub const MIN_MEMORY: u64 = 2 << 30;
+
+fn usual() -> TextSize {
+    TextSize::Usual
+}
+
+fn yes() -> bool {
+    true
+}
 
 dto! {
     DisplaySettings {
@@ -34,6 +46,11 @@ dto! {
         motion: Motion,
         backdrop: Backdrop,
         detail: DetailLevel,
+        #[serde(default = "usual")]
+        text_size: TextSize,
+        /// Raccourcis d'une seule touche. Faux : les lettres et les chiffres ne font rien hors d'un champ.
+        #[serde(default = "yes")]
+        letters: bool,
     }
     LibrarySettings {
         layout: LibraryLayout,
@@ -47,6 +64,13 @@ dto! {
         /// Place des images de travail ; `null` : selon le disque.
         #[schemars(range(min = 2_147_483_648u64, max = MAX_SAFE_INTEGER))]
         store_limit_bytes: Option<u64>,
+        /// Mémoire accordée au moteur photo ; `null` : les trois quarts de celle de l'ordinateur.
+        #[serde(default)]
+        #[schemars(range(min = 2_147_483_648u64, max = MAX_SAFE_INTEGER))]
+        engine_memory_bytes: Option<u64>,
+        /// L'IA n'utilise jamais la puce graphique.
+        #[serde(default)]
+        processor_only: bool,
     }
     /// Choix proposés à l'ouverture du panneau d'export.
     ExportSettings {
@@ -198,6 +222,8 @@ impl Default for Settings {
                 motion: Motion::Full,
                 backdrop: Backdrop::Black,
                 detail: DetailLevel::Simple,
+                text_size: TextSize::Usual,
+                letters: true,
             },
             library: LibrarySettings {
                 layout: LibraryLayout::Grid,
@@ -208,6 +234,8 @@ impl Default for Settings {
             },
             resources: ResourceSettings {
                 store_limit_bytes: None,
+                engine_memory_bytes: None,
+                processor_only: false,
             },
             export: ExportSettings {
                 format: OutputFormat::Jpeg,

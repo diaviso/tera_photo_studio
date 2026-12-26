@@ -40,13 +40,13 @@ test("tout message du cœur est traduit", () => {
   );
   for (const text of [...folders, "workers/image_worker/src"].flatMap((f) => sources(f, ".rs"))) {
     for (const m of text.matchAll(
-      /"((?:services|remote|extension|mcp|bench|errors|files|plan|guard|image|formats|export|backup|coverage|provenance)\.[a-z0-9_]+)"/g,
+      /"((?:services|remote|extension|mcp|bench|errors|files|plan|guard|image|formats|export|backup|updates|coverage|provenance)\.[a-z0-9_]+)"/g,
     ))
       if (m[1]) found.add(m[1]);
   }
   // Noms de commandes et mots du journal, qui ne sont pas des messages.
   const others =
-    /^(services\.(online|budget|log)|remote\.wait|extension\.(list|inspect|install|disable|remove)|mcp\.(list|register|unregister|discover|call|cancel)|export\.(file|plan|start|cancel|list|reveal)|(guard|provenance)\.get|image\.\w+\.\w+|errors\.source|backup\.(create|list|restore)|coverage\.(confirm|get|search|zones))$/;
+    /^(services\.(online|budget|log)|remote\.wait|extension\.(list|inspect|install|disable|remove)|mcp\.(list|register|unregister|discover|call|cancel)|export\.(file|plan|start|cancel|list|reveal)|(guard|provenance)\.get|image\.\w+\.\w+|errors\.source|backup\.(create|list|restore)|updates\.sweep|coverage\.(confirm|get|search|zones))$/;
   const missing = [...found].filter((k) => !others.test(k) && !Object.hasOwn(fr, k));
   assert.ok(found.size > 40);
   assert.deepEqual(missing, []);
@@ -60,7 +60,7 @@ test("aucun texte ne reste sans usage", () => {
   const all = code.join("\n");
   // Familles composées à l'exécution : `state.${…}`, ou envoyées par le cœur.
   const dynamic =
-    /^(nav|network|remotestate|cost|services|remote|extension|mcp|bench|state|phase|code|errors|files|image|formats|plan|guard|view|group|section|help|empty|signal|recipe|hue|suggest|step|stepstate|port|answer|metric|profile|fault|flow)\.|^style\.[\w-]+-\d|_one$|^jobs\.(remote|benchmark)$|^jobs\.(import|analyze|upscale|develop|export|relink|people)$|^backup\.(damaged|too_recent|no_manifest)$|^library\.(missing|changed)$|^(jobs|studio)\.(import|upscale|export|black|grey|white)$|^report\.|^crop\.handle_|^zones\.(linear|radial|brush|similar|sky)$|^export\.(about|mark|frame)_|^mark\.(top|bottom)_|^mark\.center$|^jobs\.sheet$|^coverage\.|^(protection|people)\.\w+$|^(mode|enhance|models|modelstate|license)\.\w+$|^provenance\.(raw_developed|enlarged|reduced|enhanced)$/;
+    /^(nav|network|remotestate|cost|services|remote|extension|mcp|bench|state|phase|code|errors|files|image|formats|plan|guard|view|group|section|help|empty|signal|recipe|hue|suggest|step|stepstate|port|answer|metric|profile|fault|flow)\.|^style\.[\w-]+-\d|_one$|^jobs\.(remote|benchmark)$|^jobs\.(import|analyze|upscale|develop|export|relink|people)$|^backup\.(damaged|too_recent|no_manifest)$|^updates\.(altered|installer_missing|network|no_address|no_copy|no_key|not_newer|outdated|unknown)$|^library\.(missing|changed)$|^(jobs|studio)\.(import|upscale|export|black|grey|white)$|^report\.|^crop\.handle_|^zones\.(linear|radial|brush|similar|sky)$|^export\.(about|mark|frame)_|^mark\.(top|bottom)_|^mark\.center$|^jobs\.sheet$|^coverage\.|^(protection|people)\.\w+$|^(mode|enhance|models|modelstate|license)\.\w+$|^provenance\.(raw_developed|enlarged|reduced|enhanced)$/;
   const unused = Object.keys(fr).filter((k) => !dynamic.test(k) && !all.includes(`"${k}"`));
   // L'export prévient des limites d'un format par un message du cœur.
   assert.deepEqual(unused, ["export.too_large_for_jpeg", "export.too_large_for_webp"]);

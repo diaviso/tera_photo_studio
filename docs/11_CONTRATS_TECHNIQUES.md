@@ -82,9 +82,9 @@ Toutes vérifient permissions, existence, limites ; pagination `cursor,limit<=20
 | settings.get/update/reset | sections typées, remplacées en entier | réglages |
 | storage.get/move/clear | dossier accordé | place occupée ; images de travail déplacées ou effacées |
 | backup.create/list/verify/reveal | dossier accordé, copie | copie du catalogue, contrôle et simulation |
-| backup.restore | copie, confirmation | nouveau dossier |
-| diagnostics.export | user grant, redaction options | report |
-| updater.check/install | channel, action | status |
+| backup.restore | copie de la liste ou dossier accordé, une seule des deux ; confirmation dans une boîte native | acceptée ou non ; la copie, mise à niveau et contrôlée, prend sa place à l'ouverture suivante |
+| diagnostics.export/clear | aucun dossier : texte à relire ; dossier accordé : enregistre ce même texte | texte sans nom, chemin ni clé ; nom du fichier écrit ; journal effacé |
+| updater.status/check/install | annonce signée accordée, ou aucune pour l'adresse fixée à la construction ; version, confirmation dans une boîte native | version, prête ou non, en ligne ou non, version trouvée, version précédente gardée ; installateur lancé ou non |
 
 Noms Tauri : une commande s'appelle avec `_` à la place du point (`asset_import`). Tauri refuse le point dans un nom d'événement : tous les événements passent par le canal unique `tp:event` et portent leur nom dans `body.event`.
 

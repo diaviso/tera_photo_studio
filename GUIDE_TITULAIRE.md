@@ -41,6 +41,7 @@ Les explications détaillées sont dans le dossier [ADR](ADR/README.md).
 | Me dire si le logiciel sera vendu, offert ou réservé à votre équipe | Dès que possible | Certains modèles d'IA sont interdits en usage commercial. En attendant, je suppose qu'il sera vendu. |
 | Une vingtaine de photos avec des personnes : portraits, groupes, nuit | Phase d'essais | Vérifier que le visage et le décor vont bien ensemble |
 | Créer la clé qui signe la liste des modèles d'IA, avec mon aide, et la garder sur une clé USB | Pour la version 0.5 | Sans elle, l'application refuse d'installer un modèle depuis Internet : personne ne doit pouvoir glisser un faux modèle |
+| Créer la clé qui signe les mises à jour, avec mon aide, sur une autre clé USB que celle des modèles ; dire où les publier | Avant la version 1.0 | Sans elle, l'application n'accepte aucune mise à jour : chaque version s'installe à la main |
 | Le pays et le nom de l'éditeur | Avant la version 0.5 | Obtenir le certificat qui évite l'avertissement de Windows à l'installation |
 | Des portraits variés : teints clairs et foncés, tresses, barbes, lunettes, tous âges | Dès que possible | Sans eux, la protection des visages ne peut pas être validée honnêtement |
 | Quelques fichiers RAW de vos appareils | Dès que possible | Vérifier qu'ils sont bien lus : j'en ai essayé dix modèles avec succès, mais trois appareils très récents sont refusés |
@@ -85,7 +86,9 @@ Le catalogue de modèles en ligne reste fermé tant que sa clé de signature n'e
 L'application copie son catalogue chaque jour où vous l'ouvrez : étoiles, albums, étiquettes, notes et retouches. **Elle ne copie pas vos photos.** Un disque peut tomber en panne sans prévenir : gardez vos photos sur deux disques, et demandez de temps en temps une sauvegarde sur le second (Réglages, Sauvegardes, « Sauvegarder dans un dossier »).
 
 ### Remettre une sauvegarde en place
-Un assistant viendra en 0.9. D'ici là, à la main :
+Dans Réglages, Sauvegardes : « Vérifier », lisez ce que la copie contient, puis « Remettre cette copie ». L'application se rouvre avec elle. Le catalogue d'avant est gardé dans la même liste : on peut revenir.
+
+Si l'application ne s'ouvre plus et ne propose pas de copie elle-même, à la main :
 
 1. Dans Réglages, Sauvegardes, cliquez sur « Vérifier » : la sauvegarde doit être saine.
 2. Fermez TeraPhoto Studio.

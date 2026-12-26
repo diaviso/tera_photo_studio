@@ -47,9 +47,9 @@ export function connect(): Promise<boolean> {
   return invoke<boolean>("connect");
 }
 
-/** Barre de titre assortie ; `null` suit le thème de Windows. */
-export function appearance(dark: boolean | null): Promise<void> {
-  return invoke("appearance", { dark });
+/** Barre de titre assortie ; `null` suit le thème de Windows. `zoom` agrandit toute la page. */
+export function appearance(dark: boolean | null, zoom: number): Promise<void> {
+  return invoke("appearance", { dark, zoom });
 }
 
 /** Rouvre le cœur après un changement du dossier de travail, puis relit tout. */

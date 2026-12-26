@@ -510,10 +510,12 @@ impl Inner {
         let made = task.run_in(look.mode, self, step, inputs, Some(HIDDEN), pixels(from))?;
         let (hidden, input) = self.receive(task, HIDDEN, &made, from)?;
 
+        // Réglage de l'utilisateur, pour tout l'ordinateur.
+        let never = lock(&self.settings).resources.processor_only;
         let mut enhancer = lock(&self.enhancer);
         let mut lost = false;
         let reply = loop {
-            let processor_only = ask.processor_only || enhancer.avoid_graphics;
+            let processor_only = ask.processor_only || enhancer.avoid_graphics || never;
             let reply = self.ask_model(
                 &mut enhancer,
                 task,

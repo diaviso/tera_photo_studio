@@ -6,11 +6,14 @@
   L'application reste installée à la fin. Le catalogue de l'utilisateur est conservé à chaque étape,
   et l'essai le vérifie. Aucun droit administrateur n'est demandé.
   Bilan : .local/controle/installation.json
+.PARAMETER Effacement
+  Essaie aussi « Supprimer les données de l'application ». Les vraies données sont d'abord mises
+  de côté sous un autre nom, puis remises, même si l'essai échoue.
 .EXAMPLE
   pwsh -NoProfile -File scripts/install-test.ps1
 #>
 [CmdletBinding()]
-param([string]$Installateur)
+param([string]$Installateur, [switch]$Effacement)
 
 Set-StrictMode -Version 3.0
 $ErrorActionPreference = 'Stop'
@@ -57,6 +60,53 @@ function Get-Identites {
   @(Get-ChildItem $identites | ForEach-Object { $_.GetValue('Moniker') } | Where-Object { $_ -eq 'TeraPhoto.Studio.ImageWorker' })
 }
 
+# Données de l'utilisateur pendant l'essai d'effacement. Le nom ne change pas : après une coupure
+# de courant, le lancement suivant les retrouve.
+$abri = "$donnees.mis-de-cote"
+
+# Efface le catalogue vide de l'essai : à n'appeler que par l'essai qui vient de le créer.
+function Restore-Donnees {
+  if (-not (Test-Path $abri)) { return }
+  if (Test-Path $donnees) { Remove-Item $donnees -Recurse -Force }
+  Rename-Item $abri (Split-Path $donnees -Leaf)
+}
+
+function Test-Effacement {
+  if (Test-Path $abri) { throw "Un essai précédent a laissé vos données dans $abri." }
+  $python = Join-Path $racine '.local/venv/Scripts/python.exe'
+  $ailleurs = Join-Path ([IO.Path]::GetTempPath()) "teraphoto-essai-$([guid]::NewGuid().ToString('N'))"
+  Rename-Item $donnees (Split-Path $abri -Leaf)
+  $app = $null
+  try {
+    # Un catalogue neuf, dont le dossier de travail est ailleurs et contient un fichier étranger.
+    $app = Start-Process $programme -PassThru
+    $base = Join-Path $donnees 'catalog/catalog.sqlite'
+    $null = Wait-Until { $app.Refresh(); $app.MainWindowHandle -ne 0 -and (Test-Path $base) }
+    $null = $app.CloseMainWindow()
+    $null = $app.WaitForExit(10000)
+    New-Item -ItemType Directory -Force (Join-Path $ailleurs 'store'), (Join-Path $ailleurs 'jobs') | Out-Null
+    Set-Content (Join-Path $ailleurs 'store/essai.tpr') 'image'
+    Set-Content (Join-Path $ailleurs 'store/etranger.txt') 'à garder'
+    $code = "import json,sqlite3,sys`ndb=sqlite3.connect(sys.argv[1])`n" +
+      "db.execute('INSERT INTO settings(key,value_json,schema_version,updated_at) VALUES (?,?,1,0)',('work_folder',json.dumps(sys.argv[2])))`ndb.commit()"
+    & $python -I -c $code $base $ailleurs
+    Test-Point 'catalogue d''essai préparé' ($LASTEXITCODE -eq 0)
+
+    $null = Start-Process (Join-Path $dossier 'uninstall.exe') -ArgumentList '/S', '/DELETEAPPDATA' -PassThru -Wait
+    $parti = Wait-Until { -not (Test-Path $programme) -and -not (Test-Path $donnees) }
+    Test-Point 'données effacées sur demande' $parti
+    $reste = @(Get-ChildItem $ailleurs -Recurse -File -ErrorAction Ignore | ForEach-Object Name)
+    Test-Point 'dossier de travail vidé, fichier étranger gardé' (($reste -join ',') -eq 'etranger.txt') ($reste -join ', ')
+  }
+  finally {
+    if ($app -and -not $app.HasExited) { $app.Kill($true); $null = $app.WaitForExit(5000) }
+    Restore-Donnees
+    Remove-Item $ailleurs -Recurse -Force -ErrorAction Ignore
+  }
+  Test-Point 'vraies données remises' (Test-Path (Join-Path $donnees 'catalog'))
+  Install-Programme 'installation après effacement'
+}
+
 function Install-Programme([string]$Nom) {
   $chrono = [Diagnostics.Stopwatch]::StartNew()
   $p = Start-Process $Installateur -ArgumentList '/S' -PassThru -Wait
@@ -66,6 +116,14 @@ function Install-Programme([string]$Nom) {
 
 if (Get-Process teraphoto-studio -ErrorAction Ignore | Where-Object Path -eq $programme) {
   throw 'TeraPhoto Studio est ouvert. Fermez-le, puis relancez cet essai.'
+}
+if (Test-Path $abri) {
+  # L'application a pu resservir depuis : on n'efface jamais ce qu'on n'a pas créé à l'instant.
+  if (Test-Path $donnees) {
+    throw "Un essai interrompu a laissé vos données dans $abri, et $donnees existe aussi. Rien n'a été touché : choisissez lequel garder."
+  }
+  Rename-Item $abri (Split-Path $donnees -Leaf)
+  Write-Host 'Données mises de côté par un essai interrompu : remises en place.'
 }
 $compte = [Security.Principal.WindowsPrincipal][Security.Principal.WindowsIdentity]::GetCurrent()
 Test-Point 'sans droits administrateur' (-not $compte.IsInRole('Administrators'))
@@ -123,6 +181,10 @@ Test-Point 'données gardées après désinstallation' (Test-Path $temoin)
 
 Install-Programme 'installation finale'
 Test-Point 'catalogue retrouvé' (Test-Path $temoin)
+if ($Effacement) {
+  Test-Effacement
+  Test-Point 'catalogue intact après effacement' (Test-Path $temoin)
+}
 Remove-Item $temoin
 
 $sortie = Join-Path $racine '.local/controle/installation.json'

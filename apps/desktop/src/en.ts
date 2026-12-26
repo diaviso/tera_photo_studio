@@ -196,6 +196,101 @@ export const en: Record<Key, string> = {
   "report_file.saved": "Report saved: {name}",
   "report_file.note":
     "The file has one line per photo: its name, state, dimensions and time taken.",
+  "section.updates": "Updates",
+  "field.between": "Between {min} and {max}.",
+  "settings.text_size": "Text size",
+  "settings.text_usual": "Usual",
+  "settings.text_large": "Large",
+  "settings.text_larger": "Larger",
+  "settings.text_largest": "Largest",
+  "settings.text_note":
+    "Buttons grow too, as far as the window allows. A larger window leaves more room.",
+  "settings.letters": "Single-key shortcuts",
+  "settings.letters_text":
+    "P picks a photo, 1 to 5 give stars… Turn them off if letters fire on their own, with voice dictation for example. Ctrl and F1 stay.",
+  "power.title": "Power",
+  "power.processor": "Do not use the graphics card",
+  "power.processor_text":
+    "AI runs on the processor: slower, but useful if the screen flickers or a calculation fails.",
+  "power.memory": "Photo engine memory",
+  "power.memory_auto": "Automatic, up to {n}",
+  "power.memory_text":
+    "Less memory leaves room for your other software; a very large picture may then be refused. Applies the next time you open the application.",
+  "backup.kind_before_restore": "Replaced catalogue",
+  "backup.restore": "Put this copy back…",
+  "backup.restored": "The backup is in place. The previous catalogue is in the list.",
+  "backup.how":
+    "To return to a backup, check it, then choose “Put this copy back”. The current catalogue becomes a backup in turn. Your photo files are not touched.",
+  "updates.closed":
+    "Updates from within the application are not open yet: this version does not have the key needed to check them. So the application looks for nothing and does not connect. To change version, run the new installer yourself: your data is kept.",
+  "updates.text":
+    "Nothing is looked up without you. “Check” connects once to the publisher's site, which then sees this computer's Internet address.",
+  "updates.file_only":
+    "This version has no update address and does not connect. You can choose a signed update file (.teramaj), placed next to its installer.",
+  "updates.check": "Check now",
+  "updates.file": "Choose an update file",
+  "updates.install": "Install this version",
+  "updates.none": "You have the latest version.",
+  "updates.kept_now": "The installer of this version is kept: you will be able to return to it.",
+  "updates.closing": "The application is closing, and will open again.",
+  "updates.back": "Go back",
+  "updates.back_text": "Its installer is kept on this computer. It is checked before it runs.",
+  "updates.back_to": "Return to version {v}",
+  "updates.no_previous": "No previous version is kept.",
+  "updates.not_kept":
+    "The installer of the version in use is not kept. Choose its update file to be able to return to it one day.",
+  "updates.altered": "This update is not the one the publisher signed. Nothing was installed.",
+  "updates.installer_missing":
+    "The installer must be next to the update file, under its original name.",
+  "updates.network":
+    "The publisher's site does not answer, or the download was cut. Nothing was installed.",
+  "updates.no_address": "This version has no update address.",
+  "updates.no_copy":
+    "Cannot return to this version: it cannot read the current catalogue, and no backup from its time is kept.",
+  "updates.no_key": "This version cannot check any update: it refuses them all.",
+  "updates.not_newer": "This version is older than yours.",
+  "updates.outdated": "This notice is older than the last one received. Nothing was installed.",
+  "updates.unknown": "This version is no longer offered. Check again.",
+  "diagnostic.title": "Ask for help",
+  "diagnostic.text":
+    "The application can describe its state in a text for the person helping you. It contains no photo, no file or folder name, no person's name and no key. You read it first; nothing is sent.",
+  "diagnostic.read": "Prepare and read",
+  "diagnostic.save": "Save this text",
+  "diagnostic.saved": "Saved: {name}",
+  "diagnostic.clear": "Clear the incident log",
+  "diagnostic.clear_text":
+    "The log keeps the errors met, without photo names. Once cleared, it can no longer help explain a past incident.",
+  "diagnostic.clear_action": "Clear the log",
+  "diagnostic.cleared": "Log cleared",
+
+  "help.zones": "Edit part of a photo",
+  "help.zones_text":
+    "In the “Areas” tab, a gradient follows a sky, an oval surrounds a subject, the brush follows the mouse. Settings act only inside the area.\nThe area can be inverted, or shown in colour. With the keyboard, arrow keys push the handles.",
+  "help.repair": "Remove dust or a wire",
+  "help.repair_text":
+    "In the repair tab, paint over the flaw: a nearby piece covers it. One way blends the colours, the other copies them as they are.\nProtected people cannot be repaired.",
+  "help.compare": "Compare before and after",
+  "help.compare_text":
+    "After an edit or an enlargement, the comparison puts a divider on the photo for you to drag. P shows the original, 0 the whole picture, 1 the actual size.\nJudge colours on a neutral background: black, grey or white.",
+  "help.marks": "Watermark and contact sheet",
+  "help.marks_text":
+    "When exporting, a watermark writes your name or places your logo on the copies, never on the original nor on a protected person.\nA contact sheet lays out several small photos on A4 pages, to show or print.",
+  "help.jobs": "Follow the jobs",
+  "help.jobs_text":
+    "The jobs screen shows what is in progress. You can pause, resume, move to the front or cancel, one photo or a whole batch.\nClosing the application cancels nothing: jobs resume the next time you open it. A finished batch has a summary.",
+  "help.settings": "Adapt the application",
+  "help.settings_text":
+    "Under “Display”: theme, language, text size, animations. Under “Storage”: space, memory and graphics card.\nRestoring the original values only affects the page shown, and never touches your photos.",
+  "help.keyboard": "Do everything with the keyboard",
+  "help.keyboard_text":
+    "Tab moves from one element to the next, arrow keys choose in a list or push a slider, Esc closes. In the library, Shift+F10 opens the photo's actions.\nCtrl+K finds any action. Single-key shortcuts can be turned off in the settings.",
+  "help.updates": "Change version",
+  "help.updates_text":
+    "The application never looks for an update by itself. An update is accepted only if signed by the publisher, and the catalogue is backed up first.\nWhen the previous version's installer was kept, you can return to it.",
+  "help.trouble": "Something is wrong",
+  "help.trouble_text":
+    "A calculation fails or the screen flickers: turn off the graphics card under “Storage”. The catalogue seems damaged: put a backup back.\nTo ask for help, “Privacy” prepares a text without any name, which you read before handing it over.",
+
   "jobs.empty": "No jobs yet",
   "jobs.empty_text": "Imports, enlargements and exports will appear here.",
   "jobs.import": "Import",
@@ -658,7 +753,6 @@ export const en: Record<Key, string> = {
   "backup.only_in_one": "{n} photo exists only in this backup.",
   "backup.only_now": "{n} photos were added since.",
   "backup.only_now_one": "{n} photo was added since.",
-  "backup.later": "Going back to a backup is still done by hand: the guide explains how.",
   "backup.damaged": "The file is damaged or incomplete.",
   "backup.too_recent": "It comes from a more recent version of TeraPhoto Studio.",
   "backup.no_manifest": "This folder does not contain a TeraPhoto Studio backup.",

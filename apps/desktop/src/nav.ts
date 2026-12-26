@@ -37,6 +37,7 @@ export type Section =
   | "extensions"
   | "privacy"
   | "keyboard"
+  | "updates"
   | "about";
 export const section = kept<Section>("section", "display");
 /** Liste des commandes, Ctrl+K. */

@@ -65,7 +65,34 @@ fn shown(name: &str) -> String {
     both.collect()
 }
 
-/// Texte d'une question : le message, ce qui accepte, ce qui refuse.
+/// Date d'une copie : `2026-12-25T08:00:00.123Z`, en temps universel.
+fn moment(at: &str, french: bool) -> String {
+    let (day, hour) = (
+        at.get(..10).unwrap_or(at),
+        at.get(11..16).unwrap_or_default(),
+    );
+    match day.split('-').collect::<Vec<_>>()[..] {
+        [y, m, d] if french => format!("{d}/{m}/{y} à {hour} (temps universel)"),
+        _ => format!("{day} at {hour} (universal time)"),
+    }
+}
+
+/// Phrase ajoutée quand des travaux tournent. Vide sinon.
+fn busy(jobs: u32, french: bool) -> String {
+    match (jobs, french) {
+        (0, _) => String::new(),
+        (n, true) => format!(" Travaux en cours : {n}. Ils s'arrêteront, puis reprendront."),
+        (n, false) => format!(" Jobs in progress: {n}. They will stop, then resume."),
+    }
+}
+
+/// Pose une question de l'application, avec ou sans fenêtre ouverte.
+pub fn ask(app: &AppHandle, asked: &Question<'_>, french: bool) -> bool {
+    let (text, yes, no) = words(asked, french);
+    let window = app.get_webview_window("main");
+    question::ask(window.as_ref(), crate::TITLE, &text, [yes, no])
+}
+
 /// Taille en mégaoctets, arrondie au dixième supérieur.
 fn weight(bytes: u64, french: bool) -> String {
     let tenths = bytes.div_ceil(100_000);
@@ -101,6 +128,7 @@ fn french(language: Language) -> bool {
     }
 }
 
+/// Texte d'une question : le message, ce qui accepte, ce qui refuse.
 fn words(question: &Question<'_>, french: bool) -> (String, &'static str, &'static str) {
     match question {
         Question::WeakerMode { photo, from, to } => {
@@ -196,6 +224,155 @@ fn words(question: &Question<'_>, french: bool) -> (String, &'static str, &'stat
                     shown(&name.en.0)
                 );
                 (text, "Download", "Do not connect")
+            }
+        }
+        Question::RestoreBackup {
+            created_at,
+            photos,
+            now,
+            lost,
+            jobs,
+        } => {
+            let at = moment(created_at, french);
+            if french {
+                let lost = match lost {
+                    0 => String::new(),
+                    n => format!(" Photos du catalogue actuel absentes de cette copie : {n}."),
+                };
+                let jobs = match jobs {
+                    0 => String::new(),
+                    n => format!(" Travaux en cours abandonnés : {n}."),
+                };
+                let text = format!(
+                    "Remettre le catalogue du {at} ?\n\nPhotos dans cette copie : {photos}. \
+                     Photos dans le catalogue actuel : {now}.{lost}{jobs} Vos retouches, notes et \
+                     albums faits depuis seront remplacés.\n\nLe catalogue actuel devient une \
+                     sauvegarde : vous pourrez y revenir. Vos fichiers photo ne sont pas touchés."
+                );
+                (text, "Remettre cette copie", "Garder l'actuel")
+            } else {
+                let lost = match lost {
+                    0 => String::new(),
+                    n => format!(" Photos of the current catalogue missing from this copy: {n}."),
+                };
+                let jobs = match jobs {
+                    0 => String::new(),
+                    n => format!(" Jobs in progress abandoned: {n}."),
+                };
+                let text = format!(
+                    "Put back the catalogue of {at}?\n\nPhotos in this copy: {photos}. Photos in \
+                     the current catalogue: {now}.{lost}{jobs} Edits, ratings and albums made since \
+                     then will be replaced.\n\nThe current catalogue becomes a backup: you can \
+                     return to it. Your photo files are not touched."
+                );
+                (text, "Put this copy back", "Keep the current one")
+            }
+        }
+        Question::Rescue {
+            too_recent,
+            created_at,
+            photos,
+        } => {
+            let at = moment(created_at, french);
+            if french {
+                let why = if *too_recent {
+                    "Ce catalogue vient d'une version plus récente de l'application."
+                } else {
+                    "Le catalogue est abîmé et ne s'ouvre plus."
+                };
+                let text = format!(
+                    "Ouvrir la sauvegarde du {at} ?\n\n{why} Cette sauvegarde est lisible et \
+                     contient {photos} photos. Ce qui a été fait depuis n'y est pas.\n\nLe \
+                     catalogue actuel est gardé à part. Vos fichiers photo ne sont pas touchés."
+                );
+                (text, "Ouvrir la sauvegarde", "Ne rien changer")
+            } else {
+                let why = if *too_recent {
+                    "This catalogue comes from a newer version of the application."
+                } else {
+                    "The catalogue is damaged and no longer opens."
+                };
+                let text = format!(
+                    "Open the backup of {at}?\n\n{why} This backup is readable and contains \
+                     {photos} photos. Anything done since then is not in it.\n\nThe current \
+                     catalogue is kept aside. Your photo files are not touched."
+                );
+                (text, "Open the backup", "Change nothing")
+            }
+        }
+        Question::InstallUpdate {
+            version,
+            from,
+            bytes,
+            host,
+            jobs,
+        } => {
+            let (size, busy) = (weight(*bytes, french), busy(*jobs, french));
+            if french {
+                let site = host.map_or(String::new(), |host| {
+                    format!(
+                        "L'application va se connecter à {host} et télécharger {size}. Ce site \
+                         verra l'adresse Internet de cet ordinateur, et rien d'autre sur vous. "
+                    )
+                });
+                let text = format!(
+                    "Installer la version {version} ?\n\n{site}Elle remplacera la version {from}. \
+                     La signature et l'empreinte de l'installateur sont vérifiées avant son \
+                     lancement, et le catalogue est sauvegardé.{busy}\n\nL'application va se \
+                     fermer, puis se rouvrir."
+                );
+                (text, "Installer", "Plus tard")
+            } else {
+                let site = host.map_or(String::new(), |host| {
+                    format!(
+                        "The application will connect to {host} and download {size}. That site \
+                         will see this computer's Internet address, and nothing else about you. "
+                    )
+                });
+                let text = format!(
+                    "Install version {version}?\n\n{site}It will replace version {from}. The \
+                     installer's signature and fingerprint are checked before it runs, and the \
+                     catalogue is backed up.{busy}\n\nThe application will close, then open \
+                     again."
+                );
+                (text, "Install", "Later")
+            }
+        }
+        Question::GoBack {
+            version,
+            from,
+            copy,
+            jobs,
+        } => {
+            let busy = busy(*jobs, french);
+            if french {
+                let copy = copy.map_or(String::new(), |at| {
+                    format!(
+                        " Elle ne sait pas lire le catalogue actuel : à son ouverture, elle vous \
+                         proposera la sauvegarde du {}. Ce qui a été fait depuis n'y sera pas.",
+                        moment(at, true)
+                    )
+                });
+                let text = format!(
+                    "Revenir à la version {version} ?\n\nElle remplacera la version {from}. Son \
+                     installateur, gardé sur cet ordinateur, est vérifié avant son lancement, et \
+                     le catalogue actuel est sauvegardé.{copy}{busy}"
+                );
+                (text, "Revenir en arrière", "Garder cette version")
+            } else {
+                let copy = copy.map_or(String::new(), |at| {
+                    format!(
+                        " It cannot read the current catalogue: when it opens, it will offer the \
+                         backup of {}. Anything done since then will not be in it.",
+                        moment(at, false)
+                    )
+                });
+                let text = format!(
+                    "Go back to version {version}?\n\nIt will replace version {from}. Its \
+                     installer, kept on this computer, is checked before it runs, and the current \
+                     catalogue is backed up.{copy}{busy}"
+                );
+                (text, "Go back", "Keep this version")
             }
         }
         Question::ImportModel { file, bytes } => {
@@ -398,6 +575,10 @@ impl Host for Window {
                 let dialog = dialog.add_filter("TeraPhoto (.teraplug)", &["teraplug"]);
                 one(dialog.blocking_pick_file())
             }
+            (PickerPurpose::UpdateFile, _) => {
+                let dialog = dialog.add_filter("TeraPhoto (.teramaj)", &["teramaj"]);
+                one(dialog.blocking_pick_file())
+            }
             (PickerPurpose::ModelFile, _) => {
                 one(dialog.add_filter("ONNX", &["onnx"]).blocking_pick_file())
             }
@@ -427,9 +608,22 @@ impl Host for Window {
     }
 
     fn confirm(&self, asked: &Question<'_>, language: Language) -> bool {
-        let (text, yes, no) = words(asked, french(language));
-        let window = self.app.get_webview_window("main");
-        question::ask(window.as_ref(), crate::TITLE, &text, [yes, no])
+        ask(&self.app, asked, french(language))
+    }
+
+    fn install(&self, installer: &Path) -> std::io::Result<()> {
+        // Options de l'installateur que Tauri écrit : peu de questions, garder les données et les
+        // raccourcis, rouvrir l'application à la fin.
+        Command::new(ordinary(installer))
+            .args(["/P", "/UPDATE", "/R"])
+            .spawn()?;
+        // L'écran reçoit d'abord sa réponse. Le cœur se ferme comme d'habitude.
+        let app = self.app.clone();
+        std::thread::spawn(move || {
+            std::thread::sleep(std::time::Duration::from_millis(500));
+            app.exit(0);
+        });
+        Ok(())
     }
 
     fn secret(&self, service: &str, language: Language) -> std::io::Result<Option<Secret>> {
@@ -548,6 +742,42 @@ mod tests {
                 assert!(!text.contains("  ") && yes != no);
             }
         }
+        let created_at = "2026-12-25T08:05:00.123Z";
+        for french in [true, false] {
+            let questions = [
+                Question::RestoreBackup {
+                    created_at,
+                    photos: 240,
+                    now: 260,
+                    lost: 20,
+                    jobs: 2,
+                },
+                Question::Rescue {
+                    too_recent: true,
+                    created_at,
+                    photos: 240,
+                },
+                Question::InstallUpdate {
+                    version: "0.10.0",
+                    from: "0.9.0",
+                    bytes: 104_857_600,
+                    host: Some("example.com"),
+                    jobs: 2,
+                },
+                Question::GoBack {
+                    version: "0.8.0",
+                    from: "0.9.0",
+                    copy: Some(created_at),
+                    jobs: 0,
+                },
+            ];
+            for question in questions {
+                let (text, yes, no) = words(&question, french);
+                assert!(yes != no && text.len() < 800, "{text}");
+                assert!(!text.contains("  ") && text.contains("?\n\n"), "{text}");
+            }
+        }
+        assert!(moment(created_at, true).starts_with("25/12/2026 à 08:05"));
         assert_eq!(shown(&long).chars().count(), 59);
         assert!(shown(&long).ends_with("Oui.jpg"));
     }

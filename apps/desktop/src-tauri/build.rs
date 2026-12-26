@@ -73,6 +73,14 @@ fn main() -> Result<(), Box<dyn Error>> {
         println!("cargo:rustc-env={name}={}", text.trim());
     }
 
+    // Mises à jour (ADR-22) : l'éditeur donne sa clé publique et l'adresse de l'annonce à la
+    // construction. Sans elles, l'application n'accepte aucune mise à jour et ne se connecte pas.
+    for name in ["TP_UPDATE_KEY", "TP_UPDATE_URL"] {
+        println!("cargo:rerun-if-env-changed={name}");
+        let value = env::var(name).unwrap_or_default();
+        println!("cargo:rustc-env={name}={}", value.trim());
+    }
+
     let list = Path::new("../../../contracts/samples/commands.json");
     println!("cargo:rerun-if-changed={}", list.display());
     let samples: serde_json::Value = serde_json::from_str(&fs::read_to_string(list)?)?;

@@ -18,7 +18,10 @@ use tauri::{
     WebviewWindowBuilder, WindowEvent, async_runtime, ipc,
 };
 use tauri_plugin_dialog::{DialogExt, MessageDialogButtons, MessageDialogKind};
-use tp_core::{Config, Core, Detector, Hub, Internet, Outside, Shipped, SignedCatalog, StartError};
+use tp_core::{
+    Config, Core, Detector, Hub, Internet, Outside, Question, Shipped, SignedCatalog, StartError,
+    Updates,
+};
 use tp_platform::system;
 
 use crate::shared::Shared;
@@ -43,6 +46,10 @@ const MODELS: &str = "modeles";
 const CATALOG: &[u8] = include_bytes!(concat!(env!("OUT_DIR"), "/catalogue.json"));
 const CATALOG_SIGNATURE: &str = env!("TP_CATALOG_SIG");
 const CATALOG_KEY: &str = env!("TP_CATALOG_KEY");
+/// Clé publique et adresse des mises à jour, données à la construction (ADR-22). Vides : l'écran
+/// dit que les mises à jour ne sont pas ouvertes, et aucune connexion n'est possible.
+const UPDATE_KEY: &str = env!("TP_UPDATE_KEY");
+const UPDATE_URL: &str = env!("TP_UPDATE_URL");
 
 /// Le cœur, absent seulement pendant l'arrêt.
 #[derive(Default)]
@@ -204,6 +211,12 @@ commands! {
     backup_list = "backup.list",
     backup_verify = "backup.verify",
     backup_reveal = "backup.reveal",
+    backup_restore = "backup.restore",
+    diagnostics_export = "diagnostics.export",
+    diagnostics_clear = "diagnostics.clear",
+    updater_status = "updater.status",
+    updater_check = "updater.check",
+    updater_install = "updater.install",
     model_catalog = "model.catalog",
     model_installed = "model.installed",
     model_probe = "model.probe",
@@ -236,9 +249,19 @@ fn tint(window: &tauri::Window, theme: Theme) {
     }
 }
 
-/// Thème de la fenêtre ; `None` suit celui de Windows.
+/// Plus petite page où tout reste lisible et à sa place, en pixels de page.
+const SMALLEST: [f64; 2] = [860.0, 500.0];
+
+/// Thème de la fenêtre ; `None` suit celui de Windows. `zoom` : taille du texte et des boutons,
+/// autant que la fenêtre le permet.
 #[tauri::command]
-async fn appearance(window: tauri::Window, dark: Option<bool>) -> Result<(), ()> {
+async fn appearance(window: tauri::Window, dark: Option<bool>, zoom: f64) -> Result<(), ()> {
+    if let Some(page) = window.app_handle().get_webview_window("main") {
+        let size = page.inner_size().map_err(|_| ())?;
+        let size = size.to_logical::<f64>(page.scale_factor().map_err(|_| ())?);
+        let fits = (size.width / SMALLEST[0]).min(size.height / SMALLEST[1]);
+        page.set_zoom(zoom.min(fits).max(1.0)).map_err(|_| ())?;
+    }
     let wanted = dark.map(|d| if d { Theme::Dark } else { Theme::Light });
     window.set_theme(wanted).map_err(|_| ())?;
     tint(&window, window.theme().map_err(|_| ())?);
@@ -345,14 +368,15 @@ fn data_folder(app: &AppHandle) -> Result<PathBuf, Box<dyn std::error::Error>> {
     })
 }
 
-fn open_core(app: &AppHandle) -> Result<(), Box<dyn std::error::Error>> {
+/// Où sont les données et les programmes livrés.
+fn describe(app: &AppHandle) -> Result<Config, Box<dyn std::error::Error>> {
     let program = std::env::current_exe()?;
     let shipped = |[name, sha256]: [&str; 2]| Shipped {
         path: program.with_file_name(name),
         sha256: sha256.into(),
     };
     let data = data_folder(app)?;
-    let config = Config {
+    Ok(Config {
         upscalers: Some(program.with_file_name(MODELS)),
         data,
         worker: shipped(ENGINE),
@@ -363,6 +387,14 @@ fn open_core(app: &AppHandle) -> Result<(), Box<dyn std::error::Error>> {
             libraries: LIBRARIES.map(shipped).into(),
             folder: program.with_file_name(MODELS),
             models: tp_core::shipped_models(),
+        }),
+        updates: Some(Updates {
+            keys: Some(UPDATE_KEY.to_owned())
+                .filter(|k| !k.is_empty())
+                .into_iter()
+                .collect(),
+            url: Some(UPDATE_URL.to_owned()).filter(|u| !u.is_empty()),
+            web: Arc::new(Internet),
         }),
         hub: Some(Hub {
             catalog: SignedCatalog {
@@ -380,10 +412,42 @@ fn open_core(app: &AppHandle) -> Result<(), Box<dyn std::error::Error>> {
         outside: Some(Outside::windows()),
         version: app.package_info().version.to_string(),
         store_limit: None,
+    })
+}
+
+/// Le catalogue ne s'ouvre pas : propose la dernière sauvegarde lisible. Vrai si l'utilisateur
+/// l'accepte et qu'elle attend la prochaine ouverture.
+fn rescued(app: &AppHandle, error: &(dyn std::error::Error + 'static)) -> bool {
+    let known = error.downcast_ref::<StartError>().copied();
+    let too_recent = known == Some(StartError::CatalogTooRecent);
+    if !too_recent && known != Some(StartError::CatalogDamaged) {
+        return false;
+    }
+    let Ok(data) = data_folder(app) else {
+        return false;
     };
-    let shared = Arc::clone(&app.state::<Arc<Shared>>());
-    let host = host::Window::new(app.clone(), shared);
-    let core = Arc::new(Core::start(config, Box::new(host))?);
+    let Some(copy) = Core::rescue(&data) else {
+        return false;
+    };
+    let question = Question::Rescue {
+        too_recent,
+        created_at: copy.created_at(),
+        photos: copy.photos(),
+    };
+    host::ask(app, &question, system::speaks_french()) && Core::put_back(&data, &copy).is_ok()
+}
+
+fn open_core(app: &AppHandle) -> Result<(), Box<dyn std::error::Error>> {
+    let start = || -> Result<Core, Box<dyn std::error::Error>> {
+        let shared = Arc::clone(&app.state::<Arc<Shared>>());
+        let host = host::Window::new(app.clone(), shared);
+        Ok(Core::start(describe(app)?, Box::new(host))?)
+    };
+    let core = match start() {
+        Err(e) if rescued(app, e.as_ref()) => start()?,
+        started => started?,
+    };
+    let core = Arc::new(core);
     if let Ok(mut slot) = app.state::<App>().0.lock() {
         *slot = Some(core);
     }
@@ -404,7 +468,8 @@ fn close_core(app: &AppHandle) {
     }
 }
 
-/// Rouvre le cœur dans la même fenêtre, après un changement du dossier de travail.
+/// Rouvre le cœur dans la même fenêtre, après un changement du dossier de travail ou l'accord
+/// pour remettre une sauvegarde.
 #[tauri::command]
 async fn reopen(app: AppHandle) -> Result<(), ()> {
     let run = move || {
@@ -499,6 +564,11 @@ fn main() -> ExitCode {
         .is_some_and(|a| a == "--uninstall")
     {
         Core::uninstall();
+        // La case « Supprimer les données de l'application » est cochée.
+        let erase = std::env::args_os().nth(2).is_some_and(|a| a == "--effacer");
+        if let (true, Some(local)) = (erase, std::env::var_os("LOCALAPPDATA")) {
+            Core::forget(&PathBuf::from(local).join("TeraPhotoStudio"));
+        }
         return ExitCode::SUCCESS;
     }
     let built = tauri::Builder::default()

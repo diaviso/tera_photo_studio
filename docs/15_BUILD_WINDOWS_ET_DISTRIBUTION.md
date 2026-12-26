@@ -30,7 +30,7 @@ Scripts Set-StrictMode, ErrorActionPreference Stop, chemins validés, exit codes
 - generate.ps1 (**livré**) : schémas, types TypeScript, et images de test avec -Images.
 - libraw.ps1 (**livré en 0.3**) : lecteur RAW à part, `tp-raw.dll`, à partir des sources officielles de LibRaw, libjpeg-turbo et zlib, aux versions fixées et contrôlées. Il les télécharge si elles manquent ; build.ps1 le lance si la DLL n'est pas là.
 - build.ps1 (**livré**) : interface, moteur photo et lecteur RAW avec leur empreinte, licences jointes, application et installateur ; le moteur IA s'y ajoutera en P5.
-- install-test.ps1 (**livré**) : installe, ouvre, relève les connexions réseau, réinstalle, désinstalle et vérifie que le catalogue reste.
+- install-test.ps1 (**livré**) : installe, ouvre, relève les connexions réseau, réinstalle, désinstalle et vérifie que le catalogue reste. `-Effacement` essaie aussi la suppression des données : les vraies sont mises de côté, puis remises.
 - check.ps1 (**livré**) : documents, images de test, secrets et données personnelles, format, analyse, tests, contrats, licences ; code de sortie 1 si un seul contrôle échoue. -Rapide avant chaque enregistrement Git ; -EnLigne ajoute les alertes de sécurité publiées. Provider réel opt-in.
 - package.ps1 : bundle, SBOM, manifest hashes, signature externe, verify.
 - benchmark.ps1 : fixtures et résultats réels.
@@ -46,6 +46,17 @@ EXE NSIS per-user principal ou MSI si besoin et validé ; portable uniquement ap
 
 ## Release manifest et update
 version, appTarget, buildCommit, toolchain, protocol, dbSchema, runtime requirements, assets SHA256, signature, SBOM, NOTICE, known limitations, release notes. Comparer version/signature avant MAJ, staging, backup catalogue, pas update pendant jobs sans accord, migration copie + integrity_check. Crash start/migration => fallback ancienne version/backup, pas downgrade DB incompatible. Pas de MAJ forcée si réseau opt-out ; check manuel et offline bundle signé. Canal stable par défaut.
+
+### Publier une mise à jour (0.9)
+Décisions : [ADR-22](../ADR/ADR-22-version-candidate-0.9.md). La clé est créée une fois, par le titulaire, hors du projet.
+~~~powershell
+cargo run --release --locked -p tp-core --example mise_a_jour -- cle <dossier hors du projet>
+$env:TP_UPDATE_KEY = Get-Content <dossier>\mise-a-jour.pub
+pwsh -NoProfile -File scripts/build.ps1
+cargo run --release --locked -p tp-core --example mise_a_jour -- signer <dossier> <installateur.exe> <annonce.json>
+cargo run --release --locked -p tp-core --example mise_a_jour -- verifier <dossier>\mise-a-jour.pub <annonce.teramaj>
+~~~
+`TP_UPDATE_URL`, facultative, est l'adresse https de l'annonce ; l'installateur est à côté, sous le nom que l'annonce signe. Aucune n'est fixée aujourd'hui. `annonce.json` donne `sequence` (un de plus à chaque annonce), `version`, `dbSchema`, `publishedAt` et `notes` en français et en anglais. Une version construite sans la clé n'accepte aucune mise à jour : la suivante s'installe alors à la main.
 
 ## Désinstallation/support
 Programme et packs selon choix, conserve catalogue/projets et sources par défaut, jamais effacer originaux/exports. Purge scope app explicite. Diagnostics : version/runtime/driver, erreurs expurgées, self-test/espace ; jamais fichiers clients. Help local FR/EN : démarrage, mode identité, RAW, packs, cloud, récupération lot, backup, raccourcis, problèmes GPU/codecs. Safe mode sans extensions, cache reset non destructif, restore catalogue backup.

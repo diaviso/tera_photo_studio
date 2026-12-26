@@ -68,6 +68,8 @@ pub struct Screen {
     pub events: Mutex<Vec<Value>>,
     pub pixels: Mutex<Vec<Vec<u8>>>,
     pub revealed: Mutex<Vec<PathBuf>>,
+    /// Installateurs que la fenêtre aurait lancés.
+    pub installed: Mutex<Vec<PathBuf>>,
     /// Boîtes de Windows affichées, et réponses à leur donner, dans l'ordre.
     pub questions: Mutex<Vec<String>>,
     pub answers: Mutex<Vec<bool>>,
@@ -95,6 +97,10 @@ impl Host for Window {
     fn reveal(&self, file: &Path) {
         self.0.revealed.lock().unwrap().push(file.to_owned());
     }
+    fn install(&self, installer: &Path) -> std::io::Result<()> {
+        self.0.installed.lock().unwrap().push(installer.to_owned());
+        Ok(())
+    }
     fn confirm(&self, question: &Question<'_>, _: Language) -> bool {
         self.0.questions.lock().unwrap().push(match question {
             Question::WeakerMode { photo, from, to } => format!("{photo} : {from:?} vers {to:?}"),
@@ -108,6 +114,29 @@ impl Host for Window {
                 bytes,
             } => format!("{} de {publisher}, {license}, {host}, {bytes}", name.fr.0),
             Question::ImportModel { file, bytes } => format!("{file} : importer, {bytes}"),
+            Question::RestoreBackup {
+                photos,
+                now,
+                lost,
+                jobs,
+                ..
+            } => format!(
+                "remettre {photos} photos à la place de {now}, {lost} de moins, {jobs} travaux"
+            ),
+            Question::Rescue { photos, .. } => format!("secours : {photos}"),
+            Question::InstallUpdate {
+                version,
+                from,
+                host,
+                jobs,
+                ..
+            } => format!("de {from} à {version}, {host:?}, {jobs} travaux"),
+            Question::GoBack {
+                version,
+                from,
+                copy,
+                ..
+            } => format!("de {from} vers {version}, copie : {}", copy.is_some()),
             Question::AllowServices => "autoriser les services".to_owned(),
             Question::Budget { micros } => format!("budget : {micros}"),
             Question::SendPhoto {
@@ -168,6 +197,7 @@ pub fn config(room: &Path) -> Config {
         raw: raw_reader().map(|(path, sha256)| Shipped { path, sha256 }),
         detector: None,
         hub: None,
+        updates: None,
         upscalers: None,
         outside: None,
         version: "0.1.0".into(),

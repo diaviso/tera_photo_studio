@@ -36,6 +36,15 @@ import {
   Toggle,
   useReply,
 } from "../ui.tsx";
+import {
+  Diagnostic,
+  LettersChoice,
+  Power,
+  PutBack,
+  TextChoice,
+  Updates,
+  useRestored,
+} from "./care.tsx";
 import { Extensions } from "./extensions.tsx";
 import { Shortcuts } from "./help.tsx";
 import { Models } from "./models.tsx";
@@ -136,6 +145,7 @@ function Display() {
       <Panel title={t("settings.look")} id="display" icon="display">
         <ThemeChoice />
         <LanguageChoice />
+        <TextChoice />
         <Segments<Everything["display"]["motion"]>
           label={t("settings.motion")}
           id="motion"
@@ -346,7 +356,12 @@ function Storage() {
         {data && (
           <>
             <div className="gauge">
-              <progress className="bar" max={data.workLimitBytes || 1} value={data.workBytes} />
+              <progress
+                className="bar"
+                aria-label={t("storage.work")}
+                max={data.workLimitBytes || 1}
+                value={data.workBytes}
+              />
               <p className="ends">
                 <span>{t("storage.used", { n: t.bytes(data.workBytes) })}</span>
                 <span>{t("storage.limit_now", { n: t.bytes(data.workLimitBytes) })}</span>
@@ -385,6 +400,7 @@ function Storage() {
         )}
         <p className="note">{t("settings.originals")}</p>
       </Panel>
+      {computer && <Power ramBytes={computer.ramBytes} />}
       {computer && (
         <Panel title={t("settings.computer")} id="computer-panel" icon="offline">
           <Computer data={computer} />
@@ -399,10 +415,18 @@ const KINDS: Record<Backup["kind"], Key> = {
   daily: "backup.kind_daily",
   migration: "backup.kind_migration",
   manual: "backup.kind_manual",
+  before_restore: "backup.kind_before_restore",
 };
 
-/** Ce que contient une copie, sans rien remettre en place. */
-function Verified({ found }: { found: BackupVerifyResponse }) {
+/** Une copie vérifiée, et d'où elle vient : de la liste, ou d'un dossier choisi. */
+interface Checked {
+  backupId: string | null;
+  grantId: string | null;
+  found: BackupVerifyResponse;
+}
+
+/** Ce que contient une copie. Rien n'est remis en place sans l'avoir vu. */
+function Verified({ found, backupId, grantId }: Checked) {
   const t = useText();
   return (
     <div className={`guard ${found.intact ? "good" : "bad"}`} data-id="backup-verified">
@@ -416,6 +440,7 @@ function Verified({ found }: { found: BackupVerifyResponse }) {
             {t.count("backup.only_now", found.onlyNow)}
           </p>
         )}
+        {found.intact && <PutBack backupId={backupId} grantId={grantId} />}
       </div>
     </div>
   );
@@ -426,7 +451,8 @@ function Backups() {
   const { daily, keep } = useSettings().backup;
   const { data, again } = useFresh("backups", () => call("backup.list", {}));
   const [busy, setBusy] = useState<string | null>(null);
-  const [checked, setChecked] = useState<{ id: string; found: BackupVerifyResponse } | null>(null);
+  const [checked, setChecked] = useState<Checked | null>(null);
+  useRestored();
   const run = async (id: string, work: () => Promise<void>) => {
     setBusy(id);
     try {
@@ -454,7 +480,7 @@ function Backups() {
       const grantId = backupId ? null : await folder();
       if (!backupId && !grantId) return;
       const found = await call("backup.verify", { backupId, grantId });
-      setChecked({ id: backupId ?? "other", found });
+      setChecked({ backupId, grantId, found });
     });
   return (
     <>
@@ -526,15 +552,15 @@ function Backups() {
                   }
                 />
               </div>
-              {checked?.id === b.backupId && <Verified found={checked.found} />}
+              {checked?.backupId === b.backupId && <Verified {...checked} />}
             </li>
           ))}
         </ul>
         <Button icon="search" busy={busy === "other"} onClick={() => void verify(null)}>
           {t("backup.verify_other")}
         </Button>
-        {checked?.id === "other" && <Verified found={checked.found} />}
-        <p className="note">{t("backup.later")}</p>
+        {checked && !checked.backupId && <Verified {...checked} />}
+        <p className="note">{t("backup.how")}</p>
       </Panel>
     </>
   );
@@ -628,12 +654,16 @@ export function Settings() {
     ),
     backup: <Backups />,
     privacy: (
-      <Panel title={t("section.privacy")} id="privacy" icon="shield">
-        <Promises />
-      </Panel>
+      <>
+        <Panel title={t("section.privacy")} id="privacy" icon="shield">
+          <Promises />
+        </Panel>
+        <Diagnostic />
+      </>
     ),
     keyboard: (
       <Panel title={t("settings.keyboard")} id="keyboard" icon="keyboard">
+        <LettersChoice />
         <Shortcuts />
       </Panel>
     ),
@@ -645,6 +675,7 @@ export function Settings() {
     ),
     services: <Services />,
     extensions: <Extensions />,
+    updates: <Updates />,
     about: <About />,
   };
   return (

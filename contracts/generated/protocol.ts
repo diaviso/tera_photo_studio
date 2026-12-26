@@ -144,6 +144,10 @@ export type SafeValue = (boolean | number | string)
  */
 export type CorrelationId = string
 /**
+ * Version de l'application : trois nombres.
+ */
+export type AppVersion = string
+/**
  * Image produite : référence, candidat, maître ou rendu.
  */
 export type ArtifactId = string
@@ -235,9 +239,9 @@ export type Backdrop = ("black" | "grey" | "white")
  */
 export type BackupId = string
 /**
- * Pourquoi la copie a été faite.
+ * Pourquoi la copie a été faite. `before_restore` : le catalogue qu'une sauvegarde a remplacé.
  */
-export type BackupKind = ("daily" | "migration" | "manual")
+export type BackupKind = ("daily" | "migration" | "manual" | "before_restore")
 /**
  * Lot.
  */
@@ -634,7 +638,7 @@ export type ResampleKernel = ("lanczos3_clamped" | "area")
  * Opérations du moteur photo.
  */
 export type OperationName = ("image.probe" | "image.decode" | "image.thumbnail" | "image.reduce" | "develop.thumbnail" | "classic.resample" | "enhance.hide" | "enhance.blend" | "preview.render" | "image.sample" | "image.encode")
-export type PickerPurpose = ("import_files" | "import_folder" | "export_folder" | "search_folder" | "work_folder" | "backup_folder" | "colour_tables" | "styles" | "workflows" | "model_file" | "watermark" | "extension")
+export type PickerPurpose = ("import_files" | "import_folder" | "export_folder" | "search_folder" | "work_folder" | "backup_folder" | "colour_tables" | "styles" | "workflows" | "model_file" | "update_file" | "watermark" | "extension")
 export type PixelFormat = "rgba8-srgb"
 export type PresetOrigin = ("builtin" | "user")
 /**
@@ -705,6 +709,10 @@ kind: "match"
 export type SuggestionKind = ("dark" | "pale" | "burnt" | "blocked" | "flat" | "tinted" | "noisy" | "soft" | "blurry" | "small")
 export type SettingsSection = ("display" | "library" | "resources" | "export" | "backup")
 export type StepState = ("runs" | "skipped" | "unavailable" | "may_wait")
+/**
+ * Taille du texte et des boutons, en plus de l'échelle de Windows.
+ */
+export type TextSize = ("usual" | "large" | "larger" | "largest")
 export type WatermarkAnchor = ("top_left" | "top_right" | "bottom_left" | "bottom_right" | "center")
 export type WatermarkContent = ({
 bold: boolean
@@ -1357,6 +1365,21 @@ export interface BackupListResponse {
  * @maxItems 200
  */
 items: Backup[]
+}
+/**
+ * Une copie de la liste, ou le dossier d'une copie choisi par l'utilisateur. Une boîte de
+ * Windows demande l'accord.
+ */
+export interface BackupRestoreRequest {
+backupId?: (BackupId | null)
+grantId?: (GrantId | null)
+}
+/**
+ * `true` : la copie est prête et prendra la place du catalogue à la prochaine ouverture du
+ * cœur.
+ */
+export interface BackupRestoreResponse {
+accepted: boolean
 }
 export interface BackupRevealRequest {
 backupId: BackupId
@@ -2137,11 +2160,29 @@ export interface DevelopThumbnailParams {
 development: Development
 longEdge: number
 }
+/**
+ * `null` : texte à relire. Un dossier : enregistre exactement le dernier texte relu.
+ */
+export interface DiagnosticsExportRequest {
+grantId?: (GrantId | null)
+}
+export interface DiagnosticsExportResponse {
+fileName?: (DisplayText | null)
+text: string
+}
 export interface DisplaySettings {
 backdrop: Backdrop
 detail: DetailLevel
 language: Language
+/**
+ * Raccourcis d'une seule touche. Faux : les lettres et les chiffres ne font rien hors d'un champ.
+ */
+letters?: boolean
 motion: Motion
+/**
+ * Taille du texte et des boutons, en plus de l'échelle de Windows.
+ */
+textSize?: ("usual" | "large" | "larger" | "largest")
 theme: Theme
 }
 /**
@@ -4238,6 +4279,14 @@ assetId: AssetId
 }
 export interface ResourceSettings {
 /**
+ * Mémoire accordée au moteur photo ; `null` : les trois quarts de celle de l'ordinateur.
+ */
+engineMemoryBytes?: (number | null)
+/**
+ * L'IA n'utilise jamais la puce graphique.
+ */
+processorOnly?: boolean
+/**
  * Place des images de travail ; `null` : selon le disque.
  */
 storeLimitBytes?: (number | null)
@@ -4438,6 +4487,57 @@ workLimitBytes: number
  */
 export interface StorageMoveRequest {
 grantId?: (GrantId | null)
+}
+/**
+ * Une version que l'on peut installer.
+ */
+export interface UpdateOffer {
+notes: LocalText
+publishedAt: Timestamp
+sizeBytes: number
+version: AppVersion
+}
+/**
+ * Une annonce signée choisie par l'utilisateur ; `null` : l'adresse de l'éditeur. C'est la
+ * seule demande de cette application qui se connecte pour une mise à jour.
+ */
+export interface UpdaterCheckRequest {
+grantId?: (GrantId | null)
+}
+/**
+ * La version trouvée, ou la précédente. Une boîte de Windows demande l'accord.
+ */
+export interface UpdaterInstallRequest {
+version: AppVersion
+}
+/**
+ * `true` : l'installateur est lancé et l'application va se fermer.
+ */
+export interface UpdaterInstallResponse {
+started: boolean
+}
+export interface UpdaterStatus {
+/**
+ * Trouvée par la dernière vérification.
+ */
+found?: (UpdateOffer | null)
+/**
+ * L'installateur de la version en service est gardé : on pourra y revenir.
+ */
+kept: boolean
+/**
+ * Une adresse a été fixée à la construction. Faux : seul un fichier signé peut servir.
+ */
+online: boolean
+/**
+ * Version d'avant, dont l'installateur a été gardé.
+ */
+previous?: (UpdateOffer | null)
+/**
+ * L'application a de quoi vérifier une mise à jour. Faux : aucune n'est acceptée.
+ */
+ready: boolean
+version: AppVersion
 }
 export interface Watermark {
 spec: WatermarkSpec
@@ -4797,6 +4897,12 @@ export interface Commands {
   "backup.list": { request: Empty; response: BackupListResponse };
   "backup.reveal": { request: BackupRevealRequest; response: Empty };
   "backup.verify": { request: BackupVerifyRequest; response: BackupVerifyResponse };
+  "backup.restore": { request: BackupRestoreRequest; response: BackupRestoreResponse };
+  "diagnostics.export": { request: DiagnosticsExportRequest; response: DiagnosticsExportResponse };
+  "diagnostics.clear": { request: Empty; response: Empty };
+  "updater.status": { request: Empty; response: UpdaterStatus };
+  "updater.check": { request: UpdaterCheckRequest; response: UpdaterStatus };
+  "updater.install": { request: UpdaterInstallRequest; response: UpdaterInstallResponse };
 }
 
 export type CommandName = keyof Commands;

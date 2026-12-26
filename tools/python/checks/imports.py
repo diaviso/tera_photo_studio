@@ -9,8 +9,8 @@ from pathlib import Path
 
 #: Bibliothèques présentes dans tout Windows 10 ou 11, sans rien installer.
 WINDOWS = set(
-    """advapi32 bcrypt bcryptprimitives combase comctl32 comdlg32 crypt32 d3d12 dbghelp dwmapi dxgi gdi32 imm32 kernel32 msimg32
-    ntdll ole32 oleaut32 propsys rpcrt4 secur32 setupapi shell32 shlwapi user32 userenv uxtheme version winmm ws2_32""".split()
+    """advapi32 bcrypt bcryptprimitives combase comctl32 comdlg32 credui crypt32 d3d12 dbghelp dwmapi dxgi gdi32 imm32 kernel32 msimg32
+    ntdll ole32 oleaut32 propsys rpcrt4 secur32 setupapi shell32 shlwapi user32 userenv uxtheme version winhttp winmm ws2_32""".split()
 )
 #: Chargées seulement à la demande : leur absence n'empêche pas le programme de démarrer.
 OPTIONAL = {"directml"}

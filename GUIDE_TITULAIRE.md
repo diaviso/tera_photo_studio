@@ -20,7 +20,7 @@ Dix étapes suivent une phase d'essais. Chacune, de la première à la neuvième
 | 0.7 | Traiter 500 photos d'un coup |
 | 0.8 | Brancher des services en ligne, si vous le voulez |
 | 0.9 | Tester la version presque finale |
-| 1.0 | Diffuser le logiciel |
+| 1.0 | Remettre le logiciel à votre ami, une fois essayé chez lui |
 
 ## Les décisions déjà prises
 | Décision | Pourquoi |
@@ -35,14 +35,14 @@ Dix étapes suivent une phase d'essais. Chacune, de la première à la neuvième
 
 Les explications détaillées sont dans le dossier [ADR](ADR/README.md).
 
+## À qui va l'application
+Vous l'offrez à un ami, qui s'en servira dans son travail. Il n'y a donc ni certificat à acheter, ni clé à créer ([ADR-25](ADR/ADR-25-remise-a-une-personne.md)). Le dossier à lui remettre se prépare avec `tools/python/handover.py`.
+
 ## Ce que j'attends de vous
 | Quoi | Quand | Pourquoi |
 |---|---|---|
-| Me dire si le logiciel sera vendu, offert ou réservé à votre équipe | Dès que possible | Certains modèles d'IA sont interdits en usage commercial. En attendant, je suppose qu'il sera vendu. |
+| Lire et accepter la licence gratuite de Visual Studio Community, de Microsoft | Avant de remettre l'application | L'installateur contient de petits fichiers de Microsoft : cette licence permet de les joindre |
 | Une vingtaine de photos avec des personnes : portraits, groupes, nuit | Phase d'essais | Vérifier que le visage et le décor vont bien ensemble |
-| Créer la clé qui signe la liste des modèles d'IA, avec mon aide, et la garder sur une clé USB | Avant la version 1.0 | Sans elle, l'application refuse d'installer un modèle depuis Internet : personne ne doit pouvoir glisser un faux modèle |
-| Créer la clé qui signe les mises à jour, avec mon aide, sur une autre clé USB que celle des modèles ; dire où les publier | Avant la version 1.0 | Sans elle, l'application n'accepte aucune mise à jour : chaque version s'installe à la main |
-| Le pays et le nom de l'éditeur | Avant la version 1.0 | Obtenir le certificat qui évite l'avertissement de Windows à l'installation |
 | Des portraits variés : teints clairs et foncés, tresses, barbes, lunettes, tous âges | Dès que possible | Sans eux, la protection des visages ne peut pas être validée honnêtement |
 | Quelques fichiers RAW de vos appareils | Dès que possible | Vérifier qu'ils sont bien lus : j'en ai essayé dix modèles avec succès, mais trois appareils très récents sont refusés |
 | Me dire si vous utilisez des photos d'iPhone (HEIC) | Dès que possible | La 0.9 ne les lit pas. Windows a besoin de deux extensions Microsoft, dont une à environ 1 €, et ce travail reste à faire |
@@ -103,7 +103,7 @@ Si l'application ne s'ouvre plus et ne propose pas de copie elle-même, à la ma
 Gardez `catalog ancien` tant que vous n'avez pas vérifié que tout est revenu.
 
 ## Ce qui pourra coûter de l'argent
-- Un certificat de signature, pour la version 1.0.
+- Un certificat de signature, seulement si l'application est un jour vendue ou proposée au public.
 - Un service cloud, seulement si vous en voulez un.
 - Un avis juridique avant une vente : conseillé.
 

@@ -1,5 +1,5 @@
 # ADR-08 — Installateur, signature et hébergement
-**Statut :** DÉCIDÉE · pays et entité du titulaire à confirmer — 24-12-2026
+**Statut :** DÉCIDÉE · signature et clés suspendues par l'[ADR-25](ADR-25-remise-a-une-personne.md) pour une remise à une seule personne — 24-12-2026
 
 ## Contexte
 Sans signature reconnue, Windows affiche un avertissement à l'installation. Le service de signature de Microsoft est réservé aux organisations des États-Unis, du Canada, de l'Union européenne et du Royaume-Uni, et aux développeurs individuels des États-Unis et du Canada. Le kit v1.0 ne disait pas où seraient hébergés mises à jour, catalogue et modèles.

@@ -51,13 +51,13 @@ La recette est passée sur ce qui existe, sur un seul ordinateur. **La 1.0 n'est
 
 | Avant de prononcer la 1.0 | Qui |
 |---|---|
-| Certificat de signature, nom et pays de l'éditeur | titulaire |
-| Clé des mises à jour, clé du catalogue de modèles, lieu de publication | titulaire, avec l'ingénieur |
-| Licence de Visual Studio acceptée ; conditions de DirectML relues avant diffusion | titulaire |
-| Texte de confidentialité relu et complété | titulaire, avec un juriste s'il vend l'application |
-| Portraits autorisés, et avis de trois personnes sur le raccord et le détail ajouté | titulaire |
-| Ordinateur neuf hors connexion, compte standard, disque plein, dossier réseau | accord du titulaire |
+| Licence gratuite Visual Studio Community lue et acceptée ; conditions de DirectML relues | titulaire |
+| Installation et premiers essais sur l'ordinateur de l'ami | l'ami, avec le titulaire |
+| Portraits autorisés, et avis de trois personnes sur le raccord et le détail ajouté | titulaire et son ami |
+| Disque plein, dossier réseau, HEIC : seulement si l'ami s'en sert | à demander à l'ami |
 | Service externe avec une vraie clé | facultatif : sinon « non qualifié » reste affiché |
+
+L'application est offerte à une seule personne ([ADR-25](../ADR/ADR-25-remise-a-une-personne.md)). Le certificat de signature, les clés de mise à jour et de catalogue, et la politique de confidentialité relue par un juriste ne sont plus exigés. Ils le redeviennent pour une vente ou une diffusion au public.
 
 ## Go/No-Go
 No-Go : bypass identité, écrasement/fuite source, upload non consenti, RCE/secret/perte catalogue, faux résultat, poids sans droits, coût non consenti, fonctions centrales manquantes/installateur inutilisable. Fournisseurs sans clé : non qualifiés et mentionnés honnêtement, test contractuel sans prétendre test réel. Droit externe manquant : substitut autorisé ou blocage soumis au titulaire. Objectifs UX/perf non atteints chiffrés et soumis avant release.

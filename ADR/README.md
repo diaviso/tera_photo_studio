@@ -16,7 +16,7 @@ Une ADR consigne une décision, sa raison et la manière de revenir en arrière.
 | [05](ADR-05-gpu.md) | Un seul moteur d'inférence, accélération par étages | DÉCIDÉE · prouvée, sauf AMD |
 | [06](ADR-06-composition.md) | Composition protégée et raccord visage/fond | DÉCIDÉE · preuve technique ; avis de trois personnes attendu |
 | [07](ADR-07-sauvegarde.md) | Migrations et sauvegardes | DÉCIDÉE |
-| [08](ADR-08-distribution.md) | Installateur, signature, hébergement | DÉCIDÉE · pays du titulaire à confirmer |
+| [08](ADR-08-distribution.md) | Installateur, signature, hébergement | DÉCIDÉE · signature suspendue par l'ADR-25 |
 | [09](ADR-09-cloud.md) | Cloud et coûts | DÉCIDÉE |
 | [10](ADR-10-increments.md) | Une version installable par phase | DÉCIDÉE |
 | [11](ADR-11-droits-modeles.md) | Droits des modèles IA | DÉCIDÉE · modèle d'agrandissement à régler |
@@ -33,3 +33,4 @@ Une ADR consigne une décision, sa raison et la manière de revenir en arrière.
 | [21](ADR-21-services-externes-0.8.md) | Version 0.8 : services externes, extensions, serveurs d'outils | DÉCIDÉE · service à approuver, jamais essayé avec une vraie clé |
 | [22](ADR-22-version-candidate-0.9.md) | Version 0.9 : restaurer, mettre à jour, demander de l'aide | DÉCIDÉE · clé à créer, adresse à choisir |
 | [24](ADR-24-variantes-et-impression-0.9.md) | Version 0.9 : variantes, légendes, impression | DÉCIDÉE |
+| [25](ADR-25-remise-a-une-personne.md) | Une remise gratuite, à une seule personne | DÉCIDÉE · licence Visual Studio à accepter |

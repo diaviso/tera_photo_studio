@@ -896,6 +896,12 @@ input[type="range"]:hover::-webkit-slider-thumb {
   background: var(--canvas);
 }
 
+/* Quatre mots longs : deux par ligne, rien ne sort du cadre dans aucune langue. */
+.segments[data-group="text-size"] > div {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+}
+
 .segments label {
   position: relative;
   flex: 1;

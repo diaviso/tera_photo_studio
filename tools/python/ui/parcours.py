@@ -6,7 +6,7 @@ Essais : `une`, `lot:100`, `lot:500`, `coupure`, `annuler`, `fermer`, `deux`, `a
 `scenes` (moments importants, deux thèmes), `captures:fr` et `captures:en` (tailles d'écran), et ceux de la
 photothèque : `tri`, `doublons`, `introuvables`, `reglages`, `stockage`, `sauvegardes`, `ecrans`, `ancien`, `grand` ;
 et ceux de la retouche : `retouche`, `cadre`, `zones`, `reparer`, `pipette`, `brut`, `apercu`, `styles`,
-`accorder`, `assistant`, `enchainements` ; et celui des lots : `lots`.
+`accorder`, `assistant`, `enchainements`, `ia`, `modeles` ; et celui des lots : `lots`.
 Images de synthèse seulement. Le bilan de chaque essai est ajouté à `bilan.json`.
 """
 
@@ -23,6 +23,7 @@ sys.path.insert(0, str(Path(__file__).resolve().parent))
 from flows import FLOWS
 from gestes import enlarge_all, fresh, idle, import_folder, overflow, prints, ready
 from lots import LOTS
+from modeles import MODELS
 from personnes import PEOPLE
 from phototheque import KNOWN
 from pilot import App, wait, windows
@@ -442,7 +443,7 @@ def main():
     work = Path(work).resolve()
     (work / "captures").mkdir(parents=True, exist_ok=True)
     known = {"une": one, "coupure": cut, "annuler": cancel, "fermer": closing, "arret": shutdown, "deux": twice}
-    known |= {"affichage": display, "scenes": scenes} | KNOWN | RETOUCH | PEOPLE | STYLES | FLOWS | LOTS
+    known |= {"affichage": display, "scenes": scenes} | KNOWN | RETOUCH | PEOPLE | STYLES | FLOWS | LOTS | MODELS
     made = {"lot": lambda n: batch(int(n)), "captures": lambda n: captures(n or "fr")}
     results = work / "bilan.json"
     failed = False

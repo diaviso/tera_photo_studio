@@ -45,7 +45,7 @@ Désormais, deux personnes ou plus donnent `UNCERTAIN`. Les zones sont déjà de
 
 Un second détecteur de visages, BlazeFace, a regardé les mêmes photos : 163 visages nets, dont 3 que YuNet n'avait pas vus. Sur les photos sans personne selon YuNet et YOLOX, il n'a jamais vu de visage net.
 
-**Ce que cela ne prouve pas.** Personne n'a compté les têtes à l'œil : ces nombres disent ce que l'application répond, pas si elle a raison. La plupart des photos montrent une seule personne, de face. Enfants, voiles, profils et dos ne sont pas comptés à part. La preuve ci-dessous reste due.
+**Ce que cela ne prouve pas.** Personne n'a compté les têtes à l'œil : ces nombres disent ce que l'application répond, pas si elle a raison. Selon ces mêmes détecteurs, la plupart n'ont qu'une personne. Enfants, voiles, profils et dos ne sont pas comptés à part. La preuve ci-dessous reste due.
 
 ## Preuve attendue en P4
 Sur le corpus de portraits : zéro photo contenant une personne classée `RELIABLE` avec un visage oublié. Taux de `UNCERTAIN` publié séparément.

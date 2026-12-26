@@ -16,7 +16,7 @@ members = [
 exclude = ["tools/essais_p0", ".local", "archives"]
 
 [workspace.package]
-version = "0.8.0"
+version = "0.9.0"
 edition = "2024"
 rust-version = "1.100"
 publish = false

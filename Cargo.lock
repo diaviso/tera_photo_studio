@@ -3667,7 +3667,7 @@ dependencies = [
 
 [[package]]
 name = "teraphoto-studio"
-version = "0.8.0"
+version = "0.9.0"
 dependencies = [
  "serde_json",
  "sha2",
@@ -3900,7 +3900,7 @@ checksum = "8df9b6e13f2d32c91b9bd719c00d1958837bc7dec474d94952798cc8e69eeec3"
 
 [[package]]
 name = "tp-ai-worker"
-version = "0.8.0"
+version = "0.9.0"
 dependencies = [
  "image",
  "ort",
@@ -3916,7 +3916,7 @@ dependencies = [
 
 [[package]]
 name = "tp-core"
-version = "0.8.0"
+version = "0.9.0"
 dependencies = [
  "miniz_oxide 0.9.1",
  "png",
@@ -3938,7 +3938,7 @@ dependencies = [
 
 [[package]]
 name = "tp-enhance"
-version = "0.8.0"
+version = "0.9.0"
 dependencies = [
  "rayon",
  "serde_json",
@@ -3948,7 +3948,7 @@ dependencies = [
 
 [[package]]
 name = "tp-export-guard"
-version = "0.8.0"
+version = "0.9.0"
 dependencies = [
  "rayon",
  "serde_json",
@@ -3958,7 +3958,7 @@ dependencies = [
 
 [[package]]
 name = "tp-image-core"
-version = "0.8.0"
+version = "0.9.0"
 dependencies = [
  "bytemuck",
  "rayon",
@@ -3969,7 +3969,7 @@ dependencies = [
 
 [[package]]
 name = "tp-image-worker"
-version = "0.8.0"
+version = "0.9.0"
 dependencies = [
  "flate2",
  "image",
@@ -3991,7 +3991,7 @@ dependencies = [
 
 [[package]]
 name = "tp-people"
-version = "0.8.0"
+version = "0.9.0"
 dependencies = [
  "rayon",
  "serde_json",
@@ -4001,14 +4001,14 @@ dependencies = [
 
 [[package]]
 name = "tp-platform"
-version = "0.8.0"
+version = "0.9.0"
 dependencies = [
  "windows",
 ]
 
 [[package]]
 name = "tp-protocol"
-version = "0.8.0"
+version = "0.9.0"
 dependencies = [
  "jsonschema",
  "schemars 1.2.3",
@@ -4019,7 +4019,7 @@ dependencies = [
 
 [[package]]
 name = "tp-raw"
-version = "0.8.0"
+version = "0.9.0"
 dependencies = [
  "windows-sys 0.61.2",
 ]

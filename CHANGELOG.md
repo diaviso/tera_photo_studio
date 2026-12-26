@@ -1,6 +1,6 @@
 # Journal des changements
 
-## Version 0.9 — en cours
+## Version 0.9 — en essai (26 décembre 2026)
 Ce qui protège quand quelque chose tourne mal. Décisions : [ADR-22](ADR/ADR-22-version-candidate-0.9.md).
 
 - Remettre une sauvegarde depuis l'application. Le catalogue remplacé est gardé ; aucune photo n'est touchée. Si le catalogue ne s'ouvre plus, la dernière sauvegarde lisible est proposée au démarrage.

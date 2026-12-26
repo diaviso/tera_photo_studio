@@ -185,6 +185,20 @@ fn a_backup_never_opens_the_network_again() {
     assert_eq!(switch(&room, None), None);
 }
 
+/// Les soins de l'ouverture retirent les copies inachevées : jamais celle qu'on est en train
+/// d'écrire.
+#[test]
+fn a_backup_asked_at_opening_is_never_swept_away() {
+    let (room, app) = library("copie-ouverture");
+    drop(app);
+    for _ in 0..40 {
+        let app = open(&room);
+        app.ok("backup.create", json!({"destinationGrantId": null}));
+    }
+    let app = open(&room);
+    assert_eq!(of_kind(&app, "manual").len(), 40);
+}
+
 #[test]
 fn unfinished_work_of_the_past_never_starts_again() {
     let (room, app) = library("passé");

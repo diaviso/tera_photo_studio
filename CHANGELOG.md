@@ -12,6 +12,7 @@ Ce qui protège quand quelque chose tourne mal. Décisions : [ADR-22](ADR/ADR-22
 - Désinstallation : garder les données, par défaut, ou les effacer, clés des services externes comprises.
 - Guides en français et en anglais, dans le dossier `guides/`, et projet de texte de confidentialité.
 - Avec l'installateur : la liste de tous les composants livrés (CycloneDX) et un manifeste avec leurs empreintes.
+- Corrigé en cours d'étape : une sauvegarde demandée au moment de l'ouverture pouvait être effacée pendant son écriture, avec un message d'erreur.
 
 ### Variantes, légendes et impression
 Décisions : [ADR-24](ADR/ADR-24-variantes-et-impression-0.9.md).

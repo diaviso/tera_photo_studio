@@ -184,6 +184,8 @@ impl Inner {
     pub fn daily_backup(&self) -> Result<()> {
         let settings = lock(&self.settings).backup.clone();
         let folder = &self.folders.backups;
+        // Tenu jusqu'au bout : une copie en cours d'écriture ressemble à une copie inachevée.
+        let _one = lock(&self.saving);
         let entries = fs::read_dir(folder).into_iter().flatten().flatten();
         for left in entries.map(|e| e.path()) {
             let name = left.file_name().unwrap_or_default().to_string_lossy();
@@ -199,7 +201,6 @@ impl Inner {
         // Un catalogue vide n'a rien à sauver.
         let empty = self.db(|db| count(db, "assets"))? == 0;
         if !empty && !all.iter().any(|b| day(&b.0.created_at) == today) {
-            let _one = lock(&self.saving);
             let db = self.reader()?;
             write(&db, folder, BackupKind::Daily, &self.config.version)?;
         }

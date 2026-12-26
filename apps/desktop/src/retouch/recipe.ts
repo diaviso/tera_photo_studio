@@ -68,13 +68,6 @@ export function softOf(limits: RecipeLimits, path: string): Range | null {
 
 /** Cadrage : propre à chaque photo, il ne se copie pas de l'une à l'autre. */
 export const FRAMING = ["crop", "rotation_deg", "flip_horizontal", "perspective"] as const;
-const OWN = [...FRAMING, "masks", "repairs"];
-
-/** Recette de cette photo, avec les réglages copiés d'une autre. */
-export function pasted(own: Adjustments, copied: Adjustments): Adjustments {
-  const kept = Object.entries(own).filter(([name]) => OWN.includes(name));
-  return { ...without(copied, OWN), ...Object.fromEntries(kept) };
-}
 
 /** Le redressement s'ajoute aux quarts de tour, dans un seul angle. */
 export function turns(degrees: number): { quarter: number; tilt: number } {

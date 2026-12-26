@@ -8,11 +8,12 @@ import { fileURLToPath } from "node:url";
 import { spoken } from "../src/api.ts";
 import { en } from "../src/en.ts";
 import { fr } from "../src/fr.ts";
-import { decoded, drawn, finer, sensible, tinted, USUAL } from "../src/people/zones.ts";
+import { example, USUAL as NAME, problem, sizeAfter } from "../src/panels/naming.ts";
+import { decoded, drawn, finer, framed, sensible, tinted, USUAL } from "../src/people/zones.ts";
 import { pull, shaped, shift } from "../src/retouch/crop.ts";
 import { added, moved, STRAIGHT, straight, value } from "../src/retouch/curve.ts";
 import { inverse, through } from "../src/retouch/place.ts";
-import { mirrored, pasted, read, rotated, turns, without, write } from "../src/retouch/recipe.ts";
+import { mirrored, read, rotated, turns, without, write } from "../src/retouch/recipe.ts";
 import * as geometry from "../src/view.ts";
 
 const root = fileURLToPath(new URL("../../..", import.meta.url));
@@ -208,16 +209,69 @@ test("tout réglage de la recette a un nom", () => {
   assert.deepEqual(missing, []);
 });
 
-test("recette : lire, écrire, copier d'une photo à l'autre", () => {
+test("recette : lire et écrire un réglage par son nom", () => {
   const start = write({}, "hsl.blue.saturation", 30);
   assert.equal(read(start, "hsl.blue.saturation"), 30);
   assert.equal(read(start, "hsl.red.saturation"), undefined);
   assert.equal(read(write({}, "split_tone.shadows.saturation", 9), "split_tone.balance"), 0);
   assert.deepEqual(without(start, ["hsl"]), {});
-  const crop = { x: 0, y: 0, width: 0.5, height: 0.5 };
-  const own = { crop, contrast: 5 };
-  const other = { crop: { ...crop, x: 0.5 }, exposure_ev: 1 };
-  assert.deepEqual(pasted(own, other), { exposure_ev: 1, crop });
+});
+
+test("nom des fichiers : l'exemple dit ce que le cœur écrira, et ce qu'il refuserait", () => {
+  const size = { width: 640, height: 480 };
+  const long = example("{index} - {stem} ({width} px)", "décor.png", size, "tiff");
+  assert.equal(long, "001 - décor (640 px).tif");
+  assert.equal(example("{stem}", "{width}.jpg", size, "png"), "{width}.png");
+  assert.equal(example("{stem}", "CON.jpg", null, "jpeg"), "photo CON.jpg");
+  assert.equal(example("{stem}. ", "x.jpg", null, "webp"), "x.webp");
+  assert.equal(example(NAME, "x.jpg", null, "jpeg"), "x_…x….jpg");
+  assert.equal(problem(NAME, true), null);
+  assert.equal(problem("Tirage", false), null);
+  assert.equal(problem("Tirage", true), "name.same");
+  assert.equal(problem(" ", false), "name.empty");
+  assert.equal(problem("é".repeat(121), false), "name.too_long");
+  for (const bad of ["{nom}", "{stem", "stem}"]) assert.equal(problem(bad, false), "name.braces");
+  for (const bad of ["a/b", "..\\{stem}", "x:y", "a?", "a\u0007"])
+    assert.equal(problem(bad, false), "name.forbidden");
+
+  const whole = { width: 3000, height: 2000 };
+  assert.deepEqual(sizeAfter(whole, null), whole);
+  const edge = (pixels: number) => sizeAfter(whole, { mode: "long_edge", pixels });
+  assert.deepEqual(edge(300), { width: 300, height: 200 });
+  assert.deepEqual(edge(9000), whole);
+  const box = { mode: "box", width: 500, height: 500 } as const;
+  assert.deepEqual(sizeAfter(whole, { ...box, fit: "contain" }), { width: 500, height: 333 });
+  assert.deepEqual(sizeAfter(whole, { ...box, fit: "cover" }), { width: 500, height: 500 });
+});
+
+test("endroit le plus touché : montré de près, sans sortir de la photo", () => {
+  const image = { width: 6000, height: 4000 };
+  const screen = { width: 1200, height: 900 };
+  const square = { width: 8 / 6000, height: 8 / 4000 };
+  const middle = geometry.closeUp({ x: 0.5, y: 0.5, ...square }, image, screen);
+  assert.equal(middle.scale, 2);
+  assert.deepEqual([middle.centerX, middle.centerY].map(Math.round), [3004, 2004]);
+  const corner = geometry.closeUp({ x: 0, y: 0, ...square }, image, screen);
+  assert.deepEqual([corner.centerX, corner.centerY], [300, 225]);
+  const all = geometry.closeUp({ x: 0, y: 0, width: 1, height: 1 }, image, screen);
+  assert.equal(all.scale, geometry.fitScale(image, screen));
+});
+
+test("zones protégées : la carte suit le cadre et le miroir", () => {
+  const cells = { width: 4, height: 1, data: Uint8Array.from([0, 0, 255, 255]) };
+  const size = { width: 320, height: 80 };
+  const same = [1, 0, 0, 0, 1, 0, 0, 0, 1];
+  const whole = { x: 0, y: 0, width: 1, height: 1 };
+  const ends = (crop: typeof whole, toPhoto: number[]) => {
+    const { data } = framed(cells, { crop, toPhoto }, size);
+    return [data.at(0), data.at(-1)];
+  };
+  assert.deepEqual(ends(whole, same), [0, 255]);
+  assert.deepEqual(ends(whole, [-1, 0, 1, 0, 1, 0, 0, 0, 1]), [255, 0]);
+  assert.deepEqual(ends({ ...whole, width: 0.25 }, same), [0, 0]);
+  assert.deepEqual(ends({ ...whole, x: 0.75, width: 0.25 }, same), [255, 255]);
+  // Ce qui tombe hors de la photo n'est pas teinté.
+  assert.deepEqual(ends(whole, [1, 0, 0.5, 0, 1, 0, 0, 0, 1]), [127.5 + 255 / 160, 0]);
 });
 
 test("cadrage : quatre quarts de tour et deux miroirs ne changent rien", () => {

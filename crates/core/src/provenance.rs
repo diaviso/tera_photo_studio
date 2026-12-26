@@ -9,7 +9,7 @@ use tp_image_core::geometry::Geometry;
 use tp_protocol::adjustments::{Adjustments, Curve};
 use tp_protocol::common::OperationClass::{A, B, C, D, E};
 use tp_protocol::common::*;
-use tp_protocol::identity::ProtectedZone;
+use tp_protocol::identity::{GuardMeasure, ProtectedZone};
 use tp_protocol::provenance::*;
 
 use crate::Inner;
@@ -50,6 +50,7 @@ const CLASSES: &[(&str, Option<OperationClass>)] = &[
     ("sharpen_threshold", Some(B)),
     ("denoise_luma", Some(B)),
     ("denoise_chroma", Some(B)),
+    ("moire", Some(B)),
     ("deblock", Some(B)),
     ("deblur", Some(B)),
     ("local_contrast", Some(B)),
@@ -413,7 +414,12 @@ impl Inner {
                 verdict: guard.verdict,
                 action: guard.action,
                 reason_keys: guard.reason_keys,
-                measures: guard.measures,
+                // Le rapport peut être donné à quelqu'un : il ne dit pas où est la personne.
+                measures: guard
+                    .measures
+                    .into_iter()
+                    .map(|m| GuardMeasure { at: None, ..m })
+                    .collect(),
                 review: guard.review,
                 checked_at: guard.checked_at,
             },

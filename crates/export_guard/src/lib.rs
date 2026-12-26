@@ -216,6 +216,8 @@ pub struct Shift {
     pub same: bool,
     pub colour_mean: f64,
     pub colour_max: f64,
+    /// Carré du plus grand écart : gauche, haut, largeur et hauteur, en parts de l'image.
+    pub worst: [f64; 4],
     /// 1 : autant de détails fins que sur la photo.
     pub detail: f64,
 }
@@ -269,7 +271,11 @@ pub fn compare(
                     let (x, y) = (x + i as u32, top + j as u32);
                     x < info.width && j * row < a.len() && held(x, y)
                 };
-                square_shift(a, b, (row, x as usize, info.channels as usize), keep)
+                let found = square_shift(a, b, (row, x as usize, info.channels as usize), keep);
+                Total {
+                    worst: [x, top],
+                    ..found
+                }
             };
             across.map(square).fold(Total::default(), Total::plus)
         };
@@ -284,6 +290,14 @@ pub fn compare(
     }
     progress(info.height, info.height);
     let flat = sum.squares * FLAT;
+    let part = |from: u32, whole: u32| {
+        let side = (whole - from).min(BLOCK as u32);
+        [from, side].map(|v| f64::from(v) / f64::from(whole))
+    };
+    let ([x, width], [y, height]) = (
+        part(sum.worst[0], info.width),
+        part(sum.worst[1], info.height),
+    );
     Ok(Some(Shift {
         pixels: sum.pixels,
         same: !sum.changed,
@@ -293,6 +307,7 @@ pub fn compare(
             0.0
         },
         colour_max: sum.colour_max,
+        worst: [x, y, width, height],
         detail: if sum.squares > 0.0 {
             (sum.detail[1] + flat) / (sum.detail[0] + flat)
         } else {
@@ -311,6 +326,8 @@ struct Total {
     moved: f64,
     colour: f64,
     colour_max: f64,
+    /// Coin du carré qui a ce plus grand écart, en pixels.
+    worst: [u32; 2],
     /// Énergie des détails fins, dans la photo puis dans le résultat.
     detail: [f64; 2],
 }
@@ -326,6 +343,7 @@ impl Total {
             moved: self.moved + o.moved,
             colour: self.colour + o.colour,
             colour_max: if more { o.colour_max } else { self.colour_max },
+            worst: if more { o.worst } else { self.worst },
             detail: [self.detail[0] + o.detail[0], self.detail[1] + o.detail[1]],
         }
     }
@@ -374,6 +392,7 @@ fn square_shift(
         colour: if moved { gap } else { 0.0 },
         colour_max: gap,
         detail: [before, after],
+        ..Total::default()
     }
 }
 
@@ -747,12 +766,29 @@ mod tests {
     }
 
     #[test]
+    fn the_worst_square_is_where_the_picture_changed_the_most() {
+        let mut made = lit(1.05);
+        // Un seul carré change nettement ; un autre, hors de ce qui est protégé, change plus.
+        for (left, top, force) in [(24, 40, 2.0), (56, 0, 4.0)] {
+            for n in (0..64).map(|i| (top + i / 8) * 64 + left + i % 8) {
+                made.samples[n * 3..][..3]
+                    .iter_mut()
+                    .for_each(|v| *v *= force);
+            }
+        }
+        let found = shift(&mut lit(1.0), &mut made, |x, _| x < 48);
+        let eighth = 1.0 / 8.0;
+        assert_eq!(found.worst, [3.0 * eighth, 5.0 * eighth, eighth, eighth]);
+    }
+
+    #[test]
     fn each_limit_is_accepted_and_passing_it_asks_for_a_review() {
         let calm = Shift {
             pixels: 1,
             same: false,
             colour_mean: COLOUR_MEAN,
             colour_max: COLOUR_MAX,
+            worst: [0.0; 4],
             detail: DETAIL[1],
         };
         assert!(calm.doubts().is_empty());

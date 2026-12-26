@@ -36,7 +36,7 @@ pub struct Preset {
 words! {
     PresetOrigin { Builtin, User }
     /// Partie d'une retouche à reporter sur d'autres photos.
-    RecipePart { Light, Color, Detail, Effects, Frame, Masks }
+    RecipePart { Light, Color, Curves, Detail, Effects, Frame, Masks, Repairs }
 }
 
 dto! {
@@ -97,6 +97,9 @@ dto! {
         changed: u32,
         /// Photos dont un réglage au moins a été ramené à sa borne.
         limited: u32,
+        /// Réglages ramenés à leur borne, sur une photo au moins.
+        #[schemars(length(max = 64))]
+        reduced: Vec<MessageKey>,
         /// Photos laissées telles quelles : le mode Documentaire refuse cette retouche.
         refused: u32,
     }
@@ -116,7 +119,15 @@ pub enum SpreadSource {
     },
     Photo {
         asset_id: AssetId,
-        #[schemars(length(min = 1, max = 6))]
+        /// Étape copiée. `null` : la retouche courante.
+        revision_id: Option<RevisionId>,
+        #[schemars(length(min = 1, max = 8))]
+        parts: Vec<RecipePart>,
+    },
+    /// Réglages venus d'ailleurs, d'un serveur d'outils par exemple : contrôlés comme les autres.
+    Settings {
+        adjustments: Box<Adjustments>,
+        #[schemars(length(min = 1, max = 8))]
         parts: Vec<RecipePart>,
     },
     /// Chaque photo reçoit ce que l'assistant propose pour elle.
@@ -153,7 +164,11 @@ impl Contract for PresetSaveRequest {
 
 impl Contract for RecipeSpreadRequest {
     fn problems(&self) -> Vec<Problem> {
-        unique(&self.asset_ids, "/assetIds")
+        let mut out = unique(&self.asset_ids, "/assetIds");
+        if let SpreadSource::Settings { adjustments, .. } = &self.source {
+            out.extend(adjustments.problems("/source/adjustments"));
+        }
+        out
     }
 }
 

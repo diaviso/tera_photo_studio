@@ -63,6 +63,9 @@ pub struct Region {
     pub out_height: u32,
 }
 
+/// Dernière étape avant l'écran, sur une ligne de pixels en lumière linéaire.
+pub type Finish<'a> = &'a (dyn Fn(&mut [[f32; 4]]) + Sync);
+
 /// Somme de pixels en lumière linéaire, pondérée par l'opacité.
 #[derive(Clone, Copy, Default)]
 struct Mix([f32; 4], f32);
@@ -80,10 +83,6 @@ impl Mix {
         let a = self.0[3];
         let c = |i: usize| if a > 1e-6 { self.0[i] / a } else { 0.0 };
         [c(0), c(1), c(2), a / self.1.max(1e-9)]
-    }
-
-    fn rgba(self) -> [u8; 4] {
-        SCREEN.quantize(&self.pixel()).map(|v| v as u8)
     }
 
     fn packed(self) -> [u16; 4] {
@@ -175,6 +174,17 @@ impl Pyramid {
         recipe: Option<&Developer>,
         r: &Region,
     ) -> Result<Vec<u8>> {
+        self.render_as(source, recipe, r, None)
+    }
+
+    /// Le même, avec une épreuve de sortie.
+    pub fn render_as(
+        &self,
+        source: &mut dyn Rows,
+        recipe: Option<&Developer>,
+        r: &Region,
+        finish: Option<Finish<'_>>,
+    ) -> Result<Vec<u8>> {
         let info = source.info();
         let native = recipe.map_or((info.width, info.height), |d| {
             let s = d.geometry().size();
@@ -204,6 +214,7 @@ impl Pyramid {
             start: f64::from(start) * scale + shift,
             step: f64::from(len) / f64::from(n) * scale,
             limit,
+            count: n,
         };
         let across = axis(r.x, r.width, r.out_width, shift[0], size.0);
         let down = axis(r.y, r.height, r.out_height, shift[1], size.1);
@@ -236,7 +247,7 @@ impl Pyramid {
             let row = part.width as usize * channels;
             let get =
                 |x: usize, y: usize| pixel(&pixels[(y - top) * row..][..row], channels, x - left);
-            average(&across, &down, first, r.out_width, out, &get);
+            average(&across, &down, first, finish, out, &get);
         }
         Ok(out)
     }
@@ -325,6 +336,8 @@ struct Axis {
     start: f64,
     step: f64,
     limit: u32,
+    /// Nombre de pixels d'écran.
+    count: u32,
 }
 
 impl Axis {
@@ -343,16 +356,16 @@ fn average(
     across: &Axis,
     down: &Axis,
     first: u32,
-    width: u32,
+    finish: Option<Finish<'_>>,
     out: &mut [u8],
     get: &(dyn Fn(usize, usize) -> [f32; 4] + Sync),
 ) {
-    let columns: Vec<_> = (0..width).map(|i| across.at(i)).collect();
-    out.par_chunks_exact_mut(width as usize * 4)
+    let columns: Vec<_> = (0..across.count).map(|i| across.at(i)).collect();
+    out.par_chunks_exact_mut(columns.len() * 4)
         .enumerate()
         .for_each(|(j, row)| {
             let (y0, y1, top, bottom) = down.at(first + j as u32);
-            for (o, &(x0, x1, left, right)) in row.as_chunks_mut::<4>().0.iter_mut().zip(&columns) {
+            let made = |&(x0, x1, left, right): &(f64, f64, usize, usize)| {
                 let mut mix = Mix::default();
                 for y in top..bottom {
                     let wy = (y1.min(y as f64 + 1.0) - y0.max(y as f64)) as f32;
@@ -364,7 +377,14 @@ fn average(
                         }
                     }
                 }
-                *o = mix.rgba();
+                mix.pixel()
+            };
+            let mut line: Vec<[f32; 4]> = columns.iter().map(made).collect();
+            if let Some(finish) = finish {
+                finish(&mut line);
+            }
+            for (o, p) in row.as_chunks_mut::<4>().0.iter_mut().zip(&line) {
+                *o = SCREEN.quantize(p).map(|v| v as u8);
             }
         });
 }

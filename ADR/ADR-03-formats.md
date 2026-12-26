@@ -17,7 +17,8 @@ Les formats annoncés doivent être réellement testés et redistribuables. Les 
 - Limites de dimensions vérifiées avant calcul : WebP 16 383 px, JPEG 65 535 px par côté.
 - Si l'extension HEIC de Windows est absente, l'application l'explique et n'échoue pas en silence. Les éditions « N » de Windows peuvent exiger le Media Feature Pack.
 - **RAW, appareil non reconnu :** si l'appareil n'est pas dans la liste de LibRaw et que le fichier n'est pas un DNG, l'application refuse le développement et le dit. Un fichier qui s'ouvre n'est pas un fichier bien lu (voir le Canon ci-dessous). Un capteur à quatre couleurs est refusé aussi.
-- **TIFF refusés :** à plans séparés, CMJN, à palette, à nombres décimaux. D'un TIFF de plusieurs pages, seule la première est lue, sans avertissement.
+- **CMJN** (depuis la 0.9) : JPEG et TIFF lus seulement avec leur profil intégré, refusés sinon. Un JPEG CMJN sans marqueur Adobe, un TIFF CMJN compressé en JPEG ou avec d'autres encres sont refusés aussi.
+- **TIFF refusés :** à plans séparés, à palette, à nombres décimaux. D'un TIFF de plusieurs pages, seule la première est lue, sans avertissement.
 - **Licence de LibRaw :** elle est offerte sous LGPL-2.1 ou CDDL-1.0, au choix. CDDL-1.0 est retenue ([ADR-16](ADR-16-retouche-0.3.md)).
 - LibRaw est compilé par `scripts/libraw.ps1` avec libjpeg-turbo 3.2.2 et zlib 1.3.2, pour les DNG compressés. Les trois sont dans la même DLL, sans modification, depuis des sources vérifiées. Leurs licences sont livrées avec l'application.
 

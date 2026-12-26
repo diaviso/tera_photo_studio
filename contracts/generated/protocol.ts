@@ -379,6 +379,8 @@ export type DetailLevel = ("simple" | "expert")
  */
 export type DetailStrength = (PolicyDefault | Unit)
 export type PolicyDefault = "policy_default"
+export type DeviceInks = ("rgb" | "cmyk")
+export type DeviceKind = ("screen" | "printer")
 export type Motion = ("full" | "less")
 export type Theme = ("auto" | "dark" | "light")
 export type DuplicateKind = ("copies" | "similar" | "series")
@@ -632,19 +634,26 @@ params: SampleParams
 } | {
 operation: "image.encode"
 params: EncodeParams
+} | {
+operation: "image.profile"
+params: Empty
 })
 export type ResampleKernel = ("lanczos3_clamped" | "area")
 /**
  * Opérations du moteur photo.
  */
-export type OperationName = ("image.probe" | "image.decode" | "image.thumbnail" | "image.reduce" | "develop.thumbnail" | "classic.resample" | "enhance.hide" | "enhance.blend" | "preview.render" | "image.sample" | "image.encode")
-export type PickerPurpose = ("import_files" | "import_folder" | "export_folder" | "search_folder" | "work_folder" | "backup_folder" | "colour_tables" | "styles" | "workflows" | "model_file" | "update_file" | "watermark" | "extension")
+export type OperationName = ("image.probe" | "image.decode" | "image.thumbnail" | "image.reduce" | "develop.thumbnail" | "classic.resample" | "enhance.hide" | "enhance.blend" | "preview.render" | "image.sample" | "image.encode" | "image.profile")
+export type PickerPurpose = ("import_files" | "import_folder" | "export_folder" | "search_folder" | "work_folder" | "backup_folder" | "colour_tables" | "colour_profiles" | "styles" | "workflows" | "model_file" | "update_file" | "watermark" | "extension")
 export type PixelFormat = "rgba8-srgb"
 export type PresetOrigin = ("builtin" | "user")
 /**
  * Unité facturée par le service. `other` : l'application ne sait pas en déduire un coût.
  */
 export type PriceUnit = ("megapixel" | "image" | "other")
+/**
+ * Ce que devient une couleur que l'appareil ne sait pas rendre.
+ */
+export type ProofIntent = ("relative" | "perceptual")
 export type ProviderChange = ({
 allowed: boolean
 kind: "online"
@@ -677,14 +686,14 @@ kind: "batch"
 kind: "all"
 })
 /**
- * Raison d'une étape. `variant` : née en quittant le mode Documentaire, dont l'étape
- * reste telle quelle dans l'historique.
+ * Raison d'une étape. `variant` : première étape d'une variante, ou de ce qui suit le mode
+ * Documentaire, dont l'étape reste telle quelle dans l'historique.
  */
 export type RecipeStepKind = ("edit" | "mode" | "variant")
 /**
  * Partie d'une retouche à reporter sur d'autres photos.
  */
-export type RecipePart = ("light" | "color" | "detail" | "effects" | "frame" | "masks")
+export type RecipePart = ("light" | "color" | "curves" | "detail" | "effects" | "frame" | "masks" | "repairs")
 export type SpreadSource = ({
 intensity: Unit
 kind: "preset"
@@ -694,7 +703,19 @@ assetId: AssetId
 kind: "photo"
 /**
  * @minItems 1
- * @maxItems 6
+ * @maxItems 8
+ */
+parts: RecipePart[]
+/**
+ * Étape copiée. `null` : la retouche courante.
+ */
+revisionId?: (RevisionId | null)
+} | {
+adjustments: Adjustments
+kind: "settings"
+/**
+ * @minItems 1
+ * @maxItems 8
  */
 parts: RecipePart[]
 } | {
@@ -713,6 +734,10 @@ export type StepState = ("runs" | "skipped" | "unavailable" | "may_wait")
  * Taille du texte et des boutons, en plus de l'échelle de Windows.
  */
 export type TextSize = ("usual" | "large" | "larger" | "largest")
+/**
+ * Variante d'une photo.
+ */
+export type VariantId = string
 export type WatermarkAnchor = ("top_left" | "top_right" | "bottom_left" | "bottom_right" | "center")
 export type WatermarkContent = ({
 bold: boolean
@@ -810,6 +835,10 @@ size: PixelSize
  */
 warningKeys: MessageKey[]
 } | {
+kind: "profile"
+metrics: WorkerMetrics
+name?: (DisplayText | null)
+} | {
 /**
  * Fraction entre 0 et 1.
  */
@@ -873,6 +902,10 @@ hsl?: (Hsl | null)
 local_contrast?: (Percent | null)
 lut?: (LutUse | null)
 masks?: (Masks | null)
+/**
+ * Efface les vagues de couleur d'un tissu ou d'un écran photographiés.
+ */
+moire?: (Unit | null)
 monochrome?: (Monochrome | null)
 perspective?: (Perspective | null)
 repairs?: (Repairs | null)
@@ -2568,6 +2601,11 @@ artifactId: ArtifactId
  * Écart avec la même photo sans ses retouches locales, et ce qui passe sans avis.
  */
 export interface GuardMeasure {
+/**
+ * Endroit le plus touché, en parts de la photo cadrée. Absent d'un rapport de
+ * provenance : il dirait où est une personne.
+ */
+at?: (CropRect | null)
 key: MessageKey
 max: number
 min: number
@@ -2663,8 +2701,51 @@ hue?: (Degrees | null)
 luminance?: (Percent | null)
 saturation?: (Percent | null)
 }
+export interface IccImportRequest {
 /**
- * Seule commande qui change le mode d'une photo. Un mode moins protecteur demande une
+ * @minItems 1
+ * @maxItems 20
+ */
+grantIds: GrantId[]
+}
+export interface IccImportResponse {
+/**
+ * Profils ajoutés par cette demande.
+ * 
+ * @maxItems 20
+ */
+items: IccProfile[]
+/**
+ * @maxItems 20
+ */
+refused: JobReportItem[]
+}
+export interface IccProfile {
+device: DeviceKind
+importedAt: Timestamp
+inks: DeviceInks
+name: ShortName
+profileId: ColorProfileId
+}
+/**
+ * Fichier écarté, et pourquoi.
+ */
+export interface JobReportItem {
+name: DisplayText
+reasonKey: MessageKey
+}
+export interface IccListResponse {
+/**
+ * @maxItems 500
+ */
+items: IccProfile[]
+}
+export interface IccRemoveRequest {
+profileId: ColorProfileId
+}
+/**
+ * Seule commande qui change le mode d'une retouche ; `variant.select` rend à une variante
+ * celui qu'elle avait, avec la même confirmation. Un mode moins protecteur demande une
  * confirmation, dans une boîte affichée par le cœur.
  */
 export interface IdentitySetModeRequest {
@@ -2811,13 +2892,6 @@ items: JobReportItem[]
 skipped: number
 succeeded: number
 }
-/**
- * Fichier écarté, et pourquoi.
- */
-export interface JobReportItem {
-name: DisplayText
-reasonKey: MessageKey
-}
 export interface JobSummary {
 artifact?: (ArtifactRef | null)
 assetId?: (AssetId | null)
@@ -2834,6 +2908,22 @@ updatedAt: Timestamp
  * Croît à chaque changement ; exigée pour annuler ou relancer.
  */
 version: number
+}
+/**
+ * Texte seulement. La position et l'historique de retouche n'en font jamais partie.
+ */
+export interface Legend {
+caption?: (NoteText | null)
+/**
+ * @maxItems 8
+ */
+creators: DisplayText[]
+/**
+ * @maxItems 64
+ */
+keywords: ShortName[]
+rights?: (DisplayText | null)
+title?: (DisplayText | null)
 }
 /**
  * Nombre de photos de chaque vue, et de groupes de doublons.
@@ -3215,10 +3305,29 @@ export interface PreviewParams {
 development: Development
 generation: number
 /**
+ * Épreuve de sortie. Pour un profil importé, son fichier est la dernière entrée.
+ */
+proof?: (Proof | null)
+/**
  * Montre toute la photo tournée ; le vide est transparent.
  */
 uncropped: boolean
 viewport: Viewport
+}
+/**
+ * Montre la photo comme la rendrait un autre espace de couleur. Une estimation : l'écran
+ * n'est pas étalonné, ni le papier ni l'encre ne sont imités.
+ */
+export interface Proof {
+/**
+ * Peint en magenta les couleurs perdues.
+ */
+alert: boolean
+color: OutputColor
+/**
+ * Sans effet pour les quatre espaces de l'application, qui coupent ce qui dépasse.
+ */
+intent: ("relative" | "perceptual")
 }
 /**
  * Partie visible, en pixels de l'image montrée.
@@ -3270,6 +3379,10 @@ hsl?: (Hsl | null)
 local_contrast?: (Percent | null)
 lut?: (LutUse | null)
 masks?: (Masks | null)
+/**
+ * Efface les vagues de couleur d'un tissu ou d'un écran photographiés.
+ */
+moire?: (Unit | null)
 monochrome?: (Monochrome | null)
 perspective?: (Perspective | null)
 repairs?: (Repairs | null)
@@ -3431,6 +3544,10 @@ hsl?: (Hsl | null)
 local_contrast?: (Percent | null)
 lut?: (LutUse | null)
 masks?: (Masks | null)
+/**
+ * Efface les vagues de couleur d'un tissu ou d'un écran photographiés.
+ */
+moire?: (Unit | null)
 monochrome?: (Monochrome | null)
 perspective?: (Perspective | null)
 repairs?: (Repairs | null)
@@ -3540,9 +3657,17 @@ draft?: (Adjustments | null)
  */
 generation: number
 /**
+ * Zone du brouillon à montrer en couleur vive, par son rang.
+ */
+mark?: (number | null)
+/**
  * Volet qui demande : sa nouvelle demande remplace la précédente.
  */
 pane: number
+/**
+ * Montre la photo comme la rendrait un autre espace de couleur.
+ */
+proof?: (Proof | null)
 /**
  * Une seule source : révision, résultat ou brouillon. Aucune : image d'origine.
  */
@@ -3570,6 +3695,10 @@ exifOrientation: number
 hasAlpha: boolean
 hasGps: boolean
 iccName?: (DisplayText | null)
+/**
+ * Titre, texte, auteur, droits et mots-clés écrits dans le fichier.
+ */
+legend?: (Legend | null)
 mediaType: MediaType
 /**
  * Lumière notée par l'appareil ; RAW seulement.
@@ -4077,6 +4206,10 @@ export interface RecipeHistoryRequest {
 assetId: AssetId
 cursor?: (Cursor | null)
 limit: number
+/**
+ * Seulement les étapes qui ont un nom.
+ */
+named?: boolean
 }
 export interface RecipeHistoryResponse {
 /**
@@ -4098,6 +4231,18 @@ editCount: number
 edits: RecipeEdit[]
 identityMode: IdentityMode
 kind: RecipeStepKind
+/**
+ * Donné par l'utilisateur, avec `recipe.label`.
+ */
+name?: (ShortName | null)
+revisionId: RevisionId
+}
+/**
+ * Donne un nom à une étape de l'historique ; `null` le retire.
+ */
+export interface RecipeLabelRequest {
+assetId: AssetId
+name?: (ShortName | null)
 revisionId: RevisionId
 }
 /**
@@ -4150,6 +4295,12 @@ changed: number
  */
 limited: number
 /**
+ * Réglages ramenés à leur borne, sur une photo au moins.
+ * 
+ * @maxItems 64
+ */
+reduced: MessageKey[]
+/**
  * Photos laissées telles quelles : le mode Documentaire refuse cette retouche.
  */
 refused: number
@@ -4185,6 +4336,10 @@ hsl?: (Hsl | null)
 local_contrast?: (Percent | null)
 lut?: (LutUse | null)
 masks?: (Masks | null)
+/**
+ * Efface les vagues de couleur d'un tissu ou d'un écran photographiés.
+ */
+moire?: (Unit | null)
 monochrome?: (Monochrome | null)
 perspective?: (Perspective | null)
 repairs?: (Repairs | null)
@@ -4250,6 +4405,10 @@ hsl?: (Hsl | null)
 local_contrast?: (Percent | null)
 lut?: (LutUse | null)
 masks?: (Masks | null)
+/**
+ * Efface les vagues de couleur d'un tissu ou d'un écran photographiés.
+ */
+moire?: (Unit | null)
 monochrome?: (Monochrome | null)
 perspective?: (Perspective | null)
 repairs?: (Repairs | null)
@@ -4539,6 +4698,77 @@ previous?: (UpdateOffer | null)
 ready: boolean
 version: AppVersion
 }
+/**
+ * Une retouche du même original. Elle garde son mode de protection et son historique ;
+ * les zones protégées et les confirmations sont celles de la photo.
+ */
+export interface Variant {
+createdAt: Timestamp
+identityMode: IdentityMode
+/**
+ * `null` : la retouche d'origine, que l'écran nomme dans sa langue.
+ */
+name?: (ShortName | null)
+/**
+ * Celle que l'on voit, que l'on exporte et que les lots prennent.
+ */
+open: boolean
+variantId: VariantId
+}
+export interface VariantChangeResponse {
+/**
+ * Faux si l'utilisateur a refusé : rien n'a changé.
+ */
+applied: boolean
+/**
+ * Réglages ramenés aux bornes d'aujourd'hui.
+ * 
+ * @maxItems 64
+ */
+changes: RecipeChange[]
+state: RecipeState
+}
+/**
+ * Commence une variante avec la retouche courante, et l'ouvre.
+ */
+export interface VariantCreateRequest {
+assetId: AssetId
+expectedRevisionId: RevisionId
+name: ShortName
+}
+export interface VariantListRequest {
+assetId: AssetId
+}
+/**
+ * Vide : la photo n'a qu'une retouche.
+ */
+export interface VariantListResponse {
+/**
+ * @maxItems 100
+ */
+items: Variant[]
+}
+/**
+ * La variante ouverte ne se supprime pas. Une suppression s'annule par `library.undo`.
+ */
+export interface VariantRemoveRequest {
+assetId: AssetId
+variantId: VariantId
+}
+export interface VariantRenameRequest {
+assetId: AssetId
+name: ShortName
+variantId: VariantId
+}
+/**
+ * Ouvre une variante, dans son mode. Un mode moins protecteur que celui de la retouche
+ * que l'on quitte demande la même confirmation que `identity.setMode`.
+ */
+export interface VariantSelectRequest {
+assetId: AssetId
+expectedRevisionId: RevisionId
+variantId: VariantId
+}
 export interface Watermark {
 spec: WatermarkSpec
 thumb: WatermarkThumb
@@ -4773,6 +5003,7 @@ export interface Commands {
   "asset.import": { request: AssetImportRequest; response: JobAccepted };
   "asset.list": { request: AssetListRequest; response: AssetListResponse };
   "asset.get": { request: AssetGetRequest; response: AssetDetail };
+  "asset.legend": { request: AssetGetRequest; response: Legend };
   "asset.relink": { request: AssetRelinkRequest; response: JobAccepted };
   "asset.remove": { request: AssetIdsRequest; response: ChangeReceipt };
   "asset.restore": { request: AssetIdsRequest; response: ChangeReceipt };
@@ -4806,6 +5037,12 @@ export interface Commands {
   "recipe.commit": { request: RecipeCommitRequest; response: RecipeState };
   "recipe.history": { request: RecipeHistoryRequest; response: RecipeHistoryResponse };
   "recipe.restore": { request: RecipeRestoreRequest; response: RecipeState };
+  "recipe.label": { request: RecipeLabelRequest; response: Empty };
+  "variant.list": { request: VariantListRequest; response: VariantListResponse };
+  "variant.create": { request: VariantCreateRequest; response: VariantChangeResponse };
+  "variant.select": { request: VariantSelectRequest; response: VariantChangeResponse };
+  "variant.rename": { request: VariantRenameRequest; response: VariantListResponse };
+  "variant.remove": { request: VariantRemoveRequest; response: ChangeReceipt };
   "recipe.suggest": { request: RecipeSuggestRequest; response: RecipeSuggestResponse };
   "recipe.spread": { request: RecipeSpreadRequest; response: RecipeSpreadResponse };
   "identity.setMode": { request: IdentitySetModeRequest; response: IdentitySetModeResponse };
@@ -4829,6 +5066,9 @@ export interface Commands {
   "profile.list": { request: Empty; response: ProfileListResponse };
   "profile.import": { request: ProfileImportRequest; response: ProfileImportResponse };
   "profile.remove": { request: ProfileRemoveRequest; response: ProfileListResponse };
+  "icc.list": { request: Empty; response: IccListResponse };
+  "icc.import": { request: IccImportRequest; response: IccImportResponse };
+  "icc.remove": { request: IccRemoveRequest; response: IccListResponse };
   "batch.plan": { request: BatchPlanRequest; response: BatchPlanResponse };
   "batch.start": { request: BatchStartRequest; response: BatchStartResponse };
   "queue.list": { request: QueueListRequest; response: QueueListResponse };

@@ -17,20 +17,24 @@ use crate::extension::*;
 use crate::flow::*;
 use crate::hub::*;
 use crate::identity::*;
+use crate::legend::*;
 use crate::library::*;
 use crate::marks::*;
 use crate::mcp::*;
 use crate::preset::*;
+use crate::proof::*;
 use crate::provenance::*;
 use crate::recipe::*;
 use crate::services::*;
 use crate::settings::*;
 use crate::suggest::*;
+use crate::variant::*;
 use crate::workflow::WorkflowRef;
 
 words! {
     PickerPurpose {
         ImportFiles, ImportFolder, ExportFolder, SearchFolder, WorkFolder, BackupFolder, ColourTables,
+        ColourProfiles,
         Styles, Workflows,
         ModelFile, UpdateFile, Watermark, Extension,
     }
@@ -216,11 +220,17 @@ dto! {
         uncropped: bool,
         /// Garde le cadrage, sans aucune retouche : la photo « avant ».
         untouched: bool,
+        /// Zone du brouillon à montrer en couleur vive, par son rang.
+        #[schemars(range(max = 15))]
+        mark: Option<u32>,
         /// Volet qui demande : sa nouvelle demande remplace la précédente.
         #[schemars(range(max = 7))]
         pane: u32,
         /// Croît à chaque demande : un résultat plus ancien est ignoré.
         generation: u32,
+        /// Montre la photo comme la rendrait un autre espace de couleur.
+        #[serde(default, skip_serializing_if = "Option::is_none")]
+        proof: Option<Proof>,
     }
     PreviewAccepted { preview_id: PreviewId, generation: u32 }
     PreviewCancelRequest { preview_id: PreviewId }
@@ -521,6 +531,10 @@ impl Contract for PreviewRequest {
             let m = "résultat, révision et brouillon s'excluent";
             out.push(Problem::new("/artifactId", m));
         }
+        if self.mark.is_some() && (self.draft.is_none() || self.untouched) {
+            let m = "une zone se montre sur un brouillon";
+            out.push(Problem::new("/mark", m));
+        }
         if (self.uncropped || self.untouched) && self.artifact_id.is_some() {
             let m = "un résultat est déjà recadré et retouché";
             out.push(Problem::new("/uncropped", m));
@@ -599,6 +613,7 @@ commands! {
     "asset.import": AssetImportRequest => JobAccepted;
     "asset.list": AssetListRequest => AssetListResponse;
     "asset.get": AssetGetRequest => AssetDetail;
+    "asset.legend": AssetGetRequest => Legend;
     "coverage.get": CoverageGetRequest => CoverageGetResponse;
     "coverage.search": CoverageSearchRequest => CoverageSearchResponse;
     "coverage.zones": AssetGetRequest => CoverageZonesResponse;
@@ -609,9 +624,18 @@ commands! {
     "recipe.commit": RecipeCommitRequest => RecipeState;
     "recipe.history": RecipeHistoryRequest => RecipeHistoryResponse;
     "recipe.restore": RecipeRestoreRequest => RecipeState;
+    "recipe.label": RecipeLabelRequest => Empty;
+    "variant.list": VariantListRequest => VariantListResponse;
+    "variant.create": VariantCreateRequest => VariantChangeResponse;
+    "variant.select": VariantSelectRequest => VariantChangeResponse;
+    "variant.rename": VariantRenameRequest => VariantListResponse;
+    "variant.remove": VariantRemoveRequest => ChangeReceipt;
     "profile.list": Empty => ProfileListResponse;
     "profile.import": ProfileImportRequest => ProfileImportResponse;
     "profile.remove": ProfileRemoveRequest => ProfileListResponse;
+    "icc.list": Empty => IccListResponse;
+    "icc.import": IccImportRequest => IccImportResponse;
+    "icc.remove": IccRemoveRequest => IccListResponse;
     "workflow.list": Empty => WorkflowListResponse;
     "workflow.validate": WorkflowValidateRequest => WorkflowValidateResponse;
     "workflow.simulate": WorkflowSimulateRequest => WorkflowSimulateResponse;

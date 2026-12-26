@@ -1,8 +1,10 @@
 /** Contrôle d'un résultat : ce qui a été vérifié, l'avis demandé, et ce qui lui a été fait. */
 
 import type {
+  CropRect,
   GuardMeasure,
   GuardReport,
+  PixelSize,
   ProvenanceOperation,
   ProvenanceReport,
   ReviewDecision,
@@ -14,8 +16,9 @@ import { type Key, type Translate, useText } from "../i18n.ts";
 import { Icon } from "../icons.tsx";
 import { revision } from "../library.ts";
 import { fail, toast } from "../notices.ts";
-import { useStore } from "../store.ts";
+import { useStore, value } from "../store.ts";
 import { Button } from "../ui.tsx";
+import type { Place } from "../viewer.tsx";
 
 type Tone = "good" | "warn" | "bad";
 
@@ -61,6 +64,52 @@ function Measure({ m }: { m: GuardMeasure }) {
   );
 }
 
+/** Endroit d'un résultat montré sur la photo. */
+export const spot = value<{ artifactId: string; area: CropRect } | null>(null);
+/** Un carré de quelques points resterait invisible : le cadre a au moins ce côté. */
+const LEAST = 36;
+
+/** Cadre autour de l'endroit le plus touché. */
+export function SpotFrame(props: { area: CropRect; size: PixelSize; place: Place }) {
+  const { area, size, place } = props;
+  const side = (part: number, of: number) => Math.max(part * of * place.scale, LEAST);
+  const [width, height] = [side(area.width, size.width), side(area.height, size.height)];
+  const left = place.left + (area.x + area.width / 2) * size.width * place.scale - width / 2;
+  const top = place.top + (area.y + area.height / 2) * size.height * place.scale - height / 2;
+  return <i className="worst" data-id="worst" style={{ left, top, width, height }} />;
+}
+
+function Worst({ artifactId, area }: { artifactId: string; area: CropRect }) {
+  const t = useText();
+  const shown = useStore(spot)?.artifactId === artifactId;
+  useEffect(
+    () => () => {
+      if (spot.get()?.artifactId === artifactId) spot.set(null);
+    },
+    [artifactId],
+  );
+  const middle = (from: number, part: number) => Math.round((from + part / 2) * 100);
+  return (
+    <>
+      <Button
+        icon="target"
+        id="guard-worst"
+        pressed={shown}
+        onClick={() => spot.set(shown ? null : { artifactId, area })}
+      >
+        {t("guard.worst")}
+      </Button>
+      <p role="status">
+        {shown &&
+          t("guard.worst_at", {
+            x: middle(area.x, area.width),
+            y: middle(area.y, area.height),
+          })}
+      </p>
+    </>
+  );
+}
+
 export function GuardCard({ artifactId }: { artifactId: string }) {
   const t = useText();
   const at = useStore(revision);
@@ -96,6 +145,7 @@ export function GuardCard({ artifactId }: { artifactId: string }) {
   const waiting = found.verdict === "REVIEW" && !found.review;
   const blocked = found.blockedKey;
   const decided = blocked === "errors.review_required" || blocked === "errors.review_refused";
+  const worst = found.measures.find((m) => m.at)?.at;
   return (
     <div className={`guard ${tone}`} data-id="guard" data-verdict={found.verdict}>
       <Icon name={tone === "good" ? "shield" : "warning"} />
@@ -114,6 +164,7 @@ export function GuardCard({ artifactId }: { artifactId: string }) {
             ))}
           </ul>
         )}
+        {worst && <Worst artifactId={artifactId} area={worst} />}
         {blocked && !decided && <p className="problem">{t.message(blocked)}</p>}
         {waiting && <p>{t("guard.compare")}</p>}
         {found.verdict === "REVIEW" && (

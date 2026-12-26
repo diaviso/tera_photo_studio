@@ -268,27 +268,29 @@ impl Inner {
     pub fn recipe_history(&self, r: &RecipeHistoryRequest) -> Result<RecipeHistoryResponse> {
         let before = position(r.cursor.as_ref())?;
         let sql = "SELECT r.rowid, r.id, r.created_at, r.recipe_json, p.recipe_json, r.kind,
-                     r.policy_mode
+                     r.policy_mode, r.name
                    FROM revisions r LEFT JOIN revisions p ON p.id = r.parent_id
-                   WHERE r.asset_id = ?1 AND r.rowid < ?2 ORDER BY r.rowid DESC LIMIT ?3";
+                   WHERE r.asset_id = ?1 AND r.rowid < ?2 AND (NOT ?4 OR r.name IS NOT NULL)
+                   ORDER BY r.rowid DESC LIMIT ?3";
         type Read = (
             (i64, RevisionId, i64),
             (String, Option<String>),
-            (RecipeStepKind, IdentityMode),
+            (RecipeStepKind, IdentityMode, Option<String>),
         );
         let (current, rows) = self.db(|db| {
             let current = current_revision(db, r.asset_id)?;
             let mut q = db.prepare(sql)?;
-            let rows = q.query_map((word(&r.asset_id), before, r.limit), |r| {
+            let rows = q.query_map((word(&r.asset_id), before, r.limit, r.named), |r| {
                 let id = r.get::<_, Word<_>>(1)?.0;
                 let (kind, mode) = (r.get::<_, Word<_>>(5)?.0, r.get::<_, Word<_>>(6)?.0);
                 let recipes = (r.get(3)?, r.get(4)?);
-                Ok(((r.get(0)?, id, r.get(2)?), recipes, (kind, mode)))
+                Ok(((r.get(0)?, id, r.get(2)?), recipes, (kind, mode, r.get(7)?)))
             })?;
             Ok((current, rows.collect::<rusqlite::Result<Vec<Read>>>()?))
         })?;
         let mut items = Vec::new();
-        for ((rank, revision_id, created_at), (recipe, parent), (kind, identity_mode)) in rows {
+        for ((rank, revision_id, created_at), (recipe, parent), (kind, identity_mode, name)) in rows
+        {
             let parent = parent.as_deref().unwrap_or("{}");
             let mut edits = edits(
                 &serde_json::from_str(parent)?,
@@ -301,6 +303,7 @@ impl Inner {
                 created_at: text(created_at),
                 current: revision_id == current,
                 kind,
+                name: name.map(ShortName),
                 identity_mode,
                 edits,
                 edit_count,

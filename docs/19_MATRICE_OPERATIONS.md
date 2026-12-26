@@ -37,6 +37,7 @@ Les valeurs marquées ◆ sont des **valeurs de départ**. Elles s'appliquent te
 | Netteté | B | non | ≤ 0,20 ◆ si zone protégée | ≤ 0,15 ◆ | ≤ 0,30 ◆ | non |
 | Défloutage classique | B | non | ≤ 0,30 ◆ | ≤ 0,20 ◆ | ≤ 0,30 ◆ | non |
 | Contraste local, voile atmosphérique | B | non | indisponible si zone protégée | non | non | non |
+| Moiré de couleur | B | non | indisponible si zone protégée | non | non | non |
 | Grain créatif | B | non | non si zone protégée | oui, uniforme | oui | non |
 | Agrandissement ou débruitage IA fidèle | C | **non** | oui, dosé (ADR-06) | non en 1.0 | oui, avec consentement | non |
 | Agrandissement IA génératif | D | **non** | oui, dosé et signalé | **non** | oui, avec consentement | non |
@@ -70,7 +71,7 @@ Hors zone, PRO et RESTAURATION suivent la colonne « STRICT, hors zone », avec 
 | Exposition et exposition automatique | se partagent les 2 EV : l'automatique reçoit au plus ce que l'exposition laisse |
 | Courbes | écart de 0,15 au plus avec la droite, sur une échelle de 0 à 1 ; une courbe trop forte est adoucie, ou retirée si cela ne suffit pas |
 | Zones locales | aucune tant qu'une personne peut être présente |
-| Netteté, défloutage, contraste local, voile, grain | fermés, pour la même raison |
+| Netteté, défloutage, contraste local, voile, moiré, grain | fermés, pour la même raison |
 | Recadrage, rotation, miroir, noir et blanc, vignette, points brillants isolés, aberration chromatique | sans borne propre |
 
 Avant la 0.4, aucun visage n'est détecté : toute la photo est donc zone protégée. Ces bornes tombent quand l'utilisateur dit qu'il n'y a personne ; s'il revient sur sa réponse, la retouche y est ramenée par une nouvelle étape. Le cœur les applique à toute recette ([ADR-16](../ADR/ADR-16-retouche-0.3.md)).

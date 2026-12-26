@@ -4,6 +4,7 @@
 mod codec;
 mod exif;
 mod icc;
+mod legend;
 mod measure;
 mod ops;
 mod raw;

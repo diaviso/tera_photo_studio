@@ -1,6 +1,7 @@
 /** Zones protégées : lire la carte du cœur, placer les têtes montrées à la main. Purs calculs. */
 
-import type { HeadZone, PixelSize, ZoneMap } from "@teraphoto/contracts";
+import type { CropRect, HeadZone, PixelSize, ZoneMap } from "@teraphoto/contracts";
+import { through } from "../retouch/place.ts";
 
 export interface Cells {
   width: number;
@@ -39,6 +40,40 @@ export function finer({ width, height, data }: Cells, times: number): Cells {
     }
   }
   return { width: w, height: h, data: out };
+}
+
+/** Points le long du grand côté, pour une carte posée sur la photo retouchée. */
+const ACROSS = 320;
+
+/** La carte de la photo entière, vue dans son cadre d'aujourd'hui : tournée, redressée, coupée. */
+export function framed(
+  cells: Cells,
+  { crop, toPhoto }: { crop: CropRect; toPhoto: readonly number[] },
+  size: PixelSize,
+): Cells {
+  const k = ACROSS / Math.max(size.width, size.height);
+  const side = (n: number) => Math.max(1, Math.round(n * k));
+  const [width, height] = [side(size.width), side(size.height)];
+  const data = new Float32Array(width * height);
+  const last = (n: number, count: number) => Math.min(Math.max(n, 0), count - 1);
+  const cell = (x: number, y: number) =>
+    cells.data[last(y, cells.height) * cells.width + last(x, cells.width)] ?? 0;
+  for (let y = 0; y < height; y++)
+    for (let x = 0; x < width; x++) {
+      const on = through(toPhoto, [
+        crop.x + ((x + 0.5) / width) * crop.width,
+        crop.y + ((y + 0.5) / height) * crop.height,
+      ]);
+      // Hors de la photo : les coins vides d'une photo redressée.
+      if (!on || on.some((v) => v < 0 || v > 1)) continue;
+      const [u, v] = [on[0] * cells.width - 0.5, on[1] * cells.height - 0.5];
+      const [left, top] = [Math.floor(u), Math.floor(v)];
+      const [a, b] = [u - left, v - top];
+      const above = cell(left, top) * (1 - a) + cell(left + 1, top) * a;
+      const below = cell(left, top + 1) * (1 - a) + cell(left + 1, top + 1) * a;
+      data[y * width + x] = above * (1 - b) + below * b;
+    }
+  return { width, height, data };
 }
 
 /** Pixels du voile : une teinte légère dedans, un trait net au bord. */

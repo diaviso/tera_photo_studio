@@ -1,0 +1,11 @@
+# Automatically generated - DO NOT EDIT!
+
+[[permission]]
+identifier = "allow-system-benchmark"
+description = "Enables the system_benchmark command without any pre-configured scope."
+commands.allow = ["system_benchmark"]
+
+[[permission]]
+identifier = "deny-system-benchmark"
+description = "Denies the system_benchmark command without any pre-configured scope."
+commands.deny = ["system_benchmark"]

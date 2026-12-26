@@ -9,9 +9,11 @@ use tiff::decoder::{Decoder, DecodingResult, Limits};
 use tiff::tags::Tag;
 use tiff::{ColorType, TiffError};
 use tp_image_core::color::Output;
+use tp_protocol::legend::Legend;
 
 use crate::codec::{Header, Kind, NextRow, PRINT_DPI, Samples, Tags};
-use crate::exif::{Exif, Field, directories};
+use crate::exif::{Exif, Field, block, directories};
+use crate::legend;
 use crate::{Failure, Result, damaged, unsupported};
 
 fn failed(e: TiffError) -> Failure {
@@ -55,6 +57,16 @@ fn has_more_pages(d: &mut Decoder<Cursor<&[u8]>>) -> bool {
     false
 }
 
+/// Légende d'un TIFF ou d'un RAW rangé comme un TIFF : IPTC, blocs de Photoshop, XMP.
+pub fn legend(bytes: &[u8], exif: &Exif) -> Legend {
+    let field = |tag| block(bytes, tag, legend::MAX_BLOCK);
+    let iptc = field(0x83bb).or_else(|| field(0x8649)).unwrap_or(&[]);
+    legend::read(iptc, field(0x02bc).unwrap_or(&[]), exif)
+}
+
+/// Quatre encres ordinaires, non compressées en JPEG : là, le sens des valeurs est incertain.
+const SET_OF_INKS: Tag = Tag::Unknown(332);
+
 pub fn header(bytes: &[u8]) -> Result<Header> {
     let mut d = decoder(bytes)?;
     let (width, height) = d.dimensions().map_err(failed)?;
@@ -70,6 +82,8 @@ pub fn header(bytes: &[u8]) -> Result<Header> {
     }
     let rgb = number(Tag::PhotometricInterpretation)? == Some(2);
     let orientation = number(Tag::Orientation)?.unwrap_or(1);
+    let plain_inks =
+        number(SET_OF_INKS)?.unwrap_or(1) == 1 && !matches!(number(Tag::Compression)?, Some(6 | 7));
     // Une seule valeur, ou une par couleur comme l'écrit libtiff.
     let formats = d.find_tag_unsigned_vec::<u16>(Tag::SampleFormat);
     let formats = formats.map_err(failed)?.unwrap_or_default();
@@ -84,6 +98,7 @@ pub fn header(bytes: &[u8]) -> Result<Header> {
             bit_depth,
             num_samples: 4..=16,
         } if rgb => (3, bit_depth),
+        ColorType::CMYK(b) if plain_inks => (4, b),
         ColorType::CMYK(_) | ColorType::CMYKA(_) => {
             return Err(unsupported("TIFF d'imprimerie").because("import.print_colours"));
         }
@@ -93,11 +108,13 @@ pub fn header(bytes: &[u8]) -> Result<Header> {
         return Err(unsupported("TIFF ni en 8 ni en 16 bits").because("import.unusual_depth"));
     }
     let icc = d.find_tag(Tag::IccProfile).map_err(failed)?;
+    let exif = Exif::parse(bytes);
     Ok(Header {
         kind: Kind::Tiff,
         width,
         height,
         channels,
+        ink: matches!(color, ColorType::CMYK(_)),
         sixteen_bits: bits == 16,
         icc: icc.and_then(|v| v.into_u8_vec().ok()),
         orientation: if (1..=8).contains(&orientation) {
@@ -105,7 +122,8 @@ pub fn header(bytes: &[u8]) -> Result<Header> {
         } else {
             1
         },
-        exif: Exif::parse(bytes),
+        legend: legend(bytes, &exif),
+        exif,
         kelvin: None,
         white: None,
         more_pages: has_more_pages(&mut d),
@@ -115,7 +133,7 @@ pub fn header(bytes: &[u8]) -> Result<Header> {
 pub fn decode(bytes: &[u8], h: &Header) -> Result<Samples> {
     let mut d = decoder(bytes)?;
     let stored = d.colortype().map_err(failed)?.num_samples().into();
-    let associated = h.channels.is_multiple_of(2) && is_associated(&mut d);
+    let associated = h.channels.is_multiple_of(2) && !h.ink && is_associated(&mut d);
     let pixels = h.width as usize * h.height as usize;
     let mut samples = match d.read_image().map_err(failed)? {
         DecodingResult::U8(v) if !h.sixteen_bits && v.len() == pixels * stored => Samples::Eight(v),
@@ -219,6 +237,9 @@ pub fn write(
     ];
     if output.alpha {
         main.push(Field::shorts(0x0152, &[2]));
+    }
+    if let Some(xmp) = legend::xmp(&tags.legend, legend::MAX_BLOCK) {
+        main.push(Field::octets(0x02bc, xmp));
     }
     let shot = tags.shot.unwrap_or_default();
     main.extend(shot.main);

@@ -4111,5 +4111,62 @@
   "value": {
    "version": "../0.9.0"
   }
+ },
+ {
+  "contract": "preview.request",
+  "why": "intention d'épreuve inconnue",
+  "at": "/proof/intent",
+  "layer": "schema",
+  "value": {
+   "assetId": "00000000-0000-4000-8000-000000000001",
+   "revisionId": null,
+   "artifactId": null,
+   "draft": null,
+   "viewport": {
+    "x": 0,
+    "y": 0,
+    "size": {
+     "width": 4000,
+     "height": 3000
+    },
+    "output": {
+     "width": 1600,
+     "height": 1200
+    }
+   },
+   "generation": 12,
+   "uncropped": false,
+   "untouched": false,
+   "pane": 0,
+   "proof": {
+    "color": {
+     "kind": "custom",
+     "profileId": "00000000-0000-4000-8000-000000000015"
+    },
+    "intent": "absolute",
+    "alert": true
+   }
+  }
+ },
+ {
+  "contract": "icc.import",
+  "why": "accès répété",
+  "at": "/grantIds/1",
+  "layer": "rule",
+  "value": {
+   "grantIds": [
+    "00000000-0000-4000-8000-000000000008",
+    "00000000-0000-4000-8000-000000000008"
+   ]
+  }
+ },
+ {
+  "contract": "icc.import",
+  "why": "aucun fichier",
+  "at": "/grantIds",
+  "layer": "schema",
+  "value": {
+   "grantIds": []
+  }
  }
 ]

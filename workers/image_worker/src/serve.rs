@@ -10,6 +10,7 @@ use std::time::{Duration, Instant};
 
 use tp_protocol::common::*;
 use tp_protocol::events::JobPhase;
+use tp_protocol::proof::Proof;
 use tp_protocol::worker::*;
 use tp_protocol::{MAX_MESSAGE_BYTES, decode};
 
@@ -97,7 +98,7 @@ fn hello() -> Result<WorkerResult> {
     Ok(WorkerResult::Hello {
         protocol_version: ProtocolV1,
         build_hash: Sha256Hex(ops::hash(&std::env::current_exe()?)?),
-        runtime_id: Slug("image-core-6".into()),
+        runtime_id: Slug("image-core-7".into()),
         operations: vec![
             OperationName::ImageProbe,
             OperationName::ImageDecode,
@@ -110,6 +111,7 @@ fn hello() -> Result<WorkerResult> {
             OperationName::PreviewRender,
             OperationName::ImageSample,
             OperationName::ImageEncode,
+            OperationName::ImageProfile,
         ],
     })
 }
@@ -202,6 +204,7 @@ impl<W: Write> Service<W> {
         let started = Instant::now();
         let phase = match p.step {
             Operation::ImageProbe(_)
+            | Operation::ImageProfile(_)
             | Operation::ImageDecode(_)
             | Operation::ImageThumbnail(_)
             | Operation::ImageReduce(_) => JobPhase::Decode,
@@ -263,11 +266,27 @@ impl<W: Write> Service<W> {
                     metrics: metrics(),
                 });
             }
+            (Operation::ImageProfile(_), _) => {
+                let name = ops::profile(input)?;
+                return Ok(WorkerResult::Profile {
+                    name: name.map(DisplayText),
+                    metrics: metrics(),
+                });
+            }
             (Operation::PreviewRender(v), _) => {
                 let image = p.inputs.first().map(named);
                 let image = image.ok_or(damaged("aucune entrée"))?;
-                let extras = extras(&v.development, false, &p.inputs)?;
-                *pixels = self.viewer.render(image, extras, v, &mut tick)?;
+                // Le profil d'un appareil vient en dernier.
+                let named_one = |p: &Proof| matches!(p.color, OutputColor::Custom { .. });
+                let (profile, rest) = match p.inputs.split_last() {
+                    Some((last, rest)) if v.proof.as_ref().is_some_and(named_one) => {
+                        (Some(named(last)), rest)
+                    }
+                    _ => (None, p.inputs.as_slice()),
+                };
+                let extras = extras(&v.development, false, rest)?;
+                let viewer = &mut self.viewer;
+                *pixels = viewer.render(image, extras, profile, v, &mut tick)?;
                 return Ok(WorkerResult::PreviewFrame {
                     generation: v.generation,
                     size: v.viewport.output,

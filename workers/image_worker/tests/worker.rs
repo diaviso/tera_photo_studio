@@ -29,7 +29,7 @@ fn says_hello_and_checks_itself() {
         },
     });
     assert!(
-        matches!(w.answer(), Ok(WorkerResult::Hello { operations, .. }) if operations.len() == 11)
+        matches!(w.answer(), Ok(WorkerResult::Hello { operations, .. }) if operations.len() == 12)
     );
     w.write(&WorkerCommand::SelfTest {
         jsonrpc,
@@ -299,6 +299,7 @@ fn a_preview_sends_pixels_and_an_existing_file_is_never_replaced() {
             height: 96,
         };
         Operation::PreviewRender(Box::new(PreviewParams {
+            proof: None,
             development: Development::default(),
             uncropped: false,
             viewport: Viewport {
@@ -603,6 +604,7 @@ fn a_mask_keeps_people_out_of_the_local_work() {
     // L'aperçu suit la même règle.
     let mut shown = |a: &Adjustments, people: Option<&Adjustments>, inputs: &[&str]| {
         let step = Operation::PreviewRender(Box::new(PreviewParams {
+            proof: None,
             development: develop(a, people),
             uncropped: false,
             viewport: Viewport {

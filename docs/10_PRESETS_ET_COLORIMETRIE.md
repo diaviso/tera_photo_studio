@@ -1,7 +1,7 @@
 # 10 — Color Lab, presets, actions et workflows prêts à implémenter
 
 ## Principes
-Presets = paramètres interprétables et versionnés, pas copie de fichier ATN, profil LUT payant ou recette propriétaire. Les profils créatifs évoquent une intention photographique ; pas d'affirmation que le capteur Canon devient Sony, ni reproduction d'une science couleur commerciale. Création de profils à partir de chart de couleurs capturée sous illuminants connus, cible référencée/licenciée, fit matrix/TRC/LUT avec validation indépendante Delta E et gamut. Permettre import ICC/.cube licites, l'utilisateur garde droits ; en 0.3, `.cube` seulement. Profil natif RAW distinct de look créatif. L'export documente le profil appliqué. Import XMP limité aux champs documentés et mappés ; lister champs non pris en charge, pas de parsing exécutable ATN ni de compatibilité totale promise.
+Presets = paramètres interprétables et versionnés, pas copie de fichier ATN, profil LUT payant ou recette propriétaire. Les profils créatifs évoquent une intention photographique ; pas d'affirmation que le capteur Canon devient Sony, ni reproduction d'une science couleur commerciale. Création de profils à partir de chart de couleurs capturée sous illuminants connus, cible référencée/licenciée, fit matrix/TRC/LUT avec validation indépendante Delta E et gamut. Permettre import ICC/.cube licites, l'utilisateur garde droits ; `.cube` depuis la 0.3, ICC pour l'épreuve depuis la 0.9. Profil natif RAW distinct de look créatif. L'export documente le profil appliqué. Import XMP limité aux champs documentés et mappés ; lister champs non pris en charge, pas de parsing exécutable ATN ni de compatibilité totale promise.
 
 ## Presets originaux de départ
 Les paramètres suivants sont **points de départ de conception** (valeurs normalisées UI du doc 04), à calibrer sur corpus ; pas un rendu garanti. Appliquer via interpolation d'intensité 0–100 % pour paramètres compatibles ; non compatibles (mode, résolution, workflow) ne s'interpolent pas. Strict hérité.
@@ -51,7 +51,7 @@ Quatre styles de plus donnent un caractère d'ensemble : neutre, diapositive, n�
 
 ### Commandes rapides, livrées en 0.6
 - Onze commandes ouvrent un enchaînement livré ; elles ne le lancent pas à l'aveugle. `/BatchMatch` ouvre les séries proposées dans la bibliothèque, où l'on choisit la photo de référence.
-- `/PrintReady` écrit un TIFF 16 bits en sRVB. L'épreuve à l'écran avec le profil de l'imprimeur se fait dans l'atelier (0.3). Le fichier n'est pas converti vers ce profil.
+- `/PrintReady` écrit un TIFF 16 bits en sRVB. L'épreuve à l'écran avec le profil de l'imprimeur se fait dans l'onglet Exporter du Studio (0.11). Le fichier n'est pas converti vers ce profil.
 - **Finesse d'impression** : tout export JPEG, PNG ou TIFF annonce 300 points par pouce. C'est une indication pour la mise en page : aucun pixel ne change.
 - `/ProfessionalPortrait`, `/DroneEnhance` et `/OldPhotoRestoration` n'ont ni retouche locale des personnes, ni correction d'optique, ni reconstruction.
 
@@ -72,6 +72,13 @@ Quatre styles de plus donnent un caractère d'ensemble : neutre, diapositive, n�
 - **Peau** : l'écart moyen sur dix teintes de référence est mesuré à l'import. Au-delà de 5, l'écran prévient ; il n'interdit rien ([doc 19](19_MATRICE_OPERATIONS.md)).
 - **Limite** : une table faite pour des images vidéo « log » ou linéaires donnera de fausses couleurs. L'application ne sait pas le reconnaître.
 - Une table retirée de la liste reste gardée tant qu'une photo s'en sert.
+
+## Épreuve à l'écran et profils ICC, livrés en 0.9
+- **Épreuve** : la photo s'affiche avec les couleurs qui resteront dans le fichier. Pour sRGB, Display P3, Adobe RGB et ProPhoto, c'est le calcul de l'export lui-même. « Estimation » reste écrit sur la photo.
+- **Couleurs perdues** : peintes en magenta à l'écran, jamais dans le fichier. Pour un espace de l'application, ce qui sort de ses limites ; pour un profil importé, un écart d'au moins 4 entre la couleur demandée et la couleur rendue (OKLab × 100, la clarté comptant pour moitié), seuil choisi par calcul ◆.
+- **Profils acceptés** : écran RVB, imprimante RVB ou CMJN, ICC versions 2 et 4, moins de 16 Mio, à matrice et courbes ou à tables dans les deux sens. Le cœur contrôle l'en-tête et la table des balises ; seul le moteur isolé ouvre le profil, avec Little CMS. Rien n'est téléchargé, aucun profil n'est livré.
+- **Intentions** : la couleur la plus proche (colorimétrique relative, avec point noir ajusté) ou tout adoucir (perceptive), si le profil la prévoit.
+- **Limites** : ni la teinte du papier ni la profondeur du noir ne sont imitées ; l'affichage est en sRGB ; l'écran n'est pas étalonné. L'export ne convertit pas vers un profil importé.
 
 ## Profils export
 Web JPEG sRGB, long edge 2048 ou 3840 choisi, qualité 88 (60 à 100 dans l'écran : en dessous, le contrôle du fichier ne prouverait plus rien), GPS retiré ; Réseaux jpg/png ratio 1:1/4:5/16:9/9:16 avec crop manuel obligatoire ; Archive TIFF RGB 16 bit + ICC sans resize par défaut ; Transparence PNG ou WebP, ce dernier sans perte seulement ([ADR-03](../ADR/ADR-03-formats.md)) ; Print TIFF 300 DPI metadata + taille px correspondant aux cm/pouces entrés, profil utilisateur, gamut warning ; planche contact PDF/PNG selon moteur approuvé, titre projet, miniature + nom/notes sans donnée sensible. Nommage token {stem}_{preset}_{width}x{height}_{index}, sanitiser noms Windows réservés, collisions déterministes.

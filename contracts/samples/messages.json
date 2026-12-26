@@ -498,6 +498,69 @@
     "protocolVersion": 1,
     "jobId": "00000000-0000-4000-8000-000000000004",
     "step": {
+     "operation": "preview.render",
+     "params": {
+      "development": {
+       "adjustments": {
+        "contrast": 10
+       },
+       "people": null,
+       "shotKelvin": null
+      },
+      "uncropped": false,
+      "viewport": {
+       "x": 0,
+       "y": 0,
+       "size": {
+        "width": 4000,
+        "height": 3000
+       },
+       "output": {
+        "width": 1600,
+        "height": 1200
+       }
+      },
+      "generation": 12,
+      "proof": {
+       "color": {
+        "kind": "custom",
+        "profileId": "00000000-0000-4000-8000-000000000015"
+       },
+       "intent": "perceptual",
+       "alert": true
+      }
+     }
+    },
+    "inputs": [
+     {
+      "path": "inputs/source.jpg",
+      "sha256": "0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef"
+     },
+     {
+      "path": "luts/essai.icc",
+      "sha256": "0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef"
+     }
+    ],
+    "output": null,
+    "expected": null,
+    "budget": {
+     "maxRamBytes": 2147483648,
+     "timeoutMs": 120000
+    },
+    "policy": {
+     "mode": "STRICT",
+     "denyGenerative": true
+    }
+   }
+  },
+  {
+   "jsonrpc": "2.0",
+   "id": "00000000-0000-4000-8000-000000000009",
+   "method": "run",
+   "params": {
+    "protocolVersion": 1,
+    "jobId": "00000000-0000-4000-8000-000000000004",
+    "step": {
      "operation": "image.sample",
      "params": {
       "adjustments": {
@@ -514,6 +577,35 @@
     "inputs": [
      {
       "path": "inputs/source.jpg",
+      "sha256": "0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef"
+     }
+    ],
+    "output": null,
+    "expected": null,
+    "budget": {
+     "maxRamBytes": 2147483648,
+     "timeoutMs": 120000
+    },
+    "policy": {
+     "mode": "STRICT",
+     "denyGenerative": true
+    }
+   }
+  },
+  {
+   "jsonrpc": "2.0",
+   "id": "00000000-0000-4000-8000-000000000009",
+   "method": "run",
+   "params": {
+    "protocolVersion": 1,
+    "jobId": "00000000-0000-4000-8000-000000000004",
+    "step": {
+     "operation": "image.profile",
+     "params": {}
+    },
+    "inputs": [
+     {
+      "path": "luts/essai.icc",
       "sha256": "0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef"
      }
     ],
@@ -713,7 +805,8 @@
      "develop.thumbnail",
      "preview.render",
      "image.sample",
-     "image.encode"
+     "image.encode",
+     "image.profile"
     ]
    }
   },
@@ -756,6 +849,44 @@
    "jsonrpc": "2.0",
    "id": "00000000-0000-4000-8000-000000000009",
    "result": {
+    "kind": "probe",
+    "info": {
+     "mediaType": "image/jpeg",
+     "size": {
+      "width": 3000,
+      "height": 4000
+     },
+     "exifOrientation": 6,
+     "bitDepth": 8,
+     "hasAlpha": false,
+     "hasGps": true,
+     "iccName": "Display P3",
+     "camera": "Appareil fictif X1",
+     "takenAt": "2026-07-14T18:32:05",
+     "shotKelvin": null,
+     "legend": {
+      "title": "Le port, un soir d'été",
+      "caption": "Vue depuis la jetée.\nDeux barques rentrent.",
+      "creators": [
+       "Autrice d'essai"
+      ],
+      "rights": "© 2026, tous droits réservés",
+      "keywords": [
+       "port",
+       "été"
+      ]
+     }
+    },
+    "metrics": {
+     "wallUs": 24000,
+     "peakRamBytes": null
+    }
+   }
+  },
+  {
+   "jsonrpc": "2.0",
+   "id": "00000000-0000-4000-8000-000000000009",
+   "result": {
     "kind": "sample",
     "colour": [
      0.21,
@@ -764,6 +895,18 @@
     ],
     "burnt": 0,
     "covered": 1,
+    "metrics": {
+     "wallUs": 900,
+     "peakRamBytes": null
+    }
+   }
+  },
+  {
+   "jsonrpc": "2.0",
+   "id": "00000000-0000-4000-8000-000000000009",
+   "result": {
+    "kind": "profile",
+    "name": "Papier mat d'essai",
     "metrics": {
      "wallUs": 900,
      "peakRamBytes": null

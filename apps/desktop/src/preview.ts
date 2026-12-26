@@ -17,7 +17,10 @@ export interface Shot {
   version: string;
   size: PixelSize;
   label: string;
-  ask: Pick<PreviewRequest, "artifactId" | "revisionId" | "draft" | "uncropped" | "untouched">;
+  ask: Pick<
+    PreviewRequest,
+    "artifactId" | "revisionId" | "draft" | "uncropped" | "untouched" | "proof" | "mark"
+  >;
 }
 
 export interface Picture {

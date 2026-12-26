@@ -7,12 +7,14 @@ use image::codecs::jpeg::{JpegEncoder, PixelDensity};
 use image::{ExtendedColorType, ImageEncoder};
 use image_webp::{WebPDecoder, WebPEncoder};
 use tp_image_core::color::Output;
+use tp_protocol::legend::Legend;
 use zune_core::bytestream::ZCursor;
 use zune_core::colorspace::ColorSpace;
 use zune_core::options::DecoderOptions;
 use zune_jpeg::errors::DecodeErrors;
 
 use crate::exif::{Exif, Shot};
+use crate::legend;
 use crate::{Failure, Result, damaged, internal, raw, tiff, unsupported};
 
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
@@ -46,13 +48,17 @@ pub struct Header {
     pub kind: Kind,
     pub width: u32,
     pub height: u32,
-    /// 1 gris, 2 gris et opacité, 3 couleur, 4 couleur et opacité.
+    /// 1 gris, 2 gris et opacité, 3 couleur, 4 couleur et opacité, ou quatre encres.
     pub channels: usize,
+    /// Les quatre valeurs sont des encres : cyan, magenta, jaune, noir. Dans un JPEG, 255 veut
+    /// dire « pas d'encre » ; dans un TIFF, « toute l'encre ».
+    pub ink: bool,
     pub sixteen_bits: bool,
     pub icc: Option<Vec<u8>>,
     /// Sens de lecture, de 1 à 8 (norme EXIF).
     pub orientation: u32,
     pub exif: Exif,
+    pub legend: Legend,
     /// Lumière notée par l'appareil ; RAW seulement.
     pub kelvin: Option<f64>,
     /// Valeurs déjà en lumière linéaire sRGB : ce que vaut la plus grande.
@@ -95,6 +101,27 @@ fn kind(bytes: &[u8]) -> Result<Kind> {
     }
 }
 
+/// Marqueur d'Adobe. Sans lui, rien ne dit si 255 est toute l'encre ou aucune.
+fn is_adobe(bytes: &[u8]) -> bool {
+    let mut at = 2;
+    while let Some([0xff, kind, high, low]) = bytes.get(at..at + 4) {
+        if *kind == 0xff {
+            at += 1;
+            continue;
+        }
+        let size = usize::from(u16::from_be_bytes([*high, *low]));
+        let name = bytes.get(at + 4..at + 9);
+        if *kind == 0xee && name.is_some_and(|n| n == b"Adobe") {
+            return true;
+        }
+        if *kind == 0xda || size < 2 {
+            return false;
+        }
+        at += 2 + size;
+    }
+    false
+}
+
 fn jpeg_decoder(bytes: &[u8]) -> Result<(zune_jpeg::JpegDecoder<ZCursor<&[u8]>>, usize)> {
     // Mode strict : une fin manquante doit être une erreur, pas du gris.
     let options = DecoderOptions::default()
@@ -106,6 +133,7 @@ fn jpeg_decoder(bytes: &[u8]) -> Result<(zune_jpeg::JpegDecoder<ZCursor<&[u8]>>,
     let (out, channels) = match d.input_colorspace() {
         Some(ColorSpace::Luma) => (ColorSpace::Luma, 1),
         Some(ColorSpace::YCbCr | ColorSpace::RGB) => (ColorSpace::RGB, 3),
+        Some(ColorSpace::CMYK | ColorSpace::YCCK) if is_adobe(bytes) => (ColorSpace::CMYK, 4),
         _ => {
             let printed = unsupported("JPEG pour l'imprimerie (CMJN)");
             return Err(printed.because("import.print_colours"));
@@ -149,15 +177,22 @@ pub fn header(bytes: &[u8]) -> Result<Header> {
         Kind::Jpeg => {
             let (d, channels) = jpeg_decoder(bytes)?;
             let (w, h) = d.dimensions().ok_or(damaged("JPEG sans dimensions"))?;
+            let exif = Exif::parse(d.exif().map_or(&[], Vec::as_slice));
             Header {
                 kind,
                 width: w as u32,
                 height: h as u32,
                 channels,
+                ink: channels == 4,
                 sixteen_bits: false,
                 icc: d.icc_profile(),
                 orientation: 0,
-                exif: Exif::parse(d.exif().map_or(&[], Vec::as_slice)),
+                legend: legend::read(
+                    d.iptc().map_or(&[], Vec::as_slice),
+                    d.xmp().map_or(&[], Vec::as_slice),
+                    &exif,
+                ),
+                exif,
                 kelvin: None,
                 white: None,
                 more_pages: false,
@@ -167,15 +202,24 @@ pub fn header(bytes: &[u8]) -> Result<Header> {
             let r = png_reader(bytes)?;
             let (color, depth) = r.output_color_type();
             let info = r.info();
+            let exif = Exif::parse(info.exif_metadata.as_deref().unwrap_or(&[]));
+            let xmp = info.utf8_text.iter().find(|t| t.keyword == XMP_KEYWORD);
+            // Un texte compressé qui s'étend au-delà de la limite est ignoré.
+            let xmp = xmp.cloned().and_then(|mut t| {
+                t.decompress_text_with_limit(legend::MAX_BLOCK).ok()?;
+                t.get_text().ok()
+            });
             Header {
                 kind,
                 width: info.width,
                 height: info.height,
                 channels: color.samples(),
+                ink: false,
                 sixteen_bits: depth == png::BitDepth::Sixteen,
                 icc: info.icc_profile.as_deref().map(<[u8]>::to_vec),
                 orientation: 0,
-                exif: Exif::parse(info.exif_metadata.as_deref().unwrap_or(&[])),
+                legend: legend::read(&[], xmp.unwrap_or_default().as_bytes(), &exif),
+                exif,
                 kelvin: None,
                 white: None,
                 more_pages: false,
@@ -185,15 +229,20 @@ pub fn header(bytes: &[u8]) -> Result<Header> {
             let mut d = webp_decoder(bytes)?;
             let (width, height) = d.dimensions();
             let exif = d.exif_metadata().map_err(webp)?;
+            let exif = Exif::parse(exif.as_deref().unwrap_or(&[]));
+            // Une légende illisible n'empêche pas d'ouvrir la photo.
+            let xmp = d.xmp_metadata().ok().flatten().unwrap_or_default();
             Header {
                 kind,
                 width,
                 height,
                 channels: if d.has_alpha() { 4 } else { 3 },
+                ink: false,
                 sixteen_bits: false,
                 icc: d.icc_profile().map_err(webp)?,
                 orientation: 0,
-                exif: Exif::parse(exif.as_deref().unwrap_or(&[])),
+                legend: legend::read(&[], &xmp, &exif),
+                exif,
                 kelvin: None,
                 white: None,
                 more_pages: false,
@@ -281,16 +330,32 @@ pub fn decode(bytes: &[u8], max_pixels: u32, fast: bool) -> Result<(Header, Samp
 /// Elle ne change aucun pixel.
 pub const PRINT_DPI: u32 = 300;
 
+/// Nom du texte XMP dans un PNG.
+const XMP_KEYWORD: &str = "XML:com.adobe.xmp";
+/// Ce qui précède le XMP dans un segment de JPEG.
+const XMP_PREFIX: &[u8] = b"http://ns.adobe.com/xap/1.0/\0";
+
 pub struct Tags {
     pub icc: Vec<u8>,
     pub shot: Option<Shot>,
+    /// Vide : rien n'est écrit.
+    pub legend: Legend,
+}
+
+/// Fin des premiers segments d'un JPEG : JFIF, puis EXIF.
+fn first_segments(bytes: &[u8]) -> usize {
+    let mut at = 2;
+    while let Some([0xff, 0xe0 | 0xe1, high, low]) = bytes.get(at..at + 4) {
+        at += 2 + usize::from(u16::from_be_bytes([*high, *low]));
+    }
+    at.min(bytes.len())
 }
 
 /// Lignes de valeurs entières, dans l'ordre.
 pub type NextRow<'a> = &'a mut dyn FnMut(&mut [u16]) -> Result<()>;
 
 pub fn write_jpeg(
-    file: impl Write,
+    mut file: impl Write,
     (width, height): (u32, u32),
     quality: u32,
     tags: Tags,
@@ -306,7 +371,8 @@ pub fn write_jpeg(
         }
     }
     let refused = |_| internal("JPEG : informations refusées");
-    let mut encoder = JpegEncoder::new_with_quality(BufWriter::new(file), quality as u8);
+    let mut bytes = Vec::new();
+    let mut encoder = JpegEncoder::new_with_quality(&mut bytes, quality as u8);
     encoder.set_pixel_density(PixelDensity::dpi(PRINT_DPI as u16));
     encoder.set_icc_profile(tags.icc).map_err(refused)?;
     if let Some(shot) = tags.shot {
@@ -314,10 +380,19 @@ pub fn write_jpeg(
     }
     encoder
         .write_image(&pixels, width, height, ExtendedColorType::Rgb8)
-        .map_err(|e| match e {
-            image::ImageError::IoError(e) => e.into(),
-            _ => internal("écriture JPEG impossible"),
-        })
+        .map_err(|_| internal("écriture JPEG impossible"))?;
+    // L'encodeur ne sait pas écrire le XMP : son segment se glisse après l'EXIF.
+    let room = usize::from(u16::MAX) - 2 - XMP_PREFIX.len();
+    let (head, tail) = bytes.split_at(first_segments(&bytes));
+    file.write_all(head)?;
+    if let Some(xmp) = legend::xmp(&tags.legend, room) {
+        file.write_all(&[0xff, 0xe1])?;
+        file.write_all(&((2 + XMP_PREFIX.len() + xmp.len()) as u16).to_be_bytes())?;
+        file.write_all(XMP_PREFIX)?;
+        file.write_all(&xmp)?;
+    }
+    file.write_all(tail)?;
+    Ok(file.flush()?)
 }
 
 pub fn write_png(
@@ -350,6 +425,11 @@ pub fn write_png(
     });
     info.icc_profile = Some(Cow::Owned(tags.icc));
     info.exif_metadata = tags.shot.map(|s| Cow::Owned(s.block()));
+    let xmp = legend::xmp(&tags.legend, legend::MAX_BLOCK);
+    if let Some(text) = xmp.and_then(|x| String::from_utf8(x).ok()) {
+        let chunk = png::text_metadata::ITXtChunk::new(XMP_KEYWORD, text);
+        info.utf8_text.push(chunk);
+    }
     let mut encoder = png::Encoder::with_info(BufWriter::new(file), info).map_err(failed)?;
     encoder.set_compression(png::Compression::Fast);
     let mut writer = encoder.write_header().map_err(failed)?;
@@ -392,6 +472,9 @@ pub fn write_webp(
     encoder.set_icc_profile(tags.icc);
     if let Some(shot) = tags.shot {
         encoder.set_exif_metadata(shot.block());
+    }
+    if let Some(xmp) = legend::xmp(&tags.legend, legend::MAX_BLOCK) {
+        encoder.set_xmp_metadata(xmp);
     }
     let color = if output.alpha {
         image_webp::ColorType::Rgba8

@@ -98,6 +98,7 @@ pub struct Detail {
     dehaze: f32,
     deblock: Option<(f32, [u32; 2])>,
     denoise: [f32; 2],
+    moire: f32,
     local: f32,
     around: Crisp,
     /// Ce que reçoivent les personnes protégées.
@@ -107,6 +108,10 @@ pub struct Detail {
     depth: u32,
 }
 
+/// Moiré : les vagues de couleur de moins de 16 pixels environ.
+const WAVES: u32 = 4;
+/// Écart de couleur au-delà duquel un changement est un vrai contour.
+const EDGE: f32 = 0.06;
 /// Échelles du débruitage : 2, 4, 8, 16 et 32 pixels.
 const SCALES: u32 = 5;
 /// Bruit attendu à chaque échelle, pour un bruit de 1 par pixel. Un bruit passé
@@ -135,6 +140,7 @@ impl Detail {
                 .filter(|_| unit(a.deblock) > 0.0 && depth == 0)
                 .map(|g| (unit(a.deblock), g)),
             denoise: [unit(a.denoise_luma), unit(a.denoise_chroma)],
+            moire: if depth < WAVES { unit(a.moire) } else { 0.0 },
             local: a.local_contrast.map_or(0.0, |p| p.0 as f32 / 100.0),
             around: Crisp::new(a, level),
             held: people.map_or(Crisp::default(), |p| Crisp::new(p, level)),
@@ -149,6 +155,7 @@ impl Detail {
             && self.dehaze == 0.0
             && self.deblock.is_none()
             && self.denoise == [0.0; 2]
+            && self.moire == 0.0
             && self.local == 0.0
             && self.around.is_neutral()
             && self.held.is_neutral()
@@ -170,6 +177,10 @@ impl Detail {
         if self.denoise != [0.0; 2] {
             let n = SCALES.saturating_sub(self.depth);
             m += 2 * ((1 << n) - 1);
+        }
+        if self.moire > 0.0 {
+            let n = WAVES - self.depth;
+            m += 2 * ((1 << n) - 1) + (1 << (n - 1));
         }
         m + self.around.margin().max(self.held.margin())
     }
@@ -202,7 +213,8 @@ impl Detail {
                 t.rgb[i] = std::array::from_fn(|k| (c[k] - m.air[k]) / clear + m.air[k]);
             }
         }
-        let shaped = self.deblock.is_some() || self.denoise != [0.0; 2] || self.local != 0.0;
+        let coloured = self.denoise != [0.0; 2] || self.moire > 0.0;
+        let shaped = self.deblock.is_some() || coloured || self.local != 0.0;
         if shaped {
             for c in &mut t.rgb {
                 *c = c.map(encode);
@@ -218,6 +230,9 @@ impl Detail {
                 SCALES.saturating_sub(self.depth),
                 self.depth,
             );
+        }
+        if self.moire > 0.0 {
+            moire(t, self.moire, WAVES - self.depth);
         }
         if let Some(m) = self.maps().filter(|_| self.local != 0.0) {
             for i in 0..t.rgb.len() {
@@ -553,6 +568,37 @@ fn spread(v: &[f32], w: usize, h: usize, step: usize) -> Vec<f32> {
         }
     }
     out
+}
+
+/// Efface les vagues de couleur d'un tissu ou d'un écran photographiés. Seule la couleur
+/// change, jamais la lumière. Là où la couleur moyenne change franchement, c'est un contour :
+/// il reste tel quel.
+fn moire(t: &mut Tile, amount: f32, scales: u32) {
+    let (w, h) = (t.width, t.height);
+    let parts = [t.plane(|c| c[2] - luma(c)), t.plane(|c| c[0] - luma(c))];
+    let calm = parts.each_ref().map(|part| {
+        let first = spread(part, w, h, 1);
+        (1..scales).fold(first, |v, j| spread(&v, w, h, 1 << j))
+    });
+    let reach = 1usize << (scales - 1);
+    let mut edge = vec![0.0f32; w * h];
+    for v in &calm {
+        for (i, e) in edge.iter_mut().enumerate() {
+            let (x, y) = (i % w, i / w);
+            let across = v[y * w + (x + reach).min(w - 1)] - v[y * w + x.saturating_sub(reach)];
+            let down = v[(y + reach).min(h - 1) * w + x] - v[y.saturating_sub(reach) * w + x];
+            *e = e.max(across.abs()).max(down.abs());
+        }
+    }
+    for (i, c) in t.rgb.iter_mut().enumerate() {
+        let keep = amount * (1.0 - smooth(edge[i] / EDGE));
+        if keep > 0.0 {
+            let y = luma(*c);
+            let at = |k: usize| y + parts[k][i] + (calm[k][i] - parts[k][i]) * keep;
+            let (b, r) = (at(0), at(1));
+            *c = [r, (y - 0.299 * r - 0.114 * b) / 0.587, b];
+        }
+    }
 }
 
 /// Débruitage par échelles : à chacune, une variation trop faible pour être un détail s'efface.

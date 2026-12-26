@@ -1,0 +1,11 @@
+# Automatically generated - DO NOT EDIT!
+
+[[permission]]
+identifier = "allow-mcp-discover"
+description = "Enables the mcp_discover command without any pre-configured scope."
+commands.allow = ["mcp_discover"]
+
+[[permission]]
+identifier = "deny-mcp-discover"
+description = "Denies the mcp_discover command without any pre-configured scope."
+commands.deny = ["mcp_discover"]

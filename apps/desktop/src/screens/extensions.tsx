@@ -171,7 +171,7 @@ function Tool({ server, tool }: { server: McpServer; tool: McpTool }) {
     if (callId) call("mcp.cancel", { callId }).catch(fail);
   };
   const keep = (settings: Adjustments) => {
-    copied.set(settings);
+    copied.set({ adjustments: settings });
     toast(t("mcp.copied"), "good");
   };
   return (

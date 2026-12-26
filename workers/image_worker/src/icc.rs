@@ -2,11 +2,13 @@
 
 use lcms2::{
     CIExyY, CIExyYTRIPLE, ColorSpaceSignature, DisallowCache, Flags, GlobalContext, InfoType,
-    Intent, Locale, MLU, PixelFormat, Profile, Tag, TagSignature, ToneCurve, Transform,
+    Intent, Locale, MLU, PixelFormat, Profile, ProfileClassSignature, Tag, TagSignature, ToneCurve,
+    Transform,
 };
 use tp_image_core::color::{ADOBE_GAMMA, Gamut, encode};
+use tp_image_core::tone::{luminance, to_oklab};
 
-use crate::{Result, internal};
+use crate::{Result, internal, unsupported};
 
 type Convert<T> = Transform<T, [f32; 3], GlobalContext, DisallowCache>;
 
@@ -15,6 +17,8 @@ pub enum Source {
     Srgb,
     Rgb(Convert<[f32; 3]>),
     Gray(Convert<f32>),
+    /// Quatre encres, de 0 à 100.
+    Ink(Convert<[f32; 4]>),
 }
 
 pub struct Input {
@@ -56,9 +60,13 @@ const PROPHOTO: [(f64, f64); 3] = [
     (0.036_598, 0.000_105),
 ];
 
-fn convert<T: lcms2::Pod>(profile: &Profile, format: PixelFormat) -> Option<Convert<T>> {
+fn convert<T: lcms2::Pod>(
+    profile: &Profile,
+    format: PixelFormat,
+    more: Flags,
+) -> Option<Convert<T>> {
     let working = rgb(SRGB, &D65, &ToneCurve::new(1.0)).ok()?;
-    let flags = Flags::NO_CACHE | Flags::HIGHRES_PRECALC;
+    let flags = Flags::NO_CACHE | Flags::HIGHRES_PRECALC | more;
     let intent = Intent::RelativeColorimetric;
     Transform::new_flags_context(
         GlobalContext::new(),
@@ -88,7 +96,19 @@ fn is_srgb(t: &Convert<[f32; 3]>) -> bool {
     pairs.all(|(a, b)| a.iter().zip(b).all(close))
 }
 
-pub fn input(icc: Option<&[u8]>, gray: bool) -> Input {
+/// Le noir de l'appareil et celui de l'écran se correspondent.
+const BLACK: Flags = Flags::BLACKPOINT_COMPENSATION;
+
+/// Nom lisible d'un profil.
+fn name(profile: &Profile) -> Option<String> {
+    let name = profile.info(InfoType::Description, Locale::none())?;
+    let name: String = name.chars().filter(|c| !c.is_control()).take(120).collect();
+    let name = name.trim();
+    (!name.is_empty()).then(|| name.to_owned())
+}
+
+/// `channels` : 1 et 2 pour du gris. `ink` : quatre encres.
+pub fn input(icc: Option<&[u8]>, channels: usize, ink: bool) -> Input {
     let none = |ignored| Input {
         source: Source::Srgb,
         name: None,
@@ -100,39 +120,139 @@ pub fn input(icc: Option<&[u8]>, gray: bool) -> Input {
     let Ok(profile) = Profile::new_icc(icc) else {
         return none(true);
     };
-    let source = match (profile.color_space(), gray) {
-        (ColorSpaceSignature::RgbData, false) => convert(&profile, PixelFormat::RGB_FLT).map(|t| {
-            if is_srgb(&t) {
-                Source::Srgb
-            } else {
-                Source::Rgb(t)
-            }
-        }),
-        (ColorSpaceSignature::GrayData, true) => {
-            convert(&profile, PixelFormat::GRAY_FLT).map(Source::Gray)
+    let usual = Flags::default();
+    let source = match (profile.color_space(), channels, ink) {
+        (ColorSpaceSignature::CmykData, 4, true) => {
+            convert(&profile, PixelFormat::CMYK_FLT, BLACK).map(Source::Ink)
+        }
+        (ColorSpaceSignature::RgbData, 3 | 4, false) => {
+            convert(&profile, PixelFormat::RGB_FLT, usual).map(|t| {
+                if is_srgb(&t) {
+                    Source::Srgb
+                } else {
+                    Source::Rgb(t)
+                }
+            })
+        }
+        (ColorSpaceSignature::GrayData, 1 | 2, false) => {
+            convert(&profile, PixelFormat::GRAY_FLT, usual).map(Source::Gray)
         }
         _ => None,
     };
     let Some(source) = source else {
         return none(true);
     };
-    let name = profile.info(InfoType::Description, Locale::none());
-    let clean = |n: String| -> String {
-        let n = n
-            .chars()
-            .filter(|c| !c.is_control())
-            .take(120)
-            .collect::<String>();
-        n.trim().to_owned()
-    };
     Input {
         source,
-        name: Some(
-            name.map(clean)
-                .filter(|n| !n.is_empty())
-                .unwrap_or_else(|| "ICC".into()),
-        ),
+        name: Some(name(&profile).unwrap_or_else(|| "ICC".into())),
         ignored: false,
+    }
+}
+
+type Leave<T> = Transform<[f32; 3], T, GlobalContext, DisallowCache>;
+
+/// Aller vers un appareil, et retour dans l'espace de travail.
+pub struct Trip<T> {
+    /// Les couleurs que l'appareil sait rendre ne bougent pas.
+    strict: Leave<T>,
+    /// Avec le resserrement prévu par le profil.
+    soft: Option<Leave<T>>,
+    back: Convert<T>,
+    limit: fn(T) -> T,
+}
+
+impl<T: lcms2::Pod> Trip<T> {
+    fn new(profile: &Profile, format: PixelFormat, soft: bool, limit: fn(T) -> T) -> Option<Self> {
+        let working = rgb(SRGB, &D65, &ToneCurve::new(1.0)).ok()?;
+        let leave = |intent| {
+            let flags = Flags::NO_CACHE | Flags::HIGHRES_PRECALC | BLACK;
+            let context = GlobalContext::new();
+            let from = PixelFormat::RGB_FLT;
+            Transform::new_flags_context(context, &working, from, profile, format, intent, flags)
+                .ok()
+        };
+        Some(Self {
+            strict: leave(Intent::RelativeColorimetric)?,
+            soft: if soft {
+                Some(leave(Intent::Perceptual)?)
+            } else {
+                None
+            },
+            back: convert(profile, format, BLACK)?,
+            limit,
+        })
+    }
+
+    fn turn(&self, leave: &Leave<T>, colours: &[[f32; 3]]) -> Vec<[f32; 3]> {
+        let mut inside = vec![T::zeroed(); colours.len()];
+        leave.transform_pixels(colours, &mut inside);
+        for v in &mut inside {
+            *v = (self.limit)(*v);
+        }
+        let mut out = vec![[0.0f32; 3]; colours.len()];
+        self.back.transform_pixels(&inside, &mut out);
+        out
+    }
+
+    fn proof(&self, colours: &[[f32; 3]]) -> Vec<([f32; 3], bool)> {
+        let strict = self.turn(&self.strict, colours);
+        let lost = colours.iter().zip(&strict).map(|(a, b)| is_lost(*a, *b));
+        let lost: Vec<bool> = lost.collect();
+        let shown = match &self.soft {
+            Some(soft) => self.turn(soft, colours),
+            None => strict,
+        };
+        shown.into_iter().zip(lost).collect()
+    }
+}
+
+/// Écart, dans OKLab multiplié par cent, à partir duquel une couleur est dite perdue. Un profil
+/// d'imprimante fait de lui-même un aller-retour à un ou deux points près, davantage dans les
+/// ombres : la clarté y compte pour moitié.
+const LOST: f32 = 4.0;
+
+fn is_lost(wanted: [f32; 3], got: [f32; 3]) -> bool {
+    // Un blanc brûlé n'est pas une teinte perdue.
+    let bright = luminance(wanted).max(1.0);
+    let (a, b) = (to_oklab(wanted.map(|v| v / bright)), to_oklab(got));
+    let [light, green, blue] = [(a[0] - b[0]) / 2.0, a[1] - b[1], a[2] - b[2]];
+    (light * light + green * green + blue * blue).sqrt() * 100.0 > LOST
+}
+
+/// Écran ou imprimante décrit par un profil importé.
+pub enum Device {
+    Rgb(Trip<[f32; 3]>),
+    Ink(Trip<[f32; 4]>),
+}
+
+impl Device {
+    /// `soft` : prépare aussi le rendu perceptif. Rend le nom du profil.
+    pub fn open(icc: &[u8], soft: bool) -> Result<(Self, Option<String>)> {
+        let refused = || unsupported("profil de couleur illisible").because("import.not_a_profile");
+        let profile = Profile::new_icc(icc).map_err(|_| refused())?;
+        let device = match (profile.device_class(), profile.color_space()) {
+            (
+                ProfileClassSignature::DisplayClass | ProfileClassSignature::OutputClass,
+                ColorSpaceSignature::RgbData,
+            ) => {
+                let limit = |v: [f32; 3]| v.map(|v| v.clamp(0.0, 1.0));
+                Trip::new(&profile, PixelFormat::RGB_FLT, soft, limit).map(Self::Rgb)
+            }
+            (ProfileClassSignature::OutputClass, ColorSpaceSignature::CmykData) => {
+                let limit = |v: [f32; 4]| v.map(|v| v.clamp(0.0, 100.0));
+                Trip::new(&profile, PixelFormat::CMYK_FLT, soft, limit).map(Self::Ink)
+            }
+            _ => None,
+        };
+        Ok((device.ok_or(refused())?, name(&profile)))
+    }
+
+    /// Ce que l'appareil montrerait de chaque couleur, et si elle est perdue.
+    pub fn proof(&self, colours: &[[f32; 3]]) -> Vec<([f32; 3], bool)> {
+        match self {
+            Self::Rgb(t) => t.proof(colours),
+            Self::Ink(t) => t.proof(colours),
+        }
     }
 }
 

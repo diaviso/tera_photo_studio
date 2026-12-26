@@ -85,6 +85,8 @@ fn skin_shift(lut: &Lut) -> f64 {
 }
 
 const PROFILE: &str = "SELECT id, name, skin_shift, imported_at FROM profiles";
+/// Écarte les profils ICC, rangés dans la même table (voir `icc.rs`).
+const CUBE: &str = "substr(data, 1, 1) <> x'00'";
 
 fn profile(r: &rusqlite::Row<'_>) -> rusqlite::Result<Profile> {
     Ok(Profile {
@@ -98,8 +100,12 @@ fn profile(r: &rusqlite::Row<'_>) -> rusqlite::Result<Profile> {
 /// La table de couleurs citée par la recette existe.
 pub fn known(db: &Connection, a: &Adjustments) -> Result<()> {
     let Some(used) = &a.lut else { return Ok(()) };
-    let mut q = db.prepare("SELECT 1 FROM profiles WHERE id = ?1")?;
-    if q.exists([word(&used.profile_id)])? {
+    listed(db, &word(&used.profile_id))
+}
+
+fn listed(db: &Connection, id: &str) -> Result<()> {
+    let sql = format!("SELECT 1 FROM profiles WHERE id = ?1 AND {CUBE}");
+    if db.prepare(&sql)?.exists([id])? {
         Ok(())
     } else {
         Err(Fault::missing("errors.profile_unknown"))
@@ -147,7 +153,8 @@ pub fn drop_table(db: &Connection, id: &str) -> Result<usize> {
     Ok(db.execute(sql, (id, now_ms()))?)
 }
 
-fn title(path: &Path) -> String {
+/// Nom donné à un profil : celui de son fichier.
+pub fn title(path: &Path) -> String {
     let stem = path.file_stem().unwrap_or_default().to_string_lossy();
     let clean: String = stem.chars().filter(|c| !c.is_control()).take(120).collect();
     match clean.trim() {
@@ -158,7 +165,7 @@ fn title(path: &Path) -> String {
 
 impl Inner {
     pub fn list_profiles(&self) -> Result<ProfileListResponse> {
-        let sql = format!("{PROFILE} WHERE removed_at IS NULL ORDER BY name LIMIT 500");
+        let sql = format!("{PROFILE} WHERE removed_at IS NULL AND {CUBE} ORDER BY name LIMIT 500");
         self.db(|db| {
             let mut q = db.prepare(&sql)?;
             let rows = q.query_map([], profile)?;
@@ -198,6 +205,7 @@ impl Inner {
 
     pub fn remove_profile(&self, r: &ProfileRemoveRequest) -> Result<ProfileListResponse> {
         let id = word(&r.profile_id);
+        self.db(|db| listed(db, &id))?;
         if self.transaction(|db| drop_table(db, &id))? == 0 {
             return Err(Fault::missing("errors.profile_unknown"));
         }
@@ -226,15 +234,21 @@ impl Inner {
 
     fn table(&self, id: ColorProfileId) -> Result<(String, String)> {
         let unknown = || Fault::missing("errors.profile_unknown");
-        let sql = "SELECT sha256 FROM profiles WHERE id = ?1";
+        let sql = format!("SELECT sha256 FROM profiles WHERE id = ?1 AND {CUBE}");
         let sha: String = self.db(|db| {
-            let row = db.query_row(sql, [word(&id)], |r| r.get(0)).optional()?;
+            let row = db.query_row(&sql, [word(&id)], |r| r.get(0)).optional()?;
             row.ok_or_else(unknown)
         })?;
-        let name = format!("luts/{sha}.cube");
+        self.place(sha, "cube", None)
+    }
+
+    /// Pose un profil là où le moteur peut le lire. Rend son nom et son empreinte. Sans `data`,
+    /// il vient du catalogue.
+    pub fn place(&self, sha: String, kind: &str, data: Option<&[u8]>) -> Result<(String, String)> {
+        let name = format!("luts/{sha}.{kind}");
         let path = self.folders.work.join(&name);
         if !path.is_file() {
-            let data = self.table_data(&sha)?;
+            let data = data.map_or_else(|| self.table_data(&sha), |d| Ok(d.to_vec()))?;
             fs::create_dir_all(self.folders.work.join("luts"))?;
             // Un autre travail peut écrire la même : chacun son brouillon, puis le bon nom.
             let draft = path.with_extension(word(&JobId::random()));

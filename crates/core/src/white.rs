@@ -75,11 +75,12 @@ impl Inner {
         })
     }
 
-    fn wait(&self, answer: &Receiver<Result<Spot>>) -> Result<Spot> {
+    /// Attend la réponse de la file des aperçus.
+    pub fn wait<T>(&self, answer: &Receiver<Result<T>>) -> Result<T> {
         let begun = Instant::now();
         loop {
             match answer.recv_timeout(Duration::from_millis(100)) {
-                Ok(spot) => return spot,
+                Ok(found) => return found,
                 // Remplacée par une demande plus récente.
                 Err(RecvTimeoutError::Disconnected) => return Err(Fault::CANCELLED),
                 Err(RecvTimeoutError::Timeout) => {

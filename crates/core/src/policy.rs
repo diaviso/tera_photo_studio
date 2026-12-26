@@ -64,6 +64,7 @@ const STRICT: &[(&str, f64, f64)] = &[
     ("deblock", 0.0, 0.30),
     ("sharpen_amount", 0.0, 0.0),
     ("deblur", 0.0, 0.0),
+    ("moire", 0.0, 0.0),
     ("local_contrast", 0.0, 0.0),
     ("dehaze", 0.0, 0.0),
     ("grain.amount", 0.0, 0.0),
@@ -85,6 +86,7 @@ const PRO: &[(&str, f64, f64)] = &[
     ("deblur", 0.0, 0.20),
     ("local_contrast", 0.0, 0.0),
     ("dehaze", 0.0, 0.0),
+    ("moire", 0.0, 0.0),
     ("repairs", 0.0, 0.0),
     ("masks.exposure_ev", -0.5, 0.5),
     ("masks.contrast", -15.0, 15.0),
@@ -118,6 +120,7 @@ const DOCUMENTARY: &[(&str, f64, f64)] = &[
     ("vignette", 0.0, 0.0),
     ("denoise_luma", 0.0, 0.0),
     ("denoise_chroma", 0.0, 0.0),
+    ("moire", 0.0, 0.0),
     ("deblock", 0.0, 0.0),
     ("sharpen_amount", 0.0, 0.0),
     ("deblur", 0.0, 0.0),
@@ -951,6 +954,7 @@ mod tests {
         ("deblur", [0.0, 1.0], [0.0, 0.30, 0.20, 0.0]),
         ("local_contrast", [-100.0, 100.0], [0.0, 0.0, 0.0, 0.0]),
         ("dehaze", [0.0, 1.0], [0.0, 0.0, 0.0, 0.0]),
+        ("moire", [0.0, 1.0], [0.0, 0.0, 0.0, 0.0]),
         ("grain.amount", [0.0, 1.0], [0.0, 0.0, FREE_RANGE, 0.0]),
         (
             "masks.exposure_ev",
@@ -1189,8 +1193,8 @@ mod tests {
             strict.check(&plain).unwrap().decision.action,
             PolicyAction::Allow
         );
-        // Le contraste local et le voile restent fermés dès qu'une personne est là.
-        for path in ["local_contrast", "dehaze"] {
+        // Contraste local, voile et moiré restent fermés dès qu'une personne est là.
+        for path in ["local_contrast", "dehaze", "moire"] {
             assert!(!pro.allows(&setting(path, 0.5)).unwrap());
         }
     }

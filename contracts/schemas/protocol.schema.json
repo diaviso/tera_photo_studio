@@ -222,6 +222,17 @@
             }
           ]
         },
+        "moire": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/Unit"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "description": "Efface les vagues de couleur d'un tissu ou d'un écran photographiés."
+        },
         "monochrome": {
           "anyOf": [
             {
@@ -3482,6 +3493,20 @@
       ],
       "type": "object"
     },
+    "DeviceInks": {
+      "enum": [
+        "rgb",
+        "cmyk"
+      ],
+      "type": "string"
+    },
+    "DeviceKind": {
+      "enum": [
+        "screen",
+        "printer"
+      ],
+      "type": "string"
+    },
     "DiagnosticsExportRequest": {
       "additionalProperties": false,
       "description": "`null` : texte à relire. Un dossier : enregistre exactement le dernier texte relu.",
@@ -5105,6 +5130,17 @@
       "additionalProperties": false,
       "description": "Écart avec la même photo sans ses retouches locales, et ce qui passe sans avis.",
       "properties": {
+        "at": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/CropRect"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "description": "Endroit le plus touché, en parts de la photo cadrée. Absent d'un rapport de\nprovenance : il dirait où est une personne."
+        },
         "key": {
           "$ref": "#/$defs/MessageKey"
         },
@@ -5458,6 +5494,104 @@
       "minimum": 0.0,
       "type": "number"
     },
+    "IccImportRequest": {
+      "additionalProperties": false,
+      "properties": {
+        "grantIds": {
+          "items": {
+            "$ref": "#/$defs/GrantId"
+          },
+          "maxItems": 20,
+          "minItems": 1,
+          "type": "array"
+        }
+      },
+      "required": [
+        "grantIds"
+      ],
+      "type": "object"
+    },
+    "IccImportResponse": {
+      "additionalProperties": false,
+      "properties": {
+        "items": {
+          "description": "Profils ajoutés par cette demande.",
+          "items": {
+            "$ref": "#/$defs/IccProfile"
+          },
+          "maxItems": 20,
+          "type": "array"
+        },
+        "refused": {
+          "items": {
+            "$ref": "#/$defs/JobReportItem"
+          },
+          "maxItems": 20,
+          "type": "array"
+        }
+      },
+      "required": [
+        "items",
+        "refused"
+      ],
+      "type": "object"
+    },
+    "IccListResponse": {
+      "additionalProperties": false,
+      "properties": {
+        "items": {
+          "items": {
+            "$ref": "#/$defs/IccProfile"
+          },
+          "maxItems": 500,
+          "type": "array"
+        }
+      },
+      "required": [
+        "items"
+      ],
+      "type": "object"
+    },
+    "IccProfile": {
+      "additionalProperties": false,
+      "properties": {
+        "device": {
+          "$ref": "#/$defs/DeviceKind"
+        },
+        "importedAt": {
+          "$ref": "#/$defs/Timestamp"
+        },
+        "inks": {
+          "$ref": "#/$defs/DeviceInks"
+        },
+        "name": {
+          "$ref": "#/$defs/ShortName"
+        },
+        "profileId": {
+          "$ref": "#/$defs/ColorProfileId"
+        }
+      },
+      "required": [
+        "profileId",
+        "name",
+        "device",
+        "inks",
+        "importedAt"
+      ],
+      "type": "object"
+    },
+    "IccRemoveRequest": {
+      "additionalProperties": false,
+      "properties": {
+        "profileId": {
+          "$ref": "#/$defs/ColorProfileId"
+        }
+      },
+      "required": [
+        "profileId"
+      ],
+      "type": "object"
+    },
     "IdentityMode": {
       "description": "Mode de protection (doc 05). Jamais fourni par un preset ou un workflow.",
       "enum": [
@@ -5470,7 +5604,7 @@
     },
     "IdentitySetModeRequest": {
       "additionalProperties": false,
-      "description": "Seule commande qui change le mode d'une photo. Un mode moins protecteur demande une\nconfirmation, dans une boîte affichée par le cœur.",
+      "description": "Seule commande qui change le mode d'une retouche ; `variant.select` rend à une variante\ncelui qu'elle avait, avec la même confirmation. Un mode moins protecteur demande une\nconfirmation, dans une boîte affichée par le cœur.",
       "properties": {
         "assetId": {
           "$ref": "#/$defs/AssetId"
@@ -5856,6 +5990,61 @@
         "en"
       ],
       "type": "string"
+    },
+    "Legend": {
+      "additionalProperties": false,
+      "description": "Texte seulement. La position et l'historique de retouche n'en font jamais partie.",
+      "properties": {
+        "caption": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/NoteText"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "creators": {
+          "items": {
+            "$ref": "#/$defs/DisplayText"
+          },
+          "maxItems": 8,
+          "type": "array"
+        },
+        "keywords": {
+          "items": {
+            "$ref": "#/$defs/ShortName"
+          },
+          "maxItems": 64,
+          "type": "array"
+        },
+        "rights": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/DisplayText"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "title": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/DisplayText"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        }
+      },
+      "required": [
+        "creators",
+        "keywords"
+      ],
+      "type": "object"
     },
     "LibraryCounts": {
       "additionalProperties": false,
@@ -8357,6 +8546,24 @@
             "params"
           ],
           "type": "object"
+        },
+        {
+          "additionalProperties": false,
+          "description": "Ouvre un profil d'écran ou d'imprimante et vérifie qu'il sert dans les deux sens.",
+          "properties": {
+            "operation": {
+              "const": "image.profile",
+              "type": "string"
+            },
+            "params": {
+              "$ref": "#/$defs/Empty"
+            }
+          },
+          "required": [
+            "operation",
+            "params"
+          ],
+          "type": "object"
         }
       ]
     },
@@ -8384,7 +8591,8 @@
         "enhance.blend",
         "preview.render",
         "image.sample",
-        "image.encode"
+        "image.encode",
+        "image.profile"
       ],
       "type": "string"
     },
@@ -8681,6 +8889,7 @@
         "work_folder",
         "backup_folder",
         "colour_tables",
+        "colour_profiles",
         "styles",
         "workflows",
         "model_file",
@@ -9197,6 +9406,17 @@
           "minimum": 0,
           "type": "integer"
         },
+        "proof": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/Proof"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "description": "Épreuve de sortie. Pour un profil importé, son fichier est la dernière entrée."
+        },
         "uncropped": {
           "description": "Montre toute la photo tournée ; le vide est transparent.",
           "type": "boolean"
@@ -9282,12 +9502,33 @@
           "minimum": 0,
           "type": "integer"
         },
+        "mark": {
+          "description": "Zone du brouillon à montrer en couleur vive, par son rang.",
+          "format": "uint32",
+          "maximum": 15,
+          "minimum": 0,
+          "type": [
+            "integer",
+            "null"
+          ]
+        },
         "pane": {
           "description": "Volet qui demande : sa nouvelle demande remplace la précédente.",
           "format": "uint32",
           "maximum": 7,
           "minimum": 0,
           "type": "integer"
+        },
+        "proof": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/Proof"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "description": "Montre la photo comme la rendrait un autre espace de couleur."
         },
         "revisionId": {
           "anyOf": [
@@ -9370,6 +9611,17 @@
               "type": "null"
             }
           ]
+        },
+        "legend": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/Legend"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "description": "Titre, texte, auteur, droits et mots-clés écrits dans le fichier."
         },
         "mediaType": {
           "$ref": "#/$defs/MediaType"
@@ -9668,6 +9920,44 @@
         "note"
       ],
       "type": "object"
+    },
+    "Proof": {
+      "additionalProperties": false,
+      "description": "Montre la photo comme la rendrait un autre espace de couleur. Une estimation : l'écran\nn'est pas étalonné, ni le papier ni l'encre ne sont imités.",
+      "properties": {
+        "alert": {
+          "description": "Peint en magenta les couleurs perdues.",
+          "type": "boolean"
+        },
+        "color": {
+          "$ref": "#/$defs/OutputColor"
+        },
+        "intent": {
+          "$ref": "#/$defs/ProofIntent",
+          "description": "Sans effet pour les quatre espaces de l'application, qui coupent ce qui dépasse."
+        }
+      },
+      "required": [
+        "color",
+        "intent",
+        "alert"
+      ],
+      "type": "object"
+    },
+    "ProofIntent": {
+      "description": "Ce que devient une couleur que l'appareil ne sait pas rendre.",
+      "oneOf": [
+        {
+          "const": "relative",
+          "description": "Les autres couleurs ne bougent pas ; elle prend la plus proche.",
+          "type": "string"
+        },
+        {
+          "const": "perceptual",
+          "description": "Toutes se resserrent un peu, si le profil le prévoit.",
+          "type": "string"
+        }
+      ]
     },
     "ProtectParams": {
       "additionalProperties": false,
@@ -10997,6 +11287,11 @@
           "maximum": 100,
           "minimum": 1,
           "type": "integer"
+        },
+        "named": {
+          "default": false,
+          "description": "Seulement les étapes qui ont un nom.",
+          "type": "boolean"
         }
       },
       "required": [
@@ -11028,6 +11323,33 @@
       },
       "required": [
         "items"
+      ],
+      "type": "object"
+    },
+    "RecipeLabelRequest": {
+      "additionalProperties": false,
+      "description": "Donne un nom à une étape de l'historique ; `null` le retire.",
+      "properties": {
+        "assetId": {
+          "$ref": "#/$defs/AssetId"
+        },
+        "name": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/ShortName"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "revisionId": {
+          "$ref": "#/$defs/RevisionId"
+        }
+      },
+      "required": [
+        "assetId",
+        "revisionId"
       ],
       "type": "object"
     },
@@ -11102,10 +11424,12 @@
       "enum": [
         "light",
         "color",
+        "curves",
         "detail",
         "effects",
         "frame",
-        "masks"
+        "masks",
+        "repairs"
       ],
       "type": "string"
     },
@@ -11286,6 +11610,14 @@
           "minimum": 0,
           "type": "integer"
         },
+        "reduced": {
+          "description": "Réglages ramenés à leur borne, sur une photo au moins.",
+          "items": {
+            "$ref": "#/$defs/MessageKey"
+          },
+          "maxItems": 64,
+          "type": "array"
+        },
         "refused": {
           "description": "Photos laissées telles quelles : le mode Documentaire refuse cette retouche.",
           "format": "uint32",
@@ -11296,6 +11628,7 @@
       "required": [
         "changed",
         "limited",
+        "reduced",
         "refused"
       ],
       "type": "object"
@@ -11358,6 +11691,17 @@
         "kind": {
           "$ref": "#/$defs/RecipeStepKind"
         },
+        "name": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/ShortName"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "description": "Donné par l'utilisateur, avec `recipe.label`."
+        },
         "revisionId": {
           "$ref": "#/$defs/RevisionId"
         }
@@ -11374,7 +11718,7 @@
       "type": "object"
     },
     "RecipeStepKind": {
-      "description": "Raison d'une étape. `variant` : née en quittant le mode Documentaire, dont l'étape\nreste telle quelle dans l'historique.",
+      "description": "Raison d'une étape. `variant` : première étape d'une variante, ou de ce qui suit le mode\nDocumentaire, dont l'étape reste telle quelle dans l'historique.",
       "enum": [
         "edit",
         "mode",
@@ -12432,14 +12776,52 @@
               "items": {
                 "$ref": "#/$defs/RecipePart"
               },
-              "maxItems": 6,
+              "maxItems": 8,
+              "minItems": 1,
+              "type": "array"
+            },
+            "revisionId": {
+              "anyOf": [
+                {
+                  "$ref": "#/$defs/RevisionId"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "description": "Étape copiée. `null` : la retouche courante."
+            }
+          },
+          "required": [
+            "kind",
+            "assetId",
+            "parts"
+          ],
+          "type": "object"
+        },
+        {
+          "additionalProperties": false,
+          "description": "Réglages venus d'ailleurs, d'un serveur d'outils par exemple : contrôlés comme les autres.",
+          "properties": {
+            "adjustments": {
+              "$ref": "#/$defs/Adjustments"
+            },
+            "kind": {
+              "const": "settings",
+              "type": "string"
+            },
+            "parts": {
+              "items": {
+                "$ref": "#/$defs/RecipePart"
+              },
+              "maxItems": 8,
               "minItems": 1,
               "type": "array"
             }
           },
           "required": [
             "kind",
-            "assetId",
+            "adjustments",
             "parts"
           ],
           "type": "object"
@@ -12912,6 +13294,182 @@
         "ready",
         "online",
         "kept"
+      ],
+      "type": "object"
+    },
+    "Variant": {
+      "additionalProperties": false,
+      "description": "Une retouche du même original. Elle garde son mode de protection et son historique ;\nles zones protégées et les confirmations sont celles de la photo.",
+      "properties": {
+        "createdAt": {
+          "$ref": "#/$defs/Timestamp"
+        },
+        "identityMode": {
+          "$ref": "#/$defs/IdentityMode"
+        },
+        "name": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/ShortName"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "description": "`null` : la retouche d'origine, que l'écran nomme dans sa langue."
+        },
+        "open": {
+          "description": "Celle que l'on voit, que l'on exporte et que les lots prennent.",
+          "type": "boolean"
+        },
+        "variantId": {
+          "$ref": "#/$defs/VariantId"
+        }
+      },
+      "required": [
+        "variantId",
+        "createdAt",
+        "open",
+        "identityMode"
+      ],
+      "type": "object"
+    },
+    "VariantChangeResponse": {
+      "additionalProperties": false,
+      "properties": {
+        "applied": {
+          "description": "Faux si l'utilisateur a refusé : rien n'a changé.",
+          "type": "boolean"
+        },
+        "changes": {
+          "description": "Réglages ramenés aux bornes d'aujourd'hui.",
+          "items": {
+            "$ref": "#/$defs/RecipeChange"
+          },
+          "maxItems": 64,
+          "type": "array"
+        },
+        "state": {
+          "$ref": "#/$defs/RecipeState"
+        }
+      },
+      "required": [
+        "applied",
+        "state",
+        "changes"
+      ],
+      "type": "object"
+    },
+    "VariantCreateRequest": {
+      "additionalProperties": false,
+      "description": "Commence une variante avec la retouche courante, et l'ouvre.",
+      "properties": {
+        "assetId": {
+          "$ref": "#/$defs/AssetId"
+        },
+        "expectedRevisionId": {
+          "$ref": "#/$defs/RevisionId"
+        },
+        "name": {
+          "$ref": "#/$defs/ShortName"
+        }
+      },
+      "required": [
+        "assetId",
+        "name",
+        "expectedRevisionId"
+      ],
+      "type": "object"
+    },
+    "VariantId": {
+      "description": "Variante d'une photo.",
+      "pattern": "^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$",
+      "type": "string"
+    },
+    "VariantListRequest": {
+      "additionalProperties": false,
+      "properties": {
+        "assetId": {
+          "$ref": "#/$defs/AssetId"
+        }
+      },
+      "required": [
+        "assetId"
+      ],
+      "type": "object"
+    },
+    "VariantListResponse": {
+      "additionalProperties": false,
+      "description": "Vide : la photo n'a qu'une retouche.",
+      "properties": {
+        "items": {
+          "items": {
+            "$ref": "#/$defs/Variant"
+          },
+          "maxItems": 100,
+          "type": "array"
+        }
+      },
+      "required": [
+        "items"
+      ],
+      "type": "object"
+    },
+    "VariantRemoveRequest": {
+      "additionalProperties": false,
+      "description": "La variante ouverte ne se supprime pas. Une suppression s'annule par `library.undo`.",
+      "properties": {
+        "assetId": {
+          "$ref": "#/$defs/AssetId"
+        },
+        "variantId": {
+          "$ref": "#/$defs/VariantId"
+        }
+      },
+      "required": [
+        "assetId",
+        "variantId"
+      ],
+      "type": "object"
+    },
+    "VariantRenameRequest": {
+      "additionalProperties": false,
+      "properties": {
+        "assetId": {
+          "$ref": "#/$defs/AssetId"
+        },
+        "name": {
+          "$ref": "#/$defs/ShortName"
+        },
+        "variantId": {
+          "$ref": "#/$defs/VariantId"
+        }
+      },
+      "required": [
+        "assetId",
+        "variantId",
+        "name"
+      ],
+      "type": "object"
+    },
+    "VariantSelectRequest": {
+      "additionalProperties": false,
+      "description": "Ouvre une variante, dans son mode. Un mode moins protecteur que celui de la retouche\nque l'on quitte demande la même confirmation que `identity.setMode`.",
+      "properties": {
+        "assetId": {
+          "$ref": "#/$defs/AssetId"
+        },
+        "expectedRevisionId": {
+          "$ref": "#/$defs/RevisionId"
+        },
+        "variantId": {
+          "$ref": "#/$defs/VariantId"
+        }
+      },
+      "required": [
+        "assetId",
+        "variantId",
+        "expectedRevisionId"
       ],
       "type": "object"
     },
@@ -13701,6 +14259,34 @@
             "measured",
             "metrics",
             "warningKeys"
+          ],
+          "type": "object"
+        },
+        {
+          "additionalProperties": false,
+          "description": "Profil utilisable, et le nom qu'il porte.",
+          "properties": {
+            "kind": {
+              "const": "profile",
+              "type": "string"
+            },
+            "metrics": {
+              "$ref": "#/$defs/WorkerMetrics"
+            },
+            "name": {
+              "anyOf": [
+                {
+                  "$ref": "#/$defs/DisplayText"
+                },
+                {
+                  "type": "null"
+                }
+              ]
+            }
+          },
+          "required": [
+            "kind",
+            "metrics"
           ],
           "type": "object"
         },

@@ -7,7 +7,7 @@ use tp_raw::{Error, Library, Raw};
 
 use crate::codec::{Header, Kind, Samples};
 use crate::exif::Exif;
-use crate::{Failure, Result, damaged, unsupported};
+use crate::{Failure, Result, damaged, tiff, unsupported};
 
 static LIBRARY: OnceLock<Option<Library>> = OnceLock::new();
 
@@ -59,6 +59,7 @@ fn open(bytes: &[u8]) -> Result<Raw<'_>> {
 pub fn header(bytes: &[u8]) -> Result<Header> {
     let raw = open(bytes)?;
     let (width, height) = raw.size();
+    let exif = Exif::of_raw(bytes).with_camera(raw.camera());
     Ok(Header {
         more_pages: false,
         kind: Kind::Raw,
@@ -69,7 +70,9 @@ pub fn header(bytes: &[u8]) -> Result<Header> {
         icc: None,
         // LibRaw redresse lui-même la photo.
         orientation: 1,
-        exif: Exif::of_raw(bytes).with_camera(raw.camera()),
+        legend: tiff::legend(bytes, &exif),
+        exif,
+        ink: false,
         kelvin: raw.kelvin(),
         white: Some(1.0),
     })

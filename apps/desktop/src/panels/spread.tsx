@@ -15,20 +15,42 @@ type From = "assistant" | "style" | "photo";
 const NAMED: [RecipePart, Key][] = [
   ["light", "retouch.light"],
   ["color", "retouch.colour"],
+  ["curves", "recipe.curves"],
   ["detail", "retouch.detail"],
   ["effects", "retouch.effects"],
   ["frame", "crop.tab"],
   ["masks", "zones.tab"],
+  ["repairs", "repair.tab"],
 ];
-const PARTS = NAMED.map(([part]) => part);
+export const PARTS = NAMED.map(([part]) => part);
 /** Photos proposées comme modèle. */
 const OFFERED = 24;
 
 const from = value<From>("style");
 const picked = value<string | null>(null);
 const dose = value(1);
-/** Le cadre et les zones sont propres à une photo : ils ne suivent que sur demande. */
-const parts = value<ReadonlySet<RecipePart>>(new Set(["light", "color", "detail", "effects"]));
+/** Le cadre, les zones et les réparations sont propres à une photo : ils ne suivent que sur
+ * demande. Le même choix sert à coller. */
+export const parts = value<ReadonlySet<RecipePart>>(
+  new Set(["light", "color", "curves", "detail", "effects"]),
+);
+
+/** Quels réglages reprendre. */
+export function Parts({ id }: { id: string }) {
+  const t = useText();
+  const some = useStore(parts);
+  return NAMED.map(([part, name]) => (
+    <Toggle
+      key={part}
+      id={`${id}-${part}`}
+      label={t(name)}
+      checked={some.has(part)}
+      onChange={() =>
+        parts.update((now) => new Set(PARTS.filter((p) => now.has(p) !== (p === part))))
+      }
+    />
+  ));
+}
 
 function FromStyle({ assetId }: { assetId: string }) {
   const all = useStore(styles);
@@ -53,9 +75,6 @@ function FromStyle({ assetId }: { assetId: string }) {
 
 function FromPhoto(props: { ids: string[]; model: string; onModel: (id: string) => void }) {
   const t = useText();
-  const some = useStore(parts);
-  const flip = (part: RecipePart) =>
-    parts.update((now) => new Set(PARTS.filter((p) => now.has(p) !== (p === part))));
   return (
     <>
       <div className="models" role="radiogroup" aria-label={t("spread.model")}>
@@ -74,15 +93,7 @@ function FromPhoto(props: { ids: string[]; model: string; onModel: (id: string) 
       <p className="note ellipsis">
         <PhotoName assetId={props.model} />
       </p>
-      {NAMED.map(([p, name]) => (
-        <Toggle
-          key={p}
-          id={`part-${p}`}
-          label={t(name)}
-          checked={some.has(p)}
-          onChange={() => flip(p)}
-        />
-      ))}
+      <Parts id="part" />
     </>
   );
 }
@@ -101,10 +112,11 @@ export function SpreadPanel({ ids }: { ids: string[] }) {
   const style = all?.find((i) => i.preset.id === chosen);
   const chooseFrom = (): SpreadSource | null => {
     if (source === "assistant") return { kind: "suggestions" };
-    if (source === "photo")
-      return some.size > 0
-        ? { kind: "photo", assetId: model, parts: PARTS.filter((p) => some.has(p)) }
-        : null;
+    if (source === "photo") {
+      const taken = PARTS.filter((p) => some.has(p));
+      if (taken.length === 0) return null;
+      return { kind: "photo", assetId: model, revisionId: null, parts: taken };
+    }
     return style && intensity > 0 ? { kind: "preset", presetId: style.preset.id, intensity } : null;
   };
   const wanted = chooseFrom();

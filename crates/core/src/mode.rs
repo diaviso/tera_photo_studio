@@ -1,5 +1,5 @@
 //! Mode de protection d'une photo (docs 05 et 19). Une seule commande le change, une photo à
-//! la fois : ni un import, ni un preset, ni une recette collée, ni un lot n'y touche.
+//! la fois, et ouvrir une variante rend le sien, avec la même question : ni un import, ni un preset, ni une recette collée, ni un lot n'y touche.
 
 use std::sync::TryLockError;
 

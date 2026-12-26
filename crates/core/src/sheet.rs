@@ -183,6 +183,7 @@ impl Inner {
             mode: look.mode,
             inputs: look.inputs((store_name(base.id), base.sha256.clone())),
             step: Operation::PreviewRender(Box::new(PreviewParams {
+                proof: None,
                 development: look.development,
                 uncropped: false,
                 viewport: Viewport {

@@ -5,9 +5,9 @@ use std::fs;
 use std::sync::atomic::Ordering;
 use std::time::{Duration, Instant};
 
-use rusqlite::OptionalExtension;
+use rusqlite::{Connection, OptionalExtension};
 use tp_image_core::geometry::Geometry;
-use tp_protocol::adjustments::Adjustments;
+use tp_protocol::adjustments::{Adjustments, ExposureEv, Fill, LocalAdjustments};
 use tp_protocol::commands::{PreviewAccepted, PreviewRequest};
 use tp_protocol::common::*;
 use tp_protocol::events::{EventBody, PreviewFailed, PreviewReady};
@@ -24,6 +24,12 @@ use crate::{Inner, lock};
 
 /// Pixels d'un aperçu : un écran 4K, avec un peu de marge.
 pub const MAX_PREVIEW: u64 = 3840 * 2400;
+/// Couleur d'une zone que l'on montre : aucune photo n'en a beaucoup.
+const VIVID: Fill = Fill::Color {
+    red: Unit(1.0),
+    green: Unit(0.16),
+    blue: Unit(0.55),
+};
 const IDLE: Duration = Duration::from_secs(120);
 
 /// Sans demande depuis ce temps, les vignettes en retard se refont.
@@ -40,6 +46,8 @@ pub enum Wanted {
     Show(Box<Shown>),
     /// Couleur d'un endroit, attendue par une commande.
     Sample(Box<crate::white::Asked>),
+    /// Lecture à part, attendue par une commande.
+    Read(Box<crate::reading::Reading>),
 }
 
 pub type Requests = VecDeque<Wanted>;
@@ -59,6 +67,10 @@ impl Inner {
         let small = crate::size::pixels(v.output) <= MAX_PREVIEW;
         if !(inside && shrinks && small) {
             return Err(Fault::invalid("errors.invalid_request"));
+        }
+        if let Some(p) = &r.proof {
+            // Un profil retiré entre-temps se dit tout de suite.
+            self.proof_file(p)?;
         }
         let accepted = PreviewAccepted {
             preview_id: PreviewId::random(),
@@ -84,7 +96,10 @@ impl Inner {
                 (Some(id), _) => self.step(db, r.asset_id, *id)?.0,
                 (None, Some(draft)) => {
                     crate::profiles::known(db, draft)?;
-                    self.draft(db, r.asset_id, draft)?
+                    match r.mark {
+                        Some(rank) => self.lit(db, r.asset_id, draft, rank as usize)?,
+                        None => self.draft(db, r.asset_id, draft)?,
+                    }
                 }
                 (None, None) => self.draft(db, r.asset_id, &Adjustments::default())?,
             };
@@ -101,6 +116,39 @@ impl Inner {
             };
             Ok((size, a))
         })
+    }
+
+    /// Brouillon où une zone se voit en couleur vive, là seulement où elle a le droit d'agir.
+    /// L'aperçu seul le montre : rien ne s'enregistre.
+    fn lit(
+        &self,
+        db: &Connection,
+        asset: AssetId,
+        draft: &Adjustments,
+        rank: usize,
+    ) -> Result<Allowed> {
+        let mut asked = draft.clone();
+        let Some(zone) = asked.masks.as_mut().and_then(|m| m.0.get_mut(rank)) else {
+            return self.draft(db, asset, draft);
+        };
+        // La politique juge une vraie retouche : une zone sans effet n'épargnerait personne.
+        zone.disabled = false;
+        zone.fill = None;
+        zone.adjustments = LocalAdjustments {
+            exposure_ev: Some(ExposureEv(0.1)),
+            ..LocalAdjustments::default()
+        };
+        let (shape, invert) = (zone.shape.clone(), zone.invert);
+        let mut a = self.draft(db, asset, &asked)?;
+        for recipe in [Some(&mut a.adjustments), a.people.as_mut()] {
+            let zones = recipe.and_then(|r| r.masks.as_mut()).into_iter();
+            for zone in zones.flat_map(|m| m.0.iter_mut()) {
+                if zone.invert == invert && zone.shape == shape {
+                    zone.fill = Some(VIVID);
+                }
+            }
+        }
+        Ok(a)
     }
 
     fn result_size(&self, asset: AssetId, id: ArtifactId) -> Result<PixelSize> {
@@ -148,6 +196,11 @@ impl Inner {
                 Wanted::Show(s) => s,
                 Wanted::Sample(asked) => {
                     self.answer(&mut engine, &asked);
+                    last = Instant::now();
+                    continue;
+                }
+                Wanted::Read(reading) => {
+                    self.read_for(&mut engine, &reading);
                     last = Instant::now();
                     continue;
                 }
@@ -202,10 +255,13 @@ impl Inner {
         let _ = fs::remove_dir_all(self.folders.job(job));
         let image = image?;
         let image = (store_name(image.id), image.sha256.clone());
-        let (mode, inputs, development) = match look {
+        let (mode, mut inputs, development) = match look {
             Some(l) => (l.mode, l.inputs(image), l.development),
             None => (IdentityMode::Strict, vec![image], Development::default()),
         };
+        if let Some(p) = &r.proof {
+            inputs.extend(self.proof_file(p)?);
+        }
         let request = Request {
             job,
             mode,
@@ -214,6 +270,7 @@ impl Inner {
                 uncropped: r.uncropped,
                 viewport: r.viewport.clone(),
                 generation: r.generation,
+                proof: r.proof,
             })),
             inputs,
             output: None,

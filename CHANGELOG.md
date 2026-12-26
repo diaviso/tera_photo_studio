@@ -11,6 +11,19 @@ Ce qui protège quand quelque chose tourne mal. Décisions : [ADR-22](ADR/ADR-22
 - Aide : une rubrique par écran.
 - Désinstallation : garder les données, par défaut, ou les effacer.
 
+### Variantes, légendes et impression
+Décisions : [ADR-24](ADR/ADR-24-variantes-et-impression-0.9.md).
+
+- Garder plusieurs retouches d'une même photo, et donner un nom à une étape de l'historique.
+- Choisir ce que l'on colle : lumière, couleur, courbes, détails, effets, cadre, zones ou réparations.
+- Composer le nom des fichiers exportés.
+- Voir l'endroit où une personne a le plus changé, et colorer une zone de retouche sur la photo.
+- Légendes : titre, description, auteur, droits et mots-clés du fichier sont montrés, et suivent la photo à l'export selon vos choix de confidentialité. Les mots-clés deviennent des étiquettes si vous le demandez.
+- Épreuve à l'écran, dans l'onglet Exporter : les couleurs qui resteront dans le fichier, celles qui seront perdues, et vos profils ICC d'écran ou d'imprimante. C'est une estimation.
+- JPEG et TIFF d'imprimerie (CMJN) : lus quand leur profil de couleur est joint.
+- Réduire le moiré de couleur, à zéro par défaut, jamais sur une photo où une personne est protégée.
+- Corrigé : après l'ajout d'une table de couleurs, les autres disparaissaient de la liste jusqu'à la réouverture de l'application.
+
 ## Version 0.8 — en cours
 Brancher des services externes, si souhaité. Décisions : [ADR-21](ADR/ADR-21-services-externes-0.8.md).
 

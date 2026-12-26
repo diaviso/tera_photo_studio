@@ -8,14 +8,15 @@ import type {
   IdentityMode,
   RecipeChange,
   RecipeCheck,
+  RecipePart,
   RecipeState,
+  VariantChangeResponse,
 } from "@teraphoto/contracts";
 import { call } from "../api.ts";
 import { current } from "../i18n.ts";
-import { revision } from "../library.ts";
+import { revision, spread } from "../library.ts";
 import { fail, toast } from "../notices.ts";
 import { useStore, value } from "../store.ts";
-import { pasted } from "./recipe.ts";
 
 export interface Session {
   assetId: string;
@@ -35,8 +36,17 @@ export interface Session {
 export const session = value<Session | null>(null);
 /** Enregistrement en cours : l'écran le montre. */
 export const saving = value(false);
-/** Réglages copiés d'une photo, à coller sur d'autres. */
-export const copied = value<Adjustments | null>(null);
+/** Étape copiée : ce que devient la photo ensuite ne change pas la copie. */
+type Copied =
+  | { assetId: string; revisionId: string }
+  /** Suggestion d'un serveur d'outils : ni cadre, ni zones, ni réparations. */
+  | { adjustments: Adjustments };
+
+export const copied = value<Copied | null>(null);
+/** Ce qui n'a de sens que sur sa propre photo. */
+const PLACED: RecipePart[] = ["frame", "masks", "repairs"];
+/** On choisit quels réglages coller. */
+export const pasting = value(false);
 
 export function useSession(): Session | null {
   return useStore(session);
@@ -276,44 +286,77 @@ export async function reduced(assetId: string, adjustments: Adjustments): Promis
   return [...new Set(changes.map((c) => current().setting(c.key)))];
 }
 
-/** Colle les réglages copiés sur la photo ouverte, et dit ce que la protection a réduit. */
-export async function pasteHere(): Promise<void> {
-  const clip = copied.get();
+/** Copie la retouche de la photo ouverte. */
+export async function copyHere(): Promise<void> {
+  await flush();
   const s = session.get();
-  if (!clip || !s) return;
-  const wanted = pasted(s.draft, clip);
-  adjust(() => wanted);
+  if (!s) return;
+  copied.set({ assetId: s.assetId, revisionId: s.saved.snapshot.revisionId });
+  toast(current()("retouch.copied"), "good");
+}
+
+/** Colle ces réglages-là sur ces photos. Le cœur le fait, et dit ce que la protection réduit. */
+export async function pasteOn(assetIds: string[], parts: RecipePart[]): Promise<void> {
+  const clip = copied.get();
+  if (!clip) return;
+  await flush();
+  const before = session.get();
+  if ("adjustments" in clip) {
+    const kept = parts.filter((p) => !PLACED.includes(p));
+    if (kept.length === 0) return;
+    await spread(assetIds, { kind: "settings", adjustments: clip.adjustments, parts: kept });
+  } else await spread(assetIds, { kind: "photo", ...clip, parts });
+  if (!before || !assetIds.includes(before.assetId)) return;
+  const { assetId } = before;
+  const { revisionId, adjustments } = before.saved.snapshot;
   try {
-    const names = await reduced(s.assetId, wanted);
-    if (names.length > 0) toast(current()("toast.reduced", { names: names.join(", ") }));
+    const saved = await call("recipe.get", { assetId });
+    if (saved.snapshot.revisionId === revisionId) return;
+    // Ctrl+Z revient à ce que la photo était avant le collage.
+    const past = [...before.past, adjustments].slice(-STEPS);
+    update(assetId, (now) => (dirty(now) ? now : { ...start(assetId, saved), past }));
   } catch (e) {
     fail(e);
   }
 }
 
-/** Colle les réglages copiés sur ces photos. Chacune garde son cadrage et ses zones. */
-export async function pasteOn(assetIds: string[]): Promise<void> {
-  const clip = copied.get();
-  if (!clip) return;
+/** Dit quels réglages la protection a ramenés à ses bornes. */
+function sayReduced(changes: RecipeChange[]): void {
   const t = current();
-  let done = 0;
-  let limited = 0;
-  try {
-    for (const assetId of assetIds) {
-      const { snapshot } = await call("recipe.get", { assetId });
-      const adjustments = pasted(snapshot.adjustments, clip);
-      const expectedRevisionId = snapshot.revisionId;
-      const names = await reduced(assetId, adjustments);
-      await call("recipe.commit", { assetId, expectedRevisionId, adjustments });
-      done += 1;
-      if (names.length > 0) limited += 1;
-    }
-    toast(t.count("toast.pasted", done), "good");
-    if (limited > 0) toast(t.count("toast.limited", limited));
-  } catch (e) {
-    fail(e);
-    if (done > 0) toast(t.count("toast.pasted", done));
-  }
+  const names = [...new Set(changes.map((c) => t.setting(c.key)))];
+  if (names.length > 0) toast(t("toast.reduced", { names: names.join(", ") }));
+}
+
+async function swap(
+  ask: (assetId: string, expectedRevisionId: string) => Promise<VariantChangeResponse>,
+  keep: boolean,
+): Promise<void> {
+  await flush();
+  const s = session.get();
+  if (!s) return;
+  const { assetId } = s;
+  const { applied, state, changes } = await ask(assetId, s.saved.snapshot.revisionId);
+  // Refusé dans la boîte de Windows : rien n'a changé.
+  if (!applied) return;
+  update(assetId, () => ({ ...start(assetId, state), past: keep ? s.past : [] }));
+  sayReduced(changes);
+}
+
+/** Commence une variante avec la retouche que l'on voit. */
+export function createVariant(name: string): Promise<void> {
+  return swap(
+    (assetId, expectedRevisionId) => call("variant.create", { assetId, name, expectedRevisionId }),
+    true,
+  );
+}
+
+/** Ouvre une autre variante. Un mode moins protecteur se confirme dans Windows. */
+export function openVariant(variantId: string): Promise<void> {
+  return swap(
+    (assetId, expectedRevisionId) =>
+      call("variant.select", { assetId, variantId, expectedRevisionId }),
+    false,
+  );
 }
 
 /** Dit qu'il n'y a personne sur ces photos ; celles où quelqu'un a été vu restent protégées. */

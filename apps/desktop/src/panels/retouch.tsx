@@ -14,7 +14,8 @@ import { limitOf, type Range, read, softOf, touched, without, write } from "../r
 import {
   adjust,
   copied,
-  pasteHere,
+  copyHere,
+  pasting,
   type Session,
   saving,
   turn,
@@ -26,7 +27,9 @@ import { Button, IconButton, Panel, Toggle } from "../ui.tsx";
 import { Assistant } from "./assistant.tsx";
 import { CURVES, Curves } from "./curve.tsx";
 import { History } from "./history.tsx";
+import { PastePanel } from "./paste.tsx";
 import { Styles } from "./styles.tsx";
+import { Variants } from "./variants.tsx";
 
 const HUNDRED: Range = { min: -100, max: 100 };
 const PART: Range = { min: 0, max: 100 };
@@ -213,7 +216,7 @@ function Tables({ s }: { s: Session }) {
       const got = await call("profile.import", { grantIds: grants.map((g) => g.grantId) });
       const known = new Set(all?.map((p) => p.profileId));
       const fresh = got.items.find((p) => !known.has(p.profileId));
-      tables.set(got.items);
+      tables.set((await call("profile.list", {})).items);
       for (const r of got.refused) toast(`${r.name} : ${t.message(r.reasonKey)}`, "bad");
       if (fresh) use(fresh.profileId);
     } catch (e) {
@@ -289,6 +292,7 @@ const DETAIL = [
   "sharpen_threshold",
   "denoise_luma",
   "denoise_chroma",
+  "moire",
   "deblock",
   "deblur",
   "hot_pixels",
@@ -452,6 +456,7 @@ export function RetouchPanel() {
           )}
           <Setting path="denoise_luma" part />
           <Setting path="denoise_chroma" part />
+          <Setting path="moire" part />
           <Setting path="deblock" part />
           <Setting path="deblur" part />
           <Toggle {...flag("hot_pixels")} />
@@ -464,6 +469,7 @@ export function RetouchPanel() {
           <Setting path="grain.amount" part label={t("recipe.grain")} />
         </Box>
       </div>
+      <Variants s={s} />
       <History s={s} />
     </Panel>
   );
@@ -475,54 +481,56 @@ export function RetouchBar() {
   const s = useSession();
   const busy = useStore(saving);
   const clip = useStore(copied);
+  const choosing = useStore(pasting);
   if (!s) return null;
   const pending = s.draft !== s.saved.snapshot.adjustments;
   const some = Object.keys(s.draft).length > 0;
   return (
-    <footer className="retouch-bar">
-      <IconButton
-        label={`${t("retouch.undo")} (Ctrl Z)`}
-        icon="undo"
-        id="retouch-undo"
-        disabled={s.past.length === 0 && !pending}
-        onClick={() => turn(-1)}
-      />
-      <IconButton
-        label={`${t("retouch.redo")} (Ctrl Y)`}
-        icon="redo"
-        id="retouch-redo"
-        disabled={s.future.length === 0}
-        onClick={() => turn(1)}
-      />
-      <span className="saved muted" role="status" data-busy={busy || pending} data-id="saved">
-        {busy || pending ? <span className="spinner" /> : some && <Icon name="check" />}
-        {busy || pending ? t("retouch.saving") : some ? t("retouch.saved") : ""}
-      </span>
-      <span className="spring" />
-      <IconButton
-        label={t("retouch.copy")}
-        icon="copies"
-        id="retouch-copy"
-        disabled={!some}
-        onClick={() => {
-          copied.set(s.draft);
-          toast(t("retouch.copied"), "good");
-        }}
-      />
-      <IconButton
-        label={t("retouch.paste")}
-        icon="paste"
-        id="retouch-paste"
-        disabled={!clip}
-        onClick={() => void pasteHere()}
-      />
-      <IconButton
-        label={t("retouch.reset")}
-        icon="reset"
-        id="retouch-reset"
-        disabled={!some}
-        onClick={() => adjust(() => ({}))}
-      />
-    </footer>
+    <>
+      <PastePanel ids={[s.assetId]} />
+      <footer className="retouch-bar">
+        <IconButton
+          label={`${t("retouch.undo")} (Ctrl Z)`}
+          icon="undo"
+          id="retouch-undo"
+          disabled={s.past.length === 0 && !pending}
+          onClick={() => turn(-1)}
+        />
+        <IconButton
+          label={`${t("retouch.redo")} (Ctrl Y)`}
+          icon="redo"
+          id="retouch-redo"
+          disabled={s.future.length === 0}
+          onClick={() => turn(1)}
+        />
+        <span className="saved muted" role="status" data-busy={busy || pending} data-id="saved">
+          {busy || pending ? <span className="spinner" /> : some && <Icon name="check" />}
+          {busy || pending ? t("retouch.saving") : some ? t("retouch.saved") : ""}
+        </span>
+        <span className="spring" />
+        <IconButton
+          label={t("retouch.copy")}
+          icon="copies"
+          id="retouch-copy"
+          disabled={!some}
+          onClick={() => void copyHere()}
+        />
+        <IconButton
+          label={t("retouch.paste")}
+          icon="paste"
+          id="retouch-paste"
+          disabled={!clip}
+          pressed={choosing}
+          onClick={() => pasting.set(!choosing)}
+        />
+        <IconButton
+          label={t("retouch.reset")}
+          icon="reset"
+          id="retouch-reset"
+          disabled={!some}
+          onClick={() => adjust(() => ({}))}
+        />
+      </footer>
+    </>
   );
 }

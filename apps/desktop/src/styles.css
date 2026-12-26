@@ -1789,6 +1789,32 @@ input[type="range"]:hover::-webkit-slider-thumb {
   right: 12px;
 }
 
+.tag.proof {
+  top: auto;
+  bottom: 12px;
+  left: 12px;
+}
+
+.legend {
+  display: grid;
+  gap: 10px;
+  margin: 0;
+}
+
+.legend dt {
+  color: var(--muted);
+  font-size: 13px;
+}
+
+.legend dd {
+  margin: 0;
+  max-height: 12em;
+  overflow: auto;
+  overflow-wrap: anywhere;
+  white-space: pre-line;
+  user-select: text;
+}
+
 .over {
   bottom: 16px;
   left: 50%;
@@ -5961,4 +5987,57 @@ textarea.input {
 /* L'écran reçoit le clavier quand il change ; il n'a pas besoin de cadre pour le dire. */
 main.screen:focus {
   outline: none;
+}
+
+.paste-box {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  max-height: 60vh;
+  padding: 12px 16px;
+  overflow-y: auto;
+  border-top: 1px solid var(--border);
+  background: var(--elevated);
+  animation: rise var(--normal) var(--ease);
+}
+
+.history li {
+  display: flex;
+  align-items: center;
+  gap: 2px;
+}
+
+.history li > button:first-child {
+  flex: 1;
+  min-width: 0;
+}
+
+.history button.square {
+  flex: none;
+  justify-content: center;
+  width: 34px;
+}
+
+.pieces {
+  flex-wrap: wrap;
+  margin: 0;
+  padding: 0;
+  border: 0;
+}
+
+.overlay[data-half="left"] {
+  right: 50%;
+}
+
+.overlay[data-half="right"] {
+  left: 50%;
+}
+
+.worst {
+  position: absolute;
+  border: 2px solid #fff;
+  border-radius: 4px;
+  box-shadow:
+    0 0 0 2px rgb(0 0 0 / 80%),
+    inset 0 0 0 1px rgb(0 0 0 / 55%);
 }

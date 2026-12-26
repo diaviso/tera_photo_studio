@@ -53,6 +53,34 @@ impl Field {
     pub fn bytes(tag: u16, data: Vec<u8>) -> Self {
         Self { tag, kind: 7, data }
     }
+
+    /// Suite d'octets, comme l'attend le champ XMP.
+    pub fn octets(tag: u16, data: Vec<u8>) -> Self {
+        Self { tag, kind: 1, data }
+    }
+}
+
+/// Octets d'un champ du premier répertoire, tels quels. `None` s'il manque, s'il dépasse `max`
+/// ou si le fichier n'est pas un TIFF ordinaire.
+pub fn block(bytes: &[u8], tag: u16, max: usize) -> Option<&[u8]> {
+    let big = bytes.starts_with(b"MM");
+    let blob = Blob { bytes, big };
+    if !(big || bytes.starts_with(b"II")) || !MAGIC.contains(&blob.u16(2)?) {
+        return None;
+    }
+    let start = blob.u32(4)? as usize;
+    let count = usize::from(blob.u16(start)?).min(MAX_ENTRIES);
+    let at = (0..count)
+        .map(|i| start + 2 + i * 12)
+        .find(|at| blob.u16(*at) == Some(tag))?;
+    let (size, _) = unit(blob.u16(at + 2)?)?;
+    let len = (blob.u32(at + 4)? as usize).checked_mul(size)?;
+    let from = blob.u32(at + 8)? as usize;
+    // Quatre octets ou moins tiendraient dans l'entrée : aucun texte utile n'est si court.
+    if len <= 4 || len > max {
+        return None;
+    }
+    bytes.get(from..from.checked_add(len)?)
 }
 
 /// Informations de prise de vue gardées dans un export.
@@ -298,6 +326,11 @@ impl Exif {
             }
         }
         self
+    }
+
+    /// Auteur et droits.
+    pub fn signed(&self) -> (Option<String>, Option<String>) {
+        (words(&self.main, 0x013b), words(&self.main, 0x8298))
     }
 
     /// Champs permis par la règle choisie. `None` s'il n'y a rien à garder.

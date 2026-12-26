@@ -1,0 +1,11 @@
+# Automatically generated - DO NOT EDIT!
+
+[[permission]]
+identifier = "allow-asset-legend"
+description = "Enables the asset_legend command without any pre-configured scope."
+commands.allow = ["asset_legend"]
+
+[[permission]]
+identifier = "deny-asset-legend"
+description = "Denies the asset_legend command without any pre-configured scope."
+commands.deny = ["asset_legend"]

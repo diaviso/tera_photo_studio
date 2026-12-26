@@ -87,7 +87,8 @@ fn as_asked(info: &ProbeInfo, read: &WorkerResult, e: &Pending, out: Output) -> 
             MetadataPolicy::All => true,
             MetadataPolicy::WithoutGps => !info.has_gps,
             MetadataPolicy::None => {
-                !info.has_gps && info.camera.is_none() && info.taken_at.is_none()
+                let told = info.camera.is_some() || info.taken_at.is_some();
+                !info.has_gps && !told && info.legend.is_none()
             }
         }
 }

@@ -11,8 +11,8 @@ use crate::decode::{Contract, Problem};
 use crate::identity::{PolicyDecision, ProtectedZone};
 
 words! {
-    /// Raison d'une étape. `variant` : née en quittant le mode Documentaire, dont l'étape
-    /// reste telle quelle dans l'historique.
+    /// Raison d'une étape. `variant` : première étape d'une variante, ou de ce qui suit le mode
+    /// Documentaire, dont l'étape reste telle quelle dans l'historique.
     RecipeStepKind { Edit, Mode, Variant }
     /// Ce que l'utilisateur dit d'une photo : personne n'y est, les zones montrées couvrent
     /// tout le monde, ou rien, et l'avis de l'application revient.
@@ -94,6 +94,9 @@ dto! {
         cursor: Option<Cursor>,
         #[schemars(range(min = 1, max = 100))]
         limit: u32,
+        /// Seulement les étapes qui ont un nom.
+        #[serde(default)]
+        named: bool,
     }
     /// Réglage modifié par une étape. `null` : neutre, ou valeur qui n'est pas un nombre.
     RecipeEdit { key: MessageKey, before: Option<f64>, after: Option<f64> }
@@ -102,6 +105,8 @@ dto! {
         created_at: Timestamp,
         current: bool,
         kind: RecipeStepKind,
+        /// Donné par l'utilisateur, avec `recipe.label`.
+        name: Option<ShortName>,
         identity_mode: IdentityMode,
         #[schemars(length(max = 12))]
         edits: Vec<RecipeEdit>,

@@ -1,5 +1,7 @@
 //! Couleur : espace de travail sRGB linéaire non borné (ADR-02) et sorties.
 
+use crate::tone::luminance;
+
 /// Courbe sRGB prolongée symétriquement : une valeur hors de 0–1 n'est pas perdue.
 pub fn encode(linear: f32) -> f32 {
     let v = linear.abs();
@@ -54,6 +56,37 @@ impl Gamut {
             Self::Prophoto => v.powf(1.0 / 1.8),
         }
     }
+
+    /// Vers les primaires du fichier, en lumière. Ce qui sort de 0–1 n'y a pas de place.
+    fn fit(self, c: [f32; 3]) -> [f32; 3] {
+        match self {
+            Self::Srgb => c,
+            Self::DisplayP3 => turn(&SRGB_TO_P3, c),
+            Self::AdobeRgb => turn(&SRGB_TO_ADOBE, c),
+            Self::Prophoto => turn(&SRGB_TO_PROPHOTO, c),
+        }
+    }
+
+    /// Ce qu'un fichier de cet espace garde d'une couleur, revenu dans l'espace de travail, et
+    /// si elle y perd sa teinte. Même calcul que [`Output::quantize`], sans l'arrondi. Un blanc
+    /// brûlé n'est pas une teinte perdue : l'histogramme le montre déjà.
+    pub fn proof(self, c: [f32; 3]) -> ([f32; 3], bool) {
+        let inside = self.fit(c);
+        let lost = inside.iter().any(|v| *v < -0.002)
+            || inside.iter().any(|v| *v > 1.01) && luminance(c) <= 1.0;
+        let kept = inside.map(|v| v.clamp(0.0, 1.0));
+        let back = match self {
+            Self::Srgb => kept,
+            Self::DisplayP3 => turn(&P3_TO_SRGB, kept),
+            Self::AdobeRgb => turn(&ADOBE_TO_SRGB, kept),
+            Self::Prophoto => turn(&PROPHOTO_TO_SRGB, kept),
+        };
+        (back, lost)
+    }
+}
+
+fn turn(m: &[[f32; 3]; 3], c: [f32; 3]) -> [f32; 3] {
+    m.map(|m| m[0] * c[0] + m[1] * c[1] + m[2] * c[2])
 }
 
 /// Primaires sRGB vers Display P3, en linéaire. Même blanc D65 : aucune adaptation.
@@ -74,6 +107,23 @@ const SRGB_TO_PROPHOTO: [[f32; 3]; 3] = [
     [0.529_276_98, 0.330_154_5, 0.140_568_52],
     [0.098_365_86, 0.873_470_7, 0.028_163_43],
     [0.016_875_34, 0.117_659_41, 0.865_465_2],
+];
+
+/// Retours : les inverses des trois matrices ci-dessus.
+const P3_TO_SRGB: [[f32; 3]; 3] = [
+    [1.224_940_2, -0.224_940_18, 0.0],
+    [-0.042_056_955, 1.042_057, 0.0],
+    [-0.019_637_554, -0.078_636_05, 1.098_273_6],
+];
+const ADOBE_TO_SRGB: [[f32; 3]; 3] = [
+    [1.398_355_7, -0.398_355_75, 0.0],
+    [0.0, 1.0, 0.0],
+    [0.0, -0.042_928_99, 1.042_929],
+];
+const PROPHOTO_TO_SRGB: [[f32; 3]; 3] = [
+    [2.034_381, -0.727_635_8, -0.306_745_08],
+    [-0.228_825_73, 1.231_742_6, -0.002_916_813],
+    [-0.008_558_828, -0.153_266_71, 1.161_825_5],
 ];
 
 /// Valeurs entières d'un fichier de sortie. Le moteur les écrit, le contrôle les recalcule.
@@ -101,15 +151,7 @@ impl Output {
         if !self.alpha {
             c = c.map(|v| v * alpha + (1.0 - alpha));
         }
-        let matrix = match self.gamut {
-            Gamut::Srgb => None,
-            Gamut::DisplayP3 => Some(SRGB_TO_P3),
-            Gamut::AdobeRgb => Some(SRGB_TO_ADOBE),
-            Gamut::Prophoto => Some(SRGB_TO_PROPHOTO),
-        };
-        if let Some(matrix) = matrix {
-            c = matrix.map(|m| m[0] * c[0] + m[1] * c[1] + m[2] * c[2]);
-        }
+        c = self.gamut.fit(c);
         let max = self.max();
         let q = |v: f32| (self.gamut.encode(v.clamp(0.0, 1.0)) * max).round() as u16;
         [q(c[0]), q(c[1]), q(c[2]), (alpha * max).round() as u16]
@@ -152,6 +194,42 @@ mod tests {
         assert_eq!(out.quantize(&[1.0, 1.0, 1.0])[..3], [255, 255, 255]);
         // Valeur publiée pour le rouge sRGB exprimé en Display P3.
         assert_eq!(out.quantize(&[1.0, 0.0, 0.0])[..3], [234, 51, 35]);
+    }
+
+    #[test]
+    fn a_proof_shows_what_the_file_will_keep() {
+        let near = |a: [f32; 3], b: [f32; 3]| a.iter().zip(b).all(|(a, b)| (a - b).abs() < 2e-4);
+        for gamut in Gamut::ALL {
+            let out = Output {
+                gamut,
+                sixteen_bits: true,
+                alpha: false,
+            };
+            for r in 0..6 {
+                for g in 0..6 {
+                    for b in 0..6 {
+                        let c = [r, g, b].map(|v| v as f32 * 0.35 - 0.4);
+                        let (kept, lost) = gamut.proof(c);
+                        // Une seconde épreuve ne perd plus rien, et le fichier est le même.
+                        assert!(near(gamut.proof(kept).0, kept), "{gamut:?} {c:?}");
+                        let (a, b) = (out.quantize(&c), out.quantize(&kept));
+                        assert!(a.iter().zip(b).all(|(a, b)| a.abs_diff(b) <= 40));
+                        if !lost && luminance(c) <= 1.0 {
+                            let most = c.iter().fold(0.0f32, |m, v| m.max(v.abs()));
+                            let far = c.iter().zip(kept).map(|(a, b)| (a - b).abs());
+                            assert!(far.fold(0.0, f32::max) < 0.04 * most.max(1.0));
+                        }
+                    }
+                }
+            }
+        }
+        // Un vert plus vif que sRGB tient dans Display P3 et dans Adobe RGB.
+        let green = [-0.05, 0.6, 0.05];
+        assert!(Gamut::Srgb.proof(green).1);
+        assert!(!Gamut::DisplayP3.proof(green).1 && !Gamut::AdobeRgb.proof(green).1);
+        assert!(near(Gamut::DisplayP3.proof(green).0, green));
+        // Un blanc trop clair est brûlé, pas hors des couleurs.
+        assert!(!Gamut::Srgb.proof([1.4, 1.4, 1.4]).1);
     }
 
     #[test]

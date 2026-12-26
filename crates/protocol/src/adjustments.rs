@@ -356,6 +356,8 @@ adjustments! {
     sharpen_threshold: Unit,
     denoise_luma: Unit,
     denoise_chroma: Unit,
+    /// Efface les vagues de couleur d'un tissu ou d'un écran photographiés.
+    moire: Unit,
     deblock: Unit,
     deblur: Unit,
     local_contrast: Percent,

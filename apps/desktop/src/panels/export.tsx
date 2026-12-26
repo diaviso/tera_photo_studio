@@ -5,12 +5,14 @@ import type {
   RenditionSpec,
   Settings,
 } from "@teraphoto/contracts";
-import { type CSSProperties, useEffect, useRef, useState } from "react";
+import { type CSSProperties, useEffect, useId, useRef, useState } from "react";
 import { call, errorKey } from "../api.ts";
 import { allFinished, finished, jobs, progress, refreshJob, watched } from "../data.ts";
 import { useText } from "../i18n.ts";
+import { Icon } from "../icons.tsx";
 import { status } from "../model.ts";
 import { still } from "../motion.ts";
+import { kept } from "../nav.ts";
 import { fail, toast } from "../notices.ts";
 import { flush } from "../retouch/session.ts";
 import { change, useSettings } from "../settings.ts";
@@ -19,14 +21,17 @@ import {
   Button,
   Done,
   Field,
+  IconButton,
   NumberField,
   Panel,
   Segments,
   Select,
   Steps,
   Toggle,
+  usePhoto,
 } from "../ui.tsx";
 import { MarkChoice } from "./mark.tsx";
+import { example, PIECES, problem, sizeAfter, USUAL } from "./naming.ts";
 
 /** Dossier choisi, valable tant que l'application reste ouverte. */
 export const destination = value<{ grantId: string; name: string } | null>(null);
@@ -50,6 +55,8 @@ const paper = value<(number | null)[]>([150, 100, 300]);
 type Frame = { fit: "contain" | "cover" | "pad"; paper?: "white" | "black" };
 const frame = value<Frame>({ fit: "contain" });
 const mark = value<string | null>(null);
+/** Nom donné aux fichiers, retenu tant que la fenêtre reste ouverte. */
+const naming = kept<string>("export-name", USUAL);
 
 /** `undefined` : une taille reste à écrire. */
 function wanted(): RenditionSpec["dimension"] | undefined {
@@ -308,6 +315,88 @@ function FinalSize() {
   );
 }
 
+/** Nom des fichiers : du texte, et des morceaux que l'application remplit. */
+function NameChoice(props: { many: boolean; assetId: string | null; size: PixelSize | null }) {
+  const t = useText();
+  const text = useStore(naming);
+  const { format } = useSettings().export;
+  const photo = usePhoto(props.assetId)?.summary;
+  const field = useRef<HTMLInputElement>(null);
+  /** Où le curseur était : un morceau s'y ajoute. */
+  const caret = useRef<[number, number] | null>(null);
+  const [said, shown] = [useId(), useId()];
+  const wrong = problem(text, props.many);
+  const put = (piece: string) => {
+    const [from, to] = caret.current ?? [text.length, text.length];
+    naming.set(text.slice(0, from) + piece + text.slice(to));
+    const at = from + piece.length;
+    caret.current = [at, at];
+    requestAnimationFrame(() => {
+      field.current?.focus();
+      field.current?.setSelectionRange(at, at);
+    });
+  };
+  const whole = props.size ?? photo?.size ?? null;
+  const size = whole && sizeAfter(whole, wanted() ?? null);
+  return (
+    <>
+      <Field label={t("name.title")}>
+        {(id) => (
+          <div className="row pack">
+            <input
+              ref={field}
+              id={id}
+              className="input"
+              value={text}
+              spellCheck={false}
+              aria-invalid={wrong !== null}
+              aria-describedby={wrong ? said : shown}
+              data-id="export-name"
+              onChange={(e) => naming.set(e.target.value)}
+              onSelect={(e) => {
+                const { selectionStart, selectionEnd, value: now } = e.currentTarget;
+                caret.current = [selectionStart ?? now.length, selectionEnd ?? now.length];
+              }}
+            />
+            <IconButton
+              label={t("name.usual")}
+              icon="reset"
+              id="export-name-reset"
+              disabled={text === USUAL}
+              onClick={() => naming.set(USUAL)}
+            />
+          </div>
+        )}
+      </Field>
+      <fieldset className="row pack pieces" aria-label={t("name.pieces")}>
+        {PIECES.map(([piece, name]) => (
+          <button
+            type="button"
+            className="pill"
+            key={piece}
+            data-id={`name-${piece.slice(1, -1)}`}
+            onClick={() => put(piece)}
+          >
+            <Icon name="plus" />
+            {t(name)}
+          </button>
+        ))}
+      </fieldset>
+      {wrong ? (
+        <p className="problem" id={said} role="alert">
+          {t(wrong)}
+        </p>
+      ) : (
+        <p className="note" id={shown} data-id="export-example">
+          {t("name.example", {
+            name: example(text, photo?.fileName ?? t("name.sample"), size, format),
+          })}
+        </p>
+      )}
+    </>
+  );
+}
+
 /** Exporte des résultats déjà calculés, ou des photos à leur propre taille. */
 export function ExportPanel(props: {
   artifactIds: string[];
@@ -370,7 +459,7 @@ export function ExportPanel(props: {
         artifactIds: ready,
         renditions: [rendition],
         destinationGrantId: folder.grantId,
-        nameTemplate: "{stem}_{width}x{height}",
+        nameTemplate: naming.get(),
         provenance: c.provenance ?? false,
       });
       const { planId, planHash } = plan;
@@ -414,6 +503,7 @@ export function ExportPanel(props: {
   const busy = starting || job !== null;
   const count = artifactIds.length || assetIds.length;
   const many = count > 1;
+  const named = problem(useStore(naming), many) === null;
   const report = done?.job.report;
   return (
     <Panel title={t("export.title")} id="export" icon="export" hue="export">
@@ -426,6 +516,7 @@ export function ExportPanel(props: {
       <FinalSize />
       <ExportChoices />
       <MarkChoice value={useStore(mark)} onChange={mark.set} />
+      <NameChoice many={many} assetId={assetIds[0] ?? null} size={size ?? null} />
       <div className="field">
         <span className="label">{t("export.folder")}</span>
         <div className="row">
@@ -442,7 +533,7 @@ export function ExportPanel(props: {
         id="export-start"
         onClick={start}
         busy={busy}
-        disabled={!folder || !!props.undecided || !sized}
+        disabled={!folder || !!props.undecided || !sized || !named}
       >
         {many ? t("export.start_many", { n: count }) : t("export.start")}
       </Button>

@@ -248,7 +248,7 @@ pub fn matched(
     look: &Look,
     shot_kelvin: Option<f64>,
 ) -> Result<Adjustments> {
-    let parts = [RecipePart::Light, RecipePart::Color];
+    let parts = [RecipePart::Light, RecipePart::Color, RecipePart::Curves];
     let mut out = copy(&model.recipe, before, &parts, false)?;
     let (lacking, colour) = between(look, &model.look);
     let asked = model.recipe.exposure_ev.map_or(0.0, |e| e.0);

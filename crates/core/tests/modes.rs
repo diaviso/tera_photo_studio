@@ -199,6 +199,7 @@ fn a_documentary_photo_refuses_what_is_forged_and_leaves_by_a_variant() {
         json!({"deblur": 0.01}),
         json!({"local_contrast": 5}),
         json!({"dehaze": 0.1}),
+        json!({"moire": 0.1}),
         json!({"grain": {"amount": 0.1, "seed": 1}}),
         json!({"hsl": {"red": {"hue": 1}}}),
         json!({"masks": zone}),

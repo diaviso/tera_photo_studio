@@ -32,3 +32,4 @@ Une ADR consigne une décision, sa raison et la manière de revenir en arrière.
 | [23](ADR-23-lots-0.7.md) | Version 0.7 : grands lots, filigranes, planches-contact | DÉCIDÉE |
 | [21](ADR-21-services-externes-0.8.md) | Version 0.8 : services externes, extensions, serveurs d'outils | DÉCIDÉE · service à approuver, jamais essayé avec une vraie clé |
 | [22](ADR-22-version-candidate-0.9.md) | Version 0.9 : restaurer, mettre à jour, demander de l'aide | DÉCIDÉE · clé à créer, adresse à choisir |
+| [24](ADR-24-variantes-et-impression-0.9.md) | Version 0.9 : variantes, légendes, impression | DÉCIDÉE |

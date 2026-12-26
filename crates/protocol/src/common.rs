@@ -35,6 +35,8 @@ ids! {
     ProjectId,
     /// Version immuable d'une recette.
     RevisionId,
+    /// Variante d'une photo.
+    VariantId,
     /// Image produite : référence, candidat, maître ou rendu.
     ArtifactId,
     /// Travail de la file.

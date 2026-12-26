@@ -551,6 +551,14 @@ impl Host for Window {
                     one(dialog.blocking_pick_file())
                 }
             }
+            (PickerPurpose::ColourProfiles, many) => {
+                let dialog = dialog.add_filter("ICC (.icc, .icm)", &["icc", "icm"]);
+                if many {
+                    dialog.blocking_pick_files()
+                } else {
+                    one(dialog.blocking_pick_file())
+                }
+            }
             (PickerPurpose::Workflows, many) => {
                 let dialog = dialog.add_filter("TeraPhoto (.teraflow)", &["teraflow"]);
                 if many {

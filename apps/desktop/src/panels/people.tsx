@@ -1,7 +1,7 @@
 /** Personnes : ce que l'application a vu, ce que l'on en dit, et le mode de protection. */
 
-import type { HeadZone, IdentityMode, PixelSize } from "@teraphoto/contracts";
-import { type PointerEvent, useEffect, useRef, useState } from "react";
+import type { HeadZone, IdentityMode, PixelSize, RecipeCheck } from "@teraphoto/contracts";
+import { type PointerEvent, useEffect, useMemo, useRef, useState } from "react";
 import { jobs } from "../data.ts";
 import { type Key, useText } from "../i18n.ts";
 import { Icon } from "../icons.tsx";
@@ -18,7 +18,16 @@ import {
   search,
   veil,
 } from "../people/session.ts";
-import { type Cells, drawn, finer, type Spot, sensible, tinted, USUAL } from "../people/zones.ts";
+import {
+  type Cells,
+  drawn,
+  finer,
+  framed,
+  type Spot,
+  sensible,
+  tinted,
+  USUAL,
+} from "../people/zones.ts";
 import { Pin } from "../retouch/pin.tsx";
 import { type Session, useSession } from "../retouch/session.ts";
 import { useStore, value } from "../store.ts";
@@ -251,21 +260,35 @@ interface Box {
 const FINER = 4;
 
 function Veil({ cells, box }: { cells: Cells; box: Box }) {
+  const fine = useMemo(() => finer(cells, FINER), [cells]);
+  return <Tinted fine={fine} box={box} id="zones" />;
+}
+
+/** Zones protégées, posées sur la photo telle qu'elle est retouchée et cadrée. */
+export function ProtectedZones(props: { place: Place; size: PixelSize; check: RecipeCheck }) {
+  const { place: at, size, check } = props;
+  const cells = useStore(people)?.zones;
+  const fine = useMemo(() => cells && framed(cells, check, size), [cells, check, size]);
+  if (!fine) return null;
+  const [width, height] = [size.width * at.scale, size.height * at.scale];
+  return <Tinted fine={fine} box={{ left: at.left, top: at.top, width, height }} id="protected" />;
+}
+
+function Tinted({ fine, box, id }: { fine: Cells; box: Box; id: string }) {
   const canvas = useRef<HTMLCanvasElement>(null);
   useEffect(() => {
-    const fine = finer(cells, FINER);
     const pixels = tinted(fine, TINT) as Uint8ClampedArray<ArrayBuffer>;
     const image = new ImageData(pixels, fine.width, fine.height);
     canvas.current?.getContext("2d")?.putImageData(image, 0, 0);
-  }, [cells]);
+  }, [fine]);
   return (
     // biome-ignore lint/a11y/noAriaHiddenOnFocusable: ce dessin ne reçoit jamais le clavier.
     <canvas
       ref={canvas}
       className="veil"
-      data-id="zones"
-      width={cells.width * FINER}
-      height={cells.height * FINER}
+      data-id={id}
+      width={fine.width}
+      height={fine.height}
       style={box}
       aria-hidden="true"
     />

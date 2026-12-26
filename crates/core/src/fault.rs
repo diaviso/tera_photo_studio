@@ -23,6 +23,7 @@ const REASONS: &[(&str, &str)] = &[
     ("import.unusual_depth", "files.unusual_depth"),
     ("import.animated", "files.animated"),
     ("import.too_large", "files.too_large"),
+    ("import.not_a_profile", "files.not_a_profile"),
 ];
 
 impl Fault {

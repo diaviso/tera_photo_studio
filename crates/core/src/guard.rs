@@ -4,7 +4,7 @@
 use rusqlite::{Connection, OptionalExtension};
 use tp_enhance::blend::{Measured, TARGET};
 use tp_export_guard::{COLOUR_MAX, COLOUR_MEAN, DETAIL, DRIFT_MEAN, Shift};
-use tp_protocol::adjustments::Adjustments;
+use tp_protocol::adjustments::{Adjustments, CropRect};
 use tp_protocol::common::*;
 use tp_protocol::identity::*;
 
@@ -35,10 +35,21 @@ fn measured(s: &Shift) -> Vec<GuardMeasure> {
         value: if value.is_finite() { value } else { 0.0 },
         min,
         max,
+        at: None,
+    };
+    let [x, y, width, height] = s.worst.map(|v| Unit(v.clamp(0.0, 1.0)));
+    let place = CropRect {
+        x,
+        y,
+        width,
+        height,
     };
     vec![
         measure("guard.colour_mean", s.colour_mean, [0.0, COLOUR_MEAN]),
-        measure("guard.colour_max", s.colour_max, [0.0, COLOUR_MAX]),
+        GuardMeasure {
+            at: (!s.same).then_some(place),
+            ..measure("guard.colour_max", s.colour_max, [0.0, COLOUR_MAX])
+        },
         measure("guard.detail_kept", s.detail, DETAIL),
     ]
 }
@@ -94,6 +105,7 @@ impl Judged {
             value: value.into(),
             min,
             max,
+            at: None,
         };
         let (low, high) = (f64::from(*TARGET.start()), f64::from(*TARGET.end()));
         let seam = m.seam.map(|s| measure("guard.seam", s, [low, high]));

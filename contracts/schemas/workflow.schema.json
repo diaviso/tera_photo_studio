@@ -222,6 +222,17 @@
             }
           ]
         },
+        "moire": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/Unit"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "description": "Efface les vagues de couleur d'un tissu ou d'un écran photographiés."
+        },
         "monochrome": {
           "anyOf": [
             {

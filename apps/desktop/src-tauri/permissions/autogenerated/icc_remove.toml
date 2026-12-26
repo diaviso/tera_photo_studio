@@ -1,0 +1,11 @@
+# Automatically generated - DO NOT EDIT!
+
+[[permission]]
+identifier = "allow-icc-remove"
+description = "Enables the icc_remove command without any pre-configured scope."
+commands.allow = ["icc_remove"]
+
+[[permission]]
+identifier = "deny-icc-remove"
+description = "Denies the icc_remove command without any pre-configured scope."
+commands.deny = ["icc_remove"]

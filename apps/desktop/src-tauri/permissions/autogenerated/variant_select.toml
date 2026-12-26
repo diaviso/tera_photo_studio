@@ -1,0 +1,11 @@
+# Automatically generated - DO NOT EDIT!
+
+[[permission]]
+identifier = "allow-variant-select"
+description = "Enables the variant_select command without any pre-configured scope."
+commands.allow = ["variant_select"]
+
+[[permission]]
+identifier = "deny-variant-select"
+description = "Denies the variant_select command without any pre-configured scope."
+commands.deny = ["variant_select"]

@@ -12,6 +12,8 @@ use crate::commands::Viewport;
 use crate::common::*;
 use crate::decode::{Contract, Problem};
 use crate::events::JobPhase;
+use crate::legend::Legend;
+use crate::proof::Proof;
 use crate::recipe::PointedAt;
 
 /// Opérations du moteur photo.
@@ -39,6 +41,8 @@ pub enum OperationName {
     ImageSample,
     #[serde(rename = "image.encode")]
     ImageEncode,
+    #[serde(rename = "image.profile")]
+    ImageProfile,
 }
 
 #[derive(Clone, Copy, Debug, PartialEq, Eq, Serialize, Deserialize, JsonSchema)]
@@ -75,6 +79,9 @@ pub enum Operation {
     ImageSample(Box<SampleParams>),
     #[serde(rename = "image.encode")]
     ImageEncode(EncodeParams),
+    /// Ouvre un profil d'écran ou d'imprimante et vérifie qu'il sert dans les deux sens.
+    #[serde(rename = "image.profile")]
+    ImageProfile(Empty),
 }
 
 #[derive(Clone, Copy, Debug, PartialEq, Eq, Serialize, Deserialize, JsonSchema)]
@@ -190,6 +197,9 @@ pub struct PreviewParams {
     pub uncropped: bool,
     pub viewport: Viewport,
     pub generation: u32,
+    /// Épreuve de sortie. Pour un profil importé, son fichier est la dernière entrée.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub proof: Option<Proof>,
 }
 
 /// Lit la couleur de la photo autour d'un point, avant tout réglage de couleur.
@@ -328,6 +338,9 @@ pub struct ProbeInfo {
     /// Lumière notée par l'appareil ; RAW seulement.
     #[schemars(range(min = 1000.0, max = 40_000.0))]
     pub shot_kelvin: Option<f64>,
+    /// Titre, texte, auteur, droits et mots-clés écrits dans le fichier.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub legend: Option<Box<Legend>>,
 }
 
 /// Méthode de mesure en cours : à augmenter dès qu'une mesure change de sens.
@@ -423,6 +436,11 @@ pub enum WorkerResult {
         metrics: WorkerMetrics,
         #[schemars(length(max = 32))]
         warning_keys: Vec<MessageKey>,
+    },
+    /// Profil utilisable, et le nom qu'il porte.
+    Profile {
+        name: Option<DisplayText>,
+        metrics: WorkerMetrics,
     },
     /// Couleur moyenne d'un endroit de la photo, en sRGB linéaire.
     Sample {
@@ -539,7 +557,7 @@ impl Contract for WorkerCommand {
         };
         let mut out = Vec::new();
         let writes = match &params.step {
-            Operation::ImageProbe(_) => false,
+            Operation::ImageProbe(_) | Operation::ImageProfile(_) => false,
             Operation::ImageSample(p) => {
                 let at = "/params/step/params/adjustments";
                 out.extend(p.adjustments.problems(at));

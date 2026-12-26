@@ -66,7 +66,6 @@ const LIGHT: &[&str] = &[
     "shadows",
     "whites",
     "blacks",
-    "curve_luma",
 ];
 const COLOR: &[&str] = &[
     KELVIN,
@@ -74,20 +73,19 @@ const COLOR: &[&str] = &[
     "tint",
     "saturation",
     "vibrance",
-    "curve_red",
-    "curve_green",
-    "curve_blue",
     "hsl",
     "split_tone",
     "monochrome",
     "lut",
 ];
+const CURVES: &[&str] = &["curve_luma", "curve_red", "curve_green", "curve_blue"];
 const DETAIL: &[&str] = &[
     "sharpen_amount",
     "sharpen_radius_px",
     "sharpen_threshold",
     "denoise_luma",
     "denoise_chroma",
+    "moire",
     "deblock",
     "deblur",
     "hot_pixels",
@@ -95,18 +93,21 @@ const DETAIL: &[&str] = &[
 ];
 const EFFECTS: &[&str] = &["local_contrast", "dehaze", "vignette", "grain"];
 const FRAME: &[&str] = &["crop", "rotation_deg", "flip_horizontal", "perspective"];
-const MASKS: &[&str] = &["masks", "repairs"];
+const MASKS: &[&str] = &["masks"];
+const REPAIRS: &[&str] = &["repairs"];
 /// Propre à une photo : jamais dans un style.
-const PRIVATE: [&[&str]; 3] = [FRAME, MASKS, &[KELVIN]];
+const PRIVATE: [&[&str]; 4] = [FRAME, MASKS, REPAIRS, &[KELVIN]];
 
 fn part(p: RecipePart) -> &'static [&'static str] {
     match p {
         RecipePart::Light => LIGHT,
         RecipePart::Color => COLOR,
+        RecipePart::Curves => CURVES,
         RecipePart::Detail => DETAIL,
         RecipePart::Effects => EFFECTS,
         RecipePart::Frame => FRAME,
         RecipePart::Masks => MASKS,
+        RecipePart::Repairs => REPAIRS,
     }
 }
 
@@ -445,20 +446,38 @@ impl Inner {
         enum From {
             Preset(Box<Preset>, f64),
             Photo(AssetId, Box<Adjustments>, bool, Vec<RecipePart>),
+            Settings(Box<Adjustments>, Vec<RecipePart>),
             Suggestions,
             Match(AssetId, Box<Model>),
         }
         let (mut limited, mut refused) = (0, 0);
+        let mut reduced: Vec<MessageKey> = Vec::new();
+        // Une étape copiée se colle aussi sur sa propre photo, qui a pu changer depuis.
+        let earlier = matches!(
+            &r.source,
+            SpreadSource::Photo {
+                revision_id: Some(_),
+                ..
+            }
+        );
         let receipt = self.arrange(|db, undo| {
             let from = match &r.source {
                 SpreadSource::Preset {
                     preset_id,
                     intensity,
                 } => From::Preset(Box::new(find(db, preset_id)?), intensity.0),
-                SpreadSource::Photo { asset_id, parts } => {
-                    let recipe = recipe_of(db, *asset_id, current_revision(db, *asset_id)?)?;
+                SpreadSource::Photo {
+                    asset_id,
+                    revision_id,
+                    parts,
+                } => {
+                    let now = current_revision(db, *asset_id)?;
+                    let recipe = recipe_of(db, *asset_id, revision_id.unwrap_or(now))?;
                     let raw = self.rules(db, *asset_id)?.shot_kelvin.is_some();
                     From::Photo(*asset_id, Box::new(recipe), raw, parts.clone())
+                }
+                SpreadSource::Settings { adjustments, parts } => {
+                    From::Settings(adjustments.clone(), parts.clone())
                 }
                 SpreadSource::Suggestions {} => From::Suggestions,
                 SpreadSource::Match { asset_id } => {
@@ -478,7 +497,12 @@ impl Inner {
                 let wanted = match &from {
                     From::Preset(preset, t) => blend(&before, preset, *t)?.0,
                     From::Suggestions => self.improved(db, *asset, &before)?,
-                    From::Photo(source, ..) | From::Match(source, _) if source == asset => continue,
+                    From::Settings(given, parts) => copy(given, &before, parts, true)?,
+                    From::Photo(source, ..) | From::Match(source, _)
+                        if source == asset && !earlier =>
+                    {
+                        continue;
+                    }
                     From::Match(_, model) => match look_of(db, *asset)? {
                         Some(look) => matched(model, &before, &look, rules.shot_kelvin)?,
                         None => continue,
@@ -497,6 +521,11 @@ impl Inner {
                     continue;
                 }
                 limited += u32::from(!checked.changes.is_empty());
+                for change in &checked.changes {
+                    if reduced.len() < 64 && !reduced.contains(&change.key) {
+                        reduced.push(change.key.clone());
+                    }
+                }
                 let step = Revision {
                     asset: *asset,
                     parent: Some(current),
@@ -513,6 +542,7 @@ impl Inner {
             change_id: receipt.change_id,
             changed: receipt.changed,
             limited,
+            reduced,
             refused,
         })
     }
@@ -589,7 +619,7 @@ mod tests {
 
     #[test]
     fn every_setting_belongs_to_one_part() {
-        let parts = [LIGHT, COLOR, DETAIL, EFFECTS, FRAME, MASKS].concat();
+        let parts = [LIGHT, COLOR, CURVES, DETAIL, EFFECTS, FRAME, MASKS, REPAIRS].concat();
         let schema = serde_json::to_value(schemars::schema_for!(Adjustments)).unwrap();
         let mut known: Vec<_> = schema["properties"]
             .as_object()

@@ -7,6 +7,7 @@
 use schemars::JsonSchema;
 use serde::{Deserialize, Serialize};
 
+use crate::adjustments::CropRect;
 use crate::common::*;
 use crate::decode::Contract;
 use crate::recipe::{RecipeChange, RecipeState};
@@ -27,7 +28,8 @@ dto! {
         reason_keys: Vec<MessageKey>,
     }
 
-    /// Seule commande qui change le mode d'une photo. Un mode moins protecteur demande une
+    /// Seule commande qui change le mode d'une retouche ; `variant.select` rend à une variante
+    /// celui qu'elle avait, avec la même confirmation. Un mode moins protecteur demande une
     /// confirmation, dans une boîte affichée par le cœur.
     IdentitySetModeRequest {
         asset_id: AssetId,
@@ -45,7 +47,16 @@ dto! {
 
     GuardGetRequest { artifact_id: ArtifactId }
     /// Écart avec la même photo sans ses retouches locales, et ce qui passe sans avis.
-    GuardMeasure { key: MessageKey, value: f64, min: f64, max: f64 }
+    GuardMeasure {
+        key: MessageKey,
+        value: f64,
+        min: f64,
+        max: f64,
+        /// Endroit le plus touché, en parts de la photo cadrée. Absent d'un rapport de
+        /// provenance : il dirait où est une personne.
+        #[serde(default, skip_serializing_if = "Option::is_none")]
+        at: Option<CropRect>,
+    }
     /// Avis de l'utilisateur sur ce résultat exact.
     GuardReview { decision: ReviewDecision, reviewed_at: Timestamp }
     GuardReport {

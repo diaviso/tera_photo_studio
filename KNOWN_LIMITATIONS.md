@@ -37,8 +37,12 @@ Version 0.7, 25 décembre 2026. Ce que l'application ne fait pas, ou fait à moi
 | Dix modèles d'appareils RAW essayés ; aucun fichier Canon CR3 ni Fujifilm RAF d'un appareil reconnu | un autre appareil peut mal s'ouvrir | vos propres fichiers RAW |
 | Couleurs des RAW non comparées à une mire, ni au logiciel de la marque | l'image peut paraître plus neutre que le JPEG de l'appareil, dont le style n'est pas repris | - |
 | TIFF de plusieurs pages | seule la première page est lue ; le bilan de l'import le dit | - |
-| JPEG et TIFF d'imprimerie (CMJN), TIFF à plans séparés ou à palette, WebP animé | refusés, avec leur raison | lecture du CMJN avant la 1.0 |
-| Légendes et droits enregistrés en IPTC ou XMP | ni lus, ni recopiés dans le fichier exporté | avant la 1.0 |
+| TIFF à plans séparés ou à palette, WebP animé | refusés, avec leur raison | - |
+| JPEG et TIFF d'imprimerie (CMJN) sans profil de couleur intégré, JPEG CMJN sans marqueur Adobe, TIFF CMJN compressé en JPEG | refusés, avec leur raison : leurs vraies couleurs sont inconnues | - |
+| Lecture du CMJN vérifiée sur des fichiers fabriqués par calcul | aucun fichier d'un imprimeur n'a été essayé | vos propres fichiers |
+| Légendes : titre, description, auteur, droits et mots-clés seulement | les autres champs IPTC et XMP ne sont ni montrés, ni recopiés ; on ne peut pas les modifier ici, ni chercher une photo par son titre | - |
+| Légende exportée en XMP seulement | un vieux logiciel qui ne lit que l'IPTC ne la verra pas | - |
+| Légende non lue dans les CR3, les RAF et les BigTIFF, ni dans un XMP placé après l'image d'un PNG ou étalé sur plusieurs blocs d'un JPEG | l'écran dit qu'aucune légende n'est écrite, alors qu'il peut y en avoir une | - |
 | Fichier de 1 Go au plus, résultat de 250 millions de pixels au plus | au-delà, la photo n'est pas traitée et la raison est affichée | - |
 
 ## Retouche
@@ -57,19 +61,25 @@ Version 0.7, 25 décembre 2026. Ce que l'application ne fait pas, ou fait à moi
 | Seul l'effet de la réduction du bruit est mesuré par un essai | netteté, défloutage, voile, carrés du JPEG, points brillants et franges colorées s'appliquent, sans preuve chiffrée qu'ils améliorent la photo : juger à 100 % avant d'exporter | - |
 | La netteté se calcule avant l'agrandissement | elle n'est pas adaptée à la taille du fichier final | - |
 | Seules les têtes sont surveillées par l'alerte du cadre | un bras, un chien ou un bâtiment coupé n'est pas signalé | - |
-| Ni moiré, ni déformation d'objectif corrigés | seules les franges colorées le sont | moiré avant la 1.0 |
+| Moiré : la couleur seulement, vagues de 24 pixels environ au plus | un moiré gris reste ; à pleine force, un trait de couleur de quelques pixels pâlit ; indisponible si une personne est protégée ; jugé sur des images calculées | - |
+| Déformation d'objectif non corrigée | seules les franges colorées le sont | - |
 | Le ciel et les couleurs proches se trouvent par calcul, pas le sujet | le ciel est cherché en haut de la photo : vérifier avec « Voir la zone » ; un sujet qui n'est pas une personne se peint à la main | - |
-| Une seule retouche par photo | pas de variantes ; l'historique permet de revenir à une étape | avant la 1.0 |
-| Copier prend tous les réglages, sauf le cadre et les zones | on ne choisit pas lesquels coller ; ceux qui dépassent les limites y sont ramenés, et l'écran dit lesquels | avant la 1.0 |
-| Tables de couleurs `.cube` seulement | pas de profil ICC d'imprimante, pas d'aperçu avant impression ; une table faite pour la vidéo « log » donne de fausses couleurs | avant la 1.0 |
+| Une photo n'a qu'une variante ouverte à la fois | l'export, les lots, la vignette et la bibliothèque prennent celle-là ; deux variantes ne se comparent pas côte à côte | - |
+| Un groupe de réglages se colle en entier | on choisit la lumière, la couleur, les courbes… mais pas un seul curseur ; une copie s'oublie à la fermeture | - |
+| Le modèle de nom des fichiers s'oublie à la fermeture | l'application revient au nom habituel ; un travail en lot garde ses propres noms | - |
+| Tables de couleurs `.cube` | une table faite pour la vidéo « log » donne de fausses couleurs | - |
+| L'épreuve à l'écran est une estimation | ni la teinte du papier ni la profondeur du noir ne sont imitées ; l'affichage se limite au sRGB et l'écran n'est pas étalonné : seul un tirage d'essai fait foi | - |
+| Couleurs perdues avec un profil importé : seuil choisi par calcul | une petite perte peut passer inaperçue ; aucun profil d'imprimeur n'a été essayé | - |
+| Un profil importé sert à l'épreuve, pas à l'export | le fichier garde l'un des quatre espaces de l'application : l'imprimeur fait la conversion | - |
+| Profils ICC de 16 Mio ou plus, de version 5, de scanner ou d'appareil photo | refusés, avec leur raison | - |
 
 ## Modes, contrôle et provenance
 | Limite | Conséquence | Prévu |
 |---|---|---|
 | Seuils du mode Pro réglés sans vrai visage | sur un portrait, l'avis peut être demandé trop souvent ou pas assez : comparer à 100 % avant d'accepter | sur des portraits autorisés |
-| Un résultat « à vérifier » donne trois mesures pour toute la photo | l'endroit le plus touché n'est pas montré | - |
+| Un seul endroit est montré par contrôle | celui du plus grand écart de couleur ; les pertes de détails restent mesurées sur toutes les personnes ensemble | - |
 | Un JPEG ne garde pas un visage au bit près | la compression change légèrement tous les pixels ; pour une fidélité exacte, exporter en PNG, en TIFF ou en WebP | - |
-| Quitter le mode Documentaire ne crée pas une seconde retouche à côté de la première | l'étape documentaire reste dans l'historique ; la photo continue hors du mode | avant la 1.0 |
+| Quitter le mode Documentaire ne crée pas d'office une seconde retouche | créez une variante avant de changer de mode pour garder la documentaire à côté ; sinon elle reste une étape de l'historique | - |
 | Mode Restauration absent | il est refusé, avec sa raison | - |
 | Le contrôle part de la photo telle que le moteur l'a lue | une lecture faussée ne serait pas vue ; le moteur est isolé et vérifié par son empreinte à chaque démarrage | - |
 | Le rapport de provenance n'est pas signé | il informe, il ne prouve pas : n'importe qui peut en écrire un | - |

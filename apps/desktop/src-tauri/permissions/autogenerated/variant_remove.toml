@@ -1,0 +1,11 @@
+# Automatically generated - DO NOT EDIT!
+
+[[permission]]
+identifier = "allow-variant-remove"
+description = "Enables the variant_remove command without any pre-configured scope."
+commands.allow = ["variant_remove"]
+
+[[permission]]
+identifier = "deny-variant-remove"
+description = "Denies the variant_remove command without any pre-configured scope."
+commands.deny = ["variant_remove"]

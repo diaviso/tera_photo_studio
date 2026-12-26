@@ -16,7 +16,7 @@ Le choix est expliqué dans l'[ADR-13](../ADR/ADR-13-contrats.md). `scripts/gene
 - **Entrée unique** : une donnée externe est lue par `decode`, qui contrôle la taille (1 Mio), le JSON, le schéma, puis les règles qu'un schéma n'exprime pas. Une erreur indique l'endroit et la règle, jamais la valeur reçue.
 - **Réponses** : `{protocolVersion, correlationId, ok:true, data}` ou `{protocolVersion, correlationId, ok:false, error}`. L'erreur porte un code fermé, une clé de texte traduit et `retryable`.
 - **Commandes définies** : celles des versions 0.1 à 0.4. Les autres reçoivent leur contrat au début de la phase qui les livre ; d'ici là, elles sont refusées. La liste avec les phases est dans [commands.json](../contracts/schemas/commands.json).
-- **Mode de protection** : aucune commande de recette, de preset ou de workflow ne le contient. Il est hérité et ne change que par `identity.setMode`.
+- **Mode de protection** : aucune commande de recette, de preset ou de workflow ne le contient. Il est hérité et ne change que par `identity.setMode`. `variant.select` rouvre une variante dans le mode qu'elle avait ; s'il protège moins que celui que l'on quitte, la même boîte native le demande.
 - **Rendu** : outre la taille et le format, il porte la qualité (JPEG et WebP seulement), l'espace couleur et le sort des informations de prise de vue. Sans choix, la position GPS est retirée. Le cœur n'écrit le WebP que sans perte : une demande de WebP avec une qualité est refusée.
 - **Retouche** : `recipe.validate` rend les réglages ramenés à une borne, avec la valeur demandée et la valeur gardée. `recipe.commit` exige la révision attendue, sinon `errors.changed_meanwhile` ; une recette identique ne crée rien. `recipe.restore` crée une nouvelle révision. Avec `coverage.confirm`, dire qu'une personne peut être présente efface la déclaration ; la réponse compte les retouches ramenées aux bornes.
 
@@ -30,6 +30,7 @@ Toutes vérifient permissions, existence, limites ; pagination `cursor,limit<=20
 | project.create/list/update/archive | fields, cursor, expectedVersion | projet(s) |
 | asset.import | handles, projectId, recursive | import job |
 | asset.list/select | critères, tri, rang de départ | page de photos ; identifiants seuls |
+| asset.legend | id | titre, description, auteurs, droits et mots-clés relus dans le fichier |
 | asset.get/describe/reveal | id, ids | détail ; points communs d'une sélection ; ouvre l'Explorateur |
 | asset.annotate/tags/collections/projects | ids, changement | reçu annulable |
 | asset.remove/restore/purge | ids | reçu ; `purge` est définitif et réservé aux photos retirées |
@@ -42,19 +43,21 @@ Toutes vérifient permissions, existence, limites ; pagination `cursor,limit<=20
 | coverage.confirm | assetIds, réponse `zones`, `nobody` ou `forget`, têtes ajoutées | états, photos acceptées, photos laissées, retouches ramenées aux bornes ; boîte native si l'application a vu quelqu'un ; en groupe, ces photos-là sont laissées |
 | duplicates.list/dismiss | projet, nature, rang ; ids | groupes proposés ; « ce ne sont pas des doublons » |
 | cohort.list/split/merge/setReference | projet, scène et version attendue, photos | scènes, leur référence, écart de lumière et de couleur de chaque photo ; reçu annulable |
-| recipe.get/validate/commit/history/restore | photo, réglages, révision attendue | recette, bornes permises, ce qui a été ramené à une borne, cadre et taille obtenus ; les zones retouchées font partie des réglages |
+| recipe.get/validate/commit/history/restore/label | photo, réglages, révision attendue ; pour `history`, toutes les étapes ou seulement les nommées ; pour `label`, une étape et son nom, ou `null` | recette, bornes permises, ce qui a été ramené à une borne, cadre et taille obtenus ; les zones retouchées font partie des réglages |
+| variant.list/create/select/rename/remove | photo, variante, nom, révision attendue | variantes de la photo, avec celle qui est ouverte et leur mode ; créer ou ouvrir rend la recette courante et ce qui a été ramené à une borne, `applied` faux si l'utilisateur a refusé ; supprimer rend un reçu annulable, et la variante ouverte ne se supprime pas. 20 par photo au plus |
 | recipe.pickWhite | photo, réglages en cours, endroit désigné | température et teinte qui rendent cet endroit gris, ou refus s'il est brûlé, trop sombre ou vide |
 | identity.setMode | assetId, mode, expectedRevisionId | recette courante, réglages ramenés aux bornes, `applied` faux si l'utilisateur a refusé ; boîte native si le mode est moins protecteur, étape « variante » en quittant Documentaire |
-| preview.request/cancel | photo, révision ou brouillon ou résultat, partie visible, volet | numéro d'aperçu |
+| preview.request/cancel | photo, révision ou brouillon ou résultat, partie visible, volet ; `mark` : rang d'une zone du brouillon à montrer en couleur vive, là où elle a le droit d'agir | numéro d'aperçu ; avec `proof` (espace ou profil, intention, alerte), la photo passe à l'épreuve |
 | compare.resolve | photo, résultats | résultats et passage de la photo cadrée à chacun |
 | workflow.list/validate/simulate | graphe ; photos | enchaînements livrés et personnels ; défauts situés par étape ou par lien, ordre ; par photo : état de chaque étape et sa raison, retouche, taille, place et durée. Rien n'est lancé |
 | workflow.save/delete/import/export | nom, graphe ; fichiers `.teraflow` ou dossier accordés | version de plus, les anciennes restent ; un fichier importé ne remplace jamais un enchaînement |
 | recipe.suggest | photo, réglages en cours | photo mesurée ou non, suggestions : ce qui a été vu, compté ou estimé, réglages proposés |
-| recipe.spread | style et dosage, ou photo modèle et parties à reprendre ; photos | reçu annulable, photos changées, ramenées à une borne, laissées telles quelles |
+| recipe.spread | style et dosage, ou photo modèle, étape copiée et parties à reprendre (lumière, couleur, courbes, détails, effets, cadre, zones, réparations) ; photos | reçu annulable, photos changées, ramenées à une borne et pour quels réglages, laissées telles quelles |
 | preset.list/save/favorite/delete | style personnel, nom, réglages | liste des styles, livrés et personnels |
 | preset.apply | photo, réglages d'avant le style, style, dosage | réglages obtenus et bornes, sans rien enregistrer ; réglages du style sans objet |
 | preset.import/export | fichiers ou dossier accordés | styles ajoutés, fichiers refusés et pourquoi ; nom du fichier écrit |
 | profile.list/import/remove | fichiers `.cube` accordés | tables de couleurs, écart sur les teintes de peau |
+| icc.list/import/remove | fichiers ICC accordés | profils d'écran et d'imprimante ; ajoutés, refusés et pourquoi |
 | batch.plan | assets + workflow + policy + profiles ; `enhance` pour ajouter le détail estimé par un modèle : dosage de 0 à 1, processeur seul ou non ; pour un enchaînement, `folderGrantId` : dossier choisi dans la boîte de Windows, sans taille ni `enhance` | immutable plan, estimates ; parmi les avertissements, chaque raison de garder la méthode classique et le nombre de photos |
 | batch.start | planId, planHash, consentRefs | batch/job IDs ; `changeId` si un enchaînement a retouché des photos : `library.undo` les remet |
 | queue.list/get/pause/resume/cancel/retry/reprioritize | ids, version ; `pause` et `resume` aussi pour un lot entier | state snapshot ; la pause arrive à la fin de l'étape en cours, qui sera refaite |
@@ -62,8 +65,8 @@ Toutes vérifient permissions, existence, limites ; pagination `cursor,limit<=20
 | batch.saveReport | lot, dossier accordé, CSV ou JSON | nom du fichier ; cellules neutralisées contre les formules de tableur |
 | watermark.list/save/import/remove | texte, ou logo accordé ; place, taille, opacité | filigranes gardés ; un filigrane n'est jamais posé sur une personne protégée |
 | sheet.start | photos, titre, grille, dossier accordé | travail ; pages A4 à 300 points par pouce |
-| guard.get/review | artifactId ; guardId, artifactSha256, accept ou refuse | dernier contrôle : verdict, raisons, écarts mesurés, `classicOnly` faux si un détail appris a servi, avis donné, et `blockedKey` si le résultat ne peut pas sortir aujourd'hui ; accepter passe par une boîte native |
-| export.plan | master artifact IDs, RenditionSpec[] : `dimension` en mode `box` avec `cover` ou `pad` donne un format exact, destinationGrant | rendus prévus, chemins, validation, estimation |
+| guard.get/review | artifactId ; guardId, artifactSha256, accept ou refuse | dernier contrôle : verdict, raisons, écarts mesurés, endroit le plus touché (`at`, en parts de la photo cadrée, jamais repris dans la provenance), `classicOnly` faux si un détail appris a servi, avis donné, et `blockedKey` si le résultat ne peut pas sortir aujourd'hui ; accepter passe par une boîte native |
+| export.plan | master artifact IDs, RenditionSpec[] : `dimension` en mode `box` avec `cover` ou `pad` donne un format exact, destinationGrant, modèle de nom : texte et `{stem}`, `{index}`, `{width}`, `{height}` ; à plusieurs fichiers, `{stem}` ou `{index}` est exigé | rendus prévus, chemins, validation, estimation |
 | provenance.get | artifactId ou exportId, un seul des deux | rapport sans biométrie, avec le modèle appris, sa puce et son dosage, ou la raison de s'en être passé ; pour un fichier exporté, avec son empreinte |
 | export.start/cancel/list/reveal | plan ID+hash, collision decision ; exportId | export IDs ; ouvre l'Explorateur |
 | model.catalog/installed | — | catalogue signé ou raison de son absence ; modèles installés et place prise |
@@ -94,7 +97,7 @@ Events: job.progress, job.state, batch.state, preview.ready/error, model.state, 
 JSON-RPC 2.0 framed newline UTF-8 ; stdout réservé protocole, stderr logs redacted, max line. Démarrage signée/versionnée par Rust ; env minimal, cwd job staging, handles résolus en chemins de travail autorisés. Rust valide outputs et limite temps/ressources. Messages :
 - hello : le cœur envoie protocolVersion et buildHash ; le worker répond avec runtimeId et operations. Puis selfTest.
 - run : id de requête, étape (operation et params typés), inputs avec leur empreinte, output relatif, taille attendue, budget, policy. Une sonde (`image.probe`) est une opération.
-- opérations : `image.probe`, `image.decode`, `image.thumbnail`, `image.reduce`, `develop.thumbnail`, `classic.resample`, `preview.render`, `image.sample`, `image.encode`. Celles qui développent une photo reçoivent sa recette et, si elle s'en sert, la table de couleurs en seconde entrée. `image.encode` accepte en seconde entrée la copie de l'original, pour reprendre les informations de prise de vue.
+- opérations : `image.probe`, `image.decode`, `image.thumbnail`, `image.reduce`, `develop.thumbnail`, `classic.resample`, `preview.render`, `image.sample`, `image.profile`, `image.encode`. `image.profile` ouvre un profil ICC dans les deux sens et rend son nom. Celles qui développent une photo reçoivent sa recette et, si elle s'en sert, la table de couleurs en seconde entrée ; pour une épreuve, le profil importé vient en dernier. `image.encode` accepte en seconde entrée la copie de l'original, pour reprendre les informations de prise de vue.
 - progress(requestId, phase, done, total) et heartbeat, sans réponse attendue.
 - result de type hello, self_test, probe, file ou preview_frame ; core ne fait pas confiance au hash déclaré, recalcule. Après la ligne `preview_frame` viennent exactement `payloadBytes` octets de pixels : seul contenu binaire admis sur stdout, éprouvé en E2.
 - cancel(requestId), confirmé par l'erreur `CANCELLED` de la requête visée ; shutdown ; typed error. Aucun outil shell ni accès secret.

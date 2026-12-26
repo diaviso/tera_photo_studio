@@ -26,7 +26,7 @@ import { isOver, status } from "../model.ts";
 import { go, opened, openPhoto } from "../nav.ts";
 import { fail } from "../notices.ts";
 import { search } from "../people/session.ts";
-import { copied, nobodyOn, pasteOn } from "../retouch/session.ts";
+import { copied, nobodyOn, pasting } from "../retouch/session.ts";
 import { change, type TileSize, useSettings } from "../settings.ts";
 import { useStore } from "../store.ts";
 import { Bar, Menu, type MenuItem, type Spot, Stars, Thumb } from "../ui.tsx";
@@ -341,7 +341,7 @@ export function photoActions(
       label: t("actions.paste"),
       icon: "paste",
       disabled: !copied.get(),
-      run: () => void pasteOn(ids),
+      run: () => pasting.set(true),
     },
     { label: t("actions.nobody"), icon: "shield", run: () => void nobodyOn(ids) },
     { label: t("actions.search_people"), icon: "people", run: () => void search(ids) },

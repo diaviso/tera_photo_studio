@@ -320,7 +320,11 @@ export async function spread(assetIds: string[], source: SpreadSource): Promise<
     const got = await call("recipe.spread", { source, assetIds });
     done([got], t.count("did.spread", got.changed), true);
     if (got.changed === 0 && got.refused === 0) toast(t("spread.nothing"));
-    if (got.limited > 0) toast(t.count("toast.limited", got.limited));
+    if (got.limited > 0) {
+      const names = [...new Set(got.reduced.map((key) => t.setting(key)))].join(", ");
+      const one = assetIds.length === 1;
+      toast(one ? t("toast.reduced", { names }) : t.count("toast.limited", got.limited, { names }));
+    }
     if (got.refused > 0) toast(t.count("spread.refused", got.refused));
   } catch (e) {
     fail(e);
@@ -357,6 +361,17 @@ export function mark(ids: string[], flag: AssetFlag): void {
 export function write(ids: string[], note: string): void {
   const say = (n: number) => current().count("did.noted", n);
   void arrange(() => call("asset.annotate", { ...KEEP, assetIds: ids, note }), say, ids.length > 1);
+}
+
+/** Plusieurs étiquettes d'un coup. Au-delà de 32, le cœur les prend en plusieurs fois. */
+export async function tagAll(ids: string[], names: string[]): Promise<void> {
+  const say = () => current().count("did.tagged_all", names.length);
+  for (let i = 0; i < names.length; i += 32) {
+    const add = names.slice(i, i + 32);
+    const last = i + 32 >= names.length;
+    if (!(await arrange(() => call("asset.tags", { assetIds: ids, add, remove: [] }), say, last)))
+      return;
+  }
 }
 
 export function tag(ids: string[], name: string): void {

@@ -4,6 +4,7 @@ import type { Adjustments, Fill, Mask, MaskShape, Stroke } from "@teraphoto/cont
 import { type PointerEvent, type ReactNode, useState } from "react";
 import { type Key, useText } from "../i18n.ts";
 import type { IconName } from "../icons.tsx";
+import { tab } from "../nav.ts";
 import { Dial, forbidden } from "../retouch/dial.tsx";
 import { Pin } from "../retouch/pin.tsx";
 import { limited, mapping, type Spot } from "../retouch/place.ts";
@@ -40,16 +41,16 @@ const store = (change: (all: Mask[]) => Mask[]) =>
 const edit = (at: number, change: (m: Mask) => Mask) =>
   store((all) => all.map((m, i) => (i === at ? change(m) : m)));
 
-/** Montre la zone choisie en couleur vive, sans rien changer à la recette. */
-export const marking = value(false);
-/** Recette à montrer : la photo, ou la zone choisie en évidence. */
-export function marked(a: Adjustments, on: boolean): Adjustments {
-  const all = zones(a);
-  const at = chosen.get();
-  if (!on || !all[at] || fresh.get()) return a;
-  const vivid: Fill = { kind: "color", red: 1, green: 0.16, blue: 0.55 };
-  const masks = all.map((m, i) => (i === at ? { ...m, disabled: false, fill: vivid } : m));
-  return { ...a, masks: masks as unknown as [Mask, ...Mask[]] };
+/** On veut voir la zone choisie en couleur vive. */
+const marking = value(false);
+/** Rang de la zone à montrer. Le cœur la colore dans l'aperçu, là où elle a le droit d'agir ;
+ * la recette n'en sait rien. */
+export function useMark(): number | null {
+  const s = useSession();
+  const [on, at, waiting] = [useStore(marking), useStore(chosen), useStore(fresh)];
+  const here = useStore(tab) === "zones";
+  if (!s || !on || !here || waiting || forbidden(limitOf(s.saved.limits, "masks"))) return null;
+  return zones(s.seen)[at] ? at : null;
 }
 
 const FRESH: Record<Exclude<Kind, "brush">, MaskShape> = {

@@ -1,0 +1,11 @@
+# Automatically generated - DO NOT EDIT!
+
+[[permission]]
+identifier = "allow-extension-inspect"
+description = "Enables the extension_inspect command without any pre-configured scope."
+commands.allow = ["extension_inspect"]
+
+[[permission]]
+identifier = "deny-extension-inspect"
+description = "Denies the extension_inspect command without any pre-configured scope."
+commands.deny = ["extension_inspect"]

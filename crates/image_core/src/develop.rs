@@ -962,7 +962,8 @@ mod tests {
             "split_tone": {"shadows": {"hue": 240, "saturation": 30},
                 "highlights": {"hue": 60, "saturation": 20}, "balance": 10},
             "sharpen_amount": 0.5, "sharpen_radius_px": 1.4, "denoise_luma": 0.3,
-            "denoise_chroma": 0.5, "deblur": 0.4, "local_contrast": 30, "dehaze": 0.3,
+            "denoise_chroma": 0.5, "moire": 0.7, "deblur": 0.4, "local_contrast": 30,
+            "dehaze": 0.3,
             "vignette": 0.5, "grain": {"amount": 0.4, "seed": 9}, "hot_pixels": true,
             "deblock": 0.5, "chromatic_aberration": true, "rotation_deg": 97.5,
             "perspective": {"vertical": 12, "horizontal": -5},
@@ -1096,6 +1097,56 @@ mod tests {
         assert!(after < before * 0.35, "{before} puis {after}");
         let step = |v: &[f32]| encode(v[(128 * 256 + 131) * 3]) - encode(v[(128 * 256 + 124) * 3]);
         assert!(step(&out) > 0.40, "{}", step(&out));
+    }
+
+    #[test]
+    fn waves_of_colour_go_away_without_touching_light_or_edges() {
+        let whole = Rect {
+            x: 0,
+            y: 0,
+            width: 256,
+            height: 256,
+        };
+        let luma = |c: [f32; 3]| 0.299 * c[0] + 0.587 * c[1] + 0.114 * c[2];
+        // Vagues de couleur à lumière égale, puis deux couleurs franches côte à côte.
+        let mut s = scene(256, 256, 3);
+        for (i, p) in s.samples.as_chunks_mut::<3>().0.iter_mut().enumerate() {
+            let (x, y) = ((i % 256) as f32, (i / 256) as f32);
+            let wave = ((x * 0.8 + y * 0.6) * std::f32::consts::TAU / 9.0).sin();
+            let (r, b) = if y < 128.0 {
+                (0.5 + 0.06 * wave, 0.5 - 0.08 * wave)
+            } else if x < 128.0 {
+                (0.7, 0.3)
+            } else {
+                (0.3, 0.7)
+            };
+            let g = (0.5 - 0.299 * r - 0.114 * b) / 0.587;
+            p.copy_from_slice(&[r, g, b].map(decode));
+        }
+        let d = developer(&json!({"moire": 1}), &mut s, 0);
+        let out = d.render(&mut s, whole).unwrap();
+        let at = |v: &[f32], x: usize, y: usize| -> [f32; 3] {
+            std::array::from_fn(|k| encode(v[(y * 256 + x) * 3 + k]))
+        };
+        let mut left = 0.0f32;
+        for y in 40..80 {
+            for x in 40..216 {
+                left = left.max((at(&out, x, y)[2] - 0.5).abs());
+            }
+        }
+        assert!(left < 0.004, "{left}");
+        for y in [60, 128, 200] {
+            for x in 0..256 {
+                assert!((luma(at(&out, x, y)) - 0.5).abs() < 1e-3, "{x} {y}");
+            }
+        }
+        for x in [100, 126, 127, 128, 129, 160] {
+            let far = at(&out, x, 220)[2] - at(&s.samples, x, 220)[2];
+            assert!(far.abs() < 0.01, "{x} : {far}");
+        }
+        // Une image réduite de seize n'a plus ces vagues : rien à faire.
+        let d = developer(&json!({"moire": 1}), &mut s, 4);
+        assert!(d.is_neutral());
     }
 
     #[test]

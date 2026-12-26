@@ -61,6 +61,12 @@
       "response": "AssetDetail"
     },
     {
+      "name": "asset.legend",
+      "phase": "P7",
+      "request": "AssetGetRequest",
+      "response": "Legend"
+    },
+    {
       "name": "asset.relink",
       "phase": "P2",
       "request": "AssetRelinkRequest",
@@ -259,6 +265,42 @@
       "response": "RecipeState"
     },
     {
+      "name": "recipe.label",
+      "phase": "P7",
+      "request": "RecipeLabelRequest",
+      "response": "Empty"
+    },
+    {
+      "name": "variant.list",
+      "phase": "P7",
+      "request": "VariantListRequest",
+      "response": "VariantListResponse"
+    },
+    {
+      "name": "variant.create",
+      "phase": "P7",
+      "request": "VariantCreateRequest",
+      "response": "VariantChangeResponse"
+    },
+    {
+      "name": "variant.select",
+      "phase": "P7",
+      "request": "VariantSelectRequest",
+      "response": "VariantChangeResponse"
+    },
+    {
+      "name": "variant.rename",
+      "phase": "P7",
+      "request": "VariantRenameRequest",
+      "response": "VariantListResponse"
+    },
+    {
+      "name": "variant.remove",
+      "phase": "P7",
+      "request": "VariantRemoveRequest",
+      "response": "ChangeReceipt"
+    },
+    {
       "name": "recipe.suggest",
       "phase": "P6",
       "request": "RecipeSuggestRequest",
@@ -395,6 +437,24 @@
       "phase": "P3",
       "request": "ProfileRemoveRequest",
       "response": "ProfileListResponse"
+    },
+    {
+      "name": "icc.list",
+      "phase": "P7",
+      "request": "Empty",
+      "response": "IccListResponse"
+    },
+    {
+      "name": "icc.import",
+      "phase": "P7",
+      "request": "IccImportRequest",
+      "response": "IccImportResponse"
+    },
+    {
+      "name": "icc.remove",
+      "phase": "P7",
+      "request": "IccRemoveRequest",
+      "response": "IccListResponse"
     },
     {
       "name": "batch.plan",

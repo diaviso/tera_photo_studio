@@ -1,4 +1,4 @@
-import type { PixelSize, Viewport } from "@teraphoto/contracts";
+import type { CropRect, PixelSize, Viewport } from "@teraphoto/contracts";
 import {
   type KeyboardEvent,
   type PointerEvent,
@@ -14,6 +14,7 @@ import { useText } from "./i18n.ts";
 import { animate, easeInOut, easeOut, still } from "./motion.ts";
 import { connected, type Picture, request, type Shot } from "./preview.ts";
 import { clipping } from "./retouch/histogram.tsx";
+import { proofing } from "./retouch/proof.ts";
 import { type Backdrop, change, useSettings } from "./settings.ts";
 import { useStore } from "./store.ts";
 import { Button, IconButton, Segments } from "./ui.tsx";
@@ -69,6 +70,12 @@ export function Viewer(props: {
   framing?: string;
   /** Dessin posé sur la photo : cadre, zones. */
   overlay?: ((place: Place) => ReactNode) | undefined;
+  /** Repères posés sur la photo dans tous les modes, sans rien à y saisir. */
+  over?: ((place: Place) => ReactNode) | undefined;
+  /** Endroit à montrer de près, en parts de la photo. En changer y conduit. */
+  look?: CropRect | null;
+  /** Boutons de plus dans la barre. */
+  tools?: ReactNode;
   /** Ce dessin a des poignées jusque sur les bords de la photo : il lui faut de la place. */
   handles?: boolean;
   /** Chaque nouvelle image de `after`. */
@@ -76,6 +83,7 @@ export function Viewer(props: {
 }) {
   const t = useText();
   const { assetId, before, after, onMode, onRevealed, framing = "", overlay, onPicture } = props;
+  const { over, look = null, tools } = props;
   const mode: Mode = before ? props.mode : "result";
   // Les deux versions s'affichent à la même taille, celle de la seconde.
   const image = after.size;
@@ -196,7 +204,7 @@ export function Viewer(props: {
     }
     view.current = { image, pane, at, margin };
     setZoom(at.scale);
-    if (overlay) {
+    if (overlay || over) {
       const k = devicePixelRatio;
       const next: Place = {
         scale: at.scale / k,
@@ -267,7 +275,19 @@ export function Viewer(props: {
   }, [key, version, later]);
 
   // biome-ignore lint/correctness/useExhaustiveDependencies: tout changement se redessine.
-  useEffect(later, [stage, divider, mode, before, after, framing, marked, memory, later, !overlay]);
+  useEffect(later, [
+    stage,
+    divider,
+    mode,
+    before,
+    after,
+    framing,
+    marked,
+    memory,
+    later,
+    !overlay,
+    !over,
+  ]);
 
   const move = useCallback(
     (change: Change) => {
@@ -336,6 +356,10 @@ export function Viewer(props: {
     () => glideTo((v, i, p) => geometry.settle({ ...v, scale: 1 }, i, p)),
     [glideTo],
   );
+
+  useEffect(() => {
+    if (look) glideTo((_, i, p) => geometry.closeUp(look, i, p));
+  }, [look, glideTo]);
 
   /** Position du pointeur dans son volet, en pixels d'écran. */
   const pointed = useCallback((x: number, y: number) => {
@@ -503,6 +527,7 @@ export function Viewer(props: {
         )}
         {!before && framing !== "crop" && <span className="muted">{t.pixels(after.size)}</span>}
         <span className="spring" />
+        {tools}
         <Segments<Backdrop>
           label={t("studio.backdrop")}
           compact
@@ -514,6 +539,18 @@ export function Viewer(props: {
             extra: <i className="swatch" data-back={b} />,
           }))}
         />
+        {after.ask.proof && (
+          <Button
+            kind="quiet"
+            icon="seen"
+            id="proof-off"
+            pressed
+            title={t("proof.off")}
+            onClick={() => proofing.set(null)}
+          >
+            {t("proof.short")}
+          </Button>
+        )}
         <div className="zoom-tools">
           <IconButton label={t("studio.zoom_out")} icon="minus" onClick={() => zoomBy(1 / 1.5)} />
           <output className="zoom" aria-label={t("studio.zoom")} data-id="zoom">
@@ -570,6 +607,20 @@ export function Viewer(props: {
           </>
         )}
         {mode === "side" && <span className="middle" />}
+        {mode !== "original" && after.ask.proof && (
+          <span className="tag proof">
+            {t(after.ask.proof.alert ? "proof.tag_alert" : "proof.tag")}
+          </span>
+        )}
+        {over && place && mode !== "side" && <div className="overlay">{over(place)}</div>}
+        {over &&
+          place &&
+          mode === "side" &&
+          (["left", "right"] as const).map((half) => (
+            <div className="overlay" key={half} data-half={half}>
+              {over(place)}
+            </div>
+          ))}
         {overlay && place && mode === "result" && <div className="overlay">{overlay(place)}</div>}
         {mode === "split" && (
           <div

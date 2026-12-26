@@ -171,6 +171,8 @@ def editing(start, work, report):
         ready(app)
         assert level(app, "dial-exposure_ev") == 0, "la deuxième photo doit être intacte"
         app.click('[data-id="retouch-paste"]')
+        app.click('[data-id="paste-run"]')
+        wait("collé", lambda: level(app, "dial-exposure_ev") == 0.8, 10)
         saved(app)
         assert level(app, "dial-exposure_ev") == 0.8, "réglages collés"
         # Copiés d'une photo sans personne, les réglages trop forts sont réduits, et l'écran dit lesquels.
@@ -183,6 +185,7 @@ def editing(start, work, report):
         time.sleep(0.8)
         ready(app)
         app.click('[data-id="retouch-paste"]')
+        app.click('[data-id="paste-run"]')
         said = lambda: app.js("return document.querySelector('.toasts')?.textContent") or ""  # noqa: E731
         wait(
             "réduction annoncée",

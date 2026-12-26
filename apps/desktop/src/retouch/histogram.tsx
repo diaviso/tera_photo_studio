@@ -4,6 +4,7 @@ import { useText } from "../i18n.ts";
 import { Icon } from "../icons.tsx";
 import type { Picture } from "../preview.ts";
 import { useStore, value } from "../store.ts";
+import { proofing } from "./proof.ts";
 
 export interface Tones {
   /** Hauteurs de 0 à 1. */
@@ -22,18 +23,26 @@ export const clipping = value(false);
 
 const BINS = 128;
 
-/** Compte les tons de l'image montrée. */
-export function measure(picture: Picture): void {
-  tones.set(count(picture.sample));
+/** Marque des couleurs perdues, ou de ce qui est bouché : une seule à la fois sur la photo. */
+function showClipping(on: boolean): void {
+  if (on) proofing.update((p) => (p?.alert ? { ...p, alert: false } : p));
+  clipping.set(on);
 }
 
-export function count(pixels: Uint8ClampedArray): Tones {
+/** Compte les tons de l'image montrée. */
+export function measure(picture: Picture): void {
+  tones.set(count(picture.sample, proofing.get()?.alert ?? false));
+}
+
+/** `painted` : les couleurs perdues sont peintes en magenta, elles ne comptent pas. */
+export function count(pixels: Uint8ClampedArray, painted = false): Tones {
   const bins = { light: empty(), red: empty(), green: empty(), blue: empty() };
   let [black, white, seen] = [0, 0, 0];
   for (let i = 0; i < pixels.length; i += 4) {
     // Hors de la photo tournée, il n'y a rien à compter.
     if (pixels[i + 3] === 0) continue;
     const [r, g, b] = [pixels[i] ?? 0, pixels[i + 1] ?? 0, pixels[i + 2] ?? 0];
+    if (painted && r === 255 && g === 0 && b === 255) continue;
     seen += 1;
     add(bins.red, r);
     add(bins.green, g);
@@ -103,7 +112,7 @@ export function Histogram() {
         className="clipping"
         aria-pressed={shown}
         title={t("histogram.show")}
-        onClick={() => clipping.set(!shown)}
+        onClick={() => showClipping(!shown)}
         data-id="clipping"
       >
         <span data-end="black">

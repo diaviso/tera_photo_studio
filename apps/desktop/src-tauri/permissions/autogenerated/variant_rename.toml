@@ -1,0 +1,11 @@
+# Automatically generated - DO NOT EDIT!
+
+[[permission]]
+identifier = "allow-variant-rename"
+description = "Enables the variant_rename command without any pre-configured scope."
+commands.allow = ["variant_rename"]
+
+[[permission]]
+identifier = "deny-variant-rename"
+description = "Denies the variant_rename command without any pre-configured scope."
+commands.deny = ["variant_rename"]

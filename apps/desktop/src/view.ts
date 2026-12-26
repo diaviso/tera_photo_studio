@@ -31,6 +31,22 @@ export function fitScale(image: PixelSize, screen: PixelSize, margin = 0): numbe
   return Math.min(scale, 1);
 }
 
+/** Montre de près cet endroit, donné en parts de l'image, avec ce qui l'entoure. */
+export function closeUp(area: Rect, image: PixelSize, screen: PixelSize): View {
+  const wide = Math.max(area.width * image.width, area.height * image.height, 1);
+  const close = Math.min(screen.width, screen.height) / (wide * 24);
+  const least = fitScale(image, screen);
+  return settle(
+    {
+      scale: clamp(close, least, Math.max(least, 2)),
+      centerX: (area.x + area.width / 2) * image.width,
+      centerY: (area.y + area.height / 2) * image.height,
+    },
+    image,
+    screen,
+  );
+}
+
 export function fit(image: PixelSize, screen: PixelSize, margin = 0): View {
   return {
     scale: fitScale(image, screen, margin),

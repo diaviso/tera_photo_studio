@@ -230,6 +230,34 @@
    }
   ]
  },
+ "asset.legend": {
+  "request": [
+   {
+    "assetId": "00000000-0000-4000-8000-000000000001"
+   }
+  ],
+  "response": [
+   {
+    "title": "Le port, un soir d'été",
+    "caption": "Vue depuis la jetée.\nDeux barques rentrent.",
+    "creators": [
+     "Autrice d'essai"
+    ],
+    "rights": "© 2026, tous droits réservés",
+    "keywords": [
+     "port",
+     "été"
+    ]
+   },
+   {
+    "title": null,
+    "caption": null,
+    "creators": [],
+    "rights": null,
+    "keywords": []
+   }
+  ]
+ },
  "coverage.get": {
   "request": [
    {
@@ -762,6 +790,12 @@
     "assetId": "00000000-0000-4000-8000-000000000001",
     "cursor": null,
     "limit": 50
+   },
+   {
+    "assetId": "00000000-0000-4000-8000-000000000001",
+    "cursor": null,
+    "limit": 50,
+    "named": true
    }
   ],
   "response": [
@@ -794,7 +828,8 @@
       "edits": [],
       "editCount": 0,
       "kind": "mode",
-      "identityMode": "PRO"
+      "identityMode": "PRO",
+      "name": "Avant le tri"
      },
      {
       "revisionId": "00000000-0000-4000-8000-000000000009",
@@ -889,6 +924,334 @@
      "people": []
     },
     "shotKelvin": 5200
+   }
+  ]
+ },
+ "recipe.label": {
+  "request": [
+   {
+    "assetId": "00000000-0000-4000-8000-000000000001",
+    "revisionId": "00000000-0000-4000-8000-000000000002",
+    "name": "Envoyée au client"
+   },
+   {
+    "assetId": "00000000-0000-4000-8000-000000000001",
+    "revisionId": "00000000-0000-4000-8000-000000000002",
+    "name": null
+   }
+  ],
+  "response": [
+   {}
+  ]
+ },
+ "variant.list": {
+  "request": [
+   {
+    "assetId": "00000000-0000-4000-8000-000000000001"
+   }
+  ],
+  "response": [
+   {
+    "items": []
+   },
+   {
+    "items": [
+     {
+      "variantId": "00000000-0000-4000-8000-000000000051",
+      "name": null,
+      "createdAt": "2026-12-24T10:15:00Z",
+      "open": false,
+      "identityMode": "STRICT"
+     },
+     {
+      "variantId": "00000000-0000-4000-8000-000000000052",
+      "name": "Noir et blanc",
+      "createdAt": "2026-12-24T10:15:00Z",
+      "open": true,
+      "identityMode": "PRO"
+     }
+    ]
+   }
+  ]
+ },
+ "variant.create": {
+  "request": [
+   {
+    "assetId": "00000000-0000-4000-8000-000000000001",
+    "name": "Noir et blanc",
+    "expectedRevisionId": "00000000-0000-4000-8000-000000000002"
+   }
+  ],
+  "response": [
+   {
+    "applied": true,
+    "state": {
+     "snapshot": {
+      "revisionId": "00000000-0000-4000-8000-000000000002",
+      "parentRevisionId": null,
+      "assetId": "00000000-0000-4000-8000-000000000001",
+      "recipeHash": "0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef",
+      "identityMode": "PRO",
+      "policyVersion": "matrix-1",
+      "workingSpace": "linear-srgb-unbounded",
+      "adjustments": {
+       "exposure_ev": 0.5
+      },
+      "createdAt": "2026-12-24T10:15:00Z"
+     },
+     "check": {
+      "decision": {
+       "action": "allow",
+       "reasonKeys": []
+      },
+      "adjustments": {
+       "exposure_ev": 0.5
+      },
+      "changes": [],
+      "size": {
+       "width": 3200,
+       "height": 3000
+      },
+      "frame": {
+       "width": 4000,
+       "height": 3000
+      },
+      "crop": {
+       "x": 0.1,
+       "y": 0,
+       "width": 0.8,
+       "height": 1
+      },
+      "toPhoto": [
+       1,
+       0,
+       0,
+       0,
+       1,
+       0,
+       0,
+       0,
+       1
+      ],
+      "cutsPeople": false
+     },
+     "limits": {
+      "identityMode": "PRO",
+      "coverage": "UNCERTAIN",
+      "nobody": false,
+      "zone": "whole",
+      "limits": [
+       {
+        "key": "recipe.masks.exposure_ev",
+        "min": -0.5,
+        "max": 0.5
+       }
+      ],
+      "people": []
+     },
+     "shotKelvin": 5200
+    },
+    "changes": []
+   }
+  ]
+ },
+ "variant.select": {
+  "request": [
+   {
+    "assetId": "00000000-0000-4000-8000-000000000001",
+    "variantId": "00000000-0000-4000-8000-000000000051",
+    "expectedRevisionId": "00000000-0000-4000-8000-000000000002"
+   }
+  ],
+  "response": [
+   {
+    "applied": true,
+    "state": {
+     "snapshot": {
+      "revisionId": "00000000-0000-4000-8000-000000000002",
+      "parentRevisionId": null,
+      "assetId": "00000000-0000-4000-8000-000000000001",
+      "recipeHash": "0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef",
+      "identityMode": "PRO",
+      "policyVersion": "matrix-1",
+      "workingSpace": "linear-srgb-unbounded",
+      "adjustments": {
+       "exposure_ev": 0.5
+      },
+      "createdAt": "2026-12-24T10:15:00Z"
+     },
+     "check": {
+      "decision": {
+       "action": "allow",
+       "reasonKeys": []
+      },
+      "adjustments": {
+       "exposure_ev": 0.5
+      },
+      "changes": [],
+      "size": {
+       "width": 3200,
+       "height": 3000
+      },
+      "frame": {
+       "width": 4000,
+       "height": 3000
+      },
+      "crop": {
+       "x": 0.1,
+       "y": 0,
+       "width": 0.8,
+       "height": 1
+      },
+      "toPhoto": [
+       1,
+       0,
+       0,
+       0,
+       1,
+       0,
+       0,
+       0,
+       1
+      ],
+      "cutsPeople": false
+     },
+     "limits": {
+      "identityMode": "PRO",
+      "coverage": "UNCERTAIN",
+      "nobody": false,
+      "zone": "whole",
+      "limits": [
+       {
+        "key": "recipe.masks.exposure_ev",
+        "min": -0.5,
+        "max": 0.5
+       }
+      ],
+      "people": []
+     },
+     "shotKelvin": 5200
+    },
+    "changes": [
+     {
+      "key": "recipe.exposure_ev",
+      "asked": 2,
+      "kept": 1
+     }
+    ]
+   },
+   {
+    "applied": false,
+    "state": {
+     "snapshot": {
+      "revisionId": "00000000-0000-4000-8000-000000000002",
+      "parentRevisionId": null,
+      "assetId": "00000000-0000-4000-8000-000000000001",
+      "recipeHash": "0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef",
+      "identityMode": "PRO",
+      "policyVersion": "matrix-1",
+      "workingSpace": "linear-srgb-unbounded",
+      "adjustments": {
+       "exposure_ev": 0.5
+      },
+      "createdAt": "2026-12-24T10:15:00Z"
+     },
+     "check": {
+      "decision": {
+       "action": "allow",
+       "reasonKeys": []
+      },
+      "adjustments": {
+       "exposure_ev": 0.5
+      },
+      "changes": [],
+      "size": {
+       "width": 3200,
+       "height": 3000
+      },
+      "frame": {
+       "width": 4000,
+       "height": 3000
+      },
+      "crop": {
+       "x": 0.1,
+       "y": 0,
+       "width": 0.8,
+       "height": 1
+      },
+      "toPhoto": [
+       1,
+       0,
+       0,
+       0,
+       1,
+       0,
+       0,
+       0,
+       1
+      ],
+      "cutsPeople": false
+     },
+     "limits": {
+      "identityMode": "PRO",
+      "coverage": "UNCERTAIN",
+      "nobody": false,
+      "zone": "whole",
+      "limits": [
+       {
+        "key": "recipe.masks.exposure_ev",
+        "min": -0.5,
+        "max": 0.5
+       }
+      ],
+      "people": []
+     },
+     "shotKelvin": 5200
+    },
+    "changes": []
+   }
+  ]
+ },
+ "variant.rename": {
+  "request": [
+   {
+    "assetId": "00000000-0000-4000-8000-000000000001",
+    "variantId": "00000000-0000-4000-8000-000000000051",
+    "name": "Claire"
+   }
+  ],
+  "response": [
+   {
+    "items": [
+     {
+      "variantId": "00000000-0000-4000-8000-000000000051",
+      "name": "Claire",
+      "createdAt": "2026-12-24T10:15:00Z",
+      "open": false,
+      "identityMode": "STRICT"
+     },
+     {
+      "variantId": "00000000-0000-4000-8000-000000000052",
+      "name": "Noir et blanc",
+      "createdAt": "2026-12-24T10:15:00Z",
+      "open": true,
+      "identityMode": "PRO"
+     }
+    ]
+   }
+  ]
+ },
+ "variant.remove": {
+  "request": [
+   {
+    "assetId": "00000000-0000-4000-8000-000000000001",
+    "variantId": "00000000-0000-4000-8000-000000000051"
+   }
+  ],
+  "response": [
+   {
+    "changeId": "00000000-0000-4000-8000-000000000009",
+    "changed": 1
    }
   ]
  },
@@ -1635,6 +1998,14 @@
    },
    {
     "source": {
+     "kind": "settings",
+     "adjustments": { "exposure_ev": 0.3, "contrast": 8 },
+     "parts": ["light"]
+    },
+    "assetIds": ["00000000-0000-4000-8000-000000000001"]
+   },
+   {
+    "source": {
      "kind": "photo",
      "assetId": "00000000-0000-4000-8000-000000000001",
      "parts": [
@@ -1662,6 +2033,22 @@
     "assetIds": [
      "00000000-0000-4000-8000-000000000002"
     ]
+   },
+   {
+    "source": {
+     "kind": "photo",
+     "assetId": "00000000-0000-4000-8000-000000000001",
+     "revisionId": "00000000-0000-4000-8000-000000000002",
+     "parts": [
+      "curves",
+      "frame",
+      "masks",
+      "repairs"
+     ]
+    },
+    "assetIds": [
+     "00000000-0000-4000-8000-000000000002"
+    ]
    }
   ],
   "response": [
@@ -1669,6 +2056,16 @@
     "changeId": "00000000-0000-4000-8000-000000000009",
     "changed": 1,
     "limited": 0,
+    "refused": 0,
+    "reduced": []
+   },
+   {
+    "changeId": "00000000-0000-4000-8000-000000000009",
+    "changed": 1,
+    "limited": 1,
+    "reduced": [
+     "recipe.contrast"
+    ],
     "refused": 0
    }
   ]
@@ -2049,6 +2446,71 @@
    }
   ]
  },
+ "icc.list": {
+  "request": [
+   {}
+  ],
+  "response": [
+   {
+    "items": [
+     {
+      "profileId": "00000000-0000-4000-8000-000000000015",
+      "name": "Papier mat d'essai",
+      "device": "printer",
+      "inks": "cmyk",
+      "importedAt": "2026-12-24T10:15:00Z"
+     },
+     {
+      "profileId": "00000000-0000-4000-8000-000000000015",
+      "name": "Écran d'essai",
+      "device": "screen",
+      "inks": "rgb",
+      "importedAt": "2026-12-24T10:15:00Z"
+     }
+    ]
+   }
+  ]
+ },
+ "icc.import": {
+  "request": [
+   {
+    "grantIds": [
+     "00000000-0000-4000-8000-000000000008"
+    ]
+   }
+  ],
+  "response": [
+   {
+    "items": [
+     {
+      "profileId": "00000000-0000-4000-8000-000000000015",
+      "name": "Papier mat d'essai",
+      "device": "printer",
+      "inks": "cmyk",
+      "importedAt": "2026-12-24T10:15:00Z"
+     }
+    ],
+    "refused": [
+     {
+      "name": "abîmé.icc",
+      "reasonKey": "files.not_a_profile"
+     }
+    ]
+   }
+  ]
+ },
+ "icc.remove": {
+  "request": [
+   {
+    "profileId": "00000000-0000-4000-8000-000000000015"
+   }
+  ],
+  "response": [
+   {
+    "items": []
+   }
+  ]
+ },
  "preview.request": {
   "request": [
    {
@@ -2118,6 +2580,103 @@
     "untouched": true,
     "pane": 1,
     "generation": 12
+   },
+   {
+    "assetId": "00000000-0000-4000-8000-000000000001",
+    "revisionId": null,
+    "artifactId": null,
+    "draft": {
+     "masks": [
+      {
+       "shape": {
+        "kind": "sky"
+       },
+       "invert": false,
+       "disabled": false,
+       "adjustments": {}
+      }
+     ]
+    },
+    "viewport": {
+     "x": 0,
+     "y": 0,
+     "size": {
+      "width": 4000,
+      "height": 3000
+     },
+     "output": {
+      "width": 1600,
+      "height": 1200
+     }
+    },
+    "uncropped": false,
+    "untouched": false,
+    "pane": 0,
+    "generation": 12,
+    "mark": 0
+   },
+   {
+    "assetId": "00000000-0000-4000-8000-000000000001",
+    "revisionId": null,
+    "artifactId": null,
+    "draft": {
+     "contrast": 10
+    },
+    "viewport": {
+     "x": 0,
+     "y": 0,
+     "size": {
+      "width": 4000,
+      "height": 3000
+     },
+     "output": {
+      "width": 1600,
+      "height": 1200
+     }
+    },
+    "uncropped": false,
+    "untouched": false,
+    "pane": 0,
+    "generation": 12,
+    "proof": {
+     "color": {
+      "kind": "custom",
+      "profileId": "00000000-0000-4000-8000-000000000015"
+     },
+     "intent": "perceptual",
+     "alert": true
+    }
+   },
+   {
+    "assetId": "00000000-0000-4000-8000-000000000001",
+    "revisionId": null,
+    "artifactId": null,
+    "draft": {
+     "contrast": 10
+    },
+    "viewport": {
+     "x": 0,
+     "y": 0,
+     "size": {
+      "width": 4000,
+      "height": 3000
+     },
+     "output": {
+      "width": 1600,
+      "height": 1200
+     }
+    },
+    "uncropped": false,
+    "untouched": false,
+    "pane": 0,
+    "generation": 12,
+    "proof": {
+     "color": {
+      "kind": "adobe_rgb"
+     },
+     "intent": "relative",
+     "alert": false
+    }
    }
   ],
   "response": [
@@ -2450,6 +3009,18 @@
       "value": 5.2,
       "min": 0,
       "max": 4
+     },
+     {
+      "key": "guard.colour_max",
+      "value": 11.5,
+      "min": 0,
+      "max": 8,
+      "at": {
+       "x": 0.42,
+       "y": 0.18,
+       "width": 0.002,
+       "height": 0.003
+      }
      },
      {
       "key": "guard.detail_kept",

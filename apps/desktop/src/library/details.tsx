@@ -31,6 +31,7 @@ import {
 import { go, openPhoto } from "../nav.ts";
 import { EnlargePanel } from "../panels/enlarge.tsx";
 import { ExportPanel } from "../panels/export.tsx";
+import { PastePanel } from "../panels/paste.tsx";
 import { SheetPanel } from "../panels/sheet.tsx";
 import { SpreadPanel } from "../panels/spread.tsx";
 import { useSettings } from "../settings.ts";
@@ -48,6 +49,7 @@ import {
   usePhoto,
 } from "../ui.tsx";
 import { FORMATS, SIGNALS } from "./grid.tsx";
+import { LegendCard } from "./legend.tsx";
 import { survey } from "./survey.tsx";
 
 /** Point commun des photos choisies, relu à chaque changement. */
@@ -466,6 +468,7 @@ export function Details({ removed }: { removed: boolean }) {
         )}
       </header>
       <div className="side-body" key={`${Math.min(ids.length, 2)}-${many ? shown : ""}`}>
+        {!removed && <PastePanel ids={ids} />}
         {ids.length === 0 && (
           <div className="hint">
             <span className="empty-icon">
@@ -512,6 +515,7 @@ export function Details({ removed }: { removed: boolean }) {
                 <Albums ids={ids} detail={detail} />
                 <Note key={ids.join()} ids={ids} detail={detail} />
                 {only && <Facts assetId={only} />}
+                {only && <LegendCard assetId={only} />}
                 <Button kind="quiet" icon="trash" id="remove" onClick={() => void remove(ids)}>
                   {t("actions.remove")}
                 </Button>

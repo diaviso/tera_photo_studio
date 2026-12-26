@@ -1,0 +1,11 @@
+# Automatically generated - DO NOT EDIT!
+
+[[permission]]
+identifier = "allow-icc-import"
+description = "Enables the icc_import command without any pre-configured scope."
+commands.allow = ["icc_import"]
+
+[[permission]]
+identifier = "deny-icc-import"
+description = "Denies the icc_import command without any pre-configured scope."
+commands.deny = ["icc_import"]

@@ -5,25 +5,28 @@ import { jobs } from "../data.ts";
 import { Filmstrip } from "../filmstrip.tsx";
 import { useText } from "../i18n.ts";
 import { Facts } from "../library/details.tsx";
+import { LegendCard } from "../library/legend.tsx";
 import { mark, rate, revealPhoto } from "../library.ts";
 import { go, opened, type Tab, tab } from "../nav.ts";
 import { fail } from "../notices.ts";
 import { CropFrame, CropPanel } from "../panels/crop.tsx";
 import { EnlargePanel } from "../panels/enlarge.tsx";
 import { ExportPanel } from "../panels/export.tsx";
-import { GuardCard } from "../panels/guard.tsx";
+import { GuardCard, SpotFrame, spot } from "../panels/guard.tsx";
 import { OutsidePanel } from "../panels/outside.tsx";
-import { PeopleFrame, PeoplePanel } from "../panels/people.tsx";
+import { PeopleFrame, PeoplePanel, ProtectedZones } from "../panels/people.tsx";
+import { ProofPanel } from "../panels/proof.tsx";
 import { RepairFrame, RepairPanel } from "../panels/repair.tsx";
 import { RetouchBar, RetouchPanel } from "../panels/retouch.tsx";
-import { marked, marking, ZonesFrame, ZonesPanel } from "../panels/zones.tsx";
-import { closePeople, openPeople } from "../people/session.ts";
+import { useMark, ZonesFrame, ZonesPanel } from "../panels/zones.tsx";
+import { closePeople, openPeople, people } from "../people/session.ts";
 import type { Shot } from "../preview.ts";
 import { measure } from "../retouch/histogram.tsx";
+import { useProofed } from "../retouch/proof.ts";
 import { FRAMING, without } from "../retouch/recipe.ts";
 import { closeRecipe, openRecipe, useSession } from "../retouch/session.ts";
 import { picking, WhitePicker } from "../retouch/white.tsx";
-import { useStore } from "../store.ts";
+import { useStore, value } from "../store.ts";
 import {
   Button,
   Empty,
@@ -136,6 +139,7 @@ function Info({ assetId }: { assetId: string }) {
         <Flags value={photo.summary.flag} onChange={(f) => mark([assetId], f)} />
       </div>
       <Facts assetId={assetId} />
+      <LegendCard assetId={assetId} />
       <dl className="facts">
         <dt>{t("studio.depth")}</dt>
         <dd>{t("studio.bits", { n: photo.bitDepth })}</dd>
@@ -172,6 +176,7 @@ const SHOWN = {
   draft: null,
   uncropped: false,
   untouched: false,
+  mark: null,
 };
 
 /** Versions de la photo à montrer, selon l'onglet et le résultat choisi. */
@@ -179,15 +184,13 @@ function useShots(assetId: string, result: ArtifactRef | null, shown: Tab, whole
   const t = useText();
   const s = useSession();
   const origin = useOrigin(assetId, result);
-  const [cropping, people] = [shown === "crop", shown === "people"];
-  const { seen: recipe, check } = s ?? {};
-  const lit = useStore(marking) && shown === "zones";
-  // La zone choisie change avec la recette : la même recette remontre la même zone.
-  const seen = useMemo(() => recipe && marked(recipe, lit), [recipe, lit]);
+  const [cropping, searching] = [shown === "crop", shown === "people"];
+  const { seen, check } = s ?? {};
+  const mark = useMark();
   return useMemo((): { before: Shot | null; after: Shot } | null => {
     if (!seen || !check) return null;
     // Les personnes se cherchent sur la photo d'origine, entière.
-    if (people) {
+    if (searching) {
       if (!whole) return null;
       const ask = { ...SHOWN, draft: {}, uncropped: true };
       const label = t("studio.photo");
@@ -228,13 +231,13 @@ function useShots(assetId: string, result: ArtifactRef | null, shown: Tab, whole
         : null,
       after: {
         key: "photo",
-        version: JSON.stringify(seen),
+        version: mark === null ? JSON.stringify(seen) : `${mark} ${JSON.stringify(seen)}`,
         size,
         label: edited ? t("studio.after") : t("studio.photo"),
-        ask: { ...SHOWN, draft: seen },
+        ask: { ...SHOWN, draft: seen, mark },
       },
     };
-  }, [t, seen, check, result, origin, cropping, people, whole]);
+  }, [t, seen, check, result, origin, cropping, searching, whole, mark]);
 }
 
 const OVERLAYS: Partial<Record<Tab, (place: Place) => ReactNode>> = {
@@ -243,6 +246,8 @@ const OVERLAYS: Partial<Record<Tab, (place: Place) => ReactNode>> = {
   repair: (place) => <RepairFrame place={place} />,
   people: (place) => <PeopleFrame place={place} />,
 };
+/** Zones protégées montrées sur la photo, dans tous les onglets. */
+const shade = value(false);
 const pipette = (place: Place) => <WhitePicker place={place} />;
 
 function Open({ assetId }: { assetId: string }) {
@@ -283,12 +288,34 @@ function Open({ assetId }: { assetId: string }) {
   const comparing = shown === "enlarge" || shown === "export" || shown === "info";
   const result = comparing ? chosen : null;
   const summary = photo?.summary;
-  const shots = useShots(assetId, result, shown, summary?.size);
+  const plain = useShots(assetId, result, shown, summary?.size);
+  // Les personnes se cherchent sur la photo telle quelle.
+  const shots = useProofed(plain, shown === "people");
   const made = shots?.after.key === result?.artifactId;
   /** Photo déjà rendue à sa taille avec la recette d'aujourd'hui. */
   const ready = list.find((r) => s && r.revisionId === current && same(r.size, s.check.size));
   const leaving = chosen ?? ready;
   const undecided = leaving !== undefined && waiting.has(leaving.artifactId);
+  const found = useStore(spot);
+  /** Résultat à l'écran, ou celui que la photo à l'écran donnerait. */
+  const onScreen = result ?? leaving;
+  const mine = comparing && found?.artifactId === onScreen?.artifactId;
+  const look = (mine && found?.area) || null;
+  const protects = useStore(people);
+  const shaded = useStore(shade);
+  // Un résultat plus ancien a pu être cadré autrement ; ces deux onglets montrent la photo entière.
+  const fits = shown !== "people" && shown !== "crop" && (!result || result.revisionId === current);
+  const mapped = fits && protects?.assetId === assetId && protects.zones !== null;
+  const size = shots?.after.size;
+  const over =
+    s && size && (look || (mapped && shaded))
+      ? (place: Place) => (
+          <>
+            {mapped && shaded && <ProtectedZones place={place} size={size} check={s.check} />}
+            {look && <SpotFrame place={place} size={size} area={look} />}
+          </>
+        )
+      : undefined;
   return (
     <div className="with-panel">
       <div className="main">
@@ -303,6 +330,19 @@ function Open({ assetId }: { assetId: string }) {
             framing={shown === "crop" ? "crop" : "photo"}
             overlay={picks ? pipette : OVERLAYS[shown]}
             handles={!picks}
+            over={over}
+            look={look}
+            tools={
+              mapped && (
+                <IconButton
+                  label={t("studio.protected")}
+                  icon="shield"
+                  id="show-protected"
+                  pressed={shaded}
+                  onClick={() => shade.set(!shaded)}
+                />
+              )
+            }
             onPicture={measure}
           />
         ) : (
@@ -395,6 +435,7 @@ function Open({ assetId }: { assetId: string }) {
                 assetIds={[assetId]}
                 size={chosen?.size ?? s.check.size}
               />
+              <ProofPanel />
             </>
           )}
           {shown === "info" && <Info assetId={assetId} />}

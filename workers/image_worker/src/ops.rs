@@ -20,18 +20,20 @@ use tp_image_core::shield::Shield;
 use tp_image_core::view::{Pyramid, Region};
 use tp_image_core::white::{self, Spot};
 use tp_protocol::common::{
-    BitDepth, DisplayText, MediaType, OutputColor, OutputFormat, PhotoDate, PixelSize,
-    RenditionSpec,
+    BitDepth, DisplayText, MediaType, MetadataPolicy, OutputColor, OutputFormat, PhotoDate,
+    PixelSize, RenditionSpec,
 };
+use tp_protocol::legend::Legend;
+use tp_protocol::proof::{Proof, ProofIntent};
 use tp_protocol::worker::{
     BlendParams, DevelopThumbnailParams, Development, Dose, HideParams, PhotoMetrics,
     PreviewParams, ProbeInfo, ReduceParams, ResampleKernel, ResampleParams, SampleParams,
     ThumbnailParams,
 };
 
-use crate::codec::{self, Header, Samples, Tags};
+use crate::codec::{self, Header, Kind, Samples, Tags};
 use crate::exif::Exif;
-use crate::icc::{self, Source};
+use crate::icc::{self, Device, Source};
 use crate::measure;
 use crate::tiff;
 use crate::{Result, damaged, raw, unsupported};
@@ -57,7 +59,8 @@ fn size(width: u32, height: u32) -> PixelSize {
 
 pub fn probe(path: &Path) -> Result<ProbeInfo> {
     let h = codec::header(&read(path)?)?;
-    let input = icc::input(h.icc.as_deref(), h.channels < 3);
+    let input = icc::input(h.icc.as_deref(), h.channels, h.ink);
+    printable(&h, &input.source)?;
     Ok(ProbeInfo {
         media_type: MediaType(h.kind.media_type().into()),
         size: size(h.width, h.height),
@@ -67,13 +70,48 @@ pub fn probe(path: &Path) -> Result<ProbeInfo> {
         } else {
             BitDepth::Eight
         },
-        has_alpha: h.channels % 2 == 0,
+        has_alpha: h.channels % 2 == 0 && !h.ink,
         has_gps: h.exif.has_gps(),
         icc_name: input.name.map(DisplayText),
         camera: h.exif.camera().map(DisplayText),
         taken_at: h.exif.taken_at().map(PhotoDate),
         shot_kelvin: h.kelvin,
+        legend: Some(h.legend).filter(|l| !l.is_empty()).map(Box::new),
     })
+}
+
+/// Quatre encres sans profil lisible : leur couleur serait inventée.
+fn printable(h: &Header, source: &Source) -> Result<()> {
+    if h.ink && !matches!(source, Source::Ink(_)) {
+        return Err(unsupported("CMJN sans profil").because("import.print_colours"));
+    }
+    Ok(())
+}
+
+/// Un profil d'appareil plus gros que cela n'est pas lu.
+const MAX_PROFILE: u64 = 16 << 20;
+
+fn device(path: &Path, soft: bool) -> Result<(Device, Option<String>)> {
+    let mut bytes = Vec::new();
+    File::open(path)?
+        .take(MAX_PROFILE + 1)
+        .read_to_end(&mut bytes)?;
+    if bytes.len() as u64 > MAX_PROFILE {
+        return Err(unsupported("profil trop gros").because("import.not_a_profile"));
+    }
+    Device::open(&bytes, soft)
+}
+
+/// Vérifie qu'un profil d'écran ou d'imprimante sert vraiment dans les deux sens. Rend son nom.
+pub fn profile(path: &Path) -> Result<Option<String>> {
+    let (device, name) = device(path, true)?;
+    let greys = [0.0f32, 0.05, 0.2, 0.5, 1.0].map(|v| [v; 3]);
+    let shown = device.proof(&greys);
+    let sound = |(v, _): &([f32; 3], bool)| v.iter().all(|v| (-0.5..=1.5).contains(v));
+    if !shown.iter().all(sound) {
+        return Err(damaged("profil incohérent").because("import.not_a_profile"));
+    }
+    Ok(name)
 }
 
 /// Image lue, qui rend ses lignes redressées en lumière linéaire.
@@ -101,14 +139,19 @@ impl Photo {
         }
         let (header, samples) = codec::decode(&bytes, max_pixels, fast)?;
         let foreign = encoded && !header.icc.as_deref().is_some_and(icc::is_ours);
-        let input = icc::input(header.icc.as_deref(), header.channels < 3);
+        if encoded && header.ink {
+            return Err(damaged("un export n'est pas en CMJN"));
+        }
+        let input = icc::input(header.icc.as_deref(), header.channels, header.ink);
+        printable(&header, &input.source)?;
         let orientation = if encoded { 1 } else { header.orientation };
         let (w, h) = if orientation > 4 {
             (header.height, header.width)
         } else {
             (header.width, header.height)
         };
-        let channels = if header.channels % 2 == 0 { 4 } else { 3 };
+        let clear = header.channels % 2 == 0 && !header.ink;
+        let channels = if clear { 4 } else { 3 };
         let space = if encoded {
             Space::Encoded
         } else {
@@ -120,6 +163,9 @@ impl Photo {
         let value = |i: u32| {
             let v = i as f32 / max as f32;
             match header.white {
+                // En pour cent d'encre. Un JPEG d'imprimerie est enregistré à l'envers.
+                _ if header.ink && header.kind == Kind::Jpeg => 100.0 * (1.0 - v),
+                _ if header.ink => 100.0 * v,
                 Some(white) => v * white,
                 None if curved => to_linear(v),
                 None => v,
@@ -166,6 +212,16 @@ impl Photo {
 
     fn row(&self, y: usize, out: &mut [f32]) {
         let (n, channels) = (self.header.channels, self.info.channels as usize);
+        if let Source::Ink(t) = &self.source {
+            let width = self.info.width as usize;
+            let ink = |x| {
+                let at = self.stored(x, y) * 4;
+                std::array::from_fn(|c| self.sample(at + c))
+            };
+            let from: Vec<[f32; 4]> = (0..width).map(ink).collect();
+            convert(out, channels, width, |to| t.transform_pixels(&from, to));
+            return;
+        }
         for (x, o) in out.chunks_exact_mut(channels).enumerate() {
             let at = self.stored(x, y) * n;
             for (c, v) in o.iter_mut().take(3).enumerate() {
@@ -173,7 +229,7 @@ impl Photo {
             }
         }
         match &self.source {
-            Source::Srgb => {}
+            Source::Srgb | Source::Ink(_) => {}
             Source::Rgb(t) => {
                 let from: Vec<[f32; 3]> = out
                     .chunks_exact(channels)
@@ -547,6 +603,7 @@ pub fn thumbnail(
     let tags = Tags {
         icc: icc::output(Gamut::Srgb)?,
         shot: None,
+        legend: Legend::default(),
     };
     let file = new_file(output)?;
     codec::write_jpeg(
@@ -602,6 +659,7 @@ pub fn develop_thumbnail(
     let tags = Tags {
         icc: icc::output(Gamut::Srgb)?,
         shot: None,
+        legend: Legend::default(),
     };
     codec::write_jpeg(
         new_file(output)?,
@@ -660,6 +718,17 @@ fn rows(source: &mut dyn Rows, out: Output) -> impl FnMut(&mut [u16]) -> Result<
     }
 }
 
+/// `None` : un profil importé.
+fn gamut(color: OutputColor) -> Option<Gamut> {
+    Some(match color {
+        OutputColor::Srgb => Gamut::Srgb,
+        OutputColor::DisplayP3 => Gamut::DisplayP3,
+        OutputColor::AdobeRgb => Gamut::AdobeRgb,
+        OutputColor::Prophoto => Gamut::Prophoto,
+        OutputColor::Custom { .. } => return None,
+    })
+}
+
 /// `original` : copie de la photo d'origine, pour ses informations de prise de vue.
 pub fn encode(
     input: &Path,
@@ -673,25 +742,24 @@ pub fn encode(
     if info.space != Space::LinearSrgb {
         return Err(damaged("cette image n'est pas dans l'espace de travail"));
     }
-    let gamut = match r.color {
-        OutputColor::Srgb => Gamut::Srgb,
-        OutputColor::DisplayP3 => Gamut::DisplayP3,
-        OutputColor::AdobeRgb => Gamut::AdobeRgb,
-        OutputColor::Prophoto => Gamut::Prophoto,
-        OutputColor::Custom { .. } => return Err(unsupported("espace couleur non livré")),
-    };
+    let gamut = gamut(r.color).ok_or(unsupported("espace couleur non livré"))?;
     let out = Output {
         gamut,
         sixteen_bits: r.bit_depth == BitDepth::Sixteen,
         alpha: r.format != OutputFormat::Jpeg && info.channels == 4,
     };
-    let exif = match original {
-        Some(p) => codec::header(&read(p)?)?.exif,
-        None => Exif::default(),
+    let (exif, legend) = match original {
+        Some(p) => {
+            let h = codec::header(&read(p)?)?;
+            (h.exif, h.legend)
+        }
+        None => (Exif::default(), Legend::default()),
     };
+    let quiet = r.metadata == MetadataPolicy::None;
     let tags = Tags {
         icc: icc::output(gamut)?,
         shot: exif.kept(r.metadata),
+        legend: if quiet { Legend::default() } else { legend },
     };
     let dims = (info.width, info.height);
     let mut make = rows(&mut source, out);
@@ -756,6 +824,25 @@ pub struct Viewer {
     open: Vec<Open>,
     lut: Option<(String, Lut)>,
     mask: Option<Mask>,
+    /// Dernier profil d'appareil, avec ou sans rendu perceptif.
+    device: Option<(String, bool, Arc<Device>)>,
+}
+
+/// Couleur vive des endroits perdus : aucune photo n'est faite de ce magenta pur.
+const ALERT: [f32; 3] = [1.0, 0.0, 1.0];
+
+/// Passe une ligne d'aperçu par l'espace de sortie choisi.
+fn show(proof: &Proof, device: Option<&Device>, line: &mut [[f32; 4]]) {
+    let colours: Vec<[f32; 3]> = line.iter().map(|p| [p[0], p[1], p[2]]).collect();
+    let made = match (device, gamut(proof.color)) {
+        (Some(device), _) => device.proof(&colours),
+        (None, Some(gamut)) => colours.iter().map(|c| gamut.proof(*c)).collect(),
+        (None, None) => return,
+    };
+    for (p, (kept, lost)) in line.iter_mut().zip(made) {
+        let shown = if lost && proof.alert { ALERT } else { kept };
+        p[..3].copy_from_slice(&shown);
+    }
 }
 
 /// Images gardées prêtes : l'original et le résultat de deux photos.
@@ -797,6 +884,28 @@ impl Viewer {
         Ok(Some(Arc::clone(&mask.shade)))
     }
 
+    /// Le profil accompagne la demande si, et seulement si, elle en nomme un.
+    fn device(
+        &mut self,
+        p: &PreviewParams,
+        file: Option<Named<'_>>,
+    ) -> Result<Option<Arc<Device>>> {
+        let wanted = p.proof.filter(|p| gamut(p.color).is_none());
+        let (proof, (key, path)) = match (wanted, file) {
+            (None, None) => return Ok(None),
+            (Some(proof), Some(file)) => (proof, file),
+            _ => return Err(damaged("profil d'épreuve absent ou en trop")),
+        };
+        let soft = proof.intent == ProofIntent::Perceptual;
+        let known = |d: &&(String, bool, Arc<Device>)| d.0 == key && d.1 == soft;
+        if let Some(d) = self.device.as_ref().filter(known) {
+            return Ok(Some(Arc::clone(&d.2)));
+        }
+        let opened = Arc::new(device(path, soft)?.0);
+        self.device = Some((key.to_owned(), soft, Arc::clone(&opened)));
+        Ok(Some(opened))
+    }
+
     fn take(&mut self, (key, path): Named<'_>, tick: Tick<'_>) -> Result<Open> {
         if let Some(i) = self.open.iter().position(|e| e.key == key) {
             return Ok(self.open.remove(i));
@@ -814,13 +923,16 @@ impl Viewer {
         &mut self,
         image: Named<'_>,
         extras: Extras<Named<'_>>,
+        profile: Option<Named<'_>>,
         p: &PreviewParams,
         tick: Tick<'_>,
     ) -> Result<Vec<u8>> {
+        let device = self.device(p, profile)?;
         let lut = self.table(extras.lut)?;
         let mut open = self.take(image, tick)?;
         let protect = self.protect(extras.mask, open.reader.info());
-        let out = protect.and_then(|protect| open.render(Ready { lut, protect }, p));
+        let device = device.as_deref();
+        let out = protect.and_then(|protect| open.render(Ready { lut, protect }, p, device));
         self.keep(open);
         out
     }
@@ -854,7 +966,12 @@ impl Open {
         Ok(white::spot(&mut self.reader, centre, at.radius * w.max(h))?)
     }
 
-    fn render(&mut self, ready: Ready, p: &PreviewParams) -> Result<Vec<u8>> {
+    fn render(
+        &mut self,
+        ready: Ready,
+        p: &PreviewParams,
+        device: Option<&Device>,
+    ) -> Result<Vec<u8>> {
         let v = &p.viewport;
         let region = Region {
             x: v.x,
@@ -882,7 +999,14 @@ impl Open {
         let depth = self.pyramid.depth(&region);
         let developer = Developer::new(&recipe, native, &self.facts, depth)?;
         let used = (!developer.is_neutral()).then_some(&developer);
-        Ok(self.pyramid.render(&mut self.reader, used, &region)?)
+        let Some(proof) = &p.proof else {
+            return Ok(self.pyramid.render(&mut self.reader, used, &region)?);
+        };
+        let finish = |line: &mut [[f32; 4]]| show(proof, device, line);
+        let source = &mut self.reader;
+        Ok(self
+            .pyramid
+            .render_as(source, used, &region, Some(&finish))?)
     }
 }
 
@@ -912,6 +1036,7 @@ pub fn self_test() -> Vec<&'static str> {
         let tags = Tags {
             icc: icc::output(Gamut::Srgb)?,
             shot: None,
+            legend: Legend::default(),
         };
         codec::write_png(&mut bytes, (4, 4), out, tags, &mut rows(&mut new()?, out))?;
         Ok(bytes)

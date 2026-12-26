@@ -79,6 +79,6 @@ Mis à jour à chaque phase. Les versions 0.1 à 0.9 entament les trente-cinq fo
 | H3 | Vingt photos d'essai avec personnes, autorisées par écrit | P0 (E6) | en attente |
 | H4 | Jeu de portraits variés, autorisés par écrit | P4 | **en attente : bloque la preuve de la protection** |
 | H5 | Fichiers RAW des appareils réellement utilisés | P3 | en attente |
-| H7 | Vraies photos d'iPhone (HEIC), et accord sur les brevets du HEVC avant la remise ([ADR-26](ADR/ADR-26-photos-iphone.md)) | P3 | en attente ; les extensions de Microsoft ne sont plus nécessaires |
+| H7 | Vraies photos d'iPhone (HEIC) ; accord sur les brevets du HEVC donné le 26-12-2026 ([ADR-26](ADR/ADR-26-photos-iphone.md)) | P3 | en attente ; les extensions de Microsoft ne sont plus nécessaires |
 | H8 | Accord pour créer un compte Windows d'essai, et couper Internet quelques minutes | diffusion hors de cet ordinateur | en attente |
 | H6 | Clé et budget d'un fournisseur cloud, si souhaité | P8 | facultatif |

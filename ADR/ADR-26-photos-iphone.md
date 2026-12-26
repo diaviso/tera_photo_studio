@@ -1,5 +1,5 @@
 # ADR-26 — Lire les photos HEIC des iPhone
-**Statut :** DÉCIDÉE · révisée et prouvée sur des fichiers calculés le 26-12-2026 · l'accord du titulaire sur les brevets est demandé avant la remise
+**Statut :** DÉCIDÉE · révisée et prouvée sur des fichiers calculés le 26-12-2026 · lecteur gardé dans la copie offerte : accord du titulaire le 26-12-2026
 
 ## Contexte
 L'ami à qui l'application est destinée travaille avec des photos d'iPhone. Elles sont en HEIC : un fichier au format HEIF, dont l'image est une mosaïque de tuiles comprimées en HEVC.
@@ -35,7 +35,7 @@ Le HEVC est couvert par des brevets, distincts de la licence de libde265. L'[ADR
 - [Access Advance](https://accessadvance.com/topic-what-do-we-license/) demande une redevance pour les logiciels HEVC vendus à part d'un appareil. Ces pages ne disent rien d'un logiciel donné.
 - Le [barème Via LA](https://www.via-la.com/licensing-2/hevc-vvc/hevc-vvc-license-fees) affiche 0 $ pour les 100 000 premiers exemplaires de l'année, pour qui a pris une licence.
 
-Une copie offerte à une seule personne présente donc un risque faible, mais pas nul. Ce n'est pas un avis juridique. **Il faudrait revoir ce point avant toute vente ou publication de l'installateur.** Le dépôt public ne contient que le script de construction, pas le décodeur.
+Une copie offerte à une seule personne présente donc un risque faible, mais pas nul. Ce n'est pas un avis juridique. Le titulaire, informé de ce risque, a accepté le 26-12-2026 de garder le lecteur dans la version remise à son ami. **Il faudrait revoir ce point avant toute vente ou publication de l'installateur.** Le dépôt public ne contient que le script de construction, pas le décodeur.
 
 Sans `tp-heic.dll`, l'application fonctionne : elle refuse les HEIC avec un message. L'iPhone peut alors enregistrer en JPEG : Réglages, Appareil photo, Formats, « Le plus compatible ».
 

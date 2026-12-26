@@ -46,7 +46,6 @@ Vous l'offrez à un ami, qui s'en servira dans son travail. Il n'y a donc ni cer
 | Des portraits variés : teints clairs et foncés, tresses, barbes, lunettes, tous âges | Dès que possible | Sans eux, la protection des visages ne peut pas être validée honnêtement |
 | Quelques fichiers RAW de vos appareils | Dès que possible | Vérifier qu'ils sont bien lus : j'en ai essayé dix modèles avec succès, mais trois appareils très récents sont refusés |
 | Deux ou trois photos d'un iPhone, en HEIC, dont une prise debout | Avant de remettre l'application, ou chez votre ami | L'application les lit sans rien acheter, mais je n'ai pu l'essayer que sur des images fabriquées |
-| Votre accord pour joindre le lecteur HEIC à l'application | Avant de la remettre | Il est gratuit et libre, mais le format est couvert par des brevets. Pour une copie offerte, le risque est faible, pas nul ([ADR-26](ADR/ADR-26-photos-iphone.md)) |
 
 Pour toute photo de personne, il faut un accord écrit, donné par un parent pour un enfant. Les photos restent sur votre ordinateur et n'entrent jamais dans le dépôt de code.
 

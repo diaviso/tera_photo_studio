@@ -40,12 +40,12 @@ Les explications détaillées sont dans le dossier [ADR](ADR/README.md).
 |---|---|---|
 | Me dire si le logiciel sera vendu, offert ou réservé à votre équipe | Dès que possible | Certains modèles d'IA sont interdits en usage commercial. En attendant, je suppose qu'il sera vendu. |
 | Une vingtaine de photos avec des personnes : portraits, groupes, nuit | Phase d'essais | Vérifier que le visage et le décor vont bien ensemble |
-| Créer la clé qui signe la liste des modèles d'IA, avec mon aide, et la garder sur une clé USB | Pour la version 0.5 | Sans elle, l'application refuse d'installer un modèle depuis Internet : personne ne doit pouvoir glisser un faux modèle |
+| Créer la clé qui signe la liste des modèles d'IA, avec mon aide, et la garder sur une clé USB | Avant la version 1.0 | Sans elle, l'application refuse d'installer un modèle depuis Internet : personne ne doit pouvoir glisser un faux modèle |
 | Créer la clé qui signe les mises à jour, avec mon aide, sur une autre clé USB que celle des modèles ; dire où les publier | Avant la version 1.0 | Sans elle, l'application n'accepte aucune mise à jour : chaque version s'installe à la main |
-| Le pays et le nom de l'éditeur | Avant la version 0.5 | Obtenir le certificat qui évite l'avertissement de Windows à l'installation |
+| Le pays et le nom de l'éditeur | Avant la version 1.0 | Obtenir le certificat qui évite l'avertissement de Windows à l'installation |
 | Des portraits variés : teints clairs et foncés, tresses, barbes, lunettes, tous âges | Dès que possible | Sans eux, la protection des visages ne peut pas être validée honnêtement |
 | Quelques fichiers RAW de vos appareils | Dès que possible | Vérifier qu'ils sont bien lus : j'en ai essayé dix modèles avec succès, mais trois appareils très récents sont refusés |
-| Me dire si vous utilisez des photos d'iPhone (HEIC) | Dès que possible | La 0.6 ne les lit pas. Windows a besoin de deux extensions Microsoft, dont une à environ 1 €, et ce travail reste à faire |
+| Me dire si vous utilisez des photos d'iPhone (HEIC) | Dès que possible | La 0.9 ne les lit pas. Windows a besoin de deux extensions Microsoft, dont une à environ 1 €, et ce travail reste à faire |
 
 Pour toute photo de personne, il faut un accord écrit, donné par un parent pour un enfant. Les photos restent sur votre ordinateur et n'entrent jamais dans le dépôt de code.
 
@@ -61,26 +61,29 @@ Pour toute photo de personne, il faut un accord écrit, donné par un parent pou
 - **69 images de test**, toutes fabriquées par calcul, servent à vérifier chaque version.
 - **Un contrôle automatique** passe avant chaque enregistrement du travail. Il refuse aussi les mots de passe, les photos et les données personnelles.
 
-## La version 0.6 à essayer
-Elle remplace la 0.4 et reprend vos photos, vos albums, vos étoiles et vos retouches. Une copie de votre ancien catalogue est faite avant. Elle réunit les étapes 0.5 et 0.6.
+## La version 0.9 à essayer
+Elle remplace la 0.6 et reprend vos photos, vos albums, vos étoiles et vos retouches. Une copie de votre ancien catalogue est faite avant. Elle réunit les étapes 0.7, 0.8 et 0.9.
 
 1. Lancez l'installateur. Windows affiche « Éditeur inconnu » : c'est normal tant que l'application n'est pas signée.
-2. Ouvrez un paysage dans le Studio, onglet « Agrandir ». Activez « Ajouter du détail avec l'IA », agrandissez deux fois, puis comparez avec la photo d'origine.
-3. Refaites-le avec un portrait bien délimité dans l'onglet « Personnes » : l'IA travaille le décor, jamais la personne.
-4. Onglet « Réparer » : passez sur une poussière ou une rayure.
-5. Ouvrez l'assistant : il propose des réglages et dit ce qu'il a mesuré. Rien ne change sans votre clic.
-6. Essayez un style et réglez sa force.
-7. Écran « Automatiser » : choisissez un enchaînement, essayez-le sur une photo, puis lancez-le sur quelques-unes.
+2. **Un grand lot.** Importez un dossier de cent photos, sélectionnez-les toutes, agrandissez-les. Dans « Travaux », suspendez, fermez l'application, rouvrez-la, reprenez.
+3. **Deux versions d'une photo.** Dans le Studio, créez une variante et retouchez-la autrement. La première ne bouge pas.
+4. **Coller une partie des réglages.** Copiez une retouche, puis choisissez seulement la lumière, ou seulement les couleurs.
+5. **Avant une impression.** Onglet « Exporter », bouton « Épreuve » : l'écran montre les couleurs que le fichier perdrait.
+6. **Vos étoiles.** Donnez-en à une photo, exportez-la, puis regardez-la dans l'Explorateur de Windows : elles y sont.
+7. **Remettre une sauvegarde.** Réglages, Sauvegardes, « Vérifier », puis « Remettre cette copie ».
 
-Chaque réglage s'enregistre tout seul, dans le catalogue. Le fichier d'origine ne change jamais.
+L'application reste « local uniquement » : rien ne sort de l'ordinateur tant que vous n'ouvrez pas vous-même un service externe. Le mode d'emploi complet est dans [guides/GUIDE_FR.md](guides/GUIDE_FR.md).
 
 ### Ce qu'il faut regarder
-- **Le détail ajouté.** L'IA peut inventer une texture qui n'existait pas. Est-il naturel dans le feuillage, les murs, les tissus ?
-- **La limite entre la personne et le décor.** Elle ne doit pas se voir.
-- **Les têtes oubliées.** Vérifiez les zones colorées dans l'onglet « Personnes ». Regardez surtout les enfants, les coiffures, les voiles, les profils et les personnes de dos.
-- **Les propositions de l'assistant.** Sont-elles justes ? Trop fortes ?
+- **Le détail ajouté par l'IA.** Il peut inventer une texture qui n'existait pas. Est-il naturel dans le feuillage, les murs, les tissus ?
+- **Les têtes oubliées.** Vérifiez les zones colorées dans l'onglet « Personnes ». Regardez surtout les enfants, les coiffures, les voiles, les profils et les personnes de dos. Je ne peux pas le juger à votre place.
+- **Les grands lots.** Une photo refusée dit-elle clairement pourquoi ?
 
-Le catalogue de modèles en ligne reste fermé tant que sa clé de signature n'existe pas. Ce qui manque est écrit dans les [limites connues](KNOWN_LIMITATIONS.md).
+### Ce qui attend une décision de votre part
+- La clé qui signe les mises à jour et la liste des modèles. Sans elle, les deux restent fermées.
+- Un compte et une clé chez un service en ligne, si vous en voulez un. Celui qui est prévu n'a jamais servi pour de vrai.
+
+Ce qui manque est écrit dans les [limites connues](KNOWN_LIMITATIONS.md).
 
 ### Vos sauvegardes
 L'application copie son catalogue chaque jour où vous l'ouvrez : étoiles, albums, étiquettes, notes et retouches. **Elle ne copie pas vos photos.** Un disque peut tomber en panne sans prévenir : gardez vos photos sur deux disques, et demandez de temps en temps une sauvegarde sur le second (Réglages, Sauvegardes, « Sauvegarder dans un dossier »).
@@ -107,7 +110,7 @@ Gardez `catalog ancien` tant que vous n'avez pas vérifié que tout est revenu.
 Rien ne sera acheté ni souscrit sans votre accord.
 
 ## Les risques à connaître
-1. **Les droits des modèles d'IA.** Gratuit ne veut pas dire « vendable » : certains modèles gratuits interdisent l'usage commercial. Les modèles de protection des visages sont trouvés. Celui d'agrandissement reste à régler ; solution de secours : entraîner le nôtre, gratuit lui aussi.
+1. **Les droits des modèles d'IA.** Gratuit ne veut pas dire « vendable » : certains modèles gratuits interdisent l'usage commercial. Les modèles de protection des visages sont trouvés. Celui d'agrandissement aussi : il est gratuit et sa licence permet la vente.
 2. **Le rendu autour des visages.** S'il n'est pas naturel, les photos de personnes seront agrandies sans IA.
 3. **L'ampleur.** 35 fonctions, c'est beaucoup. Les étapes permettent de corriger la direction en route.
 

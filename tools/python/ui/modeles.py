@@ -122,8 +122,11 @@ def shelf(start, work, report):
         app.click('[data-id="model-import"]')
         app.choose(bad)
         app.answer("Importer")
-        report["refus"] = wait("refus expliqué", said, 20)
-        assert cards() == [], "un fichier quelconque est devenu un modèle"
+        wait("refus", lambda: [state for _, state in cards()] == ["failed"], 20)
+        report["refus"] = app.text(".model .warning")
+        assert "pas un modèle ONNX" in report["refus"], report["refus"]
+        app.click('[data-id="model-cancel"]')
+        wait("liste vide", lambda: cards() == [], 10)
         app.click('[data-id="model-import"]')
         app.choose(good)
         app.answer("Importer")

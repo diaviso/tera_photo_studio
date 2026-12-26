@@ -505,8 +505,11 @@ def newer(start, work, report):
         app.click('[data-id="project"]')
         app.click_text('[role="menu"] button', "Mariage d'Awa")
         expect(app, Toutes_les_photos=35)
-    # La mise à jour n'a rien perdu ni changé, dans aucune ligne.
+    # La mise à jour n'a rien perdu ni changé, dans aucune ligne. Les mesures de qualité, elles, sont refaites.
     after = content(data, columns)[1]
+    first = [name.lower() for name in columns["diagnostics"]].index("asset_id")
+    for rows in (before, after):
+        rows["diagnostics"] = sorted(row[first] for row in rows["diagnostics"])
     changed = [t for t in RANGED if before[t] != after[t]]
     assert not changed, {t: list(set(before[t]) ^ set(after[t]))[:4] for t in changed}
     report["lignes_comparees"] = sum(map(len, before.values()))

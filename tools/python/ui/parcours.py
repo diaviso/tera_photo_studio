@@ -26,7 +26,7 @@ from gestes import enlarge_all, fresh, idle, import_folder, overflow, prints, re
 from modeles import MODELS
 from personnes import PEOPLE
 from phototheque import KNOWN
-from pilot import App, wait, windows
+from pilot import App, children, wait, window_text, windows
 from retouche import RETOUCH
 from scenery import SRGB, scene
 from styles import STYLES
@@ -262,12 +262,20 @@ def twice(start, work, report):
     data = fresh(work, "deux")
     with start(data) as app:
         begun = time.monotonic()
-        second = subprocess.run([app.program, f"--data-dir={app.data}"], timeout=20, check=False)
-        report["code"] = second.returncode
+        second = subprocess.Popen([app.program, f"--data-dir={app.data}"])
+        # Sur un bureau qui n'est pas à l'écran, rien ne passe devant : l'application le dit alors dans une boîte.
+        wait("réponse", lambda: second.poll() is not None or windows(second.pid, "#32770"), 20)
+        report["premier_plan"] = second.poll() is not None
+        if not report["premier_plan"]:
+            box = windows(second.pid, "#32770")[0][0]
+            report["dit"] = " ".join(window_text(e) for e in children(box, "Static")).strip()
+            assert "déjà ouvert" in report["dit"], report["dit"]
+            second.kill()
+            second.wait()
         report["duree_s"] = round(time.monotonic() - begun, 2)
         same = windows(title="TeraPhoto Studio")
         report["fenetres"] = len([w for w in same if w[1] == app.pid])
-        assert second.returncode == 0
+        assert not report["premier_plan"] or second.returncode == 0
         assert app.exists(".rail")
 
 

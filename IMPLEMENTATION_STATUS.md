@@ -1,6 +1,6 @@
 # Registre de réalisation
 
-Mis à jour à chaque phase. Les versions 0.1 à 0.6 entament trente fonctions, toutes `PARTIAL` : aucune ne passe encore tous ses tests. Sept devaient être complètes en 0.3 (F02, F05, F06, F14, F15, F24, F34) ; ce qui leur manque est dans le [bilan de P3](docs/16_PLAN_IMPLEMENTATION.md#bilan-de-p3). Le code des essais P0, dans `tools/essais_p0/`, est jetable.
+Mis à jour à chaque phase. Les versions 0.1 à 0.9 entament les trente-cinq fonctions, toutes `PARTIAL` : aucune ne passe encore tous ses tests. Sept devaient être complètes en 0.3 (F02, F05, F06, F14, F15, F24, F34) ; ce qui leur manque est dans le [bilan de P3](docs/16_PLAN_IMPLEMENTATION.md#bilan-de-p3). Le code des essais P0, dans `tools/essais_p0/`, est jetable.
 
 - `PARTIAL` : une étape est livrée et testée. `VERIFIED` : tous les tests liés sont passés en entier. `BLOCKED` : le motif est écrit.
 - **Livrée en** : phase où la fonction est complète. **Vérifiable en** : phase où son dernier test lié peut passer en entier. T27 et T31, qui portent sur toutes les fonctions, s'ajoutent en P10.
@@ -15,7 +15,7 @@ Mis à jour à chaque phase. Les versions 0.1 à 0.6 entament trente fonctions, 
 | E4 | L'accélération GPU marche-t-elle par Windows ML ? | VERIFIED | ADR-05 | oui sur NVIDIA et Intel, réseau refusé au programme ; AMD non testé |
 | E5 | Les workers sont-ils réellement isolés ? | VERIFIED | ADR-04 | oui, GPU compris |
 | E6 | Le raccord visage/fond est-il invisible ? | PARTIAL | ADR-06 : 34 cas mesurés | technique validée ; avis de trois personnes attendu |
-| E7 | Quels modèles avons-nous le droit de livrer ? | PARTIAL | ADR-11 : fiche par besoin | protection : trouvée ; agrandissement : non réglé |
+| E7 | Quels modèles avons-nous le droit de livrer ? | PARTIAL | ADR-11 : fiche par besoin | protection et agrandissement : trouvés, licences permettant la vente ([ADR-19](ADR/ADR-19-agrandissement-0.5.md)) |
 | E8 | L'interface réelle peut-elle être testée automatiquement ? | VERIFIED | `tools/essais_p0/app/test_ui.py` | oui : ouverture, curseur, bouton, mesure, capture |
 
 ## Livrables de P0
@@ -23,7 +23,7 @@ Mis à jour à chaque phase. Les versions 0.1 à 0.6 entament trente fonctions, 
 |---|---|---|---|
 | Dépôt Git et contrôle automatique | PARTIAL | `scripts/check.ps1 -EnLigne` : 17 contrôles bons ; 9 pannes volontaires sur 9 détectées le 24-12-2026 | contrôle local ; pas d'exécution sur un serveur, faute d'hébergement choisi |
 | Outils verrouillés | VERIFIED | `scripts/setup.ps1`, [toolchain.lock.md](toolchain.lock.md) | - |
-| Schémas de contrats | VERIFIED | `cargo test -p tp-protocol` : 13 tests ; [ADR-13](ADR/ADR-13-contrats.md) | commandes des versions 0.1 à 0.4 ; les autres sont écrites dans leur phase |
+| Schémas de contrats | VERIFIED | `cargo test -p tp-protocol` : 13 tests ; [ADR-13](ADR/ADR-13-contrats.md) | commandes des versions 0.1 à 0.9 |
 | Images de test | VERIFIED | `tools/python/fixtures/verify.py` : 69 fichiers relus par d'autres bibliothèques | aucune personne : ne valide pas la détection des visages |
 
 ## Fonctions

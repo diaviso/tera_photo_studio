@@ -368,7 +368,7 @@ function NameChoice(props: { many: boolean; assetId: string | null; size: PixelS
           </div>
         )}
       </Field>
-      <fieldset className="row pack pieces" aria-label={t("name.pieces")}>
+      <fieldset className="row pieces" aria-label={t("name.pieces")}>
         {PIECES.map(([piece, name]) => (
           <button
             type="button"

@@ -1958,6 +1958,10 @@ input[type="range"]:hover::-webkit-slider-thumb {
   margin-top: 4px;
 }
 
+.job-photo {
+  min-height: 1lh;
+}
+
 .mosaic {
   display: flex;
   flex-wrap: wrap;

@@ -196,10 +196,11 @@ function Card(props: { group: Group; crowded: boolean; onExport: (ids: string[])
         {active && (
           <>
             <Bar part={now.part} label={t(`jobs.${kind}`)} />
-            {!counted(kind) && step && <Steps kind={kind} phase={now.phase} part={inside} />}
-            {batch && running?.assetId && (
-              <p className="note ellipsis">
-                <PhotoName assetId={running.assetId} />
+            {/* Toujours là : entre deux photos, les boutons du dessous ne bougent pas. */}
+            {!counted(kind) && <Steps kind={kind} phase={now.phase} part={inside} />}
+            {batch && (
+              <p className="note ellipsis job-photo">
+                {running?.assetId && <PhotoName assetId={running.assetId} />}
               </p>
             )}
           </>

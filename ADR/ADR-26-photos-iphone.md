@@ -52,6 +52,7 @@ Sans `tp-heic.dll`, l'application fonctionne : elle refuse les HEIC avec un mess
 | Comparaison avec libheif : couleurs entières ou réduites, gris, quatre conversions de couleur, tailles impaires | identiques en couleurs entières et en gris ; sinon 1,4 à 2,7 niveaux en moyenne, car nos couleurs réduites sont adoucies, ce qui les rapproche de l'original |
 | Photo recadrée | la partie coupée ne réapparaît pas |
 | Fichier coupé à chaque octet, ou un octet changé partout | aucun arrêt ; jamais de photo incomplète pour un fichier coupé |
+| 1,5 million de fichiers aux octets changés au hasard | aucun arrêt ; 4 ms au plus par fichier |
 | Temps de lecture, sur le PC du titulaire | 0,07 s pour 12 millions de pixels, 0,26 s pour 48 millions |
 | Import dans le moteur isolé, puis agrandissement et export | bon |
 | Vraie photo d'iPhone | **à faire** : aucune sur cet ordinateur |

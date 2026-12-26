@@ -131,9 +131,9 @@ Version 0.3.0 en essai depuis le 25-12-2026. Installateur : 18 points sur 18 (in
 | T07 : effet des corrections de détail | NOT_STARTED | en P5 : les comparer aux images de test `quality/`, déjà prêtes ; netteté adaptée à la taille du fichier final |
 | T35 sur un ordinateur modeste, avec l'image complète et tous les réglages | NOT_STARTED | un autre ordinateur ; avant P9 |
 | Alerte si le cadre coupe quelqu'un, pipette, avertissement pour un TIFF de plusieurs pages, raison exacte d'un refus | fait en P4 | - |
-| Photos d'imprimerie (CMJN), profil ICC importé et épreuve à l'écran | écrit en 0.9 | l'essayer sur la version installée |
-| Variantes, choix des réglages à coller | écrit en 0.9 | l'essayer sur la version installée |
-| Légendes et droits (IPTC, XMP) | écrit en 0.9 | l'essayer sur la version installée |
+| Photos d'imprimerie (CMJN), profil ICC importé et épreuve à l'écran | fait en 0.9 | essayé dans la fenêtre (`epreuve`, `variantes`) |
+| Variantes, choix des réglages à coller | fait en 0.9 | essayé dans la fenêtre (`epreuve`, `variantes`) |
+| Légendes et droits (IPTC, XMP) | fait en 0.9 | essayé dans la fenêtre (`epreuve`, `variantes`) |
 | Étoiles lisibles par un autre logiciel | fait en 0.9 | lues par l'Explorateur de Windows, avec le titre et les droits |
 | Compte Windows standard, ordinateur déconnecté, disque plein, dossier réseau | BLOCKED | inchangé depuis P1 |
 

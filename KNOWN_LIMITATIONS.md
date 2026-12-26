@@ -113,7 +113,7 @@ Version 0.9, 26 décembre 2026. Ce que l'application ne fait pas, ou fait à moi
 | Limite | Conséquence | Prévu |
 |---|---|---|
 | Un lot suspendu termine d'abord la photo en cours | l'arrêt prend jusqu'à la durée d'une photo ; suspendre cette photo seule l'arrête tout de suite, mais elle repart du début | - |
-| Un filigrane refuse une photo dont les personnes ne sont pas délimitées | confirmer les personnes dans l'onglet Personnes, ou choisir un format avec une marge de papier | - |
+| Un filigrane refuse une photo dont les personnes ne sont pas délimitées | confirmer les personnes dans l'onglet Personnes, répondre pour toutes dans la vue « Sans personne » de la bibliothèque, ou choisir un format avec une marge de papier | - |
 | Logo de 2048 pixels de côté au plus | un logo plus grand est réduit | - |
 | Planches-contact en JPEG et au format A4 seulement | un autre papier demande de les redimensionner ailleurs | - |
 

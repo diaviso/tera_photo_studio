@@ -44,7 +44,7 @@ Version 0.7, 25 décembre 2026. Ce que l'application ne fait pas, ou fait à moi
 ## Retouche
 | Limite | Conséquence | Prévu |
 |---|---|---|
-| La recherche des personnes n'a jamais été essayée sur de vrais visages | elle l'a été sur des personnes dessinées et sur dix vraies photos sans personne. Regarder les zones colorées dans l'onglet Personnes, surtout pour les enfants, les coiffures, les voiles, les profils et les personnes de dos | avec les portraits autorisés du titulaire |
+| La recherche des personnes a répondu sur 162 vraies photos, sans que personne vérifie à l'œil chaque tête (ADR-12) | une tête oubliée reste possible. Regarder les zones colorées dans l'onglet Personnes, surtout pour les enfants, les coiffures, les voiles, les profils et les personnes de dos | avec les portraits autorisés du titulaire |
 | Elle peut oublier une personne | l'ajouter à la main dans l'onglet Personnes ; une photo où rien n'est trouvé reste protégée en entier tant qu'on n'a pas confirmé | - |
 | Dès deux personnes, elle ne se fie plus à elle-même | la photo reste protégée en entier jusqu'à votre regard : sur des groupes dessinés, elle en oubliait une sur 10 photos parmi 92 (ADR-12) | quand elle aura été mesurée sur de vrais portraits |
 | Elle peut voir quelqu'un là où il n'y a personne | 4 vraies photos sans personne sur 10 sont encore dites incertaines. La photo reste protégée en entier ; « Il n'y a personne » le corrige, photo par photo | - |

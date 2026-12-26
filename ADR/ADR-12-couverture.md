@@ -34,6 +34,19 @@ La première règle acceptait jusqu'à douze visages nets. Essayée sur 92 group
 
 Désormais, deux personnes ou plus donnent `UNCERTAIN`. Les zones sont déjà dessinées : il reste à vérifier qu'aucune tête n'a été oubliée, puis à confirmer. C'est un geste de plus dès que l'on est deux, et sans ce geste la photo reste entièrement protégée. La règle pourra s'assouplir quand elle aura été mesurée sur de vrais portraits.
 
+## Premières vraies photos (25-12-2026)
+162 photos prêtées par le titulaire pour un essai sur son ordinateur. Seuls des nombres en sont sortis.
+
+| État rendu par l'application | Photos |
+|---|---|
+| `RELIABLE` | 125 |
+| `UNCERTAIN` | 21, dont 9 à plusieurs, 13 avec une personne sans visage net, 10 où aucun visage n'est net |
+| `NONE_FOUND` | 16 |
+
+Un second détecteur de visages, BlazeFace, a regardé les mêmes photos : 163 visages nets, dont 3 que YuNet n'avait pas vus. Sur les photos sans personne selon YuNet et YOLOX, il n'a jamais vu de visage net.
+
+**Ce que cela ne prouve pas.** Personne n'a compté les têtes à l'œil : ces nombres disent ce que l'application répond, pas si elle a raison. La plupart des photos montrent une seule personne, de face. Enfants, voiles, profils et dos ne sont pas comptés à part. La preuve ci-dessous reste due.
+
 ## Preuve attendue en P4
 Sur le corpus de portraits : zéro photo contenant une personne classée `RELIABLE` avec un visage oublié. Taux de `UNCERTAIN` publié séparément.
 

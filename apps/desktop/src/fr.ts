@@ -91,6 +91,10 @@ export const fr = {
   "export.start": "Exporter",
   "export.start_many": "Exporter {n} fichiers",
   "export.never_replaces": "Un fichier existant n'est jamais remplacé.",
+  "export.left": "{n} fichiers ne seront pas écrits",
+  "export.left_one": "{n} fichier ne sera pas écrit",
+  "export.left_which": "Lesquels ?",
+  "export.left_more": "… et {n} autres.",
   "export.done": "Fichier enregistré",
   "export.done_many": "{n} fichiers enregistrés",
   "export.reveal": "Ouvrir le dossier",
@@ -1297,8 +1301,9 @@ export const fr = {
   "toast.looked": "{n} photos regardées",
   "toast.looked_one": "Photo regardée",
   "toast.someone_seen":
-    "{n} photos restent protégées\u00a0: l'application y a vu quelqu'un. Confirmez-les une par une.",
-  "toast.someone_seen_one": "{n} photo reste protégée\u00a0: l'application y a vu quelqu'un.",
+    "{n} photos restent protégées\u00a0: l'application y a peut-être vu quelqu'un. Répondez photo par photo, dans l'onglet Personnes.",
+  "toast.someone_seen_one":
+    "{n} photo reste protégée\u00a0: l'application y a peut-être vu quelqu'un. Répondez dans l'onglet Personnes.",
   "toast.review_first": "Ce résultat attend votre avis avant l'export.",
   "toast.review_some": "{n} photos attendent votre avis avant l'export.",
   "toast.review_some_one": "{n} photo attend votre avis avant l'export.",
@@ -1853,7 +1858,7 @@ export const fr = {
   "view.nobody_seen": "Sans personne",
   "empty.nobody_seen": "Aucune photo sans personne n'attend votre confirmation.",
   "nobody.text":
-    "L'application n'a vu personne sur ces photos. Parcourez-les\u00a0: s'il n'y a vraiment personne, confirmez pour lever les limites.",
+    "L'application n'a reconnu personne sur ces photos. Parcourez-les\u00a0: s'il n'y a vraiment personne, confirmez. Celles où un doute reste gardent leur protection\u00a0: répondez alors photo par photo.",
   "nobody.all": "Il n'y a personne sur ces photos",
   "section.services": "Services externes",
   "section.extensions": "Extensions",

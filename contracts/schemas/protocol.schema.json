@@ -4327,7 +4327,7 @@
       "additionalProperties": false,
       "properties": {
         "items": {
-          "description": "Premiers fichiers du plan ; `total` donne le nombre exact.",
+          "description": "Premiers fichiers du plan ; `total` donne le nombre exact.\nLes rendus refusés viennent en tête.",
           "items": {
             "$ref": "#/$defs/ExportPlanItem"
           },
@@ -4340,6 +4340,13 @@
         "planId": {
           "$ref": "#/$defs/PlanId"
         },
+        "refused": {
+          "description": "Rendus qui ne seront pas produits, parmi `total`.",
+          "format": "uint32",
+          "maximum": 160000,
+          "minimum": 0,
+          "type": "integer"
+        },
         "total": {
           "format": "uint32",
           "maximum": 160000,
@@ -4351,7 +4358,8 @@
         "planId",
         "planHash",
         "items",
-        "total"
+        "total",
+        "refused"
       ],
       "type": "object"
     },

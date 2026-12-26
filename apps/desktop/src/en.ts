@@ -91,6 +91,10 @@ export const en: Record<Key, string> = {
   "export.start": "Export",
   "export.start_many": "Export {n} files",
   "export.never_replaces": "An existing file is never replaced.",
+  "export.left": "{n} files will not be written",
+  "export.left_one": "{n} file will not be written",
+  "export.left_which": "Which ones?",
+  "export.left_more": "… and {n} more.",
   "export.done": "File saved",
   "export.done_many": "{n} files saved",
   "export.reveal": "Open the folder",
@@ -1276,8 +1280,9 @@ export const en: Record<Key, string> = {
   "toast.looked": "{n} photos checked",
   "toast.looked_one": "Photo checked",
   "toast.someone_seen":
-    "{n} photos stay protected: the application saw someone there. Confirm them one by one.",
-  "toast.someone_seen_one": "{n} photo stays protected: the application saw someone there.",
+    "{n} photos stay protected: the application may have seen someone there. Answer one by one, in the People tab.",
+  "toast.someone_seen_one":
+    "{n} photo stays protected: the application may have seen someone there. Answer in the People tab.",
   "toast.review_first": "This result needs your decision before exporting.",
   "toast.review_some": "{n} photos need your decision before exporting.",
   "toast.review_some_one": "{n} photo needs your decision before exporting.",
@@ -1815,7 +1820,7 @@ export const en: Record<Key, string> = {
   "view.nobody_seen": "Without people",
   "empty.nobody_seen": "No photo without people is waiting for your confirmation.",
   "nobody.text":
-    "The application saw nobody in these photos. Look through them: if there really is nobody, confirm to lift the limits.",
+    "The application recognised nobody in these photos. Look through them: if there really is nobody, confirm. Photos where a doubt remains keep their protection: answer for those one by one.",
   "nobody.all": "There is nobody in these photos",
   "section.services": "External services",
   "section.extensions": "Extensions",

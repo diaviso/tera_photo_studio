@@ -1,4 +1,5 @@
 import type {
+  ExportPlanItem,
   ExportSummary,
   JobSummary,
   PixelSize,
@@ -414,6 +415,7 @@ export function ExportPanel(props: {
   const [preparing, setPreparing] = useState<string[] | null>(null);
   const [starting, setStarting] = useState(false);
   const [done, setDone] = useState<{ job: JobSummary; file: ExportSummary | null } | null>(null);
+  const [left, setLeft] = useState<{ count: number; items: ExportPlanItem[] } | null>(null);
   const outcome = useRef<HTMLDivElement>(null);
   const known = useStore(jobs).find((j) => j.jobId === job);
   const step = useStore(progress).get(job ?? "");
@@ -442,6 +444,7 @@ export function ExportPanel(props: {
     };
     setStarting(true);
     setDone(null);
+    setLeft(null);
     try {
       // Les derniers réglages d'abord : l'export porte sur ce que l'on voit.
       await flush();
@@ -463,6 +466,10 @@ export function ExportPanel(props: {
         provenance: c.provenance ?? false,
       });
       const { planId, planHash } = plan;
+      // Dit dès le départ, et gardé après la fin : un fichier absent ne passe jamais inaperçu.
+      if (plan.refused > 0) {
+        setLeft({ count: plan.refused, items: plan.items.filter((i) => i.refusedKey) });
+      }
       const started = await call("export.start", { planId, planHash, collision: c.collision });
       setJob(started.jobId);
       setStarting(false);
@@ -555,6 +562,31 @@ export function ExportPanel(props: {
                 })}
               </p>
             )}
+          </div>
+        )}
+        {left && (
+          <div className="receipt" role="status" data-id="export-left">
+            <p>
+              <strong>{t.count("export.left", left.count)}</strong>
+            </p>
+            {[...new Set(left.items.map((i) => i.refusedKey ?? ""))].map((key) => (
+              <p className="note warning" key={key}>
+                {t.message(key)}
+              </p>
+            ))}
+            <details>
+              <summary>{t("export.left_which")}</summary>
+              <ul className="notes">
+                {left.items.map((i) => (
+                  <li key={`${i.artifactId}-${i.rendition}`}>{i.fileName}</li>
+                ))}
+              </ul>
+              {left.count > left.items.length && (
+                <p className="note">
+                  {t("export.left_more", { n: left.count - left.items.length })}
+                </p>
+              )}
+            </details>
           </div>
         )}
         {done && report && (

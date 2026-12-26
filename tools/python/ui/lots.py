@@ -4,6 +4,7 @@ import csv
 import time
 
 from gestes import enlarge_all, fresh, idle, import_folder, overflow, prints
+from phototheque import counts
 from PIL import Image
 from pilot import wait
 from retouche import pictures
@@ -64,12 +65,17 @@ def lots(start, work, report):
         assert not any(cell[:1] in "=+@" for row in rows for cell in row if cell), "formule possible"
         table.unlink()
 
-        # Un filigrane demande de savoir s'il y a quelqu'un : une seule réponse pour toutes.
+        # Un filigrane demande de savoir s'il y a quelqu'un : une seule réponse pour toutes, sauf
+        # pour celles où le modèle garde un doute.
         app.click('[data-id="nav-library"]')
         app.click('[data-id="view-nobody_seen"]')
         wait("sans personne", lambda: app.exists(".tile"), 10)
         app.click('[data-id="nobody-all"]')
-        wait("réponse donnée", lambda: not app.exists(".tile"), 20)
+        wait("réponse donnée", lambda: counts(app).get("Sans personne") != str(COUNT), 20)
+        time.sleep(1)
+        doubt = int(counts(app).get("Sans personne") or 0)
+        report["doute"] = doubt
+        assert doubt < COUNT, "aucune réponse enregistrée"
         app.click('[data-id="view-all"]')
         app.click('[data-id="nav-jobs"]')
 
@@ -88,6 +94,10 @@ def lots(start, work, report):
         app.click('[data-id="export-start"]')
         wait("export", lambda: app.exists('[data-id="export-done"]'), 300, 0.3)
         report["export"] = app.text('[data-id="export-done"]')
+        report["laissees"] = app.text('[data-id="export-left"]') if doubt else ""
+        assert not doubt or str(doubt) in report["laissees"], report["laissees"]
+        app.screenshot(shots / "laissees.png")
+        report["debordements"] += overflow(app)
 
         # Planche-contact.
         everything(app)
@@ -112,7 +122,7 @@ def lots(start, work, report):
     pages = [f for f in files if "lanche" in f.name or "heet" in f.name]
     images = [f for f in files if f not in pages]
     report["fichiers"], report["pages"] = len(images), [f.name for f in pages]
-    assert len(images) == COUNT, len(images)
+    assert len(images) == COUNT - report["doute"], len(images)
     assert len(pages) == 2, pages
     for f in images:
         with Image.open(f) as image:

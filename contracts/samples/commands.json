@@ -4137,7 +4137,8 @@
       "refusedKey": null
      }
     ],
-    "total": 1
+    "total": 1,
+    "refused": 0
    }
   ]
  },

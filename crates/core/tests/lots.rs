@@ -242,7 +242,7 @@ fn a_watermark_is_written_and_never_over_somebody() {
     // Personne n'a dit s'il y a quelqu'un : la raison le dit, au lieu de proposer une autre place.
     let unsure_room = common::room("lot-filigrane-doute");
     let unsure = open(&unsure_room);
-    let landscapes = photos(&unsure, &unsure_room, 1);
+    let landscapes = photos(&unsure, &unsure_room, 2);
     let made_unsure = unsure.enlarge(&landscapes[0], 2);
     let anywhere = mark(&unsure, "Essai", "bottom_right", true, 0.04);
     let plan = unsure.plan_export(
@@ -255,6 +255,20 @@ fn a_watermark_is_written_and_never_over_somebody() {
         Ok(plan) => plan["items"][0]["refusedKey"].as_str().unwrap().to_owned(),
     };
     assert_eq!(refused, "export.mark_people_unknown");
+
+    // Une photo sur deux a sa réponse : l'autre est comptée, nommée en tête, et n'arrête rien.
+    let sure = &landscapes[1]["assetId"];
+    let answer = json!({"assetIds": [sure], "answer": "nobody", "added": []});
+    assert_eq!(unsure.ok("coverage.confirm", answer)["count"], 1);
+    let both = [unsure.enlarge(&landscapes[1], 2), made_unsure];
+    let out = unsure_room.join("sorties");
+    let plan = unsure.plan_export(&both, marked(&anywhere), &out).unwrap();
+    assert_eq!((&plan["total"], &plan["refused"]), (&json!(2), &json!(1)));
+    assert_eq!(plan["items"][0]["artifactId"], both[1]);
+    assert_eq!(plan["items"][0]["refusedKey"], "export.mark_people_unknown");
+    let done = unsure.export(&both, marked(&anywhere), &out, "rename");
+    assert_eq!(done["report"]["succeeded"], 1, "{done}");
+    assert_eq!(names(&out).len(), 1);
 
     // Retiré de la liste, il ne peut plus servir.
     app.ok("watermark.remove", json!({"watermarkId": corner}));

@@ -415,9 +415,13 @@ dto! {
         plan_hash: Sha256Hex,
         /// Premiers fichiers du plan ; `total` donne le nombre exact.
         #[schemars(length(max = 200))]
+        /// Les rendus refusés viennent en tête.
         items: Vec<ExportPlanItem>,
         #[schemars(range(max = 160_000))]
         total: u32,
+        /// Rendus qui ne seront pas produits, parmi `total`.
+        #[schemars(range(max = 160_000))]
+        refused: u32,
     }
     ExportStartRequest {
         plan_id: PlanId,

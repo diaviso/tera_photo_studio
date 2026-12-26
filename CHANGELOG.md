@@ -25,6 +25,7 @@ Décisions : [ADR-24](ADR/ADR-24-variantes-et-impression-0.9.md).
 - Épreuve à l'écran, dans l'onglet Exporter : les couleurs qui resteront dans le fichier, celles qui seront perdues, et vos profils ICC d'écran ou d'imprimante. C'est une estimation.
 - JPEG et TIFF d'imprimerie (CMJN) : lus quand leur profil de couleur est joint.
 - Réduire le moiré de couleur, à zéro par défaut, jamais sur une photo où une personne est protégée.
+- Corrigé : à l'export, les photos refusées étaient laissées de côté sans rien dire. Leur nombre, leurs noms et la raison s'affichent maintenant.
 - Corrigé : après l'ajout d'une table de couleurs, les autres disparaissaient de la liste jusqu'à la réouverture de l'application.
 
 ## Version 0.8 — en essai (26 décembre 2026)

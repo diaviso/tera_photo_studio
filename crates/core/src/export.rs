@@ -318,6 +318,9 @@ impl Inner {
             ));
         }
         let total = shown.len() as u32;
+        let refused = shown.iter().filter(|i| i.refused_key.is_some()).count() as u32;
+        // L'écran doit pouvoir nommer ce qui manquera, même dans un grand lot.
+        shown.sort_by_key(|i| i.refused_key.is_none());
         shown.truncate(200);
         let folder = folder.to_str().ok_or(Fault::invalid("files.unreadable"))?;
         let body = serde_json::to_string(&Plan {
@@ -331,6 +334,7 @@ impl Inner {
             plan_hash,
             items: shown,
             total,
+            refused,
         })
     }
 

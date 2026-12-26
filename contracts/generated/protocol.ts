@@ -2454,12 +2454,17 @@ renditions: RenditionSpec[]
 export interface ExportPlanResponse {
 /**
  * Premiers fichiers du plan ; `total` donne le nombre exact.
+ * Les rendus refusés viennent en tête.
  * 
  * @maxItems 200
  */
 items: ExportPlanItem[]
 planHash: Sha256Hex
 planId: PlanId
+/**
+ * Rendus qui ne seront pas produits, parmi `total`.
+ */
+refused: number
 total: number
 }
 /**

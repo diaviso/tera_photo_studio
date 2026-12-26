@@ -1405,6 +1405,7 @@ input[type="range"]:hover::-webkit-slider-thumb {
   display: grid;
   grid-template-columns: auto minmax(0, 1fr);
   align-items: center;
+  align-content: start;
   gap: 6px 10px;
   padding: 14px;
   border: 1px solid var(--border);

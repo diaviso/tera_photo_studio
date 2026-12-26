@@ -275,8 +275,9 @@ fn learnt_detail_stops_at_people_and_can_be_made_again() {
         (&guard["verdict"], &guard["classicOnly"]),
         (&json!("PASS"), &json!(false))
     );
+    assert!(!says(&guard["reasonKeys"], "guard.full_protection"));
     for reason in [
-        "guard.full_protection",
+        "guard.blend_checked",
         "guard.learnt_around",
         "guard.people_spared",
     ] {

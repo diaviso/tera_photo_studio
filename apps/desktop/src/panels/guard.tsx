@@ -28,9 +28,11 @@ function verdict(r: GuardReport): { tone: Tone; title: Key } {
     : { tone: "bad", title: "guard.refused" };
 }
 
-/** « Détails fins » se lit en pour cent ; un écart de couleur, en points. */
+/** Une part se lit en pour cent ; un écart de couleur, en points. */
 function shown(t: Translate, key: string, n: number): string {
-  if (key === "guard.detail_kept") return `${Math.round(n * 100)}\u00a0%`;
+  if (key === "guard.detail_kept" || key === "guard.seam") return `${Math.round(n * 100)}\u00a0%`;
+  if (key === "guard.learnt_drift")
+    return `${(n * 100).toLocaleString(t.language, { maximumFractionDigits: 2 })}\u00a0%`;
   return n.toLocaleString(t.language, { maximumFractionDigits: 1 });
 }
 

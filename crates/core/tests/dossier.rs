@@ -97,7 +97,7 @@ fn a_folder_of_photos_goes_through_the_whole_chain() {
     for asset in &assets {
         let same = |i: &&serde_json::Value| i["assetId"] == asset["assetId"];
         let seen = coverage.iter().find(same).unwrap();
-        let side = |k: &str| asset[k].as_u64().unwrap();
+        let side = |k: &str| asset["size"][k].as_u64().unwrap();
         if side("width") * side("height") > MOST {
             add(&mut outcomes, "trop grande pour cet essai");
             continue;

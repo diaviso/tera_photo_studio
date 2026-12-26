@@ -4975,7 +4975,7 @@
    {
     "format": "teraphoto-provenance",
     "schemaVersion": 1,
-    "application": "TeraPhoto Studio 0.7.0",
+    "application": "TeraPhoto Studio 0.8.0",
     "createdAt": "2026-12-24T10:15:00Z",
     "originalSize": {
      "width": 4000,
@@ -5120,7 +5120,7 @@
    {
     "format": "teraphoto-provenance",
     "schemaVersion": 1,
-    "application": "TeraPhoto Studio 0.7.0",
+    "application": "TeraPhoto Studio 0.8.0",
     "createdAt": "2026-12-24T10:15:00Z",
     "originalSize": {
      "width": 4000,

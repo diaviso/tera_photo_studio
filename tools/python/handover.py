@@ -2,7 +2,7 @@
 
 python -I tools/python/handover.py <dossier de l'installateur> <dossier à créer>
 
-Écrit l'installateur, son empreinte et trois pages qui s'ouvrent dans n'importe quel navigateur.
+Écrit l'installateur, son empreinte et des pages qui s'ouvrent dans n'importe quel navigateur.
 """
 
 import hashlib
@@ -18,11 +18,14 @@ ROOT = Path(__file__).resolve().parents[2]
 PAGES = {
     "Commencer ici.html": "guides/remise/COMMENCER_ICI.md",
     "Guide.html": "guides/GUIDE_FR.md",
+    "Guide (English).html": "guides/GUIDE_EN.md",
     "Limites connues.html": "KNOWN_LIMITATIONS.md",
 }
 # Les liens entre documents deviennent des liens entre pages ; les autres redeviennent du texte.
 LINKS = {
     "Guide.html": "Guide.html",
+    "GUIDE_FR.md": "Guide.html",
+    "GUIDE_EN.md": "Guide (English).html",
     "../KNOWN_LIMITATIONS.md": "Limites connues.html",
     "CONFIDENTIALITE.md": "Commencer ici.html#confidentialité",
 }
@@ -55,6 +58,7 @@ def link(found):
 
 def inline(text):
     codes = []
+    text = text.replace("« ", "«\u00a0").replace(" »", "\u00a0»")
 
     def keep(found):
         codes.append(f"<code>{found[1]}</code>")
@@ -74,7 +78,7 @@ def table(lines):
     return f"<table><tr>{head}</tr>" + "".join(f"<tr>{b}</tr>" for b in body) + "</table>"
 
 
-def page(text):
+def page(text, language):
     """Le Markdown employé par nos guides ; toute autre forme arrête la fabrication."""
     out, title = [], ""
     for block in re.split(r"\n\s*\n", text.replace("\r\n", "\n").strip()):
@@ -105,7 +109,9 @@ def page(text):
                 tag = "ul" if kind == "- " else "ol"
                 out.append(f"<{tag}>{items}</{tag}>")
     head = f'<meta charset="utf-8"><meta name="viewport" content="width=device-width"><title>{title}'
-    return f'<!doctype html><html lang="fr"><head>{head}</title><style>{STYLE}</style></head><body>' + ("\n".join(out) + "</body></html>\n")
+    return f'<!doctype html><html lang="{language}"><head>{head}</title><style>{STYLE}</style></head><body>' + (
+        "\n".join(out) + "</body></html>\n"
+    )
 
 
 def main():
@@ -114,14 +120,14 @@ def main():
     installer = source / f"TeraPhoto-Studio-{version}-installateur.exe"
     manifest = source / f"TeraPhoto-Studio-{version}-manifeste.json"
     expected = json.loads(manifest.read_text("utf8"))["files"][installer.name]
-    target.mkdir(parents=True)
+    target.mkdir(parents=True, exist_ok=True)
     copied = shutil.copy2(installer, target)
     with open(copied, "rb") as file:
         if hashlib.file_digest(file, "sha256").hexdigest() != expected:
             raise SystemExit("l'installateur ne correspond pas à son manifeste")
     (target / f"{installer.name}.sha256").write_text(f"{expected}  {installer.name}\n", "utf8")
     for name, path in PAGES.items():
-        (target / name).write_text(page((ROOT / path).read_text("utf8")), "utf8")
+        (target / name).write_text(page((ROOT / path).read_text("utf8"), "en" if "English" in name else "fr"), "utf8")
     for file in sorted(target.iterdir()):
         print(f"{file.stat().st_size:>10}  {file.name}")
 

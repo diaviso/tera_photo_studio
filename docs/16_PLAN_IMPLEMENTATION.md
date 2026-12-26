@@ -194,10 +194,10 @@ Les trois phases sortent ensemble, en version 0.9.0 : elles étaient prêtes en 
 ### P7, traiter 500 photos
 | Test, sur ce qui existe | Résultat |
 |---|---|
-| T14 | en partie : lot de 100 mené jusqu'au bout dans la fenêtre (import 2 min 8 s, agrandissement 34 s, export 41 s, 100 fichiers) ; annulation en 0,8 s puis relance ; trois arrêts brutaux dans un lot de 30, repris sans perte ni doublon. **Le lot de 500 n'a pas encore été mené avec cette version** |
+| T14 | bon sur des images calculées : lot de 500 mené jusqu'au bout dans la fenêtre en 15 min 15 s (import 7 min 39 s, agrandissement 2 min 37 s, enregistrement 3 min 38 s, 500 fichiers, aucun échec) ; lot de 100 ; annulation en 0,8 s puis relance ; trois arrêts brutaux dans un lot de 30, repris sans perte ni doublon |
 | T19 | bon : quatre formats, transparence, profils, position GPS, noms interdits, fichiers déjà présents, planche-contact ; disque plein non essayé |
 | T28 | en partie : NVIDIA et processeur ; AMD non essayé |
-| T29 | en partie : avec 10 000 photos, la bibliothèque s'ouvre et défile, mais une recherche sans résultat a pris 0,49 s, au-delà de la limite d'essai de 0,44 s. Mesure faite sur batterie avec d'autres essais en même temps : **à refaire, seule et sur secteur** |
+| T29 | bon sur secteur, avec 10 000 photos : ouverture 1,4 s, recherche 0,16 à 0,22 s, défilement 5 ms par image, tout choisir 0,16 s. Sur batterie, avec d'autres essais en même temps, une recherche a pris 0,49 s, au-delà de la limite d'essai de 0,44 s |
 | T33 | bon sur des images calculées : lot mené sans intervention, confirmation groupée |
 | T34 | bon : un contrôle par fichier, filigrane jamais posé sur une personne, dimensions exactes ; une photo refusée à l'export est comptée, nommée, avec sa raison |
 

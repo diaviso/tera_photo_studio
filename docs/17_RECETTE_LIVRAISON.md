@@ -41,7 +41,7 @@ La recette est passée sur ce qui existe, sur un seul ordinateur. **La 1.0 n'est
 | 3. Retouche | bon | - |
 | 4. IdentityLock | en partie | la tête garde chaque bit, et aucune voie essayée ne contourne la règle. Bloqué : portraits variés autorisés, regardés par des personnes. Mode Restauration absent : aucun modèle de visage aux droits clairs |
 | 5. 4K, 8K, 16K | bon | dimensions relues dans le fichier ; qualité jamais jugée à l'œil |
-| 6. Lots de 100 et 500 | voir T14 et T33 du doc 16 | images calculées seulement |
+| 6. Lots de 100 et 500 | bon | images calculées seulement |
 | 7. Styles et enchaînements | bon | - |
 | 8. Modèles | en partie | modèles livrés et importés. Bloqué : catalogue en ligne, sans clé d'éditeur ; carte AMD |
 | 9. Service externe | en partie | essayé avec un faux service. Bloqué : aucune vraie clé |

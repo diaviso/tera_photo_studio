@@ -20,6 +20,7 @@ const REASONS: &[(&str, &str)] = &[
     ("import.heic_media", "files.heic_media"),
     ("import.heic_image", "files.heic_image"),
     ("import.heic_video", "files.heic_video"),
+    ("import.heic_both", "files.heic_both"),
     ("import.heic_unusual", "files.heic_unusual"),
     ("import.print_colours", "files.print_colours"),
     ("import.separate_planes", "files.separate_planes"),

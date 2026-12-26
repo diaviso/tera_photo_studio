@@ -4,7 +4,7 @@
 use std::fs;
 use std::path::PathBuf;
 
-use tp_heif::{Error, Missing, decode, is_heif, read, support};
+use tp_heif::{Error, decode, is_heif, read, support};
 
 fn fixture(name: &str) -> Vec<u8> {
     let root = PathBuf::from(std::env::var("CARGO_MANIFEST_DIR").unwrap());
@@ -81,7 +81,6 @@ fn windows_gives_the_pixels_or_says_what_is_missing() {
         println!("NON CONTRÔLÉ : les pixels, il manque à Windows {missing:?}");
         let refusal = decode(&file, &photo).err();
         assert_eq!(refusal, Some(Error::Missing(missing)));
-        assert!([Missing::Media, Missing::Image, Missing::Video].contains(&missing));
         return;
     }
     assert!(decode(&file, &photo).is_ok());

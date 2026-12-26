@@ -21,6 +21,7 @@ fn failed(e: Error) -> Failure {
         Error::Missing(Missing::Media) => absent("import.heic_media"),
         Error::Missing(Missing::Image) => absent("import.heic_image"),
         Error::Missing(Missing::Video) => absent("import.heic_video"),
+        Error::Missing(Missing::Both) => absent("import.heic_both"),
     }
 }
 

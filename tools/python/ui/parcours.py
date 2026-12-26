@@ -4,7 +4,7 @@ python -I tools/python/ui/parcours.py <programme.exe> <msedgedriver.exe> <dossie
 
 Essais : `une`, `lot:100`, `lot:500`, `coupure`, `annuler`, `fermer`, `deux`, `affichage`,
 `scenes` (moments importants, deux thèmes), `captures:fr` et `captures:en` (tailles d'écran), et ceux de la
-photothèque : `tri`, `doublons`, `introuvables`, `reglages`, `stockage`, `sauvegardes`, `ecrans`, `ancien`, `grand` ;
+photothèque : `tri`, `doublons`, `introuvables`, `reglages`, `iphone`, `stockage`, `sauvegardes`, `ecrans`, `ancien`, `grand` ;
 et ceux de la retouche : `retouche`, `cadre`, `zones`, `reparer`, `pipette`, `brut`, `apercu`, `styles`,
 `accorder`, `assistant`, `enchainements`, `ia`, `modeles` ; et celui des lots : `lots`.
 Accessibilité : `acces` (noms, clavier) et `acces-grand` (grand texte, 200 %, animations).

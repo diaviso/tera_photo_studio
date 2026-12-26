@@ -940,6 +940,8 @@ export const fr = {
     "Photo HEIC (iPhone)\u00a0: il manque à Windows l'extension «\u00a0HEIF Image Extension\u00a0», gratuite dans le Microsoft Store.",
   "files.heic_video":
     "Photo HEIC (iPhone)\u00a0: il manque à Windows l'extension «\u00a0HEVC Video Extensions\u00a0», payante (environ 1\u00a0€) dans le Microsoft Store.",
+  "files.heic_both":
+    "Photo HEIC (iPhone)\u00a0: il manque à Windows deux extensions du Microsoft Store, «\u00a0HEIF Image Extension\u00a0», gratuite, et «\u00a0HEVC Video Extensions\u00a0», payante (environ 1\u00a0€).",
   "files.heic_unusual":
     "Photo HEIC particulière (transparente, recadrée ou HDR)\u00a0: pas encore lue",
   "files.print_colours":

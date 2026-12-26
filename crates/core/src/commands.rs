@@ -280,6 +280,7 @@ impl Inner {
             Err(Missing::Media) => "files.heic_media",
             Err(Missing::Image) => "files.heic_image",
             Err(Missing::Video) => "files.heic_video",
+            Err(Missing::Both) => "files.heic_both",
         };
         let (os_name, os_build) = system::windows_version();
         let gpus = system::gpus().into_iter().map(|g| Gpu {

@@ -120,10 +120,12 @@ fn missing() -> Option<Missing> {
     let Some(media) = Media::open() else {
         return Some(Missing::Media);
     };
-    if reader().is_err() {
-        return Some(Missing::Image);
+    match (reader().is_ok(), media.decodes_hevc()) {
+        (true, true) => None,
+        (true, false) => Some(Missing::Video),
+        (false, true) => Some(Missing::Image),
+        (false, false) => Some(Missing::Both),
     }
-    (!media.decodes_hevc()).then_some(Missing::Video)
 }
 
 /// `Ok` : Windows a tout ce qu'il faut pour les photos d'iPhone. N'ouvre aucun fichier.

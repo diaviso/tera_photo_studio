@@ -19,7 +19,7 @@ La documentation de Microsoft ne dit pas si Windows redresse la photo. L'applica
 Un fichier piégé n'atteint ni vos dossiers ni Internet. L'original n'est jamais modifié.
 
 ### 5. Un manque est nommé
-À l'import et dans les réglages, l'application dit laquelle des deux extensions manque, ou s'il manque le pack multimédia des Windows « N ».
+À l'import et dans les réglages, l'application dit laquelle des extensions manque, ou les deux d'un coup, ou s'il manque le pack multimédia des Windows « N ».
 
 ### 6. Refusés, avec un message
 Une image transparente, un recadrage caché dans le fichier et des couleurs HDR : les lire donnerait une image fausse. L'AVIF reste refusé.

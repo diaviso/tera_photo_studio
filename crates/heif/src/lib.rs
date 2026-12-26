@@ -19,6 +19,8 @@ pub enum Missing {
     Image,
     /// L'extension « HEVC Video Extensions ».
     Video,
+    /// Les deux extensions : dites ensemble, pour ne pas découvrir la seconde après la première.
+    Both,
 }
 
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]

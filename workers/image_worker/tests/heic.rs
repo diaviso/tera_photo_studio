@@ -15,6 +15,7 @@ fn absent() -> Option<&'static str> {
         Missing::Media => "import.heic_media",
         Missing::Image => "import.heic_image",
         Missing::Video => "import.heic_video",
+        Missing::Both => "import.heic_both",
     })
 }
 

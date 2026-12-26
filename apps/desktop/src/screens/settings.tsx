@@ -614,12 +614,13 @@ function About() {
               <li key={f.mediaType} data-ready={f.read}>
                 <strong>{FORMATS[f.mediaType] ?? f.mediaType}</strong>
                 <span>
-                  {t(
-                    FORMAT_STATE[Number(f.read) + Number(f.read && f.write)] ??
-                      "settings.format_no",
-                  )}
+                  {!f.read && f.reasonKey
+                    ? t.message(f.reasonKey)
+                    : t(
+                        FORMAT_STATE[Number(f.read) + Number(f.read && f.write)] ??
+                          "settings.format_no",
+                      )}
                 </span>
-                {!f.read && f.reasonKey && <p className="muted">{t.message(f.reasonKey)}</p>}
               </li>
             ))}
           </ul>

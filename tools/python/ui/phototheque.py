@@ -4,10 +4,13 @@ import contextlib
 import shutil
 import sqlite3
 import time
+from pathlib import Path
 
 from gestes import enlarge_all, fresh, idle, import_folder, overflow, prints, ready
 from pilot import wait
 from sources import COPIES, DIFFERENT, library, many
+
+ROOT = Path(__file__).resolve().parents[3]
 
 
 def counts(app):
@@ -336,6 +339,45 @@ def preferences(start, work, report):
         section(app, "display")
         app.click('[data-id="reset"]')
         wait("valeurs d'origine", lambda: app.js(root) == ["dark", "fr"], 10)
+
+
+def iphone(start, work, report):
+    """Photos HEIC : ouvertes si Windows a ses extensions, sinon l'application dit laquelle installer."""
+    source = work / "sources/iphone"
+    shutil.rmtree(source, ignore_errors=True)
+    source.mkdir(parents=True)
+    known = [f"turn-{n}" for n in range(1, 9)] + ["p3", "p3-10bit"]
+    for name in [*known, "cropped"]:
+        shutil.copy(ROOT / f"fixtures/images/heic/{name}.heic", source)
+    before = prints(source)
+    with start(fresh(work, "iphone")) as app:
+        app.click('[data-id="nav-settings"]')
+        app.click('[data-id="section-about"]')
+        box = """const e = [...document.querySelectorAll('.formats li')].find((e) => e.textContent.startsWith('HEIC'));
+            e?.scrollIntoView({block: 'center'}); return e && [e.dataset.ready, e.textContent]"""
+        wait("formats", lambda: app.js(box))
+        ready, text = app.js(box)
+        report["reglages"] = text
+        app.screenshot(work / "iphone-reglages.png")
+        app.press("o", "ctrl", "shift")
+        app.choose(source, folder=True)
+        app.click('[data-id="nav-jobs"]')
+        refused = 1 if ready == "true" else len(known) + 1
+        notes = "return [...document.querySelectorAll('.notes li')].map((e) => e.textContent)"
+        wait("remarques de l'import", lambda: len(app.js(notes)) == refused, 60)
+        said = {line.split(" : ")[0].strip(): line for line in app.js(notes)}
+        report["import"] = sorted({line.split(" : ", 1)[1] for line in said.values()})
+        assert "particulière" in said["cropped.heic"], said
+        app.js("document.querySelector('details').open = true")
+        app.screenshot(work / "iphone-travaux.png")
+        if ready == "true":
+            app.click('[data-id="nav-library"]')
+            shown(app, len(known))
+            app.screenshot(work / "iphone-bibliotheque.png")
+        else:
+            assert said["p3.heic"].split(" : ", 1)[1] in text, (text, said)
+            report["non_controle"] = "la lecture des photos : il manque une extension à Windows"
+    assert prints(source) == before, "original modifié"
 
 
 def storage(start, work, report):
@@ -669,6 +711,7 @@ KNOWN = {
     "doublons": twins,
     "introuvables": lost,
     "reglages": preferences,
+    "iphone": iphone,
     "stockage": storage,
     "sauvegardes": backups,
     "grand": large,

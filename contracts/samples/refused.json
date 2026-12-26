@@ -692,13 +692,6 @@
   }
  },
  {
-  "contract": "provider.list",
-  "why": "commande prévue en P8, pas encore livrée",
-  "at": "",
-  "layer": "rule",
-  "value": {}
- },
- {
   "contract": "shell.run",
   "why": "commande qui n'existe pas",
   "at": "",

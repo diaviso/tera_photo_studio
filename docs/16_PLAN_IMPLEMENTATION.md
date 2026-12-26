@@ -159,7 +159,7 @@ Version 0.4.0 en essai depuis le 25-12-2026. Installateur : 19 points sur 19 (in
 Le gate de P4 n'est donc passé que pour ce qui se mesure sans vrai visage.
 
 ## Bilan de P5 et P6
-Les deux phases sortent ensemble, en version 0.6.0 : l'assistant et les enchaînements se servent de l'IA de la P5, et une version sans l'autre aurait demandé deux séries d'essais. Preuves et mesures : [ADR-18](../ADR/ADR-18-modeles-0.5.md), [ADR-19](../ADR/ADR-19-agrandissement-0.5.md), [ADR-20](../ADR/ADR-20-automatisation-0.6.md). Limites : [KNOWN_LIMITATIONS.md](../KNOWN_LIMITATIONS.md).
+Les deux phases sortent ensemble, en version 0.6.0, le 26-12-2026 : l'assistant et les enchaînements se servent de l'IA de la P5, et une version sans l'autre aurait demandé deux séries d'essais. Preuves et mesures : [ADR-18](../ADR/ADR-18-modeles-0.5.md), [ADR-19](../ADR/ADR-19-agrandissement-0.5.md), [ADR-20](../ADR/ADR-20-automatisation-0.6.md). Limites : [KNOWN_LIMITATIONS.md](../KNOWN_LIMITATIONS.md).
 
 | Test, sur ce qui existe | Résultat |
 |---|---|
@@ -172,6 +172,12 @@ Les deux phases sortent ensemble, en version 0.6.0 : l'assistant et les enchaîn
 | T16 | bon avec un faux serveur : empreinte fausse, coupure, disque court, retour au modèle précédent ; le vrai catalogue attend la clé de l'éditeur |
 | T25 | bon, IA comprise |
 | T28 | en partie : carte graphique NVIDIA et processeur ; le processeur prend le relais ; AMD non essayé |
+| T22 | 19 points sur 19 : installation, ouverture sans aucune connexion en 25 s, réinstallation, désinstallation, données gardées ; un seul ordinateur, non signé |
+| T27 | bon : originaux inchangés à chaque essai, aucune connexion |
+| T31 | bon : captures en français et en anglais, relues par programme : rien ne déborde |
+| T33 | bon : 100 photos importées, agrandies puis exportées ; reprise après une coupure |
+
+Contrôle complet : 16 points sur 16. Sur la photo d'essai de 24 millions de pixels, un curseur répond en 0,09 seconde ou moins dans 95 % des cas, entre 13 et 19 images par seconde.
 
 | Reliquat | Statut | Ce qu'il faut |
 |---|---|---|

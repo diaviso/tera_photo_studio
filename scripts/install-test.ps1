@@ -76,7 +76,7 @@ $attendus = 'teraphoto-studio.exe', 'tp-photo-engine.exe', 'tp-raw.dll', 'tp-ai-
   'DirectML.dll', 'msvcp140.dll', 'msvcp140_1.dll', 'vcruntime140.dll', 'vcruntime140_1.dll', 'licences-tierces.txt', 'uninstall.exe'
 Test-Point 'fichiers installés' (-not ($attendus | Where-Object { $_ -notin $fichiers })) ($fichiers -join ', ')
 $modeles = @(Get-ChildItem (Join-Path $dossier 'modeles') -File -ErrorAction Ignore | ForEach-Object Name)
-Test-Point 'modèles d'IA livrés' ($modeles.Count -eq 5) ($modeles -join ', ')
+Test-Point 'modèles livrés' ($modeles.Count -eq 5) ($modeles -join ', ')
 Test-Point 'menu Démarrer' (Test-Path $raccourci)
 $fiche = Get-ItemProperty $cle
 Test-Point 'fiche de Windows' ($fiche.DisplayVersion -eq $version) "$($fiche.DisplayName) $($fiche.DisplayVersion), $($fiche.Publisher)"

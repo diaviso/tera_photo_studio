@@ -30,6 +30,7 @@ const TITLE: &str = "TeraPhoto Studio";
 /// Fichiers livrés à côté de l'application, et leur empreinte.
 const ENGINE: [&str; 2] = ["tp-photo-engine.exe", env!("TP_ENGINE_SHA256")];
 const RAW: [&str; 2] = ["tp-raw.dll", env!("TP_RAW_SHA256")];
+const HEIC: [&str; 2] = ["tp-heic.dll", env!("TP_HEIC_SHA256")];
 const FINDER: [&str; 2] = ["tp-ai-engine.exe", env!("TP_FINDER_SHA256")];
 const RUNTIME: [&str; 2] = ["onnxruntime.dll", env!("TP_RUNTIME_SHA256")];
 /// Bibliothèques de Microsoft dont la précédente a besoin : un PC neuf ne les a pas.
@@ -391,6 +392,7 @@ fn describe(app: &AppHandle) -> Result<Config, Box<dyn std::error::Error>> {
         data,
         worker: shipped(ENGINE),
         raw: Some(shipped(RAW)),
+        heic: Some(shipped(HEIC)),
         detector: Some(Detector {
             program: shipped(FINDER),
             runtime: shipped(RUNTIME),

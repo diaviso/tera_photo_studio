@@ -312,11 +312,16 @@
    "path": "heic/cropped.heic",
    "sha256": "e13690789d649305a48ea732192155e689dfe93e11c9a3c2e37d308ce380d79b",
    "bytes": 1578,
-   "about": "Recadrage caché : refusé, la partie coupée ne doit pas réapparaître",
+   "about": "Recadrée : la partie coupée ne doit pas réapparaître",
    "tests": [
-    "T26"
+    "T03"
    ],
-   "expect": "refuse"
+   "expect": "open",
+   "size": [
+    80,
+    48
+   ],
+   "depth": 8
   },
   {
    "path": "heic/hdr.heic",

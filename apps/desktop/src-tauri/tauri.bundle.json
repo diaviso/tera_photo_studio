@@ -7,6 +7,7 @@
     "resources": {
       "binaries/licences-tierces.txt": "licences-tierces.txt",
       "binaries/tp-raw.dll": "tp-raw.dll",
+      "binaries/tp-heic.dll": "tp-heic.dll",
       "binaries/onnxruntime.dll": "onnxruntime.dll",
       "binaries/DirectML.dll": "DirectML.dll",
       "binaries/msvcp140.dll": "msvcp140.dll",

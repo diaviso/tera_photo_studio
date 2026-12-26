@@ -6,12 +6,13 @@ use std::{env, error::Error, fs, path::Path};
 use sha2::{Digest, Sha256};
 
 /// Fichier livré, et nom de son empreinte dans l'application.
-const SHIPPED: [(&str, &str); 9] = [
+const SHIPPED: [(&str, &str); 10] = [
     (
         "tp-photo-engine-x86_64-pc-windows-msvc.exe",
         "TP_ENGINE_SHA256",
     ),
     ("tp-raw.dll", "TP_RAW_SHA256"),
+    ("tp-heic.dll", "TP_HEIC_SHA256"),
     (
         "tp-ai-engine-x86_64-pc-windows-msvc.exe",
         "TP_FINDER_SHA256",

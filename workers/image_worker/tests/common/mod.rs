@@ -23,18 +23,17 @@ pub struct Worker {
     pub reason: Option<String>,
 }
 
-/// Le moteur cherche `tp-raw.dll` à côté de lui : la mettre là si elle a été construite
-/// (`scripts/libraw.ps1`).
+/// Le moteur cherche ses lecteurs à côté de lui : les mettre là s'ils ont été construits
+/// (`scripts/libraw.ps1`, `scripts/heic.ps1`).
 fn program() -> PathBuf {
     let program = PathBuf::from(env!("CARGO_BIN_EXE_tp-image-worker"));
-    let (built, wanted) = (
-        local("libraw/tp-raw.dll"),
-        program.with_file_name("tp-raw.dll"),
-    );
-    let length = |p: &Path| fs::metadata(p).map(|m| m.len()).ok();
-    if length(&built).is_some() && length(&built) != length(&wanted) {
-        // Un autre essai peut la copier ou l'utiliser au même moment.
-        let _ = fs::copy(&built, &wanted);
+    for (folder, name) in [("libraw", "tp-raw.dll"), ("libde265", "tp-heic.dll")] {
+        let (built, wanted) = (local(folder).join(name), program.with_file_name(name));
+        let length = |p: &Path| fs::metadata(p).map(|m| m.len()).ok();
+        if length(&built).is_some() && length(&built) != length(&wanted) {
+            // Un autre essai peut la copier ou l'utiliser au même moment.
+            let _ = fs::copy(&built, &wanted);
+        }
     }
     program
 }
@@ -73,7 +72,7 @@ impl Worker {
         let _ = fs::remove_dir_all(&dir);
         fs::create_dir_all(&dir).unwrap();
         let mut child = Command::new(program())
-            .arg("--raw")
+            .args(["--raw", "--heic"])
             .current_dir(&dir)
             .stdin(Stdio::piped())
             .stdout(Stdio::piped())

@@ -89,6 +89,9 @@ def heic(path, e):
         chart = read_cv("colour/chart-display-p3.tif") / 257
         gap = np.abs(a / (257 if a.dtype == np.uint16 else 1) - chart).reshape(4, 32, 6, 32, 3)[:, 8:24, :, 8:24]
         check(path, gap.max() <= 3, f"couleurs fausses, écart {gap.max():.1f}")
+    elif path == "heic/cropped.heic":
+        gap = np.abs(a.astype(int) - read_cv("orientation/upright.png")[24:72, 40:120].astype(int))
+        check(path, np.percentile(gap, 98) <= 8, "recadrage faux")
 
 
 def odd_heic(path):
@@ -98,13 +101,12 @@ def odd_heic(path):
         return check(path, (BASE / "images" / path).read_bytes()[4:12] == b"ftypavif", "n'est pas un AVIF")
     try:
         image = pillow_heif.open_heif(BASE / "images" / path)
-        size, codes = image.size, image.info.get("nclx_profile") or {}
+        codes = image.info.get("nclx_profile") or {}
         np.asarray(image)
     except (OSError, ValueError, RuntimeError, SyntaxError, EOFError, IndexError):
         return check(path, name in ("truncated.heic", "bomb.heic"), "illisible par libheif")
-    if name == "hdr.heic":
-        return check(path, codes.get("transfer_characteristics") == 16, "n'est pas en HDR")
-    return check(path, name == "cropped.heic" and size == (80, 48), f"libheif l'ouvre en {size}")
+    hdr = name == "hdr.heic" and codes.get("transfer_characteristics") == 16
+    return check(path, hdr, "libheif l'ouvre et il n'est pas en HDR")
 
 
 def tonal():

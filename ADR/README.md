@@ -11,7 +11,7 @@ Une ADR consigne une décision, sa raison et la manière de revenir en arrière.
 |---|---|---|
 | [01](ADR-01-stack.md) | Moteur image en Rust, Python hors produit | DÉCIDÉE · prouvée |
 | [02](ADR-02-couleur.md) | Profondeur et espaces couleur | DÉCIDÉE · prouvée |
-| [03](ADR-03-formats.md) | Formats et codecs | DÉCIDÉE · prouvée, sauf HEIC et certains RAW |
+| [03](ADR-03-formats.md) | Formats et codecs | DÉCIDÉE · prouvée, sauf certains RAW |
 | [04](ADR-04-permissions.md) | Isolation des processus et confirmations | DÉCIDÉE · prouvée |
 | [05](ADR-05-gpu.md) | Un seul moteur d'inférence, accélération par étages | DÉCIDÉE · prouvée, sauf AMD |
 | [06](ADR-06-composition.md) | Composition protégée et raccord visage/fond | DÉCIDÉE · preuve technique ; avis de trois personnes attendu |
@@ -34,4 +34,4 @@ Une ADR consigne une décision, sa raison et la manière de revenir en arrière.
 | [22](ADR-22-version-candidate-0.9.md) | Version 0.9 : restaurer, mettre à jour, demander de l'aide | DÉCIDÉE · clé à créer, adresse à choisir |
 | [24](ADR-24-variantes-et-impression-0.9.md) | Version 0.9 : variantes, légendes, impression | DÉCIDÉE |
 | [25](ADR-25-remise-a-une-personne.md) | Une remise gratuite, à une seule personne | DÉCIDÉE · licence Visual Studio à accepter |
-| [26](ADR-26-photos-iphone.md) | Lire les photos HEIC des iPhone | DÉCIDÉE · écrite, à prouver avec les extensions de Microsoft |
+| [26](ADR-26-photos-iphone.md) | Lire les photos HEIC des iPhone | DÉCIDÉE · prouvée sur des fichiers calculés ; vraie photo à essayer, accord du titulaire sur les brevets demandé |

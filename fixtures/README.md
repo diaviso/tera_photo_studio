@@ -14,7 +14,7 @@ Toutes les images de `images/` sont **calculées** par `tools/python/fixtures/ge
 | `quality/` | décor net, puis réduit, bruité ou compressé, pour mesurer un gain réel |
 | `protection/` | zone protégée dessinée, son masque, et une copie altérée d'un seul bit |
 | `tiff/`, `webp/` | variantes de TIFF ; WebP avec et sans perte, transparent, tourné, animé |
-| `heic/` | fichiers bâtis comme ceux d'un iPhone : mosaïque, huit sens, Display P3, 10 bits, et cinq à refuser |
+| `heic/` | fichiers bâtis comme ceux d'un iPhone : mosaïque, huit sens, Display P3, 10 bits, une recadrée, et quatre à refuser |
 | `hostile/` | fichiers coupés, abîmés ou piégés |
 
 ## Ce qui n'est pas dans le dépôt

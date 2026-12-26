@@ -84,18 +84,11 @@ En bas à gauche, l'application dit si elle travaille. Elle indique aussi « Hor
 Glissez des photos ou un dossier dans la fenêtre. Vous pouvez aussi utiliser le bouton « Importer », ou « Importer un dossier ».
 
 - **Formats lus** : JPEG, PNG, TIFF, WebP et les RAW de nombreux appareils.
-- **Photos d'iPhone (HEIC)** : Windows doit avoir deux extensions, voir ci-dessous.
+- **Photos d'iPhone (HEIC)** : lues directement, sans rien installer.
 - **Formats refusés** : les RAW de quelques appareils très récents. L'application le dit avec un message.
 - Vos fichiers restent dans leurs dossiers. L'application garde leur emplacement et une vignette.
 - Une photo déjà présente n'est pas ajoutée deux fois.
 - Un fichier peut peser 1 Go au plus.
-
-**Pour les photos d'iPhone**, installez depuis le Microsoft Store :
-
-1. « HEIF Image Extension », gratuite ;
-2. « HEVC Video Extensions », à environ 1 €.
-
-Importez ensuite de nouveau vos photos. Dans les Réglages, la case « HEIC (iPhone) » dit si tout est là, ou ce qui manque. Sans ces extensions, un iPhone peut aussi donner des JPEG : Réglages de l'iPhone, Appareil photo, Formats, « Le plus compatible ».
 
 L'application mesure ensuite chaque photo et cherche les personnes, sur votre ordinateur. Vous pouvez continuer à travailler pendant ce temps. Si un fichier a été refusé, la raison est dans « Travaux », sous « À noter ».
 
@@ -561,7 +554,7 @@ Dans les deux cas, vos photos, vos fichiers exportés et les sauvegardes faites 
 Les plus utiles à connaître :
 
 - L'installateur n'est pas signé, et l'application n'a été essayée que sur un ordinateur.
-- Les photos HEIC des iPhone demandent deux extensions de Windows, dont une payante. La lumière HDR, la profondeur du mode Portrait et la vidéo d'une Live Photo ne sont pas reprises.
+- Les photos HEIC transparentes ou HDR sont refusées. La lumière HDR ajoutée par l'iPhone, la profondeur du mode Portrait et la vidéo d'une Live Photo ne sont pas reprises. Si une photo d'iPhone ne s'ouvre pas, l'iPhone peut enregistrer les suivantes en JPEG : Réglages de l'iPhone, Appareil photo, Formats, « Le plus compatible ».
 - Un TIFF de plusieurs pages n'est lu qu'à sa première page.
 - La recherche des personnes peut oublier quelqu'un, ou voir quelqu'un là où il n'y a personne.
 - Le détail ajouté par l'IA est estimé. Il n'a pas encore été jugé sur de vraies photos.

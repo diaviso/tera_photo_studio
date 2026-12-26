@@ -3,7 +3,6 @@
 use std::thread;
 
 use serde::Serialize;
-use tp_heif::Missing;
 use tp_platform::system;
 use tp_protocol::commands::*;
 use tp_protocol::common::*;
@@ -274,14 +273,8 @@ impl Inner {
         };
         let raw = self.launcher.reads_raw();
         let no_raw = if raw { "" } else { "files.raw_absent" };
-        // Les textes sont ceux de l'import : ils disent quoi installer.
-        let no_heic = match tp_heif::support() {
-            Ok(()) => "",
-            Err(Missing::Media) => "files.heic_media",
-            Err(Missing::Image) => "files.heic_image",
-            Err(Missing::Video) => "files.heic_video",
-            Err(Missing::Both) => "files.heic_both",
-        };
+        let heic = self.launcher.reads_heic();
+        let no_heic = if heic { "" } else { "files.heic_absent" };
         let (os_name, os_build) = system::windows_version();
         let gpus = system::gpus().into_iter().map(|g| Gpu {
             name: crate::names::display(&g.name),
@@ -310,7 +303,7 @@ impl Inner {
                 format("image/tiff", true, true, ""),
                 format("image/webp", true, true, ""),
                 format("image/x-raw", raw, false, no_raw),
-                format("image/heic", no_heic.is_empty(), false, no_heic),
+                format("image/heic", heic, false, no_heic),
             ],
         })
     }

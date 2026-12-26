@@ -342,12 +342,12 @@ def preferences(start, work, report):
 
 
 def iphone(start, work, report):
-    """Photos HEIC : ouvertes si Windows a ses extensions, sinon l'application dit laquelle installer."""
+    """Photos HEIC : le lecteur livré les ouvre, et une photo particulière est refusée avec sa raison."""
     source = work / "sources/iphone"
     shutil.rmtree(source, ignore_errors=True)
     source.mkdir(parents=True)
-    known = [f"turn-{n}" for n in range(1, 9)] + ["p3", "p3-10bit"]
-    for name in [*known, "cropped"]:
+    known = [f"turn-{n}" for n in range(1, 9)] + ["single", "cropped", "p3", "p3-10bit"]
+    for name in [*known, "hdr"]:
         shutil.copy(ROOT / f"fixtures/images/heic/{name}.heic", source)
     before = prints(source)
     with start(fresh(work, "iphone")) as app:
@@ -362,21 +362,17 @@ def iphone(start, work, report):
         app.press("o", "ctrl", "shift")
         app.choose(source, folder=True)
         app.click('[data-id="nav-jobs"]')
-        refused = 1 if ready == "true" else len(known) + 1
+        assert ready == "true", text
         notes = "return [...document.querySelectorAll('.notes li')].map((e) => e.textContent)"
-        wait("remarques de l'import", lambda: len(app.js(notes)) == refused, 60)
+        wait("remarques de l'import", lambda: len(app.js(notes)) == 1, 60)
         said = {line.split(" : ")[0].strip(): line for line in app.js(notes)}
         report["import"] = sorted({line.split(" : ", 1)[1] for line in said.values()})
-        assert "particulière" in said["cropped.heic"], said
+        assert "particulière" in said["hdr.heic"], said
         app.js("document.querySelector('details').open = true")
         app.screenshot(work / "iphone-travaux.png")
-        if ready == "true":
-            app.click('[data-id="nav-library"]')
-            shown(app, len(known))
-            app.screenshot(work / "iphone-bibliotheque.png")
-        else:
-            assert said["p3.heic"].split(" : ", 1)[1] in text, (text, said)
-            report["non_controle"] = "la lecture des photos : il manque une extension à Windows"
+        app.click('[data-id="nav-library"]')
+        shown(app, len(known))
+        app.screenshot(work / "iphone-bibliotheque.png")
     assert prints(source) == before, "original modifié"
 
 

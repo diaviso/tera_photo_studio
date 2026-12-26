@@ -11,7 +11,7 @@ Windows 11 x64, VS Code, Git, MSVC C++ Build Tools et Windows SDK, Rust stable M
 | GPU | NVIDIA RTX 5060 Laptop 8 Go et Intel intégré | permet de tester deux des trois marques |
 | Outils | Git, Node 24, pnpm 10, Rust 1.100, Visual Studio Build Tools 2022, SDK 26100, WebView2, Python 3.12 | versions à verrouiller |
 | Ajoutés en P0 | PowerShell 7.7.1, dépôt Git local, pilote Edge 159.0.4402.78 | versions dans [toolchain.lock.md](../toolchain.lock.md) |
-| Absents | machine virtuelle de test, extensions HEIF et HEVC, machine AMD, PC modeste (8 Go) | toujours absents au 25-12-2026 : HEIC et l'essai sans Internet restent bloqués ; le reste avant P9 |
+| Absents | machine virtuelle de test, machine AMD, PC modeste (8 Go) | toujours absents au 25-12-2026 : l'essai sans Internet reste bloqué ; le reste avant P9 |
 
 Workflow dev cible à implémenter :
 ~~~powershell
@@ -28,6 +28,7 @@ Scripts Set-StrictMode, ErrorActionPreference Stop, chemins validés, exit codes
 - setup.ps1 (**livré**) : inventaire des versions verrouillées ; -Installer prépare Python, pnpm, cargo-deny et le contrôle avant enregistrement ; pas de bypass executionpolicy.
 - generate.ps1 (**livré**) : schémas, types TypeScript, et images de test avec -Images.
 - libraw.ps1 (**livré en 0.3**) : lecteur RAW à part, `tp-raw.dll`, à partir des sources officielles de LibRaw, libjpeg-turbo et zlib, aux versions fixées et contrôlées. Il les télécharge si elles manquent ; build.ps1 le lance si la DLL n'est pas là.
+- heic.ps1 (**livré en 0.9.1**) : lecteur des photos HEIC à part, `tp-heic.dll`, à partir des sources officielles de libde265, à une version vérifiée. Sans elle, l'application refuse les HEIC et le dit.
 - build.ps1 (**livré**) : interface, moteur photo et lecteur RAW avec leur empreinte, licences jointes, moteur d'analyse et modèles, application et installateur. En 0.9, il écrit aussi la liste des composants (`…-composants.cdx.json`, format CycloneDX 1.6) et le manifeste (`…-manifeste.json` : version, commit, empreintes, présence d'une signature).
 - install-test.ps1 (**livré**) : installe, ouvre, relève les connexions réseau, réinstalle, désinstalle et vérifie que le catalogue reste. `-Effacement` essaie aussi la suppression des données : les vraies sont mises de côté, puis remises.
 - check.ps1 (**livré**) : documents, images de test, secrets et données personnelles, format, analyse, tests, contrats, licences ; code de sortie 1 si un seul contrôle échoue. -Rapide avant chaque enregistrement Git ; -EnLigne ajoute les alertes de sécurité publiées. Provider réel opt-in.

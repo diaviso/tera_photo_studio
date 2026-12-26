@@ -372,12 +372,40 @@ fn a_replaced_raw_reader_is_never_loaded() {
     assert_eq!(app.import(vec![photo])["report"]["succeeded"], 1);
 }
 
-/// Le moteur isolé lit la photo d'iPhone, ou l'import dit ce qu'il manque à Windows : la même
-/// raison que dans les réglages.
+/// La licence du lecteur HEIC permet de le remplacer. Un fichier qui n'est pas ce lecteur ne
+/// doit pourtant rien casser.
 #[test]
-fn an_iphone_photo_opens_or_the_import_says_what_to_install() {
+fn a_false_heic_reader_is_harmless() {
+    let room = room("faux-heic");
+    let engine = worker().0.with_file_name("faux-heic");
+    fs::create_dir_all(&engine).unwrap();
+    let mut config = config(&room);
+    let program = engine.join("tp-photo-engine.exe");
+    fs::copy(&config.worker.path, &program).unwrap();
+    config.worker.path = program;
+    let fake = engine.join("tp-heic.dll");
+    fs::write(&fake, b"pas une bibliotheque").unwrap();
+    config.heic = Some(Shipped {
+        path: fake,
+        sha256: "0".repeat(64),
+    });
+    config.raw = None;
+    let app = try_open(config).unwrap();
+    let photo = room.join("photos/a.png");
+    picture(&photo, 40, 30, 1);
+    let iphone = room.join("photos/b.heic");
+    fs::copy(root().join("fixtures/images/heic/turn-6.heic"), &iphone).unwrap();
+    let report = app.import(vec![photo, iphone])["report"].clone();
+    assert_eq!(report["succeeded"], 1);
+    assert_eq!(report["items"][0]["reasonKey"], "files.heic_absent");
+}
+
+/// Le moteur isolé lit la photo d'iPhone. Sans son lecteur, l'import donne la même raison que
+/// les réglages.
+#[test]
+fn an_iphone_photo_opens_or_the_import_says_why() {
     let room = room("heic");
-    for name in ["turn-6", "cropped", "avif"] {
+    for name in ["turn-6", "hdr", "avif"] {
         let from = root().join(format!("fixtures/images/heic/{name}.heic"));
         fs::copy(from, room.join(format!("photos/{name}.heic"))).unwrap();
     }
@@ -393,7 +421,7 @@ fn an_iphone_photo_opens_or_the_import_says_what_to_install() {
         item.map(|i| i["reasonKey"].clone())
     };
     assert_eq!(why("avif.heic"), Some(json!("files.unsupported")));
-    assert_eq!(why("cropped.heic"), Some(json!("files.heic_unusual")));
+    assert_eq!(why("hdr.heic"), Some(json!("files.heic_unusual")));
     if heic["read"] == false {
         println!(
             "NON CONTRÔLÉ : la lecture d'une photo HEIC, {}",

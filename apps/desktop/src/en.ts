@@ -919,15 +919,8 @@ export const en: Record<Key, string> = {
   "files.too_many": "Beyond 100,000 files",
   "files.unreadable": "Unreadable file",
   "files.unsupported": "Format not supported yet",
-  "files.heic_media":
-    "HEIC photo (iPhone): Windows is missing its “Media Feature Pack”. Add it in Settings, System, Optional features.",
-  "files.heic_image":
-    "HEIC photo (iPhone): Windows is missing the “HEIF Image Extension”, free in the Microsoft Store.",
-  "files.heic_video":
-    "HEIC photo (iPhone): Windows is missing the “HEVC Video Extensions”, sold for about €1 in the Microsoft Store.",
-  "files.heic_both":
-    "HEIC photo (iPhone): Windows is missing two Microsoft Store extensions, the free “HEIF Image Extension” and the “HEVC Video Extensions”, sold for about €1.",
-  "files.heic_unusual": "Unusual HEIC photo (transparent, cropped or HDR): not supported yet",
+  "files.heic_absent": "The HEIC (iPhone) photo reader is missing. Install the application again.",
+  "files.heic_unusual": "Unusual HEIC photo (transparent or HDR): not supported yet",
   "files.print_colours":
     "Photo in printing colours (CMYK) without a usable colour profile: its true colours are unknown",
   "files.separate_planes": "TIFF with separate colour planes, not supported yet",

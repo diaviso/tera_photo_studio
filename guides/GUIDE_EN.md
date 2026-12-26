@@ -84,18 +84,11 @@ At the bottom left, the application says whether it is working. It also shows �
 Drag photos or a folder into the window. You can also use the “Import” button, or “Import a folder”.
 
 - **Formats it reads**: JPEG, PNG, TIFF, WebP and the RAW files of many cameras.
-- **iPhone photos (HEIC)**: Windows needs two extensions, see below.
+- **iPhone photos (HEIC)**: read directly, with nothing to install.
 - **Formats it refuses**: the RAW files of a few very recent cameras. The application tells you with a message.
 - Your files stay in their folders. The application keeps their location and a thumbnail.
 - A photo already present is not added twice.
 - A file can be 1 GB at most.
-
-**For iPhone photos**, install from the Microsoft Store:
-
-1. “HEIF Image Extension”, free;
-2. “HEVC Video Extensions”, about €1.
-
-Then import your photos again. In Settings, the “HEIC (iPhone)” box says whether everything is there, or what is missing. Without these extensions, an iPhone can also produce JPEG files: iPhone Settings, Camera, Formats, “Most Compatible”.
 
 The application then measures each photo and looks for people, on your computer. You can go on working meanwhile. If a file was refused, the reason is in “Jobs”, under “Worth noting”.
 
@@ -561,7 +554,7 @@ In both cases, your photos, your exported files and the backups made in another 
 The most useful ones to know:
 
 - The installer is not signed, and the application has only been tried on one computer.
-- HEIC photos from iPhones need two Windows extensions, one of them paid. HDR light, Portrait depth and the video of a Live Photo are not kept.
+- Transparent or HDR HEIC photos are refused. The HDR light added by the iPhone, Portrait depth and the video of a Live Photo are not kept. If an iPhone photo does not open, the iPhone can save the next ones as JPEG: iPhone Settings, Camera, Formats, “Most Compatible”.
 - Only the first page of a multi-page TIFF is read.
 - The search for people may miss someone, or see someone where there is nobody.
 - The detail added by AI is estimated. It has not yet been judged on real photos.

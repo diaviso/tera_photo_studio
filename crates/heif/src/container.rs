@@ -1,20 +1,84 @@
 //! Structure d'un fichier HEIF (ISO/IEC 23008-12) : des boîtes emboîtées. Rien n'est cru sur
 //! parole : chaque longueur est vérifiée, chaque liste est bornée.
 
+use std::collections::HashMap;
+use std::ops::Range;
+use std::sync::Arc;
+
 use crate::{Error, Result};
 
 /// Bien au-delà d'une photo de 200 millions de points.
 const MAX_ITEMS: usize = 20_000;
 /// Un profil, un EXIF ou un XMP plus gros que cela n'est pas lu.
 const MAX_BLOCK: usize = 16 << 20;
+/// Bien au-delà d'une photo entière en une seule tuile.
+const MAX_TILE: usize = 256 << 20;
 /// Noms d'une image de transparence.
 const ALPHA: &[u8] = b"urn:mpeg:mpegB:cicp:systems:auxiliary:alpha";
 const OLD_ALPHA: &[u8] = b"urn:mpeg:hevc:2015:auxid:1";
 
+/// Codes des couleurs (norme H.273).
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub struct Coded {
+    pub primaries: u16,
+    pub transfer: u16,
+    pub matrix: u16,
+    /// Du noir au blanc, toutes les valeurs servent.
+    pub full: bool,
+}
+
+impl Default for Coded {
+    fn default() -> Self {
+        Self {
+            primaries: 2,
+            transfer: 2,
+            matrix: 2,
+            full: true,
+        }
+    }
+}
+
+/// Une image compressée : la photo entière, ou un morceau de sa mosaïque.
+#[derive(Clone, Debug)]
+pub(crate) struct Tile {
+    /// Réglages (`hvcC`), partagés par les tuiles.
+    setup: Arc<[u8]>,
+    /// Place de ses octets dans le fichier.
+    parts: Vec<Range<usize>>,
+}
+
+impl Tile {
+    /// Unités HEVC : celles des réglages, puis celles de l'image.
+    pub(crate) fn units(&self, file: &[u8]) -> Result<Vec<Vec<u8>>> {
+        let read = || {
+            let mut b = Bytes::new(&self.setup);
+            b.take(21)?;
+            let wide = usize::from(b.u8()? & 3) + 1;
+            let mut units = Vec::new();
+            for _ in 0..b.u8()? {
+                b.u8()?;
+                for _ in 0..b.u16()? {
+                    let len = usize::from(b.u16()?);
+                    units.push(b.take(len)?.to_vec());
+                }
+            }
+            let data = gather(file, &self.parts, MAX_TILE)?;
+            let mut b = Bytes::new(&data);
+            while !b.data.is_empty() {
+                let len = usize::try_from(b.number(wide)?).ok()?;
+                units.push(b.take(len)?.to_vec());
+            }
+            units.retain(|u| !u.is_empty());
+            Some(units)
+        };
+        read().ok_or(Error::Damaged)
+    }
+}
+
 /// Ce que le fichier annonce de sa photo principale.
 #[derive(Debug)]
 pub struct Photo {
-    /// Taille enregistrée, avant d'être redressée.
+    /// Taille de la partie à montrer, avant d'être redressée.
     pub width: u32,
     pub height: u32,
     /// Sens de lecture, de 1 à 8 (norme EXIF).
@@ -23,14 +87,19 @@ pub struct Photo {
     /// Le fichier contient d'autres photos, qui ne sont pas lues.
     pub more_pages: bool,
     pub icc: Option<Vec<u8>>,
-    /// Couleurs primaires et courbe, en codes de la norme H.273, quand il n'y a pas de profil.
-    pub coded_colour: Option<(u16, u16)>,
+    /// Codes des couleurs, si le fichier les donne.
+    pub coded: Option<Coded>,
     /// Bloc EXIF, à partir de son en-tête TIFF. Vide s'il n'y en a pas.
     pub exif: Vec<u8>,
     pub xmp: Vec<u8>,
-    /// Octets à remplacer pour que Windows rende les pixels tels qu'ils sont enregistrés :
-    /// c'est nous qui redressons, une seule fois.
-    pub(crate) neutral: Vec<(usize, u8)>,
+    /// Taille enregistrée, et place de la partie à montrer.
+    pub(crate) stored: (usize, usize),
+    pub(crate) corner: (usize, usize),
+    /// Tuiles, ligne par ligne.
+    pub(crate) tiles: Vec<Tile>,
+    pub(crate) columns: usize,
+    /// La photo est une mosaïque, même d'une seule tuile.
+    pub(crate) gridded: bool,
 }
 
 /// Lecteur borné. Une lecture trop longue rend `None`.
@@ -44,11 +113,13 @@ struct Bytes<'a> {
 struct Unit<'a> {
     kind: [u8; 4],
     body: Bytes<'a>,
-    /// Position des quatre lettres du nom.
-    name_at: usize,
 }
 
 impl<'a> Bytes<'a> {
+    fn new(data: &'a [u8]) -> Self {
+        Self { data, at: 0 }
+    }
+
     fn take(&mut self, n: usize) -> Option<&'a [u8]> {
         let (head, tail) = self.data.split_at_checked(n)?;
         self.data = tail;
@@ -88,7 +159,6 @@ impl<'a> Bytes<'a> {
     fn unit(&mut self) -> Option<Unit<'a>> {
         let start = self.data.len();
         let small = self.u32()?;
-        let name_at = self.at;
         let kind = self.four()?;
         let size = match small {
             0 => start,
@@ -100,11 +170,7 @@ impl<'a> Bytes<'a> {
             at: self.at,
             data: self.take(size.checked_sub(head)?)?,
         };
-        Some(Unit {
-            kind,
-            body,
-            name_at,
-        })
+        Some(Unit { kind, body })
     }
 
     fn units(mut self) -> Vec<Unit<'a>> {
@@ -122,7 +188,7 @@ const BRANDS: [&[u8; 4]; 5] = [b"heic", b"heix", b"heim", b"heis", b"mif1"];
 
 /// Le contenu décide, jamais l'extension. Un AVIF est une autre photo, encore refusée.
 pub fn is_heif(bytes: &[u8]) -> bool {
-    let whole = Bytes { data: bytes, at: 0 };
+    let whole = Bytes::new(bytes);
     let Some(first) = { whole }.unit().filter(|u| &u.kind == b"ftyp") else {
         return false;
     };
@@ -141,7 +207,6 @@ struct Item {
     kind: [u8; 4],
     /// Type annoncé d'un bloc de texte.
     mime: Vec<u8>,
-    kind_at: usize,
     hidden: bool,
 }
 
@@ -159,7 +224,6 @@ fn items(mut b: Bytes) -> Option<Vec<Item>> {
             _ => return None,
         };
         b.u16()?;
-        let kind_at = b.at;
         let kind = b.four()?;
         let mut words = b.data.split(|c| *c == 0);
         words.next();
@@ -167,58 +231,83 @@ fn items(mut b: Bytes) -> Option<Vec<Item>> {
             id,
             kind,
             mime: words.next().unwrap_or(&[]).to_vec(),
-            kind_at,
             hidden: flags & 1 == 1,
         })
     };
     Some(entries.filter_map(entry).collect())
 }
 
-/// Contenu d'un élément, réuni depuis ses morceaux (`iloc`).
-fn content(file: &[u8], mut b: Bytes, idat: &[u8], wanted: u32) -> Option<Vec<u8>> {
+/// Octets réunis depuis leurs morceaux.
+fn gather(file: &[u8], parts: &[Range<usize>], most: usize) -> Option<Vec<u8>> {
+    let mut out = Vec::new();
+    for part in parts {
+        if out.len().checked_add(part.len())? > most {
+            return None;
+        }
+        out.extend_from_slice(file.get(part.clone())?);
+    }
+    Some(out)
+}
+
+type Places = HashMap<u32, Vec<Range<usize>>>;
+
+/// Place de chaque élément dans le fichier (`iloc`).
+fn places(file: &[u8], mut b: Bytes, idat: Bytes) -> Option<Places> {
     let (version, _) = b.version()?;
     let sizes = b.u16()?;
     let size = |shift: u16| usize::from((sizes >> shift) & 15);
     let (offset, length, base) = (size(12), size(8), size(4));
     let index = if version == 0 { 0 } else { size(0) };
+    if [offset, length, base, index].iter().any(|n| *n > 8) {
+        return None;
+    }
     let wide = if version < 2 { 2 } else { 4 };
     let count = b.number(wide)? as usize;
+    let mut found = Places::new();
     for _ in 0..count.min(MAX_ITEMS) {
         let id = b.number(wide)? as u32;
         let method = if version == 0 { 0 } else { b.u16()? & 15 };
         b.u16()?;
         let base = b.number(base)?;
         let extents = b.u16()?;
-        let mut out = Vec::new();
+        // Des morceaux qui n'occupent aucune place dans la table seraient sans fin.
+        if extents > 1 && offset + length + index == 0 {
+            return None;
+        }
+        let mut parts = Vec::new();
         for _ in 0..extents {
             b.number(index)?;
             let (from, len) = (b.number(offset)?, b.number(length)?);
-            if id != wanted {
-                continue;
-            }
-            let source = match method {
-                0 => file,
-                1 => idat,
-                _ => return None,
+            let (start, source) = match method {
+                0 => (0, file),
+                1 => (idat.at, idat.data),
+                // Construit à partir d'un autre élément : laissé de côté.
+                _ => continue,
             };
-            let from = usize::try_from(base.checked_add(from)?).ok()?;
-            let len = usize::try_from(len).ok()?;
-            if out.len().checked_add(len)? > MAX_BLOCK {
-                return None;
+            let place = || {
+                let from = usize::try_from(base.checked_add(from)?).ok()?;
+                let end = from.checked_add(usize::try_from(len).ok()?)?;
+                source.get(from..end)?;
+                Some(start + from..start + end)
+            };
+            // Hors du fichier : cet élément manquera, pas forcément les autres.
+            match place() {
+                Some(part) => parts.push(part),
+                None => parts.push(usize::MAX..usize::MAX),
             }
-            out.extend_from_slice(source.get(from..from.checked_add(len)?)?);
         }
-        if id == wanted {
-            return Some(out);
+        if !parts.is_empty() {
+            found.entry(id).or_insert(parts);
         }
     }
-    None
+    Some(found)
 }
 
-/// Numéros des propriétés d'un élément, à partir de 1, dans l'ordre où elles s'appliquent.
-fn associations(mut b: Bytes, wanted: u32) -> Option<Vec<usize>> {
+/// Numéros des propriétés de chaque élément, à partir de 1, dans l'ordre où elles s'appliquent.
+fn associations(mut b: Bytes) -> Option<HashMap<u32, Vec<usize>>> {
     let (version, flags) = b.version()?;
     let count = b.u32()? as usize;
+    let mut all = HashMap::new();
     for _ in 0..count.min(MAX_ITEMS) {
         let id = b.number(if version == 0 { 2 } else { 4 })? as u32;
         let n = usize::from(b.u8()?);
@@ -231,11 +320,19 @@ fn associations(mut b: Bytes, wanted: u32) -> Option<Vec<usize>> {
                 usize::from(b.u8()? & 0x7f)
             });
         }
-        if id == wanted {
-            return Some(found);
-        }
+        all.entry(id).or_insert(found);
     }
-    None
+    Some(all)
+}
+
+/// Mosaïque (`grid`) : lignes, colonnes, taille de la photo.
+fn grid(data: &[u8]) -> Option<(usize, usize, u32, u32)> {
+    let mut b = Bytes::new(data);
+    b.u8()?;
+    let wide = if b.u8()? & 1 == 1 { 4 } else { 2 };
+    let (rows, columns) = (usize::from(b.u8()?) + 1, usize::from(b.u8()?) + 1);
+    let (width, height) = (b.number(wide)? as u32, b.number(wide)? as u32);
+    Some((rows, columns, width, height))
 }
 
 struct Link {
@@ -303,9 +400,46 @@ impl Turn {
     }
 }
 
+/// Partie à montrer (`clap`) : gauche, haut, largeur, hauteur. Le reste a été coupé et ne doit
+/// pas réapparaître.
+fn window(mut b: Bytes, width: u32, height: u32) -> Option<(u32, u32, u32, u32)> {
+    let mut part = || {
+        let (top, under) = (b.u32()?, b.u32()?);
+        (under > 0).then(|| {
+            (
+                f64::from(top.cast_signed()),
+                f64::from(top),
+                f64::from(under),
+            )
+        })
+    };
+    let (w, h) = (part()?, part()?);
+    let (x, y) = (part()?, part()?);
+    let place = |full: u32, size: (f64, f64, f64), off: (f64, f64, f64)| {
+        // Le décalage est donné entre les centres ; lui seul peut être négatif.
+        let size = (size.1 / size.2).floor();
+        let start = ((f64::from(full) - size) / 2.0 + off.0 / off.2).floor();
+        (size >= 1.0 && start >= 0.0 && start + size <= f64::from(full))
+            .then_some((start as u32, size as u32))
+    };
+    let (left, width) = place(width, w, x)?;
+    let (top, height) = place(height, h, y)?;
+    Some((left, top, width, height))
+}
+
+/// Codes des couleurs d'une boîte `nclx`.
+fn codes(mut b: Bytes) -> Option<Coded> {
+    Some(Coded {
+        primaries: b.u16()?,
+        transfer: b.u16()?,
+        matrix: b.u16()?,
+        full: b.u8()? >> 7 == 1,
+    })
+}
+
 /// Lit la structure, sans toucher aux pixels.
 pub fn read(file: &[u8]) -> Result<Photo> {
-    let whole = Bytes { data: file, at: 0 };
+    let whole = Bytes::new(file);
     let mut meta = child(&whole.units(), b"meta").ok_or(Error::Damaged)?;
     meta.version().ok_or(Error::Damaged)?;
     let meta = meta.units();
@@ -320,18 +454,19 @@ pub fn read(file: &[u8]) -> Result<Photo> {
     let kind = |id| items.iter().find(|i| i.id == id).map(|i| i.kind);
     let links = child(&meta, b"iref").map_or(Some(Vec::new()), links);
     let links = links.ok_or(Error::Damaged)?;
-    // Une photo d'iPhone est une grille de tuiles : c'est la tuile qui dit le codec.
-    let tile = match &kind(primary).ok_or(Error::Damaged)? {
-        b"grid" => {
-            let mut tiles = links
-                .iter()
-                .filter(|l| &l.kind == b"dimg" && l.from == primary);
-            let first = tiles.next().and_then(|l| l.to.first());
-            *first.ok_or(Error::Damaged)?
-        }
-        _ => primary,
+    // Une photo d'iPhone est une mosaïque : ce sont ses tuiles qui disent le codec.
+    let gridded = &kind(primary).ok_or(Error::Damaged)? == b"grid";
+    let mut mosaics = links
+        .iter()
+        .filter(|l| &l.kind == b"dimg" && l.from == primary);
+    let pieces = if gridded {
+        mosaics.next().ok_or(Error::Damaged)?.to.clone()
+    } else {
+        vec![primary]
     };
-    if kind(tile) != Some(*b"hvc1") {
+    let tile = *pieces.first().ok_or(Error::Damaged)?;
+    let known: HashMap<u32, [u8; 4]> = items.iter().map(|i| (i.id, i.kind)).collect();
+    if !pieces.iter().all(|id| known.get(id) == Some(b"hvc1")) {
         return Err(Error::Unsupported);
     }
     let part = |id| {
@@ -345,10 +480,13 @@ pub fn read(file: &[u8]) -> Result<Photo> {
 
     let boxes = need(b"iprp")?.units();
     let all = child(&boxes, b"ipco").ok_or(Error::Damaged)?.units();
-    let linked = |id| {
-        let maps = boxes.iter().filter(|u| &u.kind == b"ipma");
-        let found = maps.filter_map(|u| associations(u.body, id)).next();
-        let numbers = found.unwrap_or_default().into_iter();
+    let maps = boxes.iter().filter(|u| &u.kind == b"ipma");
+    let maps = maps
+        .map(|u| associations(u.body))
+        .collect::<Option<Vec<_>>>();
+    let maps = maps.ok_or(Error::Damaged)?;
+    let linked = |id: u32| {
+        let numbers = maps.iter().find_map(|m| m.get(&id)).into_iter().flatten();
         numbers
             .filter_map(|n| all.get(n.checked_sub(1)?))
             .collect::<Vec<_>>()
@@ -379,7 +517,7 @@ pub fn read(file: &[u8]) -> Result<Photo> {
         return Err(Error::Damaged);
     }
     let mut turn = Turn::NONE;
-    let mut neutral = Vec::new();
+    let mut crop = (0, 0, width, height);
     for unit in &ours {
         let mut b = unit.body;
         match &unit.kind {
@@ -388,35 +526,55 @@ pub fn read(file: &[u8]) -> Result<Photo> {
                 turn = (0..quarters).fold(turn, |t, _| t.quarter());
             }
             b"imir" => turn = turn.mirror(b.u8().ok_or(Error::Damaged)? & 1),
-            // Un recadrage caché : la partie coupée ne doit pas réapparaître.
-            b"clap" => return Err(Error::Unsupported),
-            _ => continue,
+            // Recadré après avoir été tourné : contraire à l'usage, jamais vu.
+            b"clap" if turn != Turn::NONE => return Err(Error::Unsupported),
+            b"clap" => crop = window(b, width, height).ok_or(Error::Damaged)?,
+            _ => {}
         }
-        // « Tourner de zéro » : même longueur, même droit d'exister, aucun effet.
-        neutral.extend((unit.name_at..).zip(*b"irot"));
-        neutral.push((unit.body.at, 0));
     }
     let bits = first(b"hvcC").and_then(|b| b.data.get(17).map(|v| 8 + (v & 7)));
     let bits = bits.or_else(|| first(b"pixi").and_then(|b| b.data.get(5).copied()));
 
     let colours = ours.iter().chain(&tiled).filter(|u| &u.kind == b"colr");
-    let (mut icc, mut coded_colour) = (None, None);
+    let (mut icc, mut coded) = (None, None);
     for unit in colours {
         let mut b = unit.body;
         match b.four() {
             Some(k) if (&k == b"prof" || &k == b"rICC") && icc.is_none() => {
                 icc = Some(b.data).filter(|d| d.len() <= MAX_BLOCK);
             }
-            Some(k) if &k == b"nclx" && coded_colour.is_none() => {
-                coded_colour = b.u16().zip(b.u16());
+            Some(k) if &k == b"nclx" && coded.is_none() => {
+                coded = codes(b);
             }
             _ => {}
         }
     }
 
-    let idat = child(&meta, b"idat").map_or(&[][..], |b| b.data);
-    let places = child(&meta, b"iloc");
-    let block = |i: &Item| places.and_then(|b| content(file, b, idat, i.id));
+    let idat = child(&meta, b"idat").unwrap_or(Bytes::new(&[]));
+    let places = places(file, need(b"iloc")?, idat).ok_or(Error::Damaged)?;
+    let block = |i: &Item| gather(file, places.get(&i.id)?, MAX_BLOCK);
+    let columns = if gridded {
+        let plan = places.get(&primary).and_then(|p| gather(file, p, 64));
+        let plan = plan.as_deref().and_then(grid).ok_or(Error::Damaged)?;
+        let (rows, columns, w, h) = plan;
+        if (w, h) != (width, height) || rows * columns != pieces.len() {
+            return Err(Error::Damaged);
+        }
+        columns
+    } else {
+        1
+    };
+    // Presque toujours le même pour toutes les tuiles : lu une fois par boîte.
+    let mut setups: HashMap<usize, Arc<[u8]>> = HashMap::new();
+    let mut tiles = Vec::with_capacity(pieces.len());
+    for id in &pieces {
+        let setup = child_of(&linked(*id), b"hvcC").ok_or(Error::Damaged)?;
+        let shared = setups.entry(setup.at);
+        tiles.push(Tile {
+            setup: shared.or_insert_with(|| setup.data.into()).clone(),
+            parts: places.get(id).ok_or(Error::Damaged)?.clone(),
+        });
+    }
     let shot = items.iter().find(|i| &i.kind == b"Exif");
     // Quatre octets disent combien en sauter avant l'en-tête TIFF.
     let exif = shot.and_then(block).and_then(|data| {
@@ -427,21 +585,21 @@ pub fn read(file: &[u8]) -> Result<Photo> {
     let xmp = items
         .iter()
         .find(|i| &i.kind == b"mime" && i.mime == b"application/rdf+xml");
-    // Un sens noté dans l'EXIF ne doit pas s'ajouter au nôtre.
-    if let Some(i) = shot {
-        neutral.extend((i.kind_at..).zip(*b"free"));
-    }
     Ok(Photo {
-        width,
-        height,
+        width: crop.2,
+        height: crop.3,
+        stored: (width as usize, height as usize),
+        corner: (crop.0 as usize, crop.1 as usize),
         orientation: turn.exif(),
         bits: bits.unwrap_or(8),
         more_pages,
         icc: icc.map(<[u8]>::to_vec),
-        coded_colour,
+        coded,
         exif: exif.unwrap_or_default(),
         xmp: xmp.and_then(block).unwrap_or_default(),
-        neutral,
+        tiles,
+        columns,
+        gridded,
     })
 }
 

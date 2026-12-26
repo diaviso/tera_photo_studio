@@ -379,6 +379,7 @@ fn a_composition_that_lies_never_gets_out() {
     let config = Config {
         worker,
         raw: None,
+        heic: None,
         ..config
     };
     let (app, asset) = open_scene(&room, config);

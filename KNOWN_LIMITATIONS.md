@@ -32,7 +32,7 @@ Version 0.9, 26 décembre 2026. Ce que l'application ne fait pas, ou fait à moi
 ## Photos
 | Limite | Conséquence | Prévu |
 |---|---|---|
-| Photos HEIC (iPhone) : lecture jamais essayée avec le lecteur de Windows | il faut les extensions HEIF et HEVC du Microsoft Store, absentes de cet ordinateur (BLOCKED) ; HDR, profondeur et Live Photo ne sont pas repris | un essai sur de vraies photos, ici ou chez l'ami ([ADR-26](ADR/ADR-26-photos-iphone.md)) |
+| Photos HEIC (iPhone) : jamais essayées sur une vraie photo d'iPhone | aucune sur cet ordinateur ; les essais se font sur des fichiers calculés de même structure. Transparent et HDR refusés ; HDR ajouté, profondeur et Live Photo non repris | un essai sur de vraies photos, ici ou chez l'ami ([ADR-26](ADR/ADR-26-photos-iphone.md)) |
 | RAW d'appareils trop récents pour LibRaw 0.22.2 : Canon EOS R6 Mark III, Fujifilm X-T30 III, Sony ILCE-7M5 | refusés avec un message plutôt qu'ouverts avec de fausses couleurs | quand LibRaw les reconnaîtra |
 | Dix modèles d'appareils RAW essayés ; aucun fichier Canon CR3 ni Fujifilm RAF d'un appareil reconnu | un autre appareil peut mal s'ouvrir | vos propres fichiers RAW |
 | Couleurs des RAW non comparées à une mire, ni au logiciel de la marque | l'image peut paraître plus neutre que le JPEG de l'appareil, dont le style n'est pas repris | - |

@@ -48,7 +48,7 @@ Chaque expérience est courte, son code est jetable, et sa conclusion est écrit
 |---|---|---|---|
 | E1 | L'application s'installe-t-elle sans droits administrateur ? | installateur construit, installé et lancé sur un compte standard, hors connexion | corriger avant toute autre tâche |
 | E2 | L'aperçu est-il assez rapide dans la vraie fenêtre ? | moins de 150 ms (p95) à 1600×1067, transport compris | aperçu réduit pendant le geste ; revoir l'ADR-01 |
-| E3 | Les 16 bits, les RAW et les couleurs sont-ils exacts ? | aller-retour 16 bits sans écart ; un RAW par marque visée ; HEIC lu par Windows | format désactivé et affiché comme tel |
+| E3 | Les 16 bits, les RAW et les couleurs sont-ils exacts ? | aller-retour 16 bits sans écart ; un RAW par marque visée ; HEIC lu juste | format désactivé et affiché comme tel |
 | E4 | L'accélération GPU marche-t-elle par Windows ML ? | même modèle sur processeur, NVIDIA et Intel, puis hors connexion | plan B CUDA (ADR-05) |
 | E5 | Les workers sont-ils réellement isolés ? | lecture d'un original, du catalogue et accès réseau refusés | repli de l'ADR-04, affiché à l'utilisateur |
 | E6 | Le raccord visage/fond est-il invisible ? | 20 photos au moins, trois observateurs, aucun collage visible à 100 % | classique complet pour les photos de personnes (ADR-06) |
@@ -61,7 +61,7 @@ Quatre expériences restent partielles. Aucune ne concerne la version 0.1, qui a
 | Reliquat | Bloque |
 |---|---|
 | E1 : compte standard distinct, ordinateur déconnecté | diffusion hors de cet ordinateur ; voir le bilan de P1 |
-| E3 : HEIC, un CR3 et un RAF d'appareils reconnus | l'annonce de ces formats ; TIFF et WebP sont prouvés, voir le bilan de P3 |
+| E3 : une vraie photo d'iPhone, un CR3 et un RAF d'appareils reconnus | l'annonce de ces formats ; TIFF et WebP sont prouvés, voir le bilan de P3 |
 | E6 : avis de trois observateurs sur le raccord | entrée en P5 |
 | E7 : droits du modèle d'agrandissement | sortie de P5 |
 
@@ -110,7 +110,7 @@ Version 0.3.0 en essai depuis le 25-12-2026. Installateur : 18 points sur 18 (in
 
 | Test, sur ce qui existe | Résultat |
 |---|---|
-| T03 | en partie : 16 bits, orientation, profils, TIFF et WebP exacts ; 10 vrais RAW lus sur 13, 3 refusés avec leur raison ; HEIC : structure et refus vérifiés, pixels à prouver |
+| T03 | en partie : 16 bits, orientation, profils, TIFF et WebP exacts ; 10 vrais RAW lus sur 13, 3 refusés avec leur raison ; HEIC : sens, couleurs et refus justes sur des fichiers calculés |
 | T04 | en partie : réglages, valeur neutre, annulation, reprise et réouverture bons ; l'aperçu s'écarte de l'image finale de moins de 5 sur 255 ; tous les curseurs n'ont pas été bougés dans la fenêtre ; pas de variantes |
 | T05 | bon : pinceau, bords doux, dégradé, ovale, cadre tiré à la souris, redressement sans coin vide, carré exact |
 | T06 | bon, y compris à partir d'une photo retouchée ; ni marges, ni remplissage |
@@ -126,7 +126,7 @@ Version 0.3.0 en essai depuis le 25-12-2026. Installateur : 18 points sur 18 (in
 
 | Reliquat | Statut | Ce qu'il faut |
 |---|---|---|
-| HEIC | BLOCKED | lecture écrite ([ADR-26](../ADR/ADR-26-photos-iphone.md)) ; pour la prouver, les deux extensions de Microsoft installées par le titulaire, ou un autre ordinateur |
+| HEIC | en partie | lu par l'application ([ADR-26](../ADR/ADR-26-photos-iphone.md)) ; une vraie photo d'iPhone reste à essayer |
 | Un CR3 et un RAF d'appareils reconnus | NOT_STARTED | un fichier de chaque, ou ceux du titulaire |
 | T07 : effet des corrections de détail | NOT_STARTED | en P5 : les comparer aux images de test `quality/`, déjà prêtes ; netteté adaptée à la taille du fichier final |
 | T35 sur un ordinateur modeste, avec l'image complète et tous les réglages | NOT_STARTED | un autre ordinateur ; avant P9 |
@@ -220,7 +220,7 @@ Les trois phases sortent ensemble, en version 0.9.0 : elles étaient prêtes en 
 |---|---|---|
 | Service externe avec une vraie clé | BLOCKED | un compte, une clé et un petit budget, si le titulaire en veut un |
 | Mises à jour depuis Internet, modèles à télécharger | BLOCKED | la clé de signature de l'éditeur et un lieu de publication |
-| HEIC | BLOCKED | un ordinateur avec les extensions de Microsoft, et de vrais fichiers |
+| HEIC | en partie | de vraies photos d'iPhone |
 | Compte Windows standard, ordinateur sans Internet, disque plein, dossier réseau | BLOCKED | l'accord du titulaire, ou une machine d'essai |
 | Fichiers et profils d'un vrai imprimeur | BLOCKED | un exemplaire de chaque |
 

@@ -47,18 +47,28 @@ pub fn worker() -> &'static (PathBuf, String) {
     })
 }
 
-/// Lecteur RAW de cet ordinateur (`scripts/libraw.ps1`), posé à côté du moteur.
+/// Lecteur construit sur cet ordinateur, posé à côté du moteur.
+fn reader(folder: &str, name: &str) -> Option<(PathBuf, String)> {
+    let built = root().join(".local").join(folder).join(name);
+    let sha = built.is_file().then(|| sha(&built))?;
+    let path = worker().0.with_file_name(name);
+    if !path.is_file() || self::sha(&path) != sha {
+        fs::copy(built, &path).unwrap();
+    }
+    Some((path, sha))
+}
+
+/// Lecteur RAW (`scripts/libraw.ps1`).
 pub fn raw_reader() -> Option<(PathBuf, String)> {
     static READER: OnceLock<Option<(PathBuf, String)>> = OnceLock::new();
-    let find = || {
-        let built = root().join(".local/libraw/tp-raw.dll");
-        let sha = built.is_file().then(|| sha(&built))?;
-        let path = worker().0.with_file_name("tp-raw.dll");
-        if !path.is_file() || self::sha(&path) != sha {
-            fs::copy(built, &path).unwrap();
-        }
-        Some((path, sha))
-    };
+    let find = || reader("libraw", "tp-raw.dll");
+    READER.get_or_init(find).clone()
+}
+
+/// Lecteur HEIC (`scripts/heic.ps1`).
+pub fn heic_reader() -> Option<(PathBuf, String)> {
+    static READER: OnceLock<Option<(PathBuf, String)>> = OnceLock::new();
+    let find = || reader("libde265", "tp-heic.dll");
     READER.get_or_init(find).clone()
 }
 
@@ -195,6 +205,7 @@ pub fn config(room: &Path) -> Config {
         data: room.join("data"),
         worker: Shipped { path, sha256: sha },
         raw: raw_reader().map(|(path, sha256)| Shipped { path, sha256 }),
+        heic: heic_reader().map(|(path, sha256)| Shipped { path, sha256 }),
         detector: None,
         hub: None,
         updates: None,

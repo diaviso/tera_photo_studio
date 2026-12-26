@@ -12,6 +12,7 @@ mod raw;
 mod serve;
 mod tiff;
 
+pub use heic::load as load_heic;
 pub use ops::measure_file;
 pub use raw::{cameras as raw_cameras, load as load_raw};
 pub use serve::serve;

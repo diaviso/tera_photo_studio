@@ -52,10 +52,16 @@ impl Shipped {
     /// L'ouvre s'il est exactement celui attendu. Tant qu'il reste ouvert, personne ne
     /// peut le modifier ni le remplacer.
     pub fn hold(&self) -> Option<File> {
+        let mut file = self.hold_any()?;
+        (hash_file(&mut file).ok()? == self.sha256).then_some(file)
+    }
+
+    /// L'ouvre même s'il a été remplacé. Réservé au lecteur HEIC, enfermé dans le moteur isolé :
+    /// sa licence, la LGPL, donne à chacun le droit de mettre la sienne à la place (ADR-26).
+    pub fn hold_any(&self) -> Option<File> {
         let mut options = File::options();
         let options = options.read(true).share_mode(SHARE_READ);
-        let mut file = options.open(&self.path).ok()?;
-        (hash_file(&mut file).ok()? == self.sha256).then_some(file)
+        options.open(&self.path).ok()
     }
 }
 

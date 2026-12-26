@@ -3929,7 +3929,6 @@ dependencies = [
  "sha2",
  "tp-enhance",
  "tp-export-guard",
- "tp-heif",
  "tp-image-core",
  "tp-people",
  "tp-platform",
@@ -3961,7 +3960,8 @@ dependencies = [
 name = "tp-heif"
 version = "0.9.1"
 dependencies = [
- "windows",
+ "rayon",
+ "windows-sys 0.61.2",
 ]
 
 [[package]]

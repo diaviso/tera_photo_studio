@@ -23,6 +23,8 @@ pub struct Launcher {
     pub program: Shipped,
     /// Absent : l'application ne lit pas les RAW.
     pub raw: Option<Shipped>,
+    /// Absent : l'application ne lit pas les photos HEIC.
+    pub heic: Option<Shipped>,
     pub sandbox: Arc<Sandbox>,
     pub folder: PathBuf,
     pub max_memory: u64,
@@ -94,9 +96,17 @@ pub fn relative(path: String) -> Result<RelativePath> {
 impl Launcher {
     /// Lecteur RAW, à côté du moteur, seulement s'il est exactement celui attendu.
     fn open_raw(&self) -> Option<File> {
-        let raw = self.raw.as_ref()?;
-        let file = raw.hold()?;
-        let _ = self.sandbox.grant(&raw.path, Access::RunFile);
+        self.allowed(self.raw.as_ref()?, Shipped::hold)
+    }
+
+    /// Lecteur HEIC, au même endroit. Le moteur vérifie encore sa version.
+    fn open_heic(&self) -> Option<File> {
+        self.allowed(self.heic.as_ref()?, Shipped::hold_any)
+    }
+
+    fn allowed(&self, reader: &Shipped, hold: fn(&Shipped) -> Option<File>) -> Option<File> {
+        let file = hold(reader)?;
+        let _ = self.sandbox.grant(&reader.path, Access::RunFile);
         Some(file)
     }
 
@@ -104,13 +114,22 @@ impl Launcher {
         self.open_raw().is_some()
     }
 
+    pub fn reads_heic(&self) -> bool {
+        self.open_heic().is_some()
+    }
+
     fn start(&self) -> Result<Live<WorkerMessage>> {
-        let raw = self.open_raw();
-        let arguments: &[&str] = if raw.is_some() { &["--raw"] } else { &[] };
+        let (mut arguments, mut held) = (Vec::new(), Vec::new());
+        for (name, reader) in [("--raw", self.open_raw()), ("--heic", self.open_heic())] {
+            if let Some(file) = reader {
+                arguments.push(name);
+                held.push(file);
+            }
+        }
         Live::start(Start {
             program: &self.program,
-            arguments,
-            held: raw.into_iter().collect(),
+            arguments: &arguments,
+            held,
             sandbox: &self.sandbox,
             folder: &self.folder,
             max_memory: self.max_memory,

@@ -478,7 +478,7 @@ def webp(out):
 
 
 def heic(out):
-    """Fichiers bâtis comme ceux d'un iPhone. Les pixels ne se lisent qu'avec les extensions de Windows."""
+    """Fichiers bâtis comme ceux d'un iPhone."""
     base = oriented()
     ref = "orientation/upright.png"
     kw = {"size": [160, 96], "depth": 8, "reference": ref, "tolerance": 8}
@@ -498,10 +498,11 @@ def heic(out):
     out.add("heic/p3-coded.heic", data, "Les mêmes, Display P3 donné par un code", ["T03", "T10"], **small)
     data = heif(chart, icc=icc.profile("display-p3"))
     out.add("heic/p3-10bit.heic", data, "Les mêmes, en 10 bits", ["T03", "T10"], icc="display-p3", **{**small, "depth": 10})
+    about = "Recadrée : la partie coupée ne doit pas réapparaître"
+    out.add("heic/cropped.heic", heif(base, crop=(80, 48)), about, ["T03"], size=[80, 48], depth=8)
     t = ["T26"]
     no = lambda n, d, about, **k: out.add(f"heic/{n}.heic", d, about, t, expect="refuse", **k)  # noqa: E731
     no("hdr", heif(chart, nclx=(9, 16, 9)), "Couleurs HDR : refusées, avec leur raison")
-    no("cropped", heif(base, crop=(80, 48)), "Recadrage caché : refusé, la partie coupée ne doit pas réapparaître")
     good = heif(base)
     no("truncated", good[: len(good) * 6 // 10], "HEIC coupé")
     no("bomb", heif(base, size=(60000, 60000)), "Petit fichier annonçant 3,6 milliards de pixels", size=[60000, 60000])

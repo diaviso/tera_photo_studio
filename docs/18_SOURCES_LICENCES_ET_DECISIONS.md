@@ -41,7 +41,7 @@ Références primaires consultées le 23 décembre 2026 pour décisions principa
 | [Windows ML, paquet NuGet 2.6.93](https://www.nuget.org/packages/Microsoft.Windows.AI.MachineLearning) | contient ONNX Runtime 1.30.1 et DirectML ; redistribution permise sous les conditions de Microsoft, qui prévoient une collecte de données et des obligations envers l'utilisateur final |
 | [LibRaw 0.22.2](https://github.com/LibRaw/LibRaw) | LGPL-2.1 ou CDDL-1.0 au choix ; compilé ici en DLL séparée ; **CDDL-1.0 retenue** en 0.3 ([ADR-16](../ADR/ADR-16-retouche-0.3.md)) |
 | [raw.pixls.us](https://raw.pixls.us/) | fichiers RAW réels ; seuls ceux marqués CC0 sont utilisés |
-| [Windows, extension HEVC](https://support.microsoft.com/en-au/windows/photos-app-video-editor-error-can-t-view-this-file-type-173ae0be-2b7d-d413-589e-84ccca0de02e) | affichée 0,99 $ ; nécessaire avec l'extension HEIF pour lire les photos d'iPhone |
+| [libde265 1.1.3](https://github.com/strukturag/libde265) | LGPL-3.0 ou suivante ; compilé ici en DLL séparée, remplaçable ; brevets HEVC : voir l'[ADR-26](../ADR/ADR-26-photos-iphone.md) |
 | [OpenCV Zoo](https://github.com/opencv/opencv_zoo) | YOLOX, EfficientSAM, LaMa sous Apache-2.0 ; YuNet, NAFNet sous MIT, par dossier |
 | [PD12M](https://huggingface.co/datasets/Spawning/PD12M) | jeu d'images, licence CDLA-Permissive-2.0 déclarée ; piste pour le modèle maison |
 | [VoiceStudio](https://github.com/debpalash/VoiceStudio) | référence d'usage : catalogue de modèles locaux dans l'application ; poids par défaut non commerciaux. Code AGPL-3.0 : ne pas le réutiliser |

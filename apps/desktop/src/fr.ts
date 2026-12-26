@@ -934,16 +934,8 @@ export const fr = {
   "files.too_many": "Au-delà de 100 000 fichiers",
   "files.unreadable": "Fichier illisible",
   "files.unsupported": "Format pas encore pris en charge",
-  "files.heic_media":
-    "Photo HEIC (iPhone)\u00a0: il manque à Windows son «\u00a0Pack de fonctionnalités multimédias\u00a0». Ajoutez-le dans Paramètres, Système, Fonctionnalités facultatives.",
-  "files.heic_image":
-    "Photo HEIC (iPhone)\u00a0: il manque à Windows l'extension «\u00a0HEIF Image Extension\u00a0», gratuite dans le Microsoft Store.",
-  "files.heic_video":
-    "Photo HEIC (iPhone)\u00a0: il manque à Windows l'extension «\u00a0HEVC Video Extensions\u00a0», payante (environ 1\u00a0€) dans le Microsoft Store.",
-  "files.heic_both":
-    "Photo HEIC (iPhone)\u00a0: il manque à Windows deux extensions du Microsoft Store, «\u00a0HEIF Image Extension\u00a0», gratuite, et «\u00a0HEVC Video Extensions\u00a0», payante (environ 1\u00a0€).",
-  "files.heic_unusual":
-    "Photo HEIC particulière (transparente, recadrée ou HDR)\u00a0: pas encore lue",
+  "files.heic_absent": "Le lecteur de photos HEIC (iPhone) manque. Réinstallez l'application.",
+  "files.heic_unusual": "Photo HEIC particulière (transparente ou HDR)\u00a0: pas encore lue",
   "files.print_colours":
     "Photo aux couleurs d'imprimerie (CMJN) sans profil de couleur utilisable\u00a0: ses vraies couleurs sont inconnues",
   "files.separate_planes": "TIFF dont les couleurs sont rangées à part, pas encore lu",

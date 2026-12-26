@@ -119,6 +119,8 @@ pub struct Config {
     pub worker: Shipped,
     /// Lecteur RAW, à côté du moteur photo.
     pub raw: Option<Shipped>,
+    /// Lecteur HEIC, au même endroit.
+    pub heic: Option<Shipped>,
     /// Moteur d'analyse. Absent : chaque photo reste entièrement protégée.
     pub detector: Option<Detector>,
     /// Catalogue des modèles à installer. Absent : seul l'import d'un fichier reste possible.
@@ -291,6 +293,7 @@ impl Core {
         let launcher = Launcher {
             program: config.worker.clone(),
             raw: config.raw.clone(),
+            heic: config.heic.clone(),
             sandbox,
             folder: folders.work.clone(),
             max_memory: wanted.map_or(memory, |w| w.min(memory)),

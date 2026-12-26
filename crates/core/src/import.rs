@@ -28,7 +28,7 @@ use crate::time::{now_ms, photo_ms};
 use crate::{Inner, lock};
 
 const OPENED: &[&str] = &["jpg", "jpeg", "jpe", "jfif", "png", "tif", "tiff", "webp"];
-/// Ouverts si Windows a ses extensions HEIF et HEVC.
+/// Ouverts si le lecteur HEIC est là.
 const HEIC: &[&str] = &["heic", "heif", "hif"];
 /// Ouverts si le lecteur RAW est là.
 const RAW: &[&str] = &[

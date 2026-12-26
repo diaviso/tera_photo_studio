@@ -85,6 +85,7 @@ fn a_hostile_engine_gets_nothing_false_out() {
             sha256: worker_sha256.clone(),
         },
         raw: None,
+        heic: None,
         ..config(&room)
     };
     let app = try_open(config).unwrap();

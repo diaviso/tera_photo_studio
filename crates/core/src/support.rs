@@ -149,7 +149,10 @@ impl Inner {
 
         line(say("\n[Moteurs]", "\n[Engines]"));
         line(&format!("RAW {}", self.launcher.reads_raw()));
-        line(&format!("HEIC {:?}", tp_heif::support()));
+        let heic = self.launcher.heic.as_ref();
+        let own = heic.is_some_and(|h| h.hold().is_none() && h.hold_any().is_some());
+        let own = if own { ", replaced" } else { "" };
+        line(&format!("HEIC {}{own}", self.launcher.reads_heic()));
         line(&format!("AI {}", self.config.detector.is_some()));
         line(&format!(
             "engine memory {} MB",

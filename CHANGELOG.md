@@ -3,7 +3,7 @@
 ## Version 0.9.1 — en essai (26 décembre 2026)
 Décision : [ADR-26](ADR/ADR-26-photos-iphone.md).
 
-- Photos HEIC des iPhone : lues par Windows, s'il a les extensions « HEIF Image Extension » et « HEVC Video Extensions ». Sinon, l'application dit laquelle installer, à l'import et dans les réglages. La lecture d'une vraie photo reste à prouver.
+- Photos HEIC des iPhone : lues par l'application elle-même, sans rien installer ni acheter. Huit sens, couleurs Display P3, 8 et 10 bits. Une photo transparente ou HDR est refusée avec sa raison. Une vraie photo d'iPhone reste à essayer.
 
 ## Version 0.9 — en essai (26 décembre 2026)
 Ce qui protège quand quelque chose tourne mal. Décisions : [ADR-22](ADR/ADR-22-version-candidate-0.9.md).

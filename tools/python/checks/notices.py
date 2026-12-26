@@ -19,6 +19,8 @@ NATIVE = [
     ("libjpeg-turbo", "3.2.2", "IJG AND BSD-3-Clause", "https://github.com/libjpeg-turbo/libjpeg-turbo", ["LICENSE.md", "README.ijg"]),
     ("zlib", "1.3.2", "Zlib", "https://github.com/madler/zlib", ["LICENSE"]),
 ]
+#: Lecteur HEIC, compilé à part par scripts/heic.ps1 (ADR-26). Ce fichier contient aussi le texte de la GPL, que la LGPL complète.
+HEIC = ("libde265", "1.1.3", "LGPL-3.0-or-later", "https://github.com/strukturag/libde265/tree/v1.1.3", ["COPYING"])
 #: Moteur de calcul et modèles de la recherche des personnes (scripts/modeles.ps1).
 ENGINE = (
     "ONNX Runtime",
@@ -44,6 +46,10 @@ MODELS = [
     ),
     ("Modèle YOLOX-S, © Megvii, via OpenCV Zoo", "2022nov", "https://github.com/opencv/opencv_zoo"),
 ]
+REPLACE = (
+    "  Fichier « tp-heic.dll », à côté du programme : vous pouvez la modifier et la remplacer par une autre version 1.x. / "
+    "“tp-heic.dll”, next to the program: you may modify it and replace it with another 1.x version."
+)
 OPEN = "Le code source de cette bibliothèque, utilisée sans modification, est public : "
 
 
@@ -74,6 +80,8 @@ def javascript():
 def native():
     for name, version, licence, url, files in NATIVE:
         yield name, version, licence, url, [ROOT / ".local/libraw/sources" / name / f for f in files]
+    name, version, licence, url, files = HEIC
+    yield name, version, licence, url, [ROOT / ".local/libde265/sources/libde265" / f for f in files]
     for name, version, licence, url, files in (ENGINE, GRAPHICS):
         yield name, version, licence, url, [ROOT / ".local/modeles" / f for f in files]
     for name, version, url in MODELS:
@@ -108,8 +116,10 @@ def main():
     lines = ["TeraPhoto Studio — bibliothèques libres utilisées / open-source libraries", ""]
     for name, version, licence, url in found:
         lines.append(f"- {name} {version} — {licence}")
-        if "MPL" in licence or "CDDL" in licence:
+        if any(name in licence for name in ("MPL", "CDDL", "LGPL")):
             lines.append(f"  {OPEN}{url}")
+        if "LGPL" in licence:
+            lines.append(REPLACE)
     for text, users in sorted(where.items(), key=lambda e: e[1]):
         lines += ["", "=" * 78, ", ".join(sorted(set(users))), "=" * 78, "", text]
     out = Path(sys.argv[1])

@@ -38,6 +38,9 @@ try {
   $raw = Join-Path $racine '.local/libraw/tp-raw.dll'
   if (-not (Test-Path $raw)) { & (Join-Path $PSScriptRoot 'libraw.ps1') }
   Copy-Item $raw (Join-Path $dossier 'tp-raw.dll')
+  $heic = Join-Path $racine '.local/libde265/tp-heic.dll'
+  if (-not (Test-Path $heic)) { & (Join-Path $PSScriptRoot 'heic.ps1') }
+  Copy-Item $heic (Join-Path $dossier 'tp-heic.dll')
   & (Join-Path $PSScriptRoot 'modeles.ps1') | Out-Null
   $modeles = Join-Path $racine '.local/modeles'
   foreach ($nom in 'onnxruntime.dll', 'DirectML.dll') { Copy-Item (Join-Path $modeles $nom) $dossier }

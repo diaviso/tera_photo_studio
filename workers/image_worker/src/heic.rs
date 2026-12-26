@@ -1,6 +1,9 @@
-//! Photos HEIC des iPhone : lues par les extensions de Windows, si elles sont là (ADR-26).
+//! Photos HEIC des iPhone : décompressées par libde265, dans une DLL séparée (ADR-26).
 
-use tp_heif::{Error, Missing, Photo, Pixels};
+use std::path::Path;
+use std::sync::OnceLock;
+
+use tp_heif::{Coded, Error, Library, Pixels};
 use tp_image_core::color::Gamut;
 
 use crate::codec::{Header, Kind, Samples};
@@ -9,8 +12,20 @@ use crate::{Failure, Result, damaged, icc, legend, unsupported};
 
 pub use tp_heif::is_heif as is_heic;
 
+static LIBRARY: OnceLock<Option<Library>> = OnceLock::new();
+
+/// Charge libde265. Appelé une fois, au démarrage, quand le cœur a vérifié la DLL.
+pub fn load(path: &Path) -> bool {
+    LIBRARY.get_or_init(|| Library::load(path)).is_some()
+}
+
+fn library() -> Result<&'static Library> {
+    let absent = || unsupported("lecteur HEIC absent").because("import.heic_absent");
+    let library = LIBRARY.get().and_then(Option::as_ref);
+    library.ok_or_else(absent)
+}
+
 fn failed(e: Error) -> Failure {
-    let absent = |reason| unsupported("extension de Windows absente").because(reason);
     match e {
         Error::Unsupported => unsupported("HEIC particulier").because("import.heic_unusual"),
         Error::Damaged => damaged("HEIC abîmé"),
@@ -18,31 +33,26 @@ fn failed(e: Error) -> Failure {
             code: tp_protocol::common::ErrorCode::OutOfSpace,
             ..damaged("mémoire insuffisante")
         },
-        Error::Missing(Missing::Media) => absent("import.heic_media"),
-        Error::Missing(Missing::Image) => absent("import.heic_image"),
-        Error::Missing(Missing::Video) => absent("import.heic_video"),
-        Error::Missing(Missing::Both) => absent("import.heic_both"),
     }
 }
 
-/// Profil du fichier, ou celui que ses codes désignent (norme H.273). Des couleurs pour
-/// écran HDR seraient fausses une fois lues comme les autres : elles sont refusées.
-fn profile(photo: &mut Photo) -> Result<Option<Vec<u8>>> {
-    if let Some(icc) = photo.icc.take() {
-        return Ok(Some(icc));
-    }
-    match photo.coded_colour {
-        None | Some((1 | 2, 1 | 2 | 6 | 13)) => Ok(None),
-        Some((12, 1 | 2 | 6 | 13)) => icc::output(Gamut::DisplayP3).map(Some),
-        Some(_) => Err(failed(Error::Unsupported)),
+/// Profil que désignent les codes du fichier (norme H.273). Des couleurs pour écran HDR
+/// seraient fausses une fois lues comme les autres : elles sont refusées.
+fn profile(coded: Coded) -> Result<Option<Vec<u8>>> {
+    match (coded.primaries, coded.transfer) {
+        (1 | 2, 1 | 2 | 6 | 13) => Ok(None),
+        (12, 1 | 2 | 6 | 13) => icc::output(Gamut::DisplayP3).map(Some),
+        _ => Err(failed(Error::Unsupported)),
     }
 }
 
-/// Une photo que Windows ne saura pas lire est refusée dès l'en-tête, avec ce qui manque.
 pub fn header(bytes: &[u8]) -> Result<Header> {
-    let mut photo = tp_heif::read(bytes).map_err(failed)?;
-    let icc = profile(&mut photo)?;
-    tp_heif::support().map_err(|m| failed(Error::Missing(m)))?;
+    let library = library()?;
+    let photo = tp_heif::read(bytes).map_err(failed)?;
+    let icc = match photo.icc {
+        Some(_) => photo.icc.clone(),
+        None => profile(library.coded(bytes, &photo).map_err(failed)?)?,
+    };
     let exif = Exif::parse(&photo.exif);
     Ok(Header {
         kind: Kind::Heic,
@@ -64,7 +74,8 @@ pub fn header(bytes: &[u8]) -> Result<Header> {
 
 pub fn decode(bytes: &[u8]) -> Result<Samples> {
     let photo = tp_heif::read(bytes).map_err(failed)?;
-    Ok(match tp_heif::decode(bytes, &photo).map_err(failed)? {
+    let pixels = library()?.decode(bytes, &photo).map_err(failed)?;
+    Ok(match pixels {
         Pixels::Eight(v) => Samples::Eight(v),
         Pixels::Sixteen(v) => Samples::Sixteen(v),
     })

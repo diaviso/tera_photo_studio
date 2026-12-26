@@ -319,5 +319,5 @@ export const no_2: P.AssetGetRequest = {};
 export const no_3: P.DimensionSpec = { mode: "scale", factor: 5 };
 // @ts-expect-error événement inconnu
 export const no_4: P.EventBody["event"] = "job.finished";
-// @ts-expect-error commande pas encore livrée
-export const no_5: P.CommandName = "consent.create";
+// @ts-expect-error commande qui n'existe pas
+export const no_5: P.CommandName = "file.delete";

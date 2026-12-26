@@ -194,10 +194,10 @@ Les trois phases sortent ensemble, en version 0.9.0 : elles étaient prêtes en 
 ### P7, traiter 500 photos
 | Test, sur ce qui existe | Résultat |
 |---|---|
-| T14 | @T14@ |
+| T14 | en partie : lot de 100 mené jusqu'au bout dans la fenêtre (import 2 min 8 s, agrandissement 34 s, export 41 s, 100 fichiers) ; annulation en 0,8 s puis relance ; trois arrêts brutaux dans un lot de 30, repris sans perte ni doublon. **Le lot de 500 n'a pas encore été mené avec cette version** |
 | T19 | bon : quatre formats, transparence, profils, position GPS, noms interdits, fichiers déjà présents, planche-contact ; disque plein non essayé |
 | T28 | en partie : NVIDIA et processeur ; AMD non essayé |
-| T29 | @T29@ |
+| T29 | en partie : avec 10 000 photos, la bibliothèque s'ouvre et défile, mais une recherche sans résultat a pris 0,49 s, au-delà de la limite d'essai de 0,44 s. Mesure faite sur batterie avec d'autres essais en même temps : **à refaire, seule et sur secteur** |
 | T33 | bon sur des images calculées : lot mené sans intervention, confirmation groupée |
 | T34 | bon : un contrôle par fichier, filigrane jamais posé sur une personne, dimensions exactes ; une photo refusée à l'export est comptée, nommée, avec sa raison |
 
@@ -213,7 +213,7 @@ Les trois phases sortent ensemble, en version 0.9.0 : elles étaient prêtes en 
 |---|---|
 | T01, T20 | bons : langues, réglages gardés, sauvegarde, restauration depuis l'écran, remise à zéro par groupe |
 | T21 | bon pour ce qui se mesure : français et anglais, 860 à 1920 points de large, texte à 200 %, clavier, animations réduites, noms lus par un lecteur d'écran ; aucune personne qui utilise un lecteur d'écran ne l'a essayée |
-| T22 | en partie : @T22@ ; mise à jour falsifiée refusée et retour en arrière essayés avec une clé d'essai |
+| T22 | en partie : installateur 0.9.0, 19 points sur 19 : ouverture sans aucune connexion en 25 s, fermeture complète, réinstallation, désinstallation, données gardées ; un seul ordinateur, compte standard non essayé, non signé ; mise à jour falsifiée refusée et retour en arrière essayés avec une clé d'essai |
 | T26 | en partie : fichiers piégés, liens directs, jonctions, original déplacé ou modifié ; dossiers réseau non essayés |
 
 | Reliquat | Statut | Ce qu'il faut |

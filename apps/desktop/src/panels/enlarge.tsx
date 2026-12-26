@@ -1,5 +1,5 @@
 import type { DimensionSpec, JobSummary, PixelSize } from "@teraphoto/contracts";
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import { call } from "../api.ts";
 import { jobs, modelsAt, progress, reloadJobs } from "../data.ts";
 import { codeKey, useText } from "../i18n.ts";
@@ -101,15 +101,14 @@ export function EnlargePanel(props: {
   else if (method === "box" && width && height)
     dimension = { mode: "box", width, height, fit: "contain" };
 
-  // Chaque agrandissement terminé affine la durée annoncée.
+  // Tant que la durée est inconnue, chaque agrandissement terminé la redemande.
   const measured = all.filter((j) => j.kind === "upscale" && j.state === "completed").length;
+  const [asked, setAsked] = useState(0);
   const wanted = dimension && assetIds.length > 0;
   const open = useSession();
   // Un recadrage change la taille : le plan suit la recette de la photo ouverte.
   const recipe = open && assetIds.includes(open.assetId) && open.saved.snapshot.revisionId;
-  const key = wanted
-    ? JSON.stringify([assetIds, dimension, measured > 0, recipe, ai, model])
-    : null;
+  const key = wanted ? JSON.stringify([assetIds, dimension, asked, recipe, ai, model]) : null;
   const ask = () =>
     call("batch.plan", {
       assetIds,
@@ -122,6 +121,10 @@ export function EnlargePanel(props: {
         : null,
     });
   const plan = useReply(key, ask, 200);
+  const unknown = plan.data?.durationMs === null;
+  useEffect(() => {
+    if (unknown) setAsked(measured);
+  }, [unknown, measured]);
 
   const start = async () => {
     if (!plan.data) return;

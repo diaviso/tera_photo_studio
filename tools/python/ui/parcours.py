@@ -309,7 +309,7 @@ def display(start, work, report):
 
 def scenes(start, work, report):
     """Moments importants : accueil, import, sélection, agrandissement, comparaison, export, lot."""
-    source = photos(work / "sources/scenes", 30, 1500, 1000)
+    source = photos(work / "sources/scenes-30", 30, 1500, 1000)
     folder = work / "captures/scenes"
     shutil.rmtree(folder, ignore_errors=True)
     folder.mkdir(parents=True)

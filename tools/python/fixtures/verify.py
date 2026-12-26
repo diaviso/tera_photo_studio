@@ -17,6 +17,7 @@ from pathlib import Path
 import cv2
 import imagecodecs
 import numpy as np
+import pillow_heif
 import tifffile
 from PIL import Image, ImageFile, ImageOps
 
@@ -49,6 +50,8 @@ def psnr(a, b):
 
 
 def opened(path, e):
+    if path.startswith("heic/"):
+        return heic(path, e)
     a = read_cv(path)
     if a is None:
         return check(path, False, "illisible par OpenCV")
@@ -70,6 +73,38 @@ def opened(path, e):
     elif path.startswith("quality/") and ref and e["size"] == ref["size"]:
         p = psnr(a, read_cv(ref["path"]))
         check(path, 15 < p < 60, f"dégradation inattendue, {p:.1f} dB")
+
+
+def heic(path, e):
+    """libheif redresse lui-même la photo, d'après le fichier et non d'après l'EXIF."""
+    image = pillow_heif.open_heif(BASE / "images" / path, convert_hdr_to_8bit=False)
+    a = np.asarray(image)
+    check(path, [a.shape[1], a.shape[0]] == e["size"], f"taille {a.shape}")
+    check(path, image.info["bit_depth"] == e["depth"], f"profondeur {image.info['bit_depth']}")
+    check(path, bool(image.info.get("icc_profile")) == ("icc" in e), "présence du profil")
+    if "orientation" in e:
+        gap = np.abs(a.astype(int) - read_cv(e["reference"]).astype(int))
+        check(path, np.percentile(gap, 98) <= e["tolerance"], "redressement faux")
+    elif path.startswith("heic/p3"):
+        chart = read_cv("colour/chart-display-p3.tif") / 257
+        gap = np.abs(a / (257 if a.dtype == np.uint16 else 1) - chart).reshape(4, 32, 6, 32, 3)[:, 8:24, :, 8:24]
+        check(path, gap.max() <= 3, f"couleurs fausses, écart {gap.max():.1f}")
+
+
+def odd_heic(path):
+    """Chaque HEIC à refuser a bien la particularité annoncée."""
+    name = path.removeprefix("heic/")
+    if name == "avif.heic":
+        return check(path, (BASE / "images" / path).read_bytes()[4:12] == b"ftypavif", "n'est pas un AVIF")
+    try:
+        image = pillow_heif.open_heif(BASE / "images" / path)
+        size, codes = image.size, image.info.get("nclx_profile") or {}
+        np.asarray(image)
+    except (OSError, ValueError, RuntimeError, SyntaxError, EOFError, IndexError):
+        return check(path, name in ("truncated.heic", "bomb.heic"), "illisible par libheif")
+    if name == "hdr.heic":
+        return check(path, codes.get("transfer_characteristics") == 16, "n'est pas en HDR")
+    return check(path, name == "cropped.heic" and size == (80, 48), f"libheif l'ouvre en {size}")
 
 
 def tonal():
@@ -101,6 +136,8 @@ def colour():
 
 def hostile(path, e):
     """Chaque fichier à refuser doit l'être par au moins un lecteur strict."""
+    if path.startswith("heic/"):
+        return odd_heic(path)
     if path.endswith("bomb.png"):
         head = (BASE / "images" / path).read_bytes()[16:24]
         check(path, list(struct.unpack(">II", head)) == e["size"], "dimensions annoncées")

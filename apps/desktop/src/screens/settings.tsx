@@ -619,6 +619,7 @@ function About() {
                       "settings.format_no",
                   )}
                 </span>
+                {!f.read && f.reasonKey && <p className="muted">{t.message(f.reasonKey)}</p>}
               </li>
             ))}
           </ul>

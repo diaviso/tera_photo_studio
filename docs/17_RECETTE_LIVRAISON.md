@@ -37,7 +37,7 @@ La recette est passée sur ce qui existe, sur un seul ordinateur. **La 1.0 n'est
 | Démonstration | État | Ce qui manque |
 |---|---|---|
 | 1. Installation | en partie | essayée sans droits administrateur, sur l'ordinateur de développement. Bloqué : ordinateur neuf, hors connexion, compte Windows standard |
-| 2. Import | en partie | JPEG, PNG, TIFF, WebP et 10 RAW réels lus. Bloqué : HEIC ; aucun CR3 ni RAF d'un appareil reconnu |
+| 2. Import | en partie | JPEG, PNG, TIFF, WebP et 10 RAW réels lus. HEIC écrit, jamais essayé avec le lecteur de Windows ; aucun CR3 ni RAF d'un appareil reconnu |
 | 3. Retouche | bon | - |
 | 4. IdentityLock | en partie | la tête garde chaque bit, et aucune voie essayée ne contourne la règle. Bloqué : portraits variés autorisés, regardés par des personnes. Mode Restauration absent : aucun modèle de visage aux droits clairs |
 | 5. 4K, 8K, 16K | bon | dimensions relues dans le fichier ; qualité jamais jugée à l'œil |
@@ -54,7 +54,8 @@ La recette est passée sur ce qui existe, sur un seul ordinateur. **La 1.0 n'est
 | Licence gratuite Visual Studio Community lue et acceptée ; conditions de DirectML relues | titulaire |
 | Installation et premiers essais sur l'ordinateur de l'ami | l'ami, avec le titulaire |
 | Portraits autorisés, et avis de trois personnes sur le raccord et le détail ajouté | titulaire et son ami |
-| Disque plein, dossier réseau, HEIC : seulement si l'ami s'en sert | à demander à l'ami |
+| Trois vraies photos d'iPhone, dont une prise debout, une fois les deux extensions installées : sens et couleurs justes | à faire |
+| Disque plein, dossier réseau : seulement si l'ami s'en sert | à demander à l'ami |
 | Service externe avec une vraie clé | facultatif : sinon « non qualifié » reste affiché |
 
 L'application est offerte à une seule personne ([ADR-25](../ADR/ADR-25-remise-a-une-personne.md)). Le certificat de signature, les clés de mise à jour et de catalogue, et la politique de confidentialité relue par un juriste ne sont plus exigés. Ils le redeviennent pour une vente ou une diffusion au public.

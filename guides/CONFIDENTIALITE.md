@@ -1,6 +1,6 @@
 # Politique de confidentialité
 
-> **Projet de texte, à ne pas diffuser en l'état.** Il décrit la version 0.9.0. Restent à compléter le nom de l'éditeur, son pays et un moyen de le joindre. Le texte doit ensuite être relu par une personne compétente. Aucune loi n'est citée ici, car le pays n'est pas fixé.
+> **Projet de texte, à ne pas diffuser en l'état.** Il décrit la version 0.9.1. Restent à compléter le nom de l'éditeur, son pays et un moyen de le joindre. Le texte doit ensuite être relu par une personne compétente. Aucune loi n'est citée ici, car le pays n'est pas fixé.
 > *Draft, not for distribution. See the [English version](#privacy-policy).*
 
 Éditeur : [à compléter]. Pays : [à compléter]. Contact : [à compléter]. Date : [à compléter].
@@ -34,7 +34,7 @@
 
 ## Privacy policy
 
-> **Draft, not to be distributed as it is.** It describes version 0.9.0. The publisher's name, country and contact details are still to be filled in. The text must then be reviewed by a qualified person. No law is quoted here, because the country is not settled.
+> **Draft, not to be distributed as it is.** It describes version 0.9.1. The publisher's name, country and contact details are still to be filled in. The text must then be reviewed by a qualified person. No law is quoted here, because the country is not settled.
 
 Publisher: [to be completed]. Country: [to be completed]. Contact: [to be completed]. Date: [to be completed].
 

@@ -110,7 +110,7 @@ Version 0.3.0 en essai depuis le 25-12-2026. Installateur : 18 points sur 18 (in
 
 | Test, sur ce qui existe | Résultat |
 |---|---|
-| T03 | en partie : 16 bits, orientation, profils, TIFF et WebP exacts ; 10 vrais RAW lus sur 13, 3 refusés avec leur raison ; HEIC non fait |
+| T03 | en partie : 16 bits, orientation, profils, TIFF et WebP exacts ; 10 vrais RAW lus sur 13, 3 refusés avec leur raison ; HEIC : structure et refus vérifiés, pixels à prouver |
 | T04 | en partie : réglages, valeur neutre, annulation, reprise et réouverture bons ; l'aperçu s'écarte de l'image finale de moins de 5 sur 255 ; tous les curseurs n'ont pas été bougés dans la fenêtre ; pas de variantes |
 | T05 | bon : pinceau, bords doux, dégradé, ovale, cadre tiré à la souris, redressement sans coin vide, carré exact |
 | T06 | bon, y compris à partir d'une photo retouchée ; ni marges, ni remplissage |
@@ -126,7 +126,7 @@ Version 0.3.0 en essai depuis le 25-12-2026. Installateur : 18 points sur 18 (in
 
 | Reliquat | Statut | Ce qu'il faut |
 |---|---|---|
-| HEIC | BLOCKED | la lecture à écrire avant la fin de P9 ; pour l'essayer, l'accord du titulaire d'installer les extensions de Microsoft, ou un autre ordinateur |
+| HEIC | BLOCKED | lecture écrite ([ADR-26](../ADR/ADR-26-photos-iphone.md)) ; pour la prouver, les deux extensions de Microsoft installées par le titulaire, ou un autre ordinateur |
 | Un CR3 et un RAF d'appareils reconnus | NOT_STARTED | un fichier de chaque, ou ceux du titulaire |
 | T07 : effet des corrections de détail | NOT_STARTED | en P5 : les comparer aux images de test `quality/`, déjà prêtes ; netteté adaptée à la taille du fichier final |
 | T35 sur un ordinateur modeste, avec l'image complète et tous les réglages | NOT_STARTED | un autre ordinateur ; avant P9 |

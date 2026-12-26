@@ -17,6 +17,10 @@ pub type Result<T> = std::result::Result<T, Fault>;
 const REASONS: &[(&str, &str)] = &[
     ("import.raw_unknown", "files.raw_unknown"),
     ("import.raw_absent", "files.raw_absent"),
+    ("import.heic_media", "files.heic_media"),
+    ("import.heic_image", "files.heic_image"),
+    ("import.heic_video", "files.heic_video"),
+    ("import.heic_unusual", "files.heic_unusual"),
     ("import.print_colours", "files.print_colours"),
     ("import.separate_planes", "files.separate_planes"),
     ("import.unusual_colours", "files.unusual_colours"),

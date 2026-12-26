@@ -21,6 +21,7 @@ serde_json.workspace = true
 sha2.workspace = true
 tiff = { version = "0.11.3", default-features = false, features = ["deflate", "jpeg", "lzw"] }
 tp-enhance.workspace = true
+tp-heif.workspace = true
 tp-image-core.workspace = true
 tp-protocol.workspace = true
 tp-raw.workspace = true

@@ -45,7 +45,7 @@ Vous l'offrez à un ami, qui s'en servira dans son travail. Il n'y a donc ni cer
 | Une vingtaine de photos avec des personnes : portraits, groupes, nuit | Phase d'essais | Vérifier que le visage et le décor vont bien ensemble |
 | Des portraits variés : teints clairs et foncés, tresses, barbes, lunettes, tous âges | Dès que possible | Sans eux, la protection des visages ne peut pas être validée honnêtement |
 | Quelques fichiers RAW de vos appareils | Dès que possible | Vérifier qu'ils sont bien lus : j'en ai essayé dix modèles avec succès, mais trois appareils très récents sont refusés |
-| Me dire si vous utilisez des photos d'iPhone (HEIC) | Dès que possible | La 0.9 ne les lit pas. Windows a besoin de deux extensions Microsoft, dont une à environ 1 €, et ce travail reste à faire |
+| Installer sur cet ordinateur, depuis le Microsoft Store, « HEIF Image Extension » (gratuite) et « HEVC Video Extensions » (environ 1 €) | Dès que possible | La lecture des photos d'iPhone est écrite, mais elle ne peut être prouvée qu'avec elles. Votre ami devra aussi les installer |
 
 Pour toute photo de personne, il faut un accord écrit, donné par un parent pour un enfant. Les photos restent sur votre ordinateur et n'entrent jamais dans le dépôt de code.
 
@@ -54,7 +54,7 @@ Pour toute photo de personne, il faut un accord écrit, donné par un parent pou
 - **L'IA est isolée** : elle ne peut ni lire vos originaux, ni aller sur Internet.
 - **Votre carte graphique est utilisée** : 10 à 20 fois plus vite que le processeur.
 - **Le visage et le décor vont bien ensemble** dans 32 cas sur 34. Votre avis reste à recueillir.
-- **Ce qui manque** : un modèle d'agrandissement aux droits clairs, la lecture des photos HEIC, et les RAW de certains appareils sortis récemment.
+- **Ce qui manque** : un modèle d'agrandissement aux droits clairs, la preuve sur de vraies photos HEIC, et les RAW de certains appareils sortis récemment.
 
 ## La préparation est terminée
 - **Les règles d'échange** entre la fenêtre, le moteur photo et l'IA sont écrites et vérifiées. Une demande anormale est refusée.

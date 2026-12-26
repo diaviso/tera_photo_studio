@@ -371,3 +371,43 @@ fn a_replaced_raw_reader_is_never_loaded() {
     picture(&photo, 40, 30, 1);
     assert_eq!(app.import(vec![photo])["report"]["succeeded"], 1);
 }
+
+/// Le moteur isolé lit la photo d'iPhone, ou l'import dit ce qu'il manque à Windows : la même
+/// raison que dans les réglages.
+#[test]
+fn an_iphone_photo_opens_or_the_import_says_what_to_install() {
+    let room = room("heic");
+    for name in ["turn-6", "cropped", "avif"] {
+        let from = root().join(format!("fixtures/images/heic/{name}.heic"));
+        fs::copy(from, room.join(format!("photos/{name}.heic"))).unwrap();
+    }
+    let app = open(&room);
+    let formats = app.ok("system.capabilities", json!({}))["formats"].clone();
+    let formats = formats.as_array().unwrap().iter();
+    let mut heic = formats.filter(|f| f["mediaType"] == "image/heic");
+    let heic = heic.next().unwrap().clone();
+    let report = app.import(vec![room.join("photos")])["report"].clone();
+    let items = report["items"].as_array().unwrap();
+    let why = |name: &str| {
+        let item = items.iter().find(|i| i["name"] == name);
+        item.map(|i| i["reasonKey"].clone())
+    };
+    assert_eq!(why("avif.heic"), Some(json!("files.unsupported")));
+    assert_eq!(why("cropped.heic"), Some(json!("files.heic_unusual")));
+    if heic["read"] == false {
+        println!(
+            "NON CONTRÔLÉ : la lecture d'une photo HEIC, {}",
+            heic["reasonKey"]
+        );
+        assert_eq!(why("turn-6.heic"), Some(heic["reasonKey"].clone()));
+        assert!(app.assets().is_empty());
+        return;
+    }
+    assert_eq!(why("turn-6.heic"), None);
+    let asset = app.assets().remove(0);
+    assert_eq!(asset["mediaType"], "image/heic");
+    let result = app.enlarge(&asset, 2);
+    let r = json!([rendition("jpeg", json!(90), "srgb", "without_gps")]);
+    let done = app.export(&[result], r, &room.join("sorties"), "rename");
+    assert_eq!(done["report"]["succeeded"], 1, "{done}");
+}

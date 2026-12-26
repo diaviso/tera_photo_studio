@@ -32,7 +32,7 @@
       "mediaType": "image/heic",
       "read": false,
       "write": false,
-      "reasonKey": "formats.heic"
+      "reasonKey": "files.heic_image"
      },
      {
       "mediaType": "image/x-raw",

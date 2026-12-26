@@ -1,4 +1,4 @@
-//! Lecture et écriture des fichiers photo. TIFF et RAW ont chacun leur module.
+//! Lecture et écriture des fichiers photo. TIFF, RAW et HEIC ont chacun leur module.
 
 use std::borrow::Cow;
 use std::io::{BufWriter, Cursor, Write};
@@ -15,7 +15,7 @@ use zune_jpeg::errors::DecodeErrors;
 
 use crate::exif::{Exif, Shot};
 use crate::legend;
-use crate::{Failure, Result, damaged, internal, raw, tiff, unsupported};
+use crate::{Failure, Result, damaged, heic, internal, raw, tiff, unsupported};
 
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub enum Kind {
@@ -24,6 +24,7 @@ pub enum Kind {
     Webp,
     Tiff,
     Raw,
+    Heic,
 }
 
 impl Kind {
@@ -34,6 +35,7 @@ impl Kind {
             Self::Webp => "image/webp",
             Self::Tiff => "image/tiff",
             Self::Raw => "image/x-raw",
+            Self::Heic => "image/heic",
         }
     }
 }
@@ -91,6 +93,8 @@ fn kind(bytes: &[u8]) -> Result<Kind> {
         Ok(Kind::Webp)
     } else if raw::is_raw(bytes) {
         Ok(Kind::Raw)
+    } else if heic::is_heic(bytes) {
+        Ok(Kind::Heic)
     } else if [b"II*\0", b"MM\0*", b"II+\0", b"MM\0+"]
         .iter()
         .any(|m| bytes.starts_with(*m))
@@ -250,6 +254,7 @@ pub fn header(bytes: &[u8]) -> Result<Header> {
         }
         Kind::Tiff => tiff::header(bytes)?,
         Kind::Raw => raw::header(bytes)?,
+        Kind::Heic => heic::header(bytes)?,
     };
     if header.orientation == 0 {
         header.orientation = header.exif.orientation();
@@ -287,6 +292,10 @@ pub fn decode(bytes: &[u8], max_pixels: u32, fast: bool) -> Result<(Header, Samp
             let samples = raw::decode(bytes, &mut header, fast)?;
             return Ok((header, samples));
         }
+        Kind::Heic => {
+            let samples = heic::decode(bytes)?;
+            return Ok((header, samples));
+        }
         Kind::Jpeg | Kind::Png | Kind::Webp => {}
     }
     let len = pixels as usize * header.channels * if header.sixteen_bits { 2 } else { 1 };
@@ -315,7 +324,7 @@ pub fn decode(bytes: &[u8], max_pixels: u32, fast: bool) -> Result<(Header, Samp
             }
             d.read_image(&mut out).map_err(webp)?;
         }
-        Kind::Tiff | Kind::Raw => return Err(internal("format déjà lu")),
+        Kind::Tiff | Kind::Raw | Kind::Heic => return Err(internal("format déjà lu")),
     }
     let samples = if header.sixteen_bits {
         let (pairs, _) = out.as_chunks::<2>();

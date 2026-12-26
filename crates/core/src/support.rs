@@ -149,6 +149,7 @@ impl Inner {
 
         line(say("\n[Moteurs]", "\n[Engines]"));
         line(&format!("RAW {}", self.launcher.reads_raw()));
+        line(&format!("HEIC {:?}", tp_heif::support()));
         line(&format!("AI {}", self.config.detector.is_some()));
         line(&format!(
             "engine memory {} MB",

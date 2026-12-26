@@ -11,7 +11,7 @@ Les formats annoncés doivent être réellement testés et redistribuables. Les 
 | WebP | oui, sauf animé | sans perte seulement, en 8 bits | idem |
 | TIFF 8/16 bits RVB et gris | oui, BigTIFF compris | oui ; 4 Gio au plus, sinon refus explicite | idem |
 | RAW | oui, selon l'appareil | non | LibRaw 0.22.2, en DLL séparée, sous licence CDDL-1.0 |
-| HEIC/HEIF | **pas encore fait** ; prévu si Windows sait le lire | non | codec de Windows (WIC) ; aucun codec HEVC livré avec l'application |
+| HEIC/HEIF | écrite, si Windows a ses deux extensions ; reste à prouver ([ADR-26](ADR-26-photos-iphone.md)) | non | codec de Windows (WIC) ; aucun codec HEVC livré avec l'application |
 | AVIF, PSD | non en 1.0 sans codec validé | non | message clair |
 
 - Limites de dimensions vérifiées avant calcul : WebP 16 383 px, JPEG 65 535 px par côté.
@@ -52,7 +52,7 @@ Les mêmes 13 fichiers RAW, lus cette fois par le moteur de l'application (`work
 - La DLL n'est chargée que si son empreinte est celle fixée à la construction. Remplacée, elle est refusée.
 - TIFF 8 et 16 bits, PNG 16 bits et WebP écrits, puis relus : identiques, en sRGB, Display P3 et Adobe RGB, et en ProPhoto pour les 16 bits.
 - WebP avec perte, sans perte et transparent : lus. Animé : refusé.
-- HEIC : BLOCKED. Cet ordinateur a Windows N, sans les codecs. Ni la lecture ni son message détaillé ne sont écrits ; l'application répond que le format n'est pas pris en charge.
+- HEIC : BLOCKED ce jour-là, rien n'était écrit. La suite est dans l'[ADR-26](ADR-26-photos-iphone.md).
 
 ## Preuve encore attendue
 HEIC sur une machine équipée, un CR3 et un RAF d'appareils reconnus, fichiers du titulaire (H5).

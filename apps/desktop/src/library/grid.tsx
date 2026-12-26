@@ -49,6 +49,7 @@ export const FORMATS: Record<string, string> = {
   "image/png": "PNG",
   "image/tiff": "TIFF",
   "image/webp": "WebP",
+  "image/heic": "HEIC (iPhone)",
   "image/x-raw": "RAW",
 };
 

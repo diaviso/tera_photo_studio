@@ -5,6 +5,7 @@ members = [
     "crates/core",
     "crates/enhance",
     "crates/export_guard",
+    "crates/heif",
     "crates/image_core",
     "crates/people",
     "crates/platform",
@@ -16,7 +17,7 @@ members = [
 exclude = ["tools/essais_p0", ".local", "archives"]
 
 [workspace.package]
-version = "0.9.0"
+version = "0.9.1"
 edition = "2024"
 rust-version = "1.100"
 publish = false
@@ -26,6 +27,7 @@ license = "LicenseRef-TeraPhoto-Proprietaire"
 tp-core = { path = "crates/core" }
 tp-enhance = { path = "crates/enhance" }
 tp-export-guard = { path = "crates/export_guard" }
+tp-heif = { path = "crates/heif" }
 tp-image-core = { path = "crates/image_core" }
 tp-people = { path = "crates/people" }
 tp-platform = { path = "crates/platform" }

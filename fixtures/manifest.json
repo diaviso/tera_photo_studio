@@ -285,6 +285,283 @@
    "depth": 8
   },
   {
+   "path": "heic/avif.heic",
+   "sha256": "f4589ce101f0813de528b11e4a936e245ef023a0aa36dd8befee8b6559d915e9",
+   "bytes": 1537,
+   "about": "AVIF : pas encore pris en charge",
+   "tests": [
+    "T26"
+   ],
+   "expect": "refuse"
+  },
+  {
+   "path": "heic/bomb.heic",
+   "sha256": "26b2f429b54d350cbfd45836303f288279600d9abffface015a7d36c0696d2a6",
+   "bytes": 1537,
+   "about": "Petit fichier annonçant 3,6 milliards de pixels",
+   "tests": [
+    "T26"
+   ],
+   "expect": "refuse",
+   "size": [
+    60000,
+    60000
+   ]
+  },
+  {
+   "path": "heic/cropped.heic",
+   "sha256": "e13690789d649305a48ea732192155e689dfe93e11c9a3c2e37d308ce380d79b",
+   "bytes": 1578,
+   "about": "Recadrage caché : refusé, la partie coupée ne doit pas réapparaître",
+   "tests": [
+    "T26"
+   ],
+   "expect": "refuse"
+  },
+  {
+   "path": "heic/hdr.heic",
+   "sha256": "10971743887806c0b4694ba08c5cf33d41d6337cebd643ec36d983d267318088",
+   "bytes": 1005,
+   "about": "Couleurs HDR : refusées, avec leur raison",
+   "tests": [
+    "T26"
+   ],
+   "expect": "refuse"
+  },
+  {
+   "path": "heic/p3-10bit.heic",
+   "sha256": "4668ff9014a0b48758c211535dd0c52a5bc96dbebd1c680c9d10a1c264b3aeb4",
+   "bytes": 9702,
+   "about": "Les mêmes, en 10 bits",
+   "tests": [
+    "T03",
+    "T10"
+   ],
+   "expect": "open",
+   "icc": "display-p3",
+   "size": [
+    192,
+    128
+   ],
+   "depth": 10,
+   "reference": "colour/chart.json"
+  },
+  {
+   "path": "heic/p3-coded.heic",
+   "sha256": "47f4f3adbabcfce085a9403cf6b73ba065a55b4fb0572d2e432d009b685f2607",
+   "bytes": 1003,
+   "about": "Les mêmes, Display P3 donné par un code",
+   "tests": [
+    "T03",
+    "T10"
+   ],
+   "expect": "open",
+   "size": [
+    192,
+    128
+   ],
+   "depth": 8,
+   "reference": "colour/chart.json"
+  },
+  {
+   "path": "heic/p3.heic",
+   "sha256": "eef2af61d132a10e3a9567e6461ba08f04c9d85de6d35a4f19cfb12a6762203c",
+   "bytes": 9700,
+   "about": "24 couleurs connues, profil Display P3",
+   "tests": [
+    "T03",
+    "T10"
+   ],
+   "expect": "open",
+   "icc": "display-p3",
+   "size": [
+    192,
+    128
+   ],
+   "depth": 8,
+   "reference": "colour/chart.json"
+  },
+  {
+   "path": "heic/single.heic",
+   "sha256": "221b03eb646167814856e420629c2deec1da011630da2ee6df59daffcce49b8b",
+   "bytes": 847,
+   "about": "Une seule image, sans mosaïque",
+   "tests": [
+    "T03"
+   ],
+   "expect": "open",
+   "orientation": 1,
+   "size": [
+    160,
+    96
+   ],
+   "depth": 8,
+   "reference": "orientation/upright.png",
+   "tolerance": 8
+  },
+  {
+   "path": "heic/truncated.heic",
+   "sha256": "fdee876488d670c1935be49f8679e0c52de539500610036eebb8578364cda531",
+   "bytes": 922,
+   "about": "HEIC coupé",
+   "tests": [
+    "T26"
+   ],
+   "expect": "refuse"
+  },
+  {
+   "path": "heic/turn-1.heic",
+   "sha256": "3dd97f4ec95fb485c7093e5867bac780de5625a6d221273ce85cfb3d606cc1c8",
+   "bytes": 2036,
+   "about": "Mosaïque à redresser, sens 1",
+   "tests": [
+    "T03"
+   ],
+   "expect": "open",
+   "orientation": 1,
+   "gps": false,
+   "size": [
+    160,
+    96
+   ],
+   "depth": 8,
+   "reference": "orientation/upright.png",
+   "tolerance": 8
+  },
+  {
+   "path": "heic/turn-2.heic",
+   "sha256": "093f01a4646923c783f9423dc432a78b465170e7c95486ab25b0ef6887dcc8f0",
+   "bytes": 1992,
+   "about": "Mosaïque à redresser, sens 2",
+   "tests": [
+    "T03"
+   ],
+   "expect": "open",
+   "orientation": 2,
+   "gps": false,
+   "size": [
+    160,
+    96
+   ],
+   "depth": 8,
+   "reference": "orientation/upright.png",
+   "tolerance": 8
+  },
+  {
+   "path": "heic/turn-3.heic",
+   "sha256": "a4c27aa6a326d03ed03295eeaff55d4e1b906984d44f05355c4ee4684d39f595",
+   "bytes": 1948,
+   "about": "Mosaïque à redresser, sens 3",
+   "tests": [
+    "T03"
+   ],
+   "expect": "open",
+   "orientation": 3,
+   "gps": false,
+   "size": [
+    160,
+    96
+   ],
+   "depth": 8,
+   "reference": "orientation/upright.png",
+   "tolerance": 8
+  },
+  {
+   "path": "heic/turn-4.heic",
+   "sha256": "094a44d119c010dd84a6229684dee99d70db176f3e32b56cd197d1c3b236ac36",
+   "bytes": 2026,
+   "about": "Mosaïque à redresser, sens 4",
+   "tests": [
+    "T03"
+   ],
+   "expect": "open",
+   "orientation": 4,
+   "gps": false,
+   "size": [
+    160,
+    96
+   ],
+   "depth": 8,
+   "reference": "orientation/upright.png",
+   "tolerance": 8
+  },
+  {
+   "path": "heic/turn-5.heic",
+   "sha256": "d8a7acf62ace850e8990072833e001f288d2b1aab008502478e2326523f79bfe",
+   "bytes": 2075,
+   "about": "Mosaïque à redresser, sens 5",
+   "tests": [
+    "T03"
+   ],
+   "expect": "open",
+   "orientation": 5,
+   "gps": false,
+   "size": [
+    160,
+    96
+   ],
+   "depth": 8,
+   "reference": "orientation/upright.png",
+   "tolerance": 8
+  },
+  {
+   "path": "heic/turn-6.heic",
+   "sha256": "86cdf756226fe3ad0a4cae1957ab3cadb76f9a559ed3e7735ea35644c80e2e27",
+   "bytes": 2585,
+   "about": "Mosaïque à redresser, sens 6",
+   "tests": [
+    "T03"
+   ],
+   "expect": "open",
+   "orientation": 6,
+   "gps": true,
+   "size": [
+    160,
+    96
+   ],
+   "depth": 8,
+   "reference": "orientation/upright.png",
+   "tolerance": 8
+  },
+  {
+   "path": "heic/turn-7.heic",
+   "sha256": "6a4bab92e662b00adc30018edcebe7a53e2bccdf0b441b53f39c634eb5da33de",
+   "bytes": 2159,
+   "about": "Mosaïque à redresser, sens 7",
+   "tests": [
+    "T03"
+   ],
+   "expect": "open",
+   "orientation": 7,
+   "gps": false,
+   "size": [
+    160,
+    96
+   ],
+   "depth": 8,
+   "reference": "orientation/upright.png",
+   "tolerance": 8
+  },
+  {
+   "path": "heic/turn-8.heic",
+   "sha256": "0b6a63a10d693c433c81326b83e8e77cefbec9856b02cf84395e1f6bbc12d8ab",
+   "bytes": 2252,
+   "about": "Mosaïque à redresser, sens 8",
+   "tests": [
+    "T03"
+   ],
+   "expect": "open",
+   "orientation": 8,
+   "gps": false,
+   "size": [
+    160,
+    96
+   ],
+   "depth": 8,
+   "reference": "orientation/upright.png",
+   "tolerance": 8
+  },
+  {
    "path": "hostile/bad-icc.png",
    "sha256": "9b4ecba54323d2dfbf4e89e7911437f9bc16896d9d10471cc9e9e13e1eb1331d",
    "bytes": 344,

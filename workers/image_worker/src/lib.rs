@@ -3,6 +3,7 @@
 
 mod codec;
 mod exif;
+mod heic;
 mod icc;
 mod legend;
 mod measure;

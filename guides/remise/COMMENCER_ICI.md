@@ -29,7 +29,8 @@ L'application n'a encore tourné que sur un seul ordinateur : le tien est le deu
 
 - L'application ne modifie jamais tes fichiers d'origine : elle en écrit de nouveaux.
 - Le détail ajouté par l'IA est estimé. Ce n'est pas un détail retrouvé.
-- Elle ne lit pas les photos HEIC des iPhone, ni les fichiers RAW de certains appareils très récents.
+- Pour les photos HEIC des iPhone, installe d'abord deux extensions du Microsoft Store : « HEIF Image Extension », gratuite, et « HEVC Video Extensions », à environ 1 €. Les réglages de l'application disent si tout est là.
+- Elle ne lit pas les fichiers RAW de certains appareils très récents.
 - Elle ne se met pas à jour seule. Une nouvelle version s'installe par-dessus, et garde ton catalogue.
 
 ## Confidentialité

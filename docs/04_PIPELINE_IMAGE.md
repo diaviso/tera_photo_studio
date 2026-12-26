@@ -9,7 +9,7 @@ Les sources ne sont jamais modifiées. Tout résultat est un candidat jusqu'au c
 | JPEG/JPG, PNG, WebP | décodage validé, EXIF/orientation/ICC, alpha préservé si disponible | limites dimensions, pixel bomb, profils anormaux ; WebP animé refusé ; JPEG CMJN lu avec son profil intégré, refusé sinon |
 | TIFF | 8/16 bits, RGB/grayscale, ICC ; première page seulement | CMJN lu avec son profil intégré, refusé sinon ; plans séparés, palette et nombres décimaux refusés ; les autres pages sont ignorées sans avertissement |
 | RAW (CR2/CR3, NEF, ARW, RAF, DNG, ORF, RW2...) | LibRaw, identifier appareil et variantes, demosaic, WB, black/white levels | liste réelle dérivée du build ; appareil absent de la liste refusé, sauf DNG ([ADR-03](../ADR/ADR-03-formats.md)) |
-| HEIF/HEIC, **pas encore fait** | codec de Windows (WIC) si présent | format courant des iPhone ; UI détecte l'absence et explique comment l'ajouter |
+| HEIF/HEIC, écrit, à prouver | codec de Windows (WIC) si présent | format courant des iPhone ; UI détecte l'absence et explique comment l'ajouter |
 | AVIF | module codec optionnel testé/licencié | ne pas prétendre support universel |
 | PSD/PSB ou formats propriétaires | import composite uniquement si codec validé et droits | pas d'édition de calques ni de compatibilité ATN intégrale |
 

@@ -79,6 +79,6 @@ Mis à jour à chaque phase. Les versions 0.1 à 0.9 entament les trente-cinq fo
 | H3 | Vingt photos d'essai avec personnes, autorisées par écrit | P0 (E6) | en attente |
 | H4 | Jeu de portraits variés, autorisés par écrit | P4 | **en attente : bloque la preuve de la protection** |
 | H5 | Fichiers RAW des appareils réellement utilisés | P3 | en attente |
-| H7 | Extensions Windows HEIF (gratuite) et HEVC (environ 1 €), si les photos d'iPhone comptent | P3 | en attente |
+| H7 | Extensions Windows HEIF (gratuite) et HEVC (environ 1 €) : l'ami utilise des photos d'iPhone | P3 | en attente ; lecture écrite, preuve impossible sans elles |
 | H8 | Accord pour créer un compte Windows d'essai, et couper Internet quelques minutes | diffusion hors de cet ordinateur | en attente |
 | H6 | Clé et budget d'un fournisseur cloud, si souhaité | P8 | facultatif |

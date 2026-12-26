@@ -28,16 +28,18 @@ use crate::time::{now_ms, photo_ms};
 use crate::{Inner, lock};
 
 const OPENED: &[&str] = &["jpg", "jpeg", "jpe", "jfif", "png", "tif", "tiff", "webp"];
+/// Ouverts si Windows a ses extensions HEIF et HEVC.
+const HEIC: &[&str] = &["heic", "heif", "hif"];
 /// Ouverts si le lecteur RAW est là.
 const RAW: &[&str] = &[
     "3fr", "arw", "cr2", "cr3", "crw", "dcr", "dng", "erf", "iiq", "kdc", "mef", "mos", "mrw",
     "nef", "nrw", "orf", "pef", "raf", "rw2", "rwl", "sr2", "srf", "srw", "x3f",
 ];
 /// Photos que l'on sait reconnaître mais pas encore ouvrir : signalées dans le bilan.
-const LATER: &[&str] = &["avif", "bmp", "gif", "heic", "heif", "hif", "jxl", "psd"];
+const LATER: &[&str] = &["avif", "bmp", "gif", "jxl", "psd"];
 /// Extensions proposées dans la boîte de choix.
 pub fn photo_extensions() -> Vec<&'static str> {
-    OPENED.iter().chain(RAW).copied().collect()
+    OPENED.iter().chain(HEIC).chain(RAW).copied().collect()
 }
 
 const MAX_FILE: u64 = 1 << 30;
@@ -382,10 +384,8 @@ pub fn walk(
         }
         let extension = extension(&path);
         if LATER.contains(&extension.as_str()) {
-            let phone = ["heic", "heif", "hif"].contains(&extension.as_str());
-            let key = ["files.unsupported", "files.heic"][usize::from(phone)];
-            skipped(&shown, key);
-        } else if OPENED.contains(&extension.as_str()) || RAW.contains(&extension.as_str()) {
+            skipped(&shown, "files.unsupported");
+        } else if photo_extensions().contains(&extension.as_str()) {
             match path.to_str() {
                 Some(p) if files.len() < MAX_FILES => files.push(p.to_owned()),
                 Some(_) => skipped(&shown, "files.too_many"),

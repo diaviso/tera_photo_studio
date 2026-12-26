@@ -7,6 +7,7 @@ personnelles, photos, modèles.
 Affiche l'endroit et la règle, jamais la valeur trouvée.
 """
 
+import hashlib
 import json
 import os
 import re
@@ -38,6 +39,8 @@ BINARY_OK = re.compile(r"^(?:fixtures/images/|archives/[^/]+\.zip$|.+/icons/[^/]
 FORBIDDEN = re.compile(
     r"(?i)\.(?:onnx|pth?|ckpt|safetensors|gguf|cr[23]|nef|arw|raf|orf|rw2|pef|dng|hei[cf]|pfx|p12|key|pem|sqlite\d?|db|env)$"
 )
+# Seules photos HEIC admises : celles que le générateur calcule, à l'octet près.
+HEIC_OK = re.compile(r"^fixtures/images/heic/[a-z0-9-]+\.heic$")
 
 
 def git(*args, data=None):
@@ -56,7 +59,8 @@ def personal_words():
 
 def scan(name, data, personal, known):
     """Rend les règles enfreintes par un fichier."""
-    if FORBIDDEN.search(name):
+    calculated = HEIC_OK.match(name) and (known is None or known.get(name) == hashlib.sha256(data).hexdigest())
+    if FORBIDDEN.search(name) and not calculated:
         yield 0, "type de fichier interdit dans le dépôt"
     if b"\0" in data[:8000] or name.startswith("fixtures/images/"):
         if not BINARY_OK.match(name):
@@ -98,7 +102,7 @@ def main():
     sys.stdout.reconfigure(encoding="utf-8")
     personal = personal_words()
     manifest = json.loads((ROOT / "fixtures/manifest.json").read_text("utf8"))
-    known = {f"fixtures/images/{e['path']}" for e in manifest["files"]}
+    known = {f"fixtures/images/{e['path']}": e["sha256"] for e in manifest["files"]}
     found, count = [], 0
     for name, data in current():
         count += 1

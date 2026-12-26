@@ -23,6 +23,7 @@ from PIL import Image
 HERE = Path(__file__).resolve().parent
 sys.path.insert(0, str(HERE))
 import icc  # noqa: E402
+from heif import box, heif  # noqa: E402
 
 ROOT = HERE.parents[2]
 SEED = 20261224
@@ -256,16 +257,20 @@ def geometry(out):
     )
 
 
-def orientation(out):
-    base = oriented()
-    out.add("orientation/upright.png", png(base), "Image droite, référence des huit suivantes", ["T03"], size=[160, 96], depth=8)
-    # Image stockée telle que l'orientation n la redresse vers `base`.
+def as_stored(base):
+    """L'image telle qu'elle est enregistrée quand le sens n la redresse vers `base`."""
     stored = {1: base, 2: base[:, ::-1], 3: base[::-1, ::-1], 4: base[::-1], 5: base.transpose(1, 0, 2)}
     stored[6] = np.rot90(base, 1)
     stored[7] = base[::-1, ::-1].transpose(1, 0, 2)
     stored[8] = np.rot90(base, -1)
-    for n, a in stored.items():
-        data = pil(np.ascontiguousarray(a), "JPEG", quality=98, subsampling=0, exif=exif(n))
+    return {n: np.ascontiguousarray(a) for n, a in stored.items()}
+
+
+def orientation(out):
+    base = oriented()
+    out.add("orientation/upright.png", png(base), "Image droite, référence des huit suivantes", ["T03"], size=[160, 96], depth=8)
+    for n, a in as_stored(base).items():
+        data = pil(a, "JPEG", quality=98, subsampling=0, exif=exif(n))
         out.add(
             f"orientation/exif-{n}.jpg",
             data,
@@ -472,6 +477,38 @@ def webp(out):
     out.add("webp/animated.webp", b.getvalue(), "Animation : refusée", ["T26"], expect="refuse", size=[32, 32], depth=8)
 
 
+def heic(out):
+    """Fichiers bâtis comme ceux d'un iPhone. Les pixels ne se lisent qu'avec les extensions de Windows."""
+    base = oriented()
+    ref = "orientation/upright.png"
+    kw = {"size": [160, 96], "depth": 8, "reference": ref, "tolerance": 8}
+    xmp = b"""<x:xmpmeta xmlns:x="adobe:ns:meta/"><rdf:RDF xmlns:rdf="http://www.w3.org/1999/02/22-rdf-syntax-ns#">
+<rdf:Description xmlns:dc="http://purl.org/dc/elements/1.1/"><dc:title><rdf:Alt><rdf:li xml:lang="x-default">Titre d'essai</rdf:li>
+</rdf:Alt></dc:title></rdf:Description></rdf:RDF></x:xmpmeta>"""
+    for n, a in as_stored(base).items():
+        # L'EXIF annonce un autre sens : seul celui du fichier compte.
+        data = heif(a, turn=n, exif=exif(n % 8 + 1, gps=n == 6), xmp=xmp)
+        out.add(f"heic/turn-{n}.heic", data, f"Mosaïque à redresser, sens {n}", ["T03"], orientation=n, gps=n == 6, **kw)
+    out.add("heic/single.heic", heif(base, tile=0), "Une seule image, sans mosaïque", ["T03"], orientation=1, **kw)
+    chart = tifffile.imread(io.BytesIO((out.base / "colour/chart-display-p3.tif").read_bytes()))
+    small = {"size": [192, 128], "depth": 8, "reference": "colour/chart.json"}
+    data = heif(np.round(chart / 257).astype(np.uint8), icc=icc.profile("display-p3"))
+    out.add("heic/p3.heic", data, "24 couleurs connues, profil Display P3", ["T03", "T10"], icc="display-p3", **small)
+    data = heif(np.round(chart / 257).astype(np.uint8), nclx=(12, 13, 6))
+    out.add("heic/p3-coded.heic", data, "Les mêmes, Display P3 donné par un code", ["T03", "T10"], **small)
+    data = heif(chart, icc=icc.profile("display-p3"))
+    out.add("heic/p3-10bit.heic", data, "Les mêmes, en 10 bits", ["T03", "T10"], icc="display-p3", **{**small, "depth": 10})
+    t = ["T26"]
+    no = lambda n, d, about, **k: out.add(f"heic/{n}.heic", d, about, t, expect="refuse", **k)  # noqa: E731
+    no("hdr", heif(chart, nclx=(9, 16, 9)), "Couleurs HDR : refusées, avec leur raison")
+    no("cropped", heif(base, crop=(80, 48)), "Recadrage caché : refusé, la partie coupée ne doit pas réapparaître")
+    good = heif(base)
+    no("truncated", good[: len(good) * 6 // 10], "HEIC coupé")
+    no("bomb", heif(base, size=(60000, 60000)), "Petit fichier annonçant 3,6 milliards de pixels", size=[60000, 60000])
+    avif = box("ftyp", b"avif", bytes(4), b"mif1avif") + good[24:]
+    no("avif", avif, "AVIF : pas encore pris en charge")
+
+
 def hostile(out):
     """Fichiers abîmés ou piégés : refus propre attendu, sans blocage ni mémoire démesurée."""
     good = png(oriented())
@@ -551,7 +588,7 @@ def lot(count, folder):
 def build(base):
     entries.clear()
     out = Out(base)
-    for step in (tonal, colour, geometry, orientation, quality, protection, tiff_variants, webp, hostile):
+    for step in (tonal, colour, geometry, orientation, quality, protection, tiff_variants, webp, heic, hostile):
         step(out)
     return {
         "schemaVersion": 1,

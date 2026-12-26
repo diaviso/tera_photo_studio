@@ -181,7 +181,7 @@ function Card(props: { m: ModelView; onInstall: () => void }) {
                 kind="quiet"
                 icon="trash"
                 id="model-remove"
-                disabled={busy || m.inUse}
+                disabled={busy}
                 onClick={() => setLeaving(true)}
               >
                 {t("models.remove")}

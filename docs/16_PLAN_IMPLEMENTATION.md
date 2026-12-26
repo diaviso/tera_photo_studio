@@ -199,7 +199,7 @@ Les trois phases sortent ensemble, en version 0.9.0 : elles étaient prêtes en 
 | T28 | en partie : NVIDIA et processeur ; AMD non essayé |
 | T29 | @T29@ |
 | T33 | bon sur des images calculées : lot mené sans intervention, confirmation groupée |
-| T34 | bon : un contrôle par fichier, filigrane jamais posé sur une personne, dimensions exactes |
+| T34 | bon : un contrôle par fichier, filigrane jamais posé sur une personne, dimensions exactes ; une photo refusée à l'export est comptée, nommée, avec sa raison |
 
 ### P8, services externes facultatifs
 | Test, sur ce qui existe | Résultat |

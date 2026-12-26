@@ -86,7 +86,7 @@ function Test-Effacement {
     # Un catalogue neuf, dont le dossier de travail est ailleurs et contient un fichier étranger.
     $app = Start-Process $programme -PassThru
     $base = Join-Path $donnees 'catalog/catalog.sqlite'
-    $null = Wait-Until { $app.Refresh(); $app.MainWindowHandle -ne 0 -and (Test-Path $base) }
+    $null = Wait-Until { $app.Refresh(); $app.MainWindowTitle -eq 'TeraPhoto Studio' -and (Test-Path $base) }
     $null = $app.CloseMainWindow()
     $null = $app.WaitForExit(10000)
     New-Item -ItemType Directory -Force (Join-Path $ailleurs 'store'), (Join-Path $ailleurs 'jobs') | Out-Null
@@ -151,7 +151,8 @@ Test-Point 'fiche de Windows' ($fiche.DisplayVersion -eq $version) "$($fiche.Dis
 # Ouverture réelle, sans pilote d'essai ni dossier à part ; les connexions réseau sont relevées.
 $app = Start-Process $programme -PassThru
 $chrono = [Diagnostics.Stopwatch]::StartNew()
-$ouverte = Wait-Until { $app.Refresh(); $app.MainWindowHandle -ne 0 }
+# Par son titre : l'application a aussi une fenêtre technique, qui ignore exprès une fermeture.
+$ouverte = Wait-Until { $app.Refresh(); $app.MainWindowTitle -eq 'TeraPhoto Studio' }
 Test-Point 'ouverture' $ouverte ('{0:n1} s' -f $chrono.Elapsed.TotalSeconds)
 $connexions = [Collections.Generic.HashSet[string]]::new()
 $comptes = $false

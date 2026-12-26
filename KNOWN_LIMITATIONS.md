@@ -56,6 +56,7 @@ Version 0.7, 25 décembre 2026. Ce que l'application ne fait pas, ou fait à moi
 | La netteté se calcule avant l'agrandissement | elle n'est pas adaptée à la taille du fichier final | - |
 | Seules les têtes sont surveillées par l'alerte du cadre | un bras, un chien ou un bâtiment coupé n'est pas signalé | - |
 | Ni moiré, ni déformation d'objectif corrigés | seules les franges colorées le sont | moiré avant la 1.0 |
+| Pas de recolorisation d'une photo en noir et blanc, ni de remplissage d'un grand vide par l'IA | le pinceau à réparer recopie un endroit de la photo : il suffit pour une poussière, une rayure ou un petit objet | quand un modèle gratuit aux droits clairs aura été trouvé |
 | Le ciel et les couleurs proches se trouvent par calcul, pas le sujet | le ciel est cherché en haut de la photo : vérifier avec « Voir la zone » ; un sujet qui n'est pas une personne se peint à la main | - |
 | Une seule retouche par photo | pas de variantes ; l'historique permet de revenir à une étape | avant la 1.0 |
 | Copier prend tous les réglages, sauf le cadre et les zones | on ne choisit pas lesquels coller ; ceux qui dépassent les limites y sont ramenés, et l'écran dit lesquels | avant la 1.0 |

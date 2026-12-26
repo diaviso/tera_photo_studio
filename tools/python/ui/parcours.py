@@ -10,6 +10,7 @@ et ceux de la retouche : `retouche`, `cadre`, `zones`, `reparer`, `pipette`, `br
 Images de synthèse seulement. Le bilan de chaque essai est ajouté à `bilan.json`.
 """
 
+import contextlib
 import json
 import shutil
 import subprocess
@@ -173,10 +174,14 @@ def cut(start, work, report):
     wait("sélection", lambda: (app.text('[data-id="selected-count"]') or "").startswith("30"))
     enlarge_all(app)
     states = []
+    working = '[data-id="job"][data-active="true"] [data-id="job-state"]'
     for _ in range(3):
         wait("lot en cours", lambda app=app: app.exists('[data-id="job"][data-active="true"]'))
-        time.sleep(1.2)
-        states.append(app.text('[data-id="job"][data-active="true"] [data-id="job-state"]'))
+        time.sleep(0.7)
+        # Entre deux photos, la ligne disparaît un instant.
+        with contextlib.suppress(AssertionError):
+            wait("lot encore en cours", lambda app=app: app.text(working), 1, 0.05)
+        states.append(app.text(working))
         app.kill()
         time.sleep(1)
         app = start(data)
@@ -323,7 +328,8 @@ def scenes(start, work, report):
         shoot("05-studio")
         app.click('[data-id="tab-enlarge"]')
         app.js("document.querySelector('[data-id=\"factor-4\"]').click()")
-        wait("taille", lambda: "6" in (app.text('[data-id="plan-size"]') or ""))
+        # Quatre fois une photo de 1 000 ou de 1 500 pixels.
+        wait("taille", lambda: (app.text('[data-id="plan-size"]') or "").startswith(("4", "6")))
         app.click('[data-id="enlarge-start"]')
         wait("travail", lambda: app.exists('[data-id="working"]'), every=0.02)
         time.sleep(0.4)

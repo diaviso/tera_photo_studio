@@ -81,6 +81,7 @@ def learnt(start, work, report):
         report["par_ia"], report["par_ia_s"] = grown(app)
         app.screenshot(shots / "resultat.png")
         assert "détails estimés sur toute la photo" in report["par_ia"], report["par_ia"]
+        assert "Aucune IA" not in report["par_ia"], "le rapport se contredit"
         tick(app, '[data-id="learnt-processor"]')
         report["sans_carte"], report["sans_carte_s"] = grown(app)
         assert "détails estimés sur toute la photo" in report["sans_carte"], report["sans_carte"]
@@ -120,6 +121,7 @@ def shelf(start, work, report):
         assert report["catalogue_en_ligne"], "le catalogue fermé ne dit pas pourquoi"
         app.click('[data-id="model-import"]')
         app.choose(bad)
+        app.answer("Importer")
         report["refus"] = wait("refus expliqué", said, 20)
         assert cards() == [], "un fichier quelconque est devenu un modèle"
         app.click('[data-id="model-import"]')

@@ -238,7 +238,7 @@ pub fn write(
     if output.alpha {
         main.push(Field::shorts(0x0152, &[2]));
     }
-    if let Some(xmp) = legend::xmp(&tags.legend, legend::MAX_BLOCK) {
+    if let Some(xmp) = legend::xmp(&tags.legend, tags.stars, legend::MAX_BLOCK) {
         main.push(Field::octets(0x02bc, xmp));
     }
     let shot = tags.shot.unwrap_or_default();

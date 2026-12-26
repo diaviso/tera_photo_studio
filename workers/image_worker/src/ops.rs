@@ -21,12 +21,12 @@ use tp_image_core::view::{Pyramid, Region};
 use tp_image_core::white::{self, Spot};
 use tp_protocol::common::{
     BitDepth, DisplayText, MediaType, MetadataPolicy, OutputColor, OutputFormat, PhotoDate,
-    PixelSize, RenditionSpec,
+    PixelSize,
 };
 use tp_protocol::legend::Legend;
 use tp_protocol::proof::{Proof, ProofIntent};
 use tp_protocol::worker::{
-    BlendParams, DevelopThumbnailParams, Development, Dose, HideParams, PhotoMetrics,
+    BlendParams, DevelopThumbnailParams, Development, Dose, EncodeParams, HideParams, PhotoMetrics,
     PreviewParams, ProbeInfo, ReduceParams, ResampleKernel, ResampleParams, SampleParams,
     ThumbnailParams,
 };
@@ -604,6 +604,7 @@ pub fn thumbnail(
         icc: icc::output(Gamut::Srgb)?,
         shot: None,
         legend: Legend::default(),
+        stars: 0,
     };
     let file = new_file(output)?;
     codec::write_jpeg(
@@ -660,6 +661,7 @@ pub fn develop_thumbnail(
         icc: icc::output(Gamut::Srgb)?,
         shot: None,
         legend: Legend::default(),
+        stars: 0,
     };
     codec::write_jpeg(
         new_file(output)?,
@@ -734,7 +736,10 @@ pub fn encode(
     input: &Path,
     original: Option<&Path>,
     output: &Path,
-    r: &RenditionSpec,
+    EncodeParams {
+        rendition: r,
+        stars,
+    }: &EncodeParams,
     tick: Tick<'_>,
 ) -> Result<Produced> {
     let mut source = Reader::open(input)?;
@@ -760,6 +765,7 @@ pub fn encode(
         icc: icc::output(gamut)?,
         shot: exif.kept(r.metadata),
         legend: if quiet { Legend::default() } else { legend },
+        stars: if quiet { 0 } else { *stars },
     };
     let dims = (info.width, info.height);
     let mut make = rows(&mut source, out);
@@ -1037,6 +1043,7 @@ pub fn self_test() -> Vec<&'static str> {
             icc: icc::output(Gamut::Srgb)?,
             shot: None,
             legend: Legend::default(),
+            stars: 0,
         };
         codec::write_png(&mut bytes, (4, 4), out, tags, &mut rows(&mut new()?, out))?;
         Ok(bytes)

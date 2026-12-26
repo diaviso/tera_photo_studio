@@ -2280,6 +2280,10 @@ export interface Empty {
 }
 export interface EncodeParams {
 rendition: RenditionSpec
+/**
+ * Étoiles données dans la bibliothèque, écrites avec la légende. 0 : rien n'est écrit.
+ */
+stars?: number
 }
 /**
  * Un rendu demandé. Chaque rendu reçoit son propre contrôle (doc 05).

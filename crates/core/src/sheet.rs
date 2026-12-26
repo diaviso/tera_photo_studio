@@ -249,6 +249,7 @@ impl Inner {
         }
         let sha = out.finish()?;
         let encode = Operation::ImageEncode(EncodeParams {
+            stars: 0,
             rendition: RenditionSpec {
                 dimension: None,
                 upscale_only: false,

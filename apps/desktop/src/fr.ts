@@ -354,7 +354,7 @@ export const fr = {
   "settings.about": "À propos",
   "settings.version": "Version {v}",
   "settings.privacy":
-    "Vos photos se traitent sur cet ordinateur et aucune statistique n'est envoyée. L'application ne se connecte que si vous le demandez\u00a0: pour un modèle d'IA, ou pour un service externe que vous avez autorisé.",
+    "Vos photos se traitent sur cet ordinateur et aucune statistique n'est envoyée. L'application ne se connecte que si vous le demandez\u00a0: pour un modèle d'IA, une mise à jour, ou un service ou serveur d'outils que vous avez autorisé.",
   "settings.originals":
     "Vos photos restent dans leurs dossiers. L'application garde une vignette et un catalogue ; elle ne modifie, ne déplace et n'efface jamais un original.",
 
@@ -820,7 +820,7 @@ export const fr = {
     "Jusqu'à 8 fois, ou en 4K, 8K, 16K. L'image devient plus grande et reste nette. Aucun détail n'est inventé, sauf si vous demandez celui de l'IA : il est alors estimé, jamais sur les personnes protégées.\nCochez plusieurs photos pour les agrandir ensemble.",
   "help.export": "Enregistrer le résultat",
   "help.export_text":
-    "L'export écrit un nouveau fichier dans le dossier choisi. Un fichier existant n'est jamais remplacé.\nLa position GPS est retirée, sauf si vous demandez de la garder. Le titre, l'auteur, les droits et les mots-clés suivent la photo, sauf si vous choisissez «\u00a0Tout retirer\u00a0».",
+    "L'export écrit un nouveau fichier dans le dossier choisi. Un fichier existant n'est jamais remplacé.\nLa position GPS est retirée, sauf si vous demandez de la garder. Vos étoiles, le titre, l'auteur, les droits et les mots-clés suivent la photo, sauf si vous choisissez «\u00a0Tout retirer\u00a0».",
   "help.faces": "Visages et vie privée",
   "help.faces_text":
     "L'application repère où sont les têtes, pour les protéger. Elle ne sait pas de qui il s'agit, ne recrée aucun visage et n'en garde aucun.\nUne photo où quelqu'un est, ou pourrait être, n'est jamais envoyée à un service externe.",
@@ -1281,6 +1281,10 @@ export const fr = {
   "help.crop_text":
     "Tirez les bords du cadre sur la photo. Choisissez des proportions pour une impression ou un réseau social.",
   "keys.redo": "Rétablir une retouche",
+  "keys.redo_too": "Rétablir, autre raccourci",
+  "keys.escape": "Échap",
+  "keys.select_none": "Ne plus rien sélectionner",
+  "keys.menu": "Menu de la photo",
   "jobs.people": "Recherche des personnes",
   "report.looked": "{n} regardées",
   "report.looked_one": "{n} regardée",
@@ -1616,7 +1620,7 @@ export const fr = {
     "Rendu d'archive fidèle, en PNG. Rayures et taches se réparent à la main, photo par photo.",
   "flow.print-ready": "Prêt pour l'impression",
   "flow.print-ready_text":
-    "Aucune correction : un TIFF 16 bits en sRVB, à 300 points par pouce, pour l'imprimeur.",
+    "Aucune correction : un TIFF 16 bits en sRGB, à 300 points par pouce, pour l'imprimeur.",
   "flow.low-light": "Faible lumière",
   "flow.low-light_text": "Débruitage seulement si le bruit se voit, puis ombres ouvertes.",
   "step.INPUT": "Photo",

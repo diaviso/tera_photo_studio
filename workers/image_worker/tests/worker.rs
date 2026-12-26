@@ -213,7 +213,10 @@ fn enlarging_is_close_to_the_truth_and_exports_come_back_identical() {
                 let mut r = rendition(OutputFormat::Png, None);
                 (r.color, r.bit_depth) = (color, bit_depth);
                 w.run(
-                    Operation::ImageEncode(EncodeParams { rendition: r }),
+                    Operation::ImageEncode(EncodeParams {
+                        stars: 0,
+                        rendition: r,
+                    }),
                     &["big.tpr"],
                     Some("o.png"),
                 )
@@ -266,7 +269,10 @@ fn a_jpeg_export_keeps_the_shot_but_not_the_place() {
     ] {
         let mut r = rendition(OutputFormat::Jpeg, Some(95));
         r.metadata = metadata;
-        let step = Operation::ImageEncode(EncodeParams { rendition: r });
+        let step = Operation::ImageEncode(EncodeParams {
+            stars: 0,
+            rendition: r,
+        });
         w.run(step.clone(), &["a.tpr", "original.jpg"], Some("o.jpg"))
             .unwrap();
         let first = fs::read(w.dir.join("o.jpg")).unwrap();
@@ -423,6 +429,7 @@ fn jpeg_drift_stays_far_below_the_limit() {
             fs::copy(file, w.dir.join("in.bin")).unwrap();
             w.decode("in.bin", "a.tpr", false).unwrap();
             let step = Operation::ImageEncode(EncodeParams {
+                stars: 0,
                 rendition: rendition(OutputFormat::Jpeg, Some(q)),
             });
             w.run(step, &["a.tpr"], Some("o.jpg")).unwrap();

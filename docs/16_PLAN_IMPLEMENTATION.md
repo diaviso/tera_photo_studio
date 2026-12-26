@@ -132,9 +132,9 @@ Version 0.3.0 en essai depuis le 25-12-2026. Installateur : 18 points sur 18 (in
 | T35 sur un ordinateur modeste, avec l'image complète et tous les réglages | NOT_STARTED | un autre ordinateur ; avant P9 |
 | Alerte si le cadre coupe quelqu'un, pipette, avertissement pour un TIFF de plusieurs pages, raison exacte d'un refus | fait en P4 | - |
 | Photos d'imprimerie (CMJN), profil ICC importé et épreuve à l'écran | écrit en 0.9 | l'essayer sur la version installée |
-| Variantes, choix des réglages à coller | NOT_STARTED | P6 |
+| Variantes, choix des réglages à coller | écrit en 0.9 | l'essayer sur la version installée |
 | Légendes et droits (IPTC, XMP) | écrit en 0.9 | l'essayer sur la version installée |
-| Étoiles lisibles par un autre logiciel | NOT_STARTED | P7 |
+| Étoiles lisibles par un autre logiciel | écrit en 0.9 | les ouvrir dans un autre logiciel |
 | Compte Windows standard, ordinateur déconnecté, disque plein, dossier réseau | BLOCKED | inchangé depuis P1 |
 
 Le gate de P3 n'est donc pas passé en entier. Rien de tout cela n'est retiré du périmètre 1.0.

@@ -340,6 +340,8 @@ pub struct Tags {
     pub shot: Option<Shot>,
     /// Vide : rien n'est écrit.
     pub legend: Legend,
+    /// Étoiles, de 1 à 5. 0 : rien n'est écrit.
+    pub stars: u8,
 }
 
 /// Fin des premiers segments d'un JPEG : JFIF, puis EXIF.
@@ -385,7 +387,7 @@ pub fn write_jpeg(
     let room = usize::from(u16::MAX) - 2 - XMP_PREFIX.len();
     let (head, tail) = bytes.split_at(first_segments(&bytes));
     file.write_all(head)?;
-    if let Some(xmp) = legend::xmp(&tags.legend, room) {
+    if let Some(xmp) = legend::xmp(&tags.legend, tags.stars, room) {
         file.write_all(&[0xff, 0xe1])?;
         file.write_all(&((2 + XMP_PREFIX.len() + xmp.len()) as u16).to_be_bytes())?;
         file.write_all(XMP_PREFIX)?;
@@ -425,7 +427,7 @@ pub fn write_png(
     });
     info.icc_profile = Some(Cow::Owned(tags.icc));
     info.exif_metadata = tags.shot.map(|s| Cow::Owned(s.block()));
-    let xmp = legend::xmp(&tags.legend, legend::MAX_BLOCK);
+    let xmp = legend::xmp(&tags.legend, tags.stars, legend::MAX_BLOCK);
     if let Some(text) = xmp.and_then(|x| String::from_utf8(x).ok()) {
         let chunk = png::text_metadata::ITXtChunk::new(XMP_KEYWORD, text);
         info.utf8_text.push(chunk);
@@ -473,7 +475,7 @@ pub fn write_webp(
     if let Some(shot) = tags.shot {
         encoder.set_exif_metadata(shot.block());
     }
-    if let Some(xmp) = legend::xmp(&tags.legend, legend::MAX_BLOCK) {
+    if let Some(xmp) = legend::xmp(&tags.legend, tags.stars, legend::MAX_BLOCK) {
         encoder.set_xmp_metadata(xmp);
     }
     let color = if output.alpha {

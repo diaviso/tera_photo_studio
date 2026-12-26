@@ -88,7 +88,10 @@ fn a_legend_goes_through_every_format_without_the_place_or_the_history() {
         ] {
             let mut r = rendition(format, quality);
             r.metadata = metadata;
-            let step = Operation::ImageEncode(EncodeParams { rendition: r });
+            let step = Operation::ImageEncode(EncodeParams {
+                rendition: r,
+                stars: 4,
+            });
             w.run(step, &["a.tpr", "photo.jpg"], Some("o.bin")).unwrap();
             let info = probe(&mut w, "o.bin");
             let bytes = fs::read(w.dir.join("o.bin")).unwrap();
@@ -103,6 +106,9 @@ fn a_legend_goes_through_every_format_without_the_place_or_the_history() {
             } else {
                 assert_eq!(info.legend.as_ref(), Some(&legend), "{what}");
             }
+            // Les étoiles, là où un autre logiciel les cherche.
+            let starred = has(&bytes, "xmp:Rating=\"4\"");
+            assert_eq!(starred, metadata != MetadataPolicy::None, "{what}");
             assert_eq!(info.has_gps, metadata == MetadataPolicy::All, "{what}");
             // Le fichier reste lisible, et sans remarque.
             assert!(

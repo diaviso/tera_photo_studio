@@ -44,6 +44,9 @@ fn a_printing_photo_comes_with_its_legend() {
     assert_eq!(stamp(&photo), before);
 
     // Sans ses informations, le fichier exporté n'a plus de légende ; avec, il en a une propre.
+    // Les étoiles partent avec elle, là où les autres logiciels les lisent.
+    let stars = json!({"assetIds": [id], "rating": 4, "flag": null, "note": null});
+    app.ok("asset.annotate", stars);
     let result = app.enlarge(&app.assets()[0], 2);
     for (metadata, kept) in [("none", false), ("without_gps", true)] {
         let to = room.join(metadata);
@@ -54,6 +57,7 @@ fn a_printing_photo_comes_with_its_legend() {
         let bytes = fs::read(to.join(name)).unwrap();
         let has = |w: &str| bytes.windows(w.len()).any(|b| b == w.as_bytes());
         assert_eq!((has("xmpmeta"), has("Affiche")), (kept, kept), "{metadata}");
+        assert_eq!(has("xmp:Rating=\"4\""), kept, "{metadata}");
     }
     // L'original parti, la légende le dit au lieu d'inventer.
     fs::remove_file(&photo).unwrap();

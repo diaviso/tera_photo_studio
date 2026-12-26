@@ -430,6 +430,7 @@ impl Inner {
         let made = task.run_in(look.mode, self, step, inputs, Some(HIDDEN), pixels(p.from))?;
         let (held, sha) = self.receive(task, HIDDEN, &made, p.from)?;
         let encode = Operation::ImageEncode(EncodeParams {
+            stars: 0,
             rendition: RenditionSpec {
                 dimension: None,
                 upscale_only: false,

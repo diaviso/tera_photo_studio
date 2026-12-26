@@ -108,7 +108,10 @@ fn every_lossless_export_comes_back_identical() {
                 (r.color, r.bit_depth) = (color, bit_depth);
                 let what = format!("{format:?} {bit_depth:?} {color:?} {channels}");
                 w.run(
-                    Operation::ImageEncode(EncodeParams { rendition: r }),
+                    Operation::ImageEncode(EncodeParams {
+                        rendition: r,
+                        stars: 0,
+                    }),
                     &["master.tpr"],
                     Some("o.bin"),
                 )
@@ -169,7 +172,10 @@ fn a_tiff_or_webp_export_keeps_the_shot_but_not_the_place() {
         ] {
             let mut r = rendition(format, None);
             r.metadata = metadata;
-            let step = Operation::ImageEncode(EncodeParams { rendition: r });
+            let step = Operation::ImageEncode(EncodeParams {
+                rendition: r,
+                stars: 0,
+            });
             w.run(step, &["a.tpr", "original.jpg"], Some("o.bin"))
                 .unwrap();
             let Ok(WorkerResult::Probe { info, .. }) =
@@ -202,7 +208,10 @@ fn a_print_shop_reads_300_dots_per_inch() {
         let quality = (format == OutputFormat::Jpeg).then_some(90);
         let mut r = rendition(format, quality);
         r.bit_depth = BitDepth::Eight;
-        let step = Operation::ImageEncode(EncodeParams { rendition: r });
+        let step = Operation::ImageEncode(EncodeParams {
+            rendition: r,
+            stars: 0,
+        });
         w.run(step, &["master.tpr"], Some("o.bin")).unwrap();
         let file = fs::read(w.dir.join("o.bin")).unwrap();
         let there = file.windows(mark.len()).any(|b| b == mark);

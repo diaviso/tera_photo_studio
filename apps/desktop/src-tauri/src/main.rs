@@ -578,6 +578,8 @@ fn main() -> ExitCode {
         let erase = std::env::args_os().nth(2).is_some_and(|a| a == "--effacer");
         if let (true, Some(local)) = (erase, std::env::var_os("LOCALAPPDATA")) {
             Core::forget(&PathBuf::from(local).join("TeraPhotoStudio"));
+            // Les clés des services externes, gardées par Windows.
+            let _ = tp_platform::secret::forget_all("");
         }
         return ExitCode::SUCCESS;
     }

@@ -20,7 +20,7 @@ def slug(title):
 
 
 def documents():
-    for folder in ("", "docs", "ADR", "tools/essais_p0", "fixtures", "contracts"):
+    for folder in ("", "docs", "ADR", "guides", "tools/essais_p0", "fixtures", "contracts"):
         yield from sorted((ROOT / folder).glob("*.md"))
 
 

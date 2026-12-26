@@ -341,7 +341,7 @@ impl<W: Write> Service<W> {
                 ops::cleaned(o, ops::develop_thumbnail(input, extras, o, t, &mut tick))?
             }
             (Operation::ImageEncode(e), Some(o)) => {
-                ops::cleaned(o, ops::encode(input, second, o, &e.rendition, &mut tick))?
+                ops::cleaned(o, ops::encode(input, second, o, e, &mut tick))?
             }
         };
         let Produced {

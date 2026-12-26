@@ -115,6 +115,36 @@ pub fn load(name: &str) -> io::Result<Option<Secret>> {
     Ok(Secret::new(kept.reveal()))
 }
 
+/// Efface toutes les clés dont le nom commence ainsi : `""` pour celles de toute l'application,
+/// quand l'utilisateur efface aussi ses données à la désinstallation.
+pub fn forget_all(start: &str) -> io::Result<()> {
+    let filter = target(&format!("{start}*"))?;
+    let (mut count, mut list) = (0, null_mut());
+    // SAFETY: `filter` finit par zéro ; Windows remplit `list` d'une adresse à rendre plus bas.
+    let found =
+        unsafe { CredEnumerateW(PCWSTR(filter.as_ptr()), None, &raw mut count, &raw mut list) };
+    if let Err(e) = found {
+        return if e.code() == ERROR_NOT_FOUND.to_hresult() {
+            Ok(())
+        } else {
+            Err(failed(e))
+        };
+    }
+    // SAFETY: l'appel a réussi : `list` désigne `count` adresses de fiches valables, rendues en
+    // une seule fois après le dernier usage.
+    unsafe {
+        let mut done = Ok(());
+        for entry in std::slice::from_raw_parts(list, count as usize) {
+            let name = PCWSTR((**entry).TargetName.0);
+            if let Err(e) = CredDeleteW(name, (**entry).Type, None) {
+                done = Err(failed(e));
+            }
+        }
+        CredFree(list.cast());
+        done
+    }
+}
+
 /// Efface une clé. Déjà absente : rien à faire.
 pub fn forget(name: &str) -> io::Result<()> {
     let target = target(name)?;
@@ -216,5 +246,22 @@ mod tests {
         forget(&name).unwrap();
         forget(&name).unwrap();
         assert!(load(&name).unwrap().is_none());
+    }
+
+    #[test]
+    fn all_the_keys_of_one_place_leave_together() {
+        // Seulement sous ce nom d'essai : jamais les vraies clés de l'utilisateur.
+        let place = format!("essai-tout-{}/", std::process::id());
+        let beside = format!("essai-voisin-{}", std::process::id());
+        let key = Secret::new("premiere-cle").unwrap();
+        for name in [format!("{place}un"), format!("{place}deux"), beside.clone()] {
+            save(&name, &key).unwrap();
+        }
+        forget_all(&place).unwrap();
+        forget_all(&place).unwrap();
+        assert!(load(&format!("{place}un")).unwrap().is_none());
+        assert!(load(&format!("{place}deux")).unwrap().is_none());
+        assert!(load(&beside).unwrap().is_some());
+        forget(&beside).unwrap();
     }
 }

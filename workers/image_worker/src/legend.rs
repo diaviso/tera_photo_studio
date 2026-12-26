@@ -180,6 +180,7 @@ fn western(value: &[u8], utf8: bool) -> String {
 
 const RDF: &str = "http://www.w3.org/1999/02/22-rdf-syntax-ns#";
 const DC: &str = "http://purl.org/dc/elements/1.1/";
+const RATING: &str = "http://ns.adobe.com/xap/1.0/";
 /// Au-delà, le bloc n'est pas une légende.
 const DEPTH: usize = 64;
 const NODES: usize = 20_000;
@@ -437,23 +438,28 @@ fn unescape(text: &str, out: &mut String) -> Option<()> {
     Some(())
 }
 
-/// Paquet XMP neuf, avec ces cinq champs et rien d'autre. `None` : rien à écrire. Si le tout
+/// Paquet XMP neuf, avec ces cinq champs, les étoiles, et rien d'autre. `None` : rien à écrire. Si le tout
 /// dépasse `max` octets, le texte long est laissé de côté.
-pub fn xmp(legend: &Legend, max: usize) -> Option<Vec<u8>> {
-    if legend.is_empty() {
+pub fn xmp(legend: &Legend, stars: u8, max: usize) -> Option<Vec<u8>> {
+    if legend.is_empty() && stars == 0 {
         return None;
     }
     let short = Legend {
         caption: None,
         ..legend.clone()
     };
-    let fits = |l: &Legend| Some(packet(l)).filter(|p| p.len() <= max);
+    let fits = |l: &Legend| Some(packet(l, stars)).filter(|p| p.len() <= max);
     fits(legend)
-        .or_else(|| fits(&short).filter(|_| !short.is_empty()))
+        .or_else(|| fits(&short).filter(|_| !short.is_empty() || stars > 0))
         .map(String::into_bytes)
 }
 
-fn packet(l: &Legend) -> String {
+fn packet(l: &Legend, stars: u8) -> String {
+    // Là où les autres logiciels de photo lisent les étoiles.
+    let rating = match stars {
+        0 => String::new(),
+        n => format!(" xmlns:xmp=\"{RATING}\" xmp:Rating=\"{n}\""),
+    };
     let safe = |text: &str| {
         let text = text.replace('&', "&amp;").replace('<', "&lt;");
         text.replace('>', "&gt;")
@@ -482,7 +488,7 @@ fn packet(l: &Legend) -> String {
     format!(
         "<?xpacket begin=\"\u{feff}\" id=\"W5M0MpCehiHzreSzNTczkc9d\"?>\n\
          <x:xmpmeta xmlns:x=\"adobe:ns:meta/\"><rdf:RDF xmlns:rdf=\"{RDF}\">\n\
-         <rdf:Description rdf:about=\"\" xmlns:dc=\"{DC}\">\n{fields}</rdf:Description>\n\
+         <rdf:Description rdf:about=\"\" xmlns:dc=\"{DC}\"{rating}>\n{fields}</rdf:Description>\n\
          </rdf:RDF></x:xmpmeta>\n<?xpacket end=\"r\"?>"
     )
 }
@@ -522,13 +528,16 @@ mod tests {
             rights: Some(DisplayText("© essai".into())),
             keywords: vec![ShortName("mer".into()), ShortName("été".into())],
         };
-        let bytes = xmp(&legend, 65_000).unwrap();
+        let bytes = xmp(&legend, 0, 65_000).unwrap();
         assert_eq!(read(&[], &bytes, &Exif::default()), legend);
         // Trop long : le texte s'en va, le reste passe.
-        let short = xmp(&legend, bytes.len() - 1).unwrap();
+        let short = xmp(&legend, 0, bytes.len() - 1).unwrap();
         assert_eq!(read(&[], &short, &Exif::default()).caption, None);
-        assert!(xmp(&legend, 100).is_none());
-        assert!(xmp(&Legend::default(), 65_000).is_none());
+        assert!(xmp(&legend, 0, 100).is_none());
+        assert!(xmp(&Legend::default(), 0, 65_000).is_none());
+        // Des étoiles seules suffisent à écrire quelque chose.
+        let stars = String::from_utf8(xmp(&Legend::default(), 5, 65_000).unwrap()).unwrap();
+        assert!(stars.contains("xmp:Rating=\"5\"") && !stars.contains("dc:title"));
     }
 
     #[test]

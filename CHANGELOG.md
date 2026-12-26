@@ -9,7 +9,8 @@ Ce qui protège quand quelque chose tourne mal. Décisions : [ADR-22](ADR/ADR-22
 - Réglages : taille du texte, raccourcis d'une seule touche, carte graphique, mémoire du moteur.
 - Clavier et lecteur d'écran : le clavier ne se perd plus après un travail, une boîte ou un changement d'écran ; les photos de la bibliothèque se lisent d'une phrase.
 - Aide : une rubrique par écran.
-- Désinstallation : garder les données, par défaut, ou les effacer.
+- Désinstallation : garder les données, par défaut, ou les effacer, clés des services externes comprises.
+- Guides en français et en anglais, dans le dossier `guides/`, et projet de texte de confidentialité.
 
 ### Variantes, légendes et impression
 Décisions : [ADR-24](ADR/ADR-24-variantes-et-impression-0.9.md).
@@ -19,6 +20,7 @@ Décisions : [ADR-24](ADR/ADR-24-variantes-et-impression-0.9.md).
 - Composer le nom des fichiers exportés.
 - Voir l'endroit où une personne a le plus changé, et colorer une zone de retouche sur la photo.
 - Légendes : titre, description, auteur, droits et mots-clés du fichier sont montrés, et suivent la photo à l'export selon vos choix de confidentialité. Les mots-clés deviennent des étiquettes si vous le demandez.
+- Vos étoiles partent avec le fichier exporté, là où les autres logiciels de photo les lisent, sauf si vous retirez les informations.
 - Épreuve à l'écran, dans l'onglet Exporter : les couleurs qui resteront dans le fichier, celles qui seront perdues, et vos profils ICC d'écran ou d'imprimante. C'est une estimation.
 - JPEG et TIFF d'imprimerie (CMJN) : lus quand leur profil de couleur est joint.
 - Réduire le moiré de couleur, à zéro par défaut, jamais sur une photo où une personne est protégée.
@@ -129,7 +131,7 @@ Gérer une vraie photothèque. Décisions : [ADR-15](ADR/ADR-15-phototheque-0.2.
 - Retrouver les originaux déplacés, par leur contenu et jamais par leur seul nom.
 - Sauvegarder le catalogue chaque jour d'utilisation, avant chaque mise à jour et à la demande ; vérifier une sauvegarde.
 - Régler : affichage, bibliothèque, place et dossier des images de travail, export habituel, sauvegardes. Chaque section se remet seule à ses valeurs d'origine.
-- Accueil en trois pages, aide, liste des raccourcis, recherche d'une action avec Ctrl+K.
+- Accueil en quatre pages, aide, liste des raccourcis, recherche d'une action avec Ctrl+K.
 - Un catalogue de la version 0.1 s'ouvre directement ; une copie en est faite avant.
 - Corrigé en cours d'étape : le nombre de rafales dépendait de l'ordre d'import ; le clavier ne répondait plus après un retrait ; une sauvegarde remise en place revenait sans ses vignettes.
 

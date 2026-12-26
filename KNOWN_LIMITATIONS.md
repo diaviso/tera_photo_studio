@@ -1,6 +1,6 @@
 # Limites connues
 
-Version 0.7, 25 décembre 2026. Ce que l'application ne fait pas, ou fait à moitié. Les fonctions des étapes suivantes sont dans le [plan](docs/16_PLAN_IMPLEMENTATION.md).
+Version 0.9, 26 décembre 2026. Ce que l'application ne fait pas, ou fait à moitié. Les fonctions des étapes suivantes sont dans le [plan](docs/16_PLAN_IMPLEMENTATION.md).
 
 ## Installation
 | Limite | Conséquence | Prévu |
@@ -95,7 +95,7 @@ Version 0.7, 25 décembre 2026. Ce que l'application ne fait pas, ou fait à moi
 | Une sauvegarde ne contient pas les photos | copier aussi ses dossiers de photos sur un autre disque | - |
 | « Annuler » un rangement ne vaut que jusqu'à la fermeture | après une réouverture, corriger à la main ; les retouches, elles, gardent leur historique | - |
 | Le dossier des images de travail doit être sur un disque NTFS | une clé USB en FAT32 ou exFAT est refusée, avec un message | - |
-| Étoiles, étiquettes et retouches restent dans le catalogue | elles ne sont pas écrites dans les fichiers, ni lues par un autre logiciel | - |
+| Étiquettes, choix et retouches restent dans le catalogue | seules les étoiles et la légende d'origine partent avec les fichiers exportés ; vos photos d'origine ne sont jamais complétées | - |
 
 ## Résultat
 | Limite | Conséquence | Prévu |

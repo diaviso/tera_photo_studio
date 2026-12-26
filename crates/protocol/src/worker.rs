@@ -215,6 +215,10 @@ pub struct SampleParams {
 #[serde(rename_all = "camelCase", deny_unknown_fields)]
 pub struct EncodeParams {
     pub rendition: RenditionSpec,
+    /// Étoiles données dans la bibliothèque, écrites avec la légende. 0 : rien n'est écrit.
+    #[serde(default)]
+    #[schemars(range(max = 5))]
+    pub stars: u8,
 }
 
 /// Fichier que le worker a le droit de lire.
@@ -585,6 +589,10 @@ impl Contract for WorkerCommand {
             }
             Operation::ImageEncode(p) => {
                 out.extend(p.rendition.problems("/params/step/params/rendition"));
+                if p.stars > 5 {
+                    let m = "cinq étoiles au plus";
+                    out.push(Problem::new("/params/step/params/stars", m));
+                }
                 true
             }
             Operation::ImageDecode(_)

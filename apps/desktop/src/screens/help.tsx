@@ -43,7 +43,7 @@ const TOPICS: {
   { id: "settings", icon: "settings", to: "display" },
   { id: "keyboard", icon: "keyboard", to: "keyboard" },
   { id: "updates", icon: "reset", to: "updates" },
-  { id: "trouble", icon: "warning", to: "privacy" },
+  { id: "trouble", icon: "warning", to: "storage" },
 ];
 
 export function Shortcuts() {
@@ -58,6 +58,7 @@ export function Shortcuts() {
         [`Ctrl ${t("keys.shift")} O`, "library.import_folder"],
         ["Ctrl Z", "palette.undo"],
         ["Ctrl Y", "keys.redo"],
+        [`Ctrl ${t("keys.shift")} Z`, "keys.redo_too"],
         ["Ctrl E", "export.title"],
         ["G", "nav.library"],
         ["E", "nav.studio"],
@@ -76,6 +77,8 @@ export function Shortcuts() {
         [t("keys.enter"), "library.open"],
         ["Ctrl A", "library.select_all"],
         [t("keys.delete_key"), "actions.remove"],
+        [t("keys.escape"), "keys.select_none"],
+        [`${t("keys.shift")} F10`, "keys.menu"],
       ],
     ],
     [

@@ -708,7 +708,10 @@ impl Inner {
             let sha = self.copy_source(task, asset, "source.bin")?;
             inputs.push((task.path("source.bin"), sha));
         }
+        let sql = "SELECT rating FROM assets WHERE id = ?1";
+        let stars = self.db(|db| Ok(db.query_row(sql, [word(&asset)], |r| r.get(0))?))?;
         let encode = Operation::ImageEncode(EncodeParams {
+            stars,
             rendition: e.rendition.clone(),
         });
         let told = task.run(self, encode, inputs, Some(&name), count)?;

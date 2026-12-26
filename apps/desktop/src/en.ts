@@ -349,7 +349,7 @@ export const en: Record<Key, string> = {
   "settings.about": "About",
   "settings.version": "Version {v}",
   "settings.privacy":
-    "Your photos are processed on this computer and no statistics are sent. The application only connects when you ask: for an AI model, or for an external service you allowed.",
+    "Your photos are processed on this computer and no statistics are sent. The application only connects when you ask: for an AI model, an update, or a service or tool server you allowed.",
   "settings.originals":
     "Your photos stay in their folders. The application keeps a thumbnail and a catalogue; it never changes, moves or deletes an original.",
 
@@ -809,7 +809,7 @@ export const en: Record<Key, string> = {
     "Up to 8 times, or to 4K, 8K, 16K. The image becomes bigger and stays sharp. No detail is made up, unless you ask for the AI's: it is then estimated, never on protected people.\nTick several photos to enlarge them together.",
   "help.export": "Saving the result",
   "help.export_text":
-    "Exporting writes a new file in the folder you choose. An existing file is never replaced.\nThe GPS position is removed, unless you ask to keep it. The title, creator, rights and keywords follow the photo, unless you choose “Remove everything”.",
+    "Exporting writes a new file in the folder you choose. An existing file is never replaced.\nThe GPS position is removed, unless you ask to keep it. Your stars, the title, creator, rights and keywords follow the photo, unless you choose “Remove everything”.",
   "help.faces": "Faces and privacy",
   "help.faces_text":
     "The application spots where heads are, to protect them. It does not know who they are, recreates no face and keeps none.\nA photo where someone is, or could be, is never sent to an external service.",
@@ -1162,9 +1162,9 @@ export const en: Record<Key, string> = {
   "zones.tolerance": "Allowed difference",
   "zones.touching": "In one piece",
   "zones.sky_help":
-    "The app looks for what resembles a sky at the top of the photo. Check it with “Show the zone”.",
-  "zones.mark": "Show the zone",
-  "zones.fill": "Replace the zone",
+    "The app looks for what resembles a sky at the top of the photo. Check it with “Show the area”.",
+  "zones.mark": "Show the area",
+  "zones.fill": "Replace the area",
   "zones.fill_none": "Adjust",
   "zones.fill_transparent": "Transparent",
   "zones.fill_color": "Colour",
@@ -1172,7 +1172,7 @@ export const en: Record<Key, string> = {
   "zones.fill_note":
     "The content changes: the photo's report will say so. A protected person stays whole. A transparent background is kept in PNG, TIFF or WebP.",
   "zones.pin_colour": "Chosen colour",
-  "recipe.masks.fill": "Replaced zones",
+  "recipe.masks.fill": "Replaced areas",
   "zones.help": "A gradient for a sky, an oval for a subject, a brush for anything else.",
   "zones.locked":
     "Lightening or colouring part of the photo could change a face. If nobody is in this photo, say so here.",
@@ -1260,6 +1260,10 @@ export const en: Record<Key, string> = {
   "help.crop_text":
     "Drag the edges of the frame on the photo. Choose proportions for a print or a social network.",
   "keys.redo": "Redo an edit",
+  "keys.redo_too": "Redo, other shortcut",
+  "keys.escape": "Esc",
+  "keys.select_none": "Clear the selection",
+  "keys.menu": "Photo menu",
   "jobs.people": "Looking for people",
   "report.looked": "{n} checked",
   "report.looked_one": "{n} checked",

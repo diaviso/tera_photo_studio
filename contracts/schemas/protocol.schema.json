@@ -3845,6 +3845,14 @@
       "properties": {
         "rendition": {
           "$ref": "#/$defs/RenditionSpec"
+        },
+        "stars": {
+          "default": 0,
+          "description": "Étoiles données dans la bibliothèque, écrites avec la légende. 0 : rien n'est écrit.",
+          "format": "uint8",
+          "maximum": 5,
+          "minimum": 0,
+          "type": "integer"
         }
       },
       "required": [

@@ -73,7 +73,7 @@ def learnt(start, work, report):
         wait("raison dite", lambda: "où sont les personnes" in warned(app), 10)
         report["sans_reponse"], _ = grown(app)
         assert "détails estimés" not in report["sans_reponse"], "IA employée sans savoir où sont les personnes"
-        tab(app, "people")
+        tab(app, "zones")
         app.nobody()
         saved(app)
         tab(app, "enlarge")
@@ -113,7 +113,7 @@ def shelf(start, work, report):
 
     with start(fresh(work, "modeles")) as app:
         opened(app, source, 1)
-        tab(app, "people")
+        tab(app, "zones")
         app.nobody()
         shown()
         report["catalogue_en_ligne"] = app.text('[data-id="catalog-closed"]')

@@ -115,6 +115,8 @@ function Card(props: { m: ModelView; onInstall: () => void }) {
     });
   const taskId = task?.taskId;
   const working = WORKING.includes(state);
+  // Un fichier refusé le sera encore : on en choisit un autre.
+  const refused = state === "failed" && m.model.modelId.startsWith("import.");
   return (
     <li className="model" data-model={m.model.modelId} data-state={state}>
       <span className="badge-icon">
@@ -155,7 +157,7 @@ function Card(props: { m: ModelView; onInstall: () => void }) {
               {t("models.pause")}
             </Button>
           )}
-          {taskId && (state === "paused" || state === "failed") && (
+          {taskId && !refused && (state === "paused" || state === "failed") && (
             <Button icon="reset" onClick={() => void run(() => call("model.resume", { taskId }))}>
               {t("models.resume")}
             </Button>
@@ -164,9 +166,10 @@ function Card(props: { m: ModelView; onInstall: () => void }) {
             <Button
               kind="quiet"
               busy={busy}
+              id="model-cancel"
               onClick={() => void run(() => call("model.cancel", { taskId }))}
             >
-              {t("dialog.cancel")}
+              {t(refused ? "models.remove" : "dialog.cancel")}
             </Button>
           )}
           {m.installedAt && (

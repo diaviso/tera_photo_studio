@@ -30,7 +30,7 @@ Rust cargo test + clippy, TypeScript typecheck, Biome et essais Node (`node --te
 | `apercu` | T35 : temps entre un curseur et la photo redessinée, photo de 24 mégapixels |
 
 ## Corpus
-Les images calculées existent : [fixtures](../fixtures/README.md), 69 fichiers avec empreinte et comportement attendu. Treize vrais RAW du domaine public s'y ajoutent, hors du dépôt. Les portraits restent à réunir (H3, H4).
+Les images calculées existent : [fixtures](../fixtures/README.md), 69 fichiers avec empreinte et comportement attendu. Treize vrais RAW du domaine public s'y ajoutent, hors du dépôt. Les portraits restent à réunir (H3, H4). `cargo test -p tp-core --test dossier -- --ignored --nocapture`, avec `TP_PHOTOS`, passe un dossier de photos dans toute la chaîne et n'en donne que des nombres.
 
 Gradients 16 bits, color chart calibrée, checkerboard, edges anti-ringing, texte, bruit synthétique, compression, moiré, alpha, EXIF 1–8, RAW sous licence, TIFF malformés, images très larges, grayscale. Portraits consentis/synthétiques diversifiés, scènes foule, groupe, profil, cheveux, basse lumière, archives ; régions protégées manuelles de référence ; pas de base biométrique. Ground truth : haute résolution dégradée avec downsample/noise/compression reproductible ; PSNR/SSIM après alignement. Revue humaine : fidélité visages, artefacts, couleurs, détails, grain. Pas de seuil marketing arbitraire.
 

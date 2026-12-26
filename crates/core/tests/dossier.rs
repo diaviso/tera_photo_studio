@@ -94,8 +94,9 @@ fn a_folder_of_photos_goes_through_the_whole_chain() {
 
     let (mut outcomes, mut seams, mut doses) = (Tally::new(), Vec::new(), Vec::new());
     let working = Instant::now();
-    for (asset, seen) in assets.iter().zip(&coverage) {
-        assert_eq!(asset["assetId"], seen["assetId"]);
+    for asset in &assets {
+        let same = |i: &&serde_json::Value| i["assetId"] == asset["assetId"];
+        let seen = coverage.iter().find(same).unwrap();
         let side = |k: &str| asset[k].as_u64().unwrap();
         if side("width") * side("height") > MOST {
             add(&mut outcomes, "trop grande pour cet essai");

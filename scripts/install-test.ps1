@@ -73,6 +73,11 @@ function Restore-Donnees {
 
 function Test-Effacement {
   if (Test-Path $abri) { throw "Un essai précédent a laissé vos données dans $abri." }
+  # L'effacement retire aussi les clés des services externes, qui ne peuvent pas être mises de côté.
+  $cles = { @(cmdkey /list | Select-String 'TeraPhotoStudio/') }
+  if (@(& $cles).Count -gt 0) {
+    throw "Une clé de service externe est enregistrée : l'essai d'effacement la perdrait. Oubliez-la d'abord dans l'application."
+  }
   $python = Join-Path $racine '.local/venv/Scripts/python.exe'
   $ailleurs = Join-Path ([IO.Path]::GetTempPath()) "teraphoto-essai-$([guid]::NewGuid().ToString('N'))"
   Rename-Item $donnees (Split-Path $abri -Leaf)
@@ -92,9 +97,12 @@ function Test-Effacement {
     & $python -I -c $code $base $ailleurs
     Test-Point 'catalogue d''essai préparé' ($LASTEXITCODE -eq 0)
 
+    $null = cmdkey /generic:TeraPhotoStudio/essai-effacement /user:essai /pass:fausse-cle-d-essai
+    Test-Point 'fausse clé d''essai rangée' (@(& $cles).Count -gt 0)
     $null = Start-Process (Join-Path $dossier 'uninstall.exe') -ArgumentList '/S', '/DELETEAPPDATA' -PassThru -Wait
     $parti = Wait-Until { -not (Test-Path $programme) -and -not (Test-Path $donnees) }
     Test-Point 'données effacées sur demande' $parti
+    Test-Point 'clés effacées sur demande' (@(& $cles).Count -eq 0)
     $reste = @(Get-ChildItem $ailleurs -Recurse -File -ErrorAction Ignore | ForEach-Object Name)
     Test-Point 'dossier de travail vidé, fichier étranger gardé' (($reste -join ',') -eq 'etranger.txt') ($reste -join ', ')
   }
@@ -102,6 +110,7 @@ function Test-Effacement {
     if ($app -and -not $app.HasExited) { $app.Kill($true); $null = $app.WaitForExit(5000) }
     Restore-Donnees
     Remove-Item $ailleurs -Recurse -Force -ErrorAction Ignore
+    if (@(& $cles).Count -gt 0) { $null = cmdkey /delete:TeraPhotoStudio/essai-effacement }
   }
   Test-Point 'vraies données remises' (Test-Path (Join-Path $donnees 'catalog'))
   Install-Programme 'installation après effacement'

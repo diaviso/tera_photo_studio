@@ -188,6 +188,42 @@ Contrôle complet : 16 points sur 16. Sur la photo d'essai de 24 millions de pix
 | Recolorisation, remplissage d'un grand vide | NOT_STARTED | un modèle gratuit dont les droits sont clairs |
 | Carte graphique AMD | BLOCKED | un ordinateur qui en a une |
 
+## Bilan de P7, P8 et P9
+Les trois phases sortent ensemble, en version 0.9.0 : elles étaient prêtes en même temps, et trois installateurs auraient demandé trois fois les mêmes essais. Aucun essai n'est retiré. Preuves : [ADR-23](../ADR/ADR-23-lots-0.7.md), [ADR-21](../ADR/ADR-21-services-externes-0.8.md), [ADR-22](../ADR/ADR-22-version-candidate-0.9.md), [ADR-24](../ADR/ADR-24-variantes-et-impression-0.9.md). Limites : [KNOWN_LIMITATIONS.md](../KNOWN_LIMITATIONS.md).
+
+### P7, traiter 500 photos
+| Test, sur ce qui existe | Résultat |
+|---|---|
+| T14 | @T14@ |
+| T19 | bon : quatre formats, transparence, profils, position GPS, noms interdits, fichiers déjà présents, planche-contact ; disque plein non essayé |
+| T28 | en partie : NVIDIA et processeur ; AMD non essayé |
+| T29 | @T29@ |
+| T33 | bon sur des images calculées : lot mené sans intervention, confirmation groupée |
+| T34 | bon : un contrôle par fichier, filigrane jamais posé sur une personne, dimensions exactes |
+
+### P8, services externes facultatifs
+| Test, sur ce qui existe | Résultat |
+|---|---|
+| T17 | bon avec un faux service local : refus de clé, service débordé, réponse abîmée, délai dépassé, envoi incertain jamais répété, accord et budget ; **aucun essai avec une vraie clé** |
+| T18 | bon : serveur d'outils hostile, fichiers et réseau hors périmètre refusés, aucun programme lancé |
+| T24 | bon : mesure réelle de l'ordinateur ; ce qui n'est pas mesuré est dit ; dépenses réservées, réelles et incertaines séparées |
+
+### P9, version candidate
+| Test, sur ce qui existe | Résultat |
+|---|---|
+| T01, T20 | bons : langues, réglages gardés, sauvegarde, restauration depuis l'écran, remise à zéro par groupe |
+| T21 | bon pour ce qui se mesure : français et anglais, 860 à 1920 points de large, texte à 200 %, clavier, animations réduites, noms lus par un lecteur d'écran ; aucune personne qui utilise un lecteur d'écran ne l'a essayée |
+| T22 | en partie : @T22@ ; mise à jour falsifiée refusée et retour en arrière essayés avec une clé d'essai |
+| T26 | en partie : fichiers piégés, liens directs, jonctions, original déplacé ou modifié ; dossiers réseau non essayés |
+
+| Reliquat | Statut | Ce qu'il faut |
+|---|---|---|
+| Service externe avec une vraie clé | BLOCKED | un compte, une clé et un petit budget, si le titulaire en veut un |
+| Mises à jour depuis Internet, modèles à télécharger | BLOCKED | la clé de signature de l'éditeur et un lieu de publication |
+| HEIC | BLOCKED | un ordinateur avec les extensions de Microsoft, et de vrais fichiers |
+| Compte Windows standard, ordinateur sans Internet, disque plein, dossier réseau | BLOCKED | l'accord du titulaire, ou une machine d'essai |
+| Fichiers et profils d'un vrai imprimeur | BLOCKED | un exemplaire de chaque |
+
 ## Sous-tâches de chaque phase
 1. Fixer schémas et migrations avant l'interface.
 2. Implémenter l'action entière : chargement, vide, succès, échec, bloqué, hors ligne, annulation.

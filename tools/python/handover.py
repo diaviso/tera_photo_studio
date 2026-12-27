@@ -17,6 +17,7 @@ from pathlib import Path
 ROOT = Path(__file__).resolve().parents[2]
 PAGES = {
     "Commencer ici.html": "guides/remise/COMMENCER_ICI.md",
+    "Conditions.html": "guides/remise/CONDITIONS.md",
     "Guide.html": "guides/GUIDE_FR.md",
     "Guide (English).html": "guides/GUIDE_EN.md",
     "Limites connues.html": "KNOWN_LIMITATIONS.md",
@@ -24,6 +25,7 @@ PAGES = {
 # Les liens entre documents deviennent des liens entre pages ; les autres redeviennent du texte.
 LINKS = {
     "Guide.html": "Guide.html",
+    "CONDITIONS.md": "Conditions.html",
     "GUIDE_FR.md": "Guide.html",
     "GUIDE_EN.md": "Guide (English).html",
     "../KNOWN_LIMITATIONS.md": "Limites connues.html",

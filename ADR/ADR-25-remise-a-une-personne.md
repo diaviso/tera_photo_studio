@@ -15,8 +15,12 @@ Les deux restent fermés, donc aucune clé n'est à créer. Une nouvelle version
 ### 3. L'usage professionnel reste permis partout
 L'ami travaille avec l'application. Un modèle réservé à un usage non commercial reste donc interdit, comme avant ([ADR-11](ADR-11-droits-modeles.md)). Les modèles livrés sont sous licences MIT et Apache-2.0, qui permettent cet usage et la remise.
 
-### 4. La licence de Microsoft reste à régler
-Donner un programme, même gratuitement, c'est le distribuer. Les bibliothèques Visual C++ jointes demandent une licence Visual Studio, et les Build Tools employés ici n'en donnent pas la preuve. L'édition Community est gratuite, et Microsoft la destine aussi aux développeurs individuels. Le titulaire doit lire et accepter lui-même ses conditions ([doc 18](../docs/18_SOURCES_LICENCES_ET_DECISIONS.md)).
+### 4. La licence de Microsoft est acceptée
+Donner un programme, même gratuitement, c'est le distribuer. Les bibliothèques Visual C++ jointes demandent une licence Visual Studio, et les Build Tools employés ici n'en donnent pas la preuve. L'édition Community est gratuite, et Microsoft la destine aussi aux développeurs individuels. Le titulaire a reçu un résumé de la licence Community 2022 et l'a acceptée le 27-12-2026, comme particulier qui travaille sur sa propre application ([doc 18](../docs/18_SOURCES_LICENCES_ET_DECISIONS.md)).
+
+Cette licence demande aussi que la personne qui reçoit l'application accepte des conditions qui protègent ces fichiers. Le dossier remis contient donc une page « Conditions », et « Commencer ici » dit qu'installer l'application, c'est les accepter. L'installateur lui-même ne les affiche pas encore.
+
+Les textes lus ne disent pas clairement si Community doit aussi être installé sur l'ordinateur. Ce n'est pas un avis juridique.
 
 ### 5. L'ordinateur de l'ami sert de premier essai ailleurs
 L'application n'a tourné que sur un ordinateur. L'ami commence par quelques copies de photos, avant tout travail pour un client.

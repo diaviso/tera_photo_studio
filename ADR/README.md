@@ -33,5 +33,5 @@ Une ADR consigne une décision, sa raison et la manière de revenir en arrière.
 | [21](ADR-21-services-externes-0.8.md) | Version 0.8 : services externes, extensions, serveurs d'outils | DÉCIDÉE · service à approuver, jamais essayé avec une vraie clé |
 | [22](ADR-22-version-candidate-0.9.md) | Version 0.9 : restaurer, mettre à jour, demander de l'aide | DÉCIDÉE · clé à créer, adresse à choisir |
 | [24](ADR-24-variantes-et-impression-0.9.md) | Version 0.9 : variantes, légendes, impression | DÉCIDÉE |
-| [25](ADR-25-remise-a-une-personne.md) | Une remise gratuite, à une seule personne | DÉCIDÉE · licence Visual Studio à accepter |
+| [25](ADR-25-remise-a-une-personne.md) | Une remise gratuite, à une seule personne | DÉCIDÉE · licence Visual Studio acceptée le 27-12-2026 |
 | [26](ADR-26-photos-iphone.md) | Lire les photos HEIC des iPhone | DÉCIDÉE · prouvée sur des fichiers calculés ; vraie photo à essayer |

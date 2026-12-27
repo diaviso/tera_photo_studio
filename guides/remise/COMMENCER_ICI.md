@@ -10,9 +10,10 @@ TeraPhoto Studio trie, retouche et agrandit des photos sur ton ordinateur. L'app
 ## Installer
 
 1. Copie ce dossier sur l'ordinateur.
-2. Double-clique sur le fichier dont le nom finit par `installateur.exe`.
-3. Windows peut afficher « Éditeur inconnu » ou une fenêtre bleue. C'est normal ici : le fichier n'a pas de signature payante. Continue seulement si ce dossier vient directement de la personne qui te l'offre : « Informations complémentaires », puis « Exécuter quand même ».
-4. Suis les étapes. Aucun mot de passe d'administrateur n'est demandé.
+2. Lis les [conditions d'utilisation](CONDITIONS.md). Installer l'application, c'est les accepter.
+3. Double-clique sur le fichier dont le nom finit par `installateur.exe`.
+4. Windows peut afficher « Éditeur inconnu » ou une fenêtre bleue. C'est normal ici : le fichier n'a pas de signature payante. Continue seulement si ce dossier vient directement de la personne qui te l'offre : « Informations complémentaires », puis « Exécuter quand même ».
+5. Suis les étapes. Aucun mot de passe d'administrateur n'est demandé.
 
 Ne coupe jamais ton antivirus pour installer l'application. S'il bloque le fichier, arrête-toi et préviens la personne qui te l'a remise.
 

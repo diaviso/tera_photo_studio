@@ -20,7 +20,7 @@ Installateur NSIS de 2,4 Mo, construit puis installé sans élévation, sur le c
 ## Bibliothèques de Microsoft (0.4)
 Un PC neuf n'a pas toujours les bibliothèques Visual C++. Jusqu'à la 0.3, `tp-photo-engine.exe` en avait besoin sans le dire : l'application pouvait s'ouvrir sans rien pouvoir traiter. Depuis la 0.4, nos programmes les contiennent, et les quatre fichiers dont ONNX Runtime a besoin sont livrés à côté de lui. `tools/python/checks/imports.py` arrête la fabrication si un programme en demande une autre.
 
-Leur diffusion demande une licence Visual Studio (doc 18). Rien n'est diffusé d'ici là.
+Leur diffusion demande une licence Visual Studio, acceptée par le titulaire le 27-12-2026 ([ADR-25](ADR-25-remise-a-une-personne.md)).
 
 ## Preuve attendue
 P1 : installation non signée sur un compte standard. P9 : mise à jour falsifiée refusée, retour à la version précédente.

@@ -41,7 +41,7 @@ Vous l'offrez à un ami, qui s'en servira dans son travail. Il n'y a donc ni cer
 ## Ce que j'attends de vous
 | Quoi | Quand | Pourquoi |
 |---|---|---|
-| Lire et accepter la licence gratuite de Visual Studio Community, de Microsoft | Avant de remettre l'application | L'installateur contient de petits fichiers de Microsoft : cette licence permet de les joindre |
+| Demander à votre ami de lire la page « Conditions » du dossier | Avant qu'il installe | La licence de Microsoft, que vous avez acceptée le 27 décembre 2026, demande qu'il accepte des conditions |
 | Une vingtaine de photos avec des personnes : portraits, groupes, nuit | Phase d'essais | Vérifier que le visage et le décor vont bien ensemble |
 | Des portraits variés : teints clairs et foncés, tresses, barbes, lunettes, tous âges | Dès que possible | Sans eux, la protection des visages ne peut pas être validée honnêtement |
 | Quelques fichiers RAW de vos appareils | Dès que possible | Vérifier qu'ils sont bien lus : j'en ai essayé dix modèles avec succès, mais trois appareils très récents sont refusés |

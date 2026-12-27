@@ -51,7 +51,8 @@ La recette est passée sur ce qui existe, sur un seul ordinateur. **La 1.0 n'est
 
 | Avant de prononcer la 1.0 | Qui |
 |---|---|
-| Licence gratuite Visual Studio Community lue et acceptée ; conditions de DirectML relues | titulaire |
+| Licence gratuite Visual Studio Community : acceptée le 27-12-2026 | fait |
+| Conditions d'utilisation jointes au dossier et acceptées par l'ami avant d'installer | l'ami |
 | Installation et premiers essais sur l'ordinateur de l'ami | l'ami, avec le titulaire |
 | Portraits autorisés, et avis de trois personnes sur le raccord et le détail ajouté | titulaire et son ami |
 | Trois vraies photos d'iPhone, dont une prise debout : sens et couleurs justes | à faire |
